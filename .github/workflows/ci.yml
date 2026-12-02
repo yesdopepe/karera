@@ -35,6 +35,17 @@ jobs:
         with:
           node-version: 22
       - run: pnpm install --no-frozen-lockfile
+      - name: Verify Drizzle migration snapshots are current
+        working-directory: apps/web
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm exec drizzle-kit generate --name=ci_consistency
+          if [ -n "$(git status --porcelain drizzle)" ]; then
+            echo "Drizzle schema changed without a committed migration/snapshot:"
+            git status --short drizzle
+            exit 1
+          fi
       - run: pnpm --filter @karera/web db:migrate
       - run: pnpm typecheck
       - run: pnpm test
