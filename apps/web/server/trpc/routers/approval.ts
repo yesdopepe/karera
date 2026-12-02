@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, exists, ne } from "drizzle-orm";
 import { z } from "zod";
 
-import { approvals, auditEvents } from "@/server/db/schema";
+import { approvals, auditEvents, workflows } from "@/server/db/schema";
 import { hashPayload } from "@/server/security/payload-hash";
 
 import { protectedProcedure, router } from "../init";
@@ -44,6 +44,14 @@ export const approvalRouter = router({
         .where(and(
           eq(approvals.userId, ctx.session.user.id),
           eq(approvals.status, "pending"),
+          exists(ctx.db
+            .select({ id: workflows.id })
+            .from(workflows)
+            .where(and(
+              eq(workflows.id, approvals.workflowId),
+              eq(workflows.userId, ctx.session.user.id),
+              ne(workflows.status, "cancelled"),
+            ))),
         ))
         .orderBy(desc(approvals.createdAt))
         .limit(input.limit)
@@ -52,7 +60,7 @@ export const approvalRouter = router({
   decide: protectedProcedure
     .input(decisionSchema)
     .mutation(async ({ ctx, input }) => {
-      return ctx.db.transaction(async (tx) => {
+      const result = await ctx.db.transaction(async (tx) => {
         const [current] = await tx
           .select()
           .from(approvals)
@@ -64,6 +72,20 @@ export const approvalRouter = router({
 
         if (!current) {
           throw new TRPCError({ code: "NOT_FOUND", message: "Approval not found" });
+        }
+
+        // Serialize this decision with cancellation of the underlying workflow.
+        const [workflow] = await tx
+          .select({ status: workflows.status })
+          .from(workflows)
+          .where(and(
+            eq(workflows.id, current.workflowId),
+            eq(workflows.userId, ctx.session.user.id),
+          ))
+          .for("update");
+
+        if (!workflow || workflow.status === "cancelled") {
+          throw new TRPCError({ code: "CONFLICT", message: "Approval workflow is not active" });
         }
 
         if (current.status !== "pending") {
@@ -104,7 +126,7 @@ export const approvalRouter = router({
             });
           }
 
-          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Approval has expired" });
+          return { status: "expired" as const };
         }
 
         if (input.decision === "edit") {
@@ -202,5 +224,11 @@ export const approvalRouter = router({
           approval: updated,
         };
       });
+
+      // Throw only after the transaction commits the expiration.
+      if (result.status === "expired") {
+        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Approval has expired" });
+      }
+      return result;
     }),
 });
