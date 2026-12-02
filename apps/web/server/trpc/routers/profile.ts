@@ -1,3 +1,4 @@
+import { candidateProfilePatchSchema } from "@karera/contracts";
 import { TRPCError } from "@trpc/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
@@ -6,13 +7,6 @@ import { candidateProfiles } from "@/server/db/schema";
 
 import { protectedProcedure, router } from "../init";
 import { upsertCandidateProfile } from "./profile-persistence";
-
-const profilePatchSchema = z.object({
-  headline: z.string().trim().max(200).nullable().optional(),
-  summary: z.string().trim().max(5000).nullable().optional(),
-  location: z.string().trim().max(200).nullable().optional(),
-  profileData: z.record(z.string(), z.unknown()).optional(),
-}).strict();
 
 // This does not delete the account, workflows, or arbitrary career-related data.
 const deleteProfileProcedure = protectedProcedure
@@ -38,7 +32,7 @@ export const profileRouter = router({
   }),
 
   upsert: protectedProcedure
-    .input(profilePatchSchema)
+    .input(candidateProfilePatchSchema.strict())
     .mutation(async ({ ctx, input }) => {
       const [updated] = await upsertCandidateProfile(ctx.db, ctx.session.user.id, input);
 

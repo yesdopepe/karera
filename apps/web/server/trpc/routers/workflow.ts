@@ -1,3 +1,4 @@
+import { workflowIdInputSchema, workflowTypeSchema } from "@karera/contracts";
 import { TRPCError } from "@trpc/server";
 import { and, desc, eq, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -5,16 +6,6 @@ import { z } from "zod";
 import { auditEvents, workflows } from "@/server/db/schema";
 
 import { protectedProcedure, router } from "../init";
-
-const workflowTypeSchema = z.enum([
-  "preference_learning",
-  "outreach",
-  "application",
-]);
-
-const workflowIdSchema = z.object({
-  workflowId: z.uuid(),
-}).strict();
 
 export const workflowRouter = router({
   create: protectedProcedure
@@ -71,7 +62,7 @@ export const workflowRouter = router({
     }),
 
   get: protectedProcedure
-    .input(workflowIdSchema)
+    .input(workflowIdInputSchema.strict())
     .query(async ({ ctx, input }) => {
       const [workflow] = await ctx.db
         .select()
@@ -90,7 +81,7 @@ export const workflowRouter = router({
     }),
 
   cancel: protectedProcedure
-    .input(workflowIdSchema)
+    .input(workflowIdInputSchema.strict())
     .mutation(async ({ ctx, input }) => {
       return ctx.db.transaction(async (tx) => {
         const [updated] = await tx

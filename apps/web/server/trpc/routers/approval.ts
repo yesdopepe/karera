@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { approvalDecisionInputSchema } from "@karera/contracts";
 import { TRPCError } from "@trpc/server";
 import { and, desc, eq, exists, ne } from "drizzle-orm";
 import { z } from "zod";
@@ -9,12 +10,7 @@ import { hashPayload } from "@/server/security/payload-hash";
 
 import { protectedProcedure, router } from "../init";
 
-const decisionSchema = z.object({
-  approvalId: z.uuid(),
-  expectedPayloadHash: z.string().regex(/^[a-f0-9]{64}$/i),
-  decision: z.enum(["approve", "reject", "edit"]),
-  editedPayload: z.record(z.string(), z.unknown()).optional(),
-}).strict().superRefine((value, ctx) => {
+const decisionSchema = approvalDecisionInputSchema.strict().superRefine((value, ctx) => {
   if (value.decision === "edit" && !value.editedPayload) {
     ctx.addIssue({
       code: "custom",
