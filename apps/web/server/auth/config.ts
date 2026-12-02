@@ -12,8 +12,12 @@ function parseOrigin(value: string): string {
 }
 
 export function getAuthRuntimeConfig() {
+  const hostedOnVercel = process.env.VERCEL === "1"
+    && (process.env.VERCEL_ENV === "preview" || process.env.VERCEL_ENV === "production");
+  const deploymentHost = process.env.VERCEL_URL?.trim();
+  const deploymentOrigin = hostedOnVercel && deploymentHost ? "https://" + deploymentHost : undefined;
   const baseURL = parseOrigin(
-    process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
+    process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_APP_URL || deploymentOrigin || "http://localhost:3000",
   );
   const secret = required("BETTER_AUTH_SECRET");
 
@@ -28,7 +32,10 @@ export function getAuthRuntimeConfig() {
     .map(parseOrigin);
 
   const trustedOrigins = Array.from(new Set([baseURL, ...additionalOrigins]));
-  const trustedIpHeader = process.env.AUTH_TRUSTED_IP_HEADER?.trim() || null;
+  // Vercel overwrites this header on hosted deployments to prevent IP spoofing.
+  // Other hosts must set an explicit header that their own proxy overwrites.
+  const trustedIpHeader = process.env.AUTH_TRUSTED_IP_HEADER?.trim()
+    || (hostedOnVercel ? "x-forwarded-for" : null);
 
   const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
   const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
