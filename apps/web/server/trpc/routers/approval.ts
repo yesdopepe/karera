@@ -70,20 +70,41 @@ export const approvalRouter = router({
           throw new TRPCError({ code: "CONFLICT", message: "Approval is already decided" });
         }
 
-        if (current.expiresAt && current.expiresAt.getTime() <= Date.now()) {
-          await tx
-            .update(approvals)
-            .set({ status: "expired", updatedAt: new Date() })
-            .where(eq(approvals.id, current.id));
+        const storedPayloadHash = current.payloadHash.toLowerCase();
+        const actualPayloadHash = hashPayload(current.payload).toLowerCase();
 
-          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Approval has expired" });
+        if (storedPayloadHash !== actualPayloadHash) {
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message: "Approval payload integrity check failed",
+          });
         }
 
-        if (current.payloadHash.toLowerCase() !== input.expectedPayloadHash.toLowerCase()) {
+        if (storedPayloadHash !== input.expectedPayloadHash.toLowerCase()) {
           throw new TRPCError({
             code: "PRECONDITION_FAILED",
             message: "Approval payload changed; refresh before deciding",
           });
+        }
+
+        if (current.expiresAt && current.expiresAt.getTime() <= Date.now()) {
+          const [expired] = await tx
+            .update(approvals)
+            .set({ status: "expired", updatedAt: new Date() })
+            .where(and(
+              eq(approvals.id, current.id),
+              eq(approvals.status, "pending"),
+            ))
+            .returning({ id: approvals.id });
+
+          if (!expired) {
+            throw new TRPCError({
+              code: "CONFLICT",
+              message: "Approval changed concurrently",
+            });
+          }
+
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Approval has expired" });
         }
 
         if (input.decision === "edit") {
@@ -91,7 +112,7 @@ export const approvalRouter = router({
           const editedPayload = input.editedPayload as Record<string, unknown>;
           const replacementHash = hashPayload(editedPayload);
 
-          await tx
+          const [edited] = await tx
             .update(approvals)
             .set({
               status: "edited",
@@ -105,7 +126,15 @@ export const approvalRouter = router({
             .where(and(
               eq(approvals.id, current.id),
               eq(approvals.status, "pending"),
-            ));
+            ))
+            .returning({ id: approvals.id });
+
+          if (!edited) {
+            throw new TRPCError({
+              code: "CONFLICT",
+              message: "Approval changed concurrently",
+            });
+          }
 
           const [replacement] = await tx
             .insert(approvals)
