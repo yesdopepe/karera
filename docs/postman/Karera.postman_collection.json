@@ -1,0 +1,1296 @@
+{
+  "info": {
+    "name": "Karera API | Safe smoke checks",
+    "description": "Import and run against a disposable Karera database. No seeded approval or live email provider required. The authenticated folder creates two random synthetic users and a test workflow. It never sends mail or creates live approvals.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const candidate = String(pm.variables.get(\"baseUrl\") || \"\").replace(/\\/$/, \"\");",
+          "const local = /^http:\\/\\/(?:localhost|127\\.0\\.0\\.1)(?::\\d{1,5})?$/.test(candidate);",
+          "const hosted = /^https:\\/\\/[a-z0-9.-]+(?::\\d{1,5})?$/i.test(candidate) && pm.variables.get(\"allowHostedPreview\") === \"YES_TEST_ONLY\";",
+          "if (!local && !hosted) {",
+          "  pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\");",
+          "  if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+          "  throw new Error(\"Use localhost or explicitly opt into a disposable HTTPS preview.\");",
+          "}",
+          "pm.variables.set(\"safeBaseUrl\", candidate);"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string"
+    },
+    {
+      "key": "allowHostedPreview",
+      "value": "NO",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 • Health and auth boundary",
+      "description": "Read-only app, database, tRPC and anonymous access checks.",
+      "item": [
+        {
+          "name": "Liveness",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"Web process alive\", () => { pm.expect(pm.response.json().status).to.eql(\"ok\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/health"
+          }
+        },
+        {
+          "name": "Database readiness",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"Database ready\", () => { pm.expect(pm.response.json().database).to.eql(\"ready\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/ready"
+          }
+        },
+        {
+          "name": "tRPC ping",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"tRPC result is correct\", () => { const result = pm.response.json().result.data; pm.expect(result.ok).to.eql(true); pm.expect(result.requestId).to.be.a(\"string\").and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/trpc/system.ping"
+          }
+        },
+        {
+          "name": "tRPC readiness",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"tRPC result is correct\", () => { const result = pm.response.json().result.data; pm.expect(result.database).to.eql(\"ready\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/trpc/system.readiness"
+          }
+        },
+        {
+          "name": "Anonymous account blocked",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => { pm.expect(pm.response.code).to.eql(401); });",
+                  "pm.test(\"tRPC UNAUTHORIZED with request ID\", () => { const error = pm.response.json().error.data; pm.expect(error.code).to.eql(\"UNAUTHORIZED\"); pm.expect(error.requestId).to.be.a(\"string\").and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/trpc/account.me"
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 • Synthetic authenticated smoke",
+      "description": "Run this complete folder in Collection Runner. Tests use temporary accounts and in-run cookies.",
+      "item": [
+        {
+          "name": "Initialize disposable test run",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for (const k of [\"ownerCookie\", \"peerCookie\", \"verifiedOwner\", \"workflowId\"]) pm.variables.unset(k);",
+                  "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.variables.set(\"ownerEmail\", \"karera.qa.owner+\" + id + \"@example.com\");",
+                  "pm.variables.set(\"peerEmail\", \"karera.qa.peer+\" + id + \"@example.com\");",
+                  "pm.variables.set(\"fixturePassword\", \"Demo1!\" + id + pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/health"
+          },
+          "description": "Initializes random synthetic accounts in runner-local variables."
+        },
+        {
+          "name": "Create synthetic owner",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get(\"ownerEmail\") || !pm.variables.get(\"fixturePassword\")) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Synthetic account created\", () => { pm.expect(pm.response.code).to.be.oneOf([200, 201]); pm.expect(pm.response.json().user.email).to.eql(pm.variables.get(\"ownerEmail\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{safeBaseUrl}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/auth/sign-up/email",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Karera QA owner\",\n  \"email\": \"{{ownerEmail}}\",\n  \"password\": \"{{fixturePassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sign in as owner",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get(\"ownerEmail\") || !pm.variables.get(\"fixturePassword\")) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"Capture only the ephemeral test session\", () => { const headers = pm.response.headers.all().filter((h) => h.key.toLowerCase() === \"set-cookie\");",
+                  "const parts = headers.flatMap((h) => h.value.split(/,\\s*(?=(?:__Secure-)?better-auth\\.)/));",
+                  "const pair = parts.map((s) => s.split(\";\")[0].trim()).find((s) => /^(?:__Secure-)?better-auth\\.session_token=.+$/.test(s));",
+                  "pm.expect(pair, \"Better Auth session Set-Cookie\").to.be.a(\"string\");",
+                  "pm.variables.set(\"ownerCookie\", pair); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{safeBaseUrl}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/auth/sign-in/email",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{ownerEmail}}\",\n  \"password\": \"{{fixturePassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Verify owner session",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"ownerCookie\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"tRPC result is correct\", () => { const result = pm.response.json().result.data; pm.expect(result.email).to.eql(pm.variables.get(\"ownerEmail\")); pm.expect(result.id).to.be.a(\"string\").and.not.empty; pm.variables.set(\"verifiedOwner\", result.id); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{ownerCookie}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/trpc/account.me"
+          }
+        },
+        {
+          "name": "Save synthetic owner profile",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"ownerCookie\",\"verifiedOwner\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"tRPC result is correct\", () => { const result = pm.response.json().result.data; pm.expect(result.profileData.fixture).to.eql(\"postman-smoke\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{ownerCookie}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/trpc/profile.upsert",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"headline\": \"Karera QA profile (synthetic only)\",\n  \"profileData\": {\n    \"fixture\": \"postman-smoke\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Read owner profile",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"ownerCookie\",\"verifiedOwner\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"tRPC result is correct\", () => { const result = pm.response.json().result.data; pm.expect(result.headline).to.eql(\"Karera QA profile (synthetic only)\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{ownerCookie}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/trpc/profile.get"
+          }
+        },
+        {
+          "name": "Validate workflow input",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"ownerCookie\",\"verifiedOwner\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => { pm.expect(pm.response.code).to.eql(400); });",
+                  "pm.test(\"tRPC BAD_REQUEST with request ID\", () => { const error = pm.response.json().error.data; pm.expect(error.code).to.eql(\"BAD_REQUEST\"); pm.expect(error.requestId).to.be.a(\"string\").and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{ownerCookie}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/trpc/workflow.create",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"not-a-karera-workflow\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Create synthetic outreach workflow",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"ownerCookie\",\"verifiedOwner\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"tRPC result is correct\", () => { const result = pm.response.json().result.data; pm.expect(result.status).to.eql(\"draft\"); pm.expect(result.state.dryRun).to.eql(true); pm.expect(result.id).to.match(/^[0-9a-f-]{36}$/i); pm.variables.set(\"workflowId\", result.id); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{ownerCookie}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/trpc/workflow.create",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"outreach\",\n  \"initialState\": {\n    \"fixture\": \"postman-smoke\",\n    \"recipient\": \"qa@example.com\",\n    \"dryRun\": true\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Persists synthetic workflow metadata only. This endpoint does not prepare an approval or send email."
+          }
+        },
+        {
+          "name": "Read own workflow",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"ownerCookie\",\"verifiedOwner\",\"workflowId\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }",
+                  "pm.variables.set(\"requestInput\", encodeURIComponent(pm.variables.replaceIn(\"{\\\"workflowId\\\":\\\"{{workflowId}}\\\"}\")));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"tRPC result is correct\", () => { const result = pm.response.json().result.data; pm.expect(result.id).to.eql(pm.variables.get(\"workflowId\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{ownerCookie}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/trpc/workflow.get?input={{requestInput}}"
+          }
+        },
+        {
+          "name": "List owner outreach workflows",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"ownerCookie\",\"verifiedOwner\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }",
+                  "pm.variables.set(\"requestInput\", encodeURIComponent(pm.variables.replaceIn(\"{\\\"type\\\":\\\"outreach\\\",\\\"limit\\\":10}\")));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"tRPC result is correct\", () => { const result = pm.response.json().result.data; pm.expect(result.some((workflow) => workflow.id === pm.variables.get(\"workflowId\"))).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{ownerCookie}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/trpc/workflow.list?input={{requestInput}}"
+          }
+        },
+        {
+          "name": "List owner pending approvals",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"ownerCookie\",\"verifiedOwner\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }",
+                  "pm.variables.set(\"requestInput\", encodeURIComponent(pm.variables.replaceIn(\"{\\\"limit\\\":25}\")));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"tRPC result is correct\", () => { const result = pm.response.json().result.data; pm.expect(result).to.eql([]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{ownerCookie}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/trpc/approval.pending?input={{requestInput}}",
+            "description": "An empty queue is expected for a fresh user. The runtime has no public approval creation endpoint."
+          }
+        },
+        {
+          "name": "Create synthetic peer",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get(\"peerEmail\") || !pm.variables.get(\"fixturePassword\")) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Synthetic account created\", () => { pm.expect(pm.response.code).to.be.oneOf([200, 201]); pm.expect(pm.response.json().user.email).to.eql(pm.variables.get(\"peerEmail\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{safeBaseUrl}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/auth/sign-up/email",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Karera QA peer\",\n  \"email\": \"{{peerEmail}}\",\n  \"password\": \"{{fixturePassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sign in as peer",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get(\"peerEmail\") || !pm.variables.get(\"fixturePassword\")) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"Capture only the ephemeral test session\", () => { const headers = pm.response.headers.all().filter((h) => h.key.toLowerCase() === \"set-cookie\");",
+                  "const parts = headers.flatMap((h) => h.value.split(/,\\s*(?=(?:__Secure-)?better-auth\\.)/));",
+                  "const pair = parts.map((s) => s.split(\";\")[0].trim()).find((s) => /^(?:__Secure-)?better-auth\\.session_token=.+$/.test(s));",
+                  "pm.expect(pair, \"Better Auth session Set-Cookie\").to.be.a(\"string\");",
+                  "pm.variables.set(\"peerCookie\", pair); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{safeBaseUrl}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/auth/sign-in/email",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{peerEmail}}\",\n  \"password\": \"{{fixturePassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Verify peer session",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"peerCookie\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"tRPC result is correct\", () => { const result = pm.response.json().result.data; pm.expect(result.email).to.eql(pm.variables.get(\"peerEmail\")); pm.expect(result.id).to.not.eql(pm.variables.get(\"verifiedOwner\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{peerCookie}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/trpc/account.me"
+          }
+        },
+        {
+          "name": "Peer cannot read owner workflow",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"peerCookie\",\"workflowId\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }",
+                  "pm.variables.set(\"requestInput\", encodeURIComponent(pm.variables.replaceIn(\"{\\\"workflowId\\\":\\\"{{workflowId}}\\\"}\")));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => { pm.expect(pm.response.code).to.eql(404); });",
+                  "pm.test(\"tRPC NOT_FOUND with request ID\", () => { const error = pm.response.json().error.data; pm.expect(error.code).to.eql(\"NOT_FOUND\"); pm.expect(error.requestId).to.be.a(\"string\").and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{peerCookie}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/trpc/workflow.get?input={{requestInput}}"
+          }
+        },
+        {
+          "name": "Peer cannot see owner workflow in list",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"peerCookie\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }",
+                  "pm.variables.set(\"requestInput\", encodeURIComponent(pm.variables.replaceIn(\"{\\\"type\\\":\\\"outreach\\\",\\\"limit\\\":10}\")));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"tRPC result is correct\", () => { const result = pm.response.json().result.data; pm.expect(result).to.eql([]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{peerCookie}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/trpc/workflow.list?input={{requestInput}}"
+          }
+        },
+        {
+          "name": "Cancel owner test workflow",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"ownerCookie\",\"verifiedOwner\",\"workflowId\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"tRPC result is correct\", () => { const result = pm.response.json().result.data; pm.expect(result.status).to.eql(\"cancelled\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{ownerCookie}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/trpc/workflow.cancel",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workflowId\": \"{{workflowId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Repeat cancellation is rejected",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"ownerCookie\",\"verifiedOwner\",\"workflowId\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => { pm.expect(pm.response.code).to.eql(409); });",
+                  "pm.test(\"tRPC CONFLICT with request ID\", () => { const error = pm.response.json().error.data; pm.expect(error.code).to.eql(\"CONFLICT\"); pm.expect(error.requestId).to.be.a(\"string\").and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{ownerCookie}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/trpc/workflow.cancel",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"workflowId\": \"{{workflowId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Remove synthetic owner profile",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"ownerCookie\",\"verifiedOwner\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"tRPC result is correct\", () => { const result = pm.response.json().result.data; pm.expect(result.deleted).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{ownerCookie}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/trpc/profile.deleteCareerData",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"confirmation\": \"DELETE_PROFILE\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Confirm synthetic profile is gone",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"ownerCookie\",\"verifiedOwner\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"tRPC result is correct\", () => { const result = pm.response.json().result.data; pm.expect(result).to.eql(null); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{ownerCookie}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/trpc/profile.get"
+          }
+        },
+        {
+          "name": "Sign out peer",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"peerCookie\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{safeBaseUrl}}"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{peerCookie}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/auth/sign-out",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sign out owner",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"ownerCookie\",\"verifiedOwner\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{safeBaseUrl}}"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{ownerCookie}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/auth/sign-out",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
