@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "^1.7.29",
+    "@karera/contracts": "workspace:*",
     "@trpc/server": "^11.35.2",
     "better-auth": "^1.7.29",
     "drizzle-orm": "^0.45.4",
