@@ -1,0 +1,13 @@
+flowchart TD
+  A[Target company + role] --> B[Fetch official sources]
+  B --> C{Source reachable?}
+  C -- No --> X[Show failure + retry/manual source]
+  C -- Yes --> D[Snapshot + hash evidence]
+  D --> E[Discover contact/channel]
+  E --> F{Verified / high confidence?}
+  F -- No --> Y[Do not send; ask for another channel]
+  F -- Yes --> G[Generate evidence-linked claims]
+  G --> H{Every company claim supported?}
+  H -- No --> Z[Remove/flag unsupported claim]
+  Z --> G
+  H -- Yes --> I[Present research package]

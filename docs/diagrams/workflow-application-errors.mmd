@@ -1,0 +1,14 @@
+flowchart TD
+  A[Choose Greenhouse/Lever job] --> B[Load deterministic adapter]
+  B --> C[Map profile to form]
+  C --> D{Unknown field / login / CAPTCHA?}
+  D -- Yes --> X[Stop and hand control to user]
+  D -- No --> E[Validate required fields]
+  E --> F{Complete?}
+  F -- No --> Y[Show missing fields]
+  F -- Yes --> G[Preview application]
+  G --> H{User approves?}
+  H -- No --> R[Edit or cancel]
+  H -- Yes --> I{Dry run?}
+  I -- Yes --> J[Record dry-run result only]
+  I -- No --> K[Controlled submit]

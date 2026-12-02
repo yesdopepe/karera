@@ -1,0 +1,18 @@
+flowchart TD
+  A[Evidence-grounded draft] --> B[Approval interrupt]
+  B --> C{Decision}
+  C -- Reject --> R[Close without send]
+  C -- Edit --> D[Revalidate edited claims]
+  D --> E{Valid?}
+  E -- No --> B
+  E -- Yes --> F[Check recipient verification + allowlist]
+  C -- Approve --> F
+  F --> G{Allowed?}
+  G -- No --> X[Block send]
+  G -- Yes --> H[Create idempotency key]
+  H --> I{Already sent?}
+  I -- Yes --> Y[Block duplicate]
+  I -- No --> J[Send via provider]
+  J --> K{Success?}
+  K -- No --> L[Record failure + safe retry]
+  K -- Yes --> M[Persist send + schedule follow-ups]

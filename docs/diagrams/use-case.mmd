@@ -1,0 +1,15 @@
+flowchart LR
+  U((Job seeker))
+  U --> P[Manage candidate profile]
+  U --> C[Chat with career agent]
+  U --> S[Review job shortlist]
+  U --> R[Research company/contact]
+  U --> E[Review & approve outreach]
+  U --> A[Preview & approve application]
+  U --> D[Track campaigns/applications]
+  C --> S
+  C --> R
+  C --> A
+  R --> E
+  E --> D
+  A --> D
