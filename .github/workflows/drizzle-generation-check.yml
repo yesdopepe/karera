@@ -5,6 +5,9 @@ on:
     branches:
       - chore/drizzle-generation-check
 
+permissions:
+  contents: write
+
 jobs:
   generate:
     runs-on: ubuntu-latest
@@ -19,22 +22,59 @@ jobs:
         with:
           node-version: 22
       - run: pnpm install --no-frozen-lockfile
-      - name: Generate from schema
-        id: generate
-        continue-on-error: true
-        working-directory: apps/web
-        run: pnpm exec drizzle-kit generate --name=snapshot-check
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: drizzle-generation-check
-          path: apps/web/drizzle
-      - name: Verify generator and repository state
+
+      - name: Generate canonical baseline if snapshot is missing
         shell: bash
+        working-directory: apps/web
         run: |
-          if [ "${{ steps.generate.outcome }}" != "success" ]; then
-            echo "drizzle-kit generate failed"
+          set -euo pipefail
+          pnpm exec drizzle-kit generate --name=snapshot-check
+
+          if [ -f drizzle/0001_snapshot-check.sql ] && [ -f drizzle/meta/0001_snapshot.json ]; then
+            cp drizzle/0001_snapshot-check.sql drizzle/0000_initial.sql
+            cp drizzle/meta/0001_snapshot.json drizzle/meta/0000_snapshot.json
+            rm drizzle/0001_snapshot-check.sql drizzle/meta/0001_snapshot.json
+
+            node <<'NODE'
+          const fs = require("node:fs");
+          const path = "drizzle/meta/_journal.json";
+          const journal = JSON.parse(fs.readFileSync(path, "utf8"));
+          journal.entries = journal.entries.filter((entry) => entry.idx === 0);
+          fs.writeFileSync(path, JSON.stringify(journal, null, 2) + "\n");
+          NODE
+          fi
+
+      - name: Verify a second generation is clean
+        shell: bash
+        working-directory: apps/web
+        run: |
+          set -euo pipefail
+          before="$(git status --porcelain drizzle)"
+          pnpm exec drizzle-kit generate --name=consistency-check
+          after="$(git status --porcelain drizzle)"
+
+          if find drizzle -maxdepth 1 -type f -name '*consistency-check*.sql' | grep -q .; then
+            echo "Drizzle still detects schema changes after baseline normalization"
+            git status --short drizzle
             exit 1
           fi
-          git status --short apps/web/drizzle
-          test -z "$(git status --porcelain apps/web/drizzle)"
+
+          echo "Before second generation:"
+          printf '%s\n' "$before"
+          echo "After second generation:"
+          printf '%s\n' "$after"
+
+      - name: Commit generated baseline on the temporary branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$(git status --porcelain apps/web/drizzle)" ]; then
+            echo "Drizzle baseline is already consistent"
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/web/drizzle
+          git commit -m "fix(db): add canonical Drizzle migration snapshot"
+          git push origin HEAD:chore/drizzle-generation-check
