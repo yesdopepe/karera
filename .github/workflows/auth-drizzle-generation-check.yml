@@ -1,0 +1,67 @@
+name: Auth Drizzle Generation Check
+
+on:
+  push:
+    branches:
+      - chore/auth-drizzle-generation-check
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/karera
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.22.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --no-frozen-lockfile
+
+      - name: Regenerate auth migration from canonical base snapshot
+        shell: bash
+        working-directory: apps/web
+        run: |
+          set -euo pipefail
+          rm -f drizzle/0001_auth_rate_limit.sql drizzle/meta/0001_snapshot.json
+
+          node <<'NODE'
+          const fs = require("node:fs");
+          const path = "drizzle/meta/_journal.json";
+          const journal = JSON.parse(fs.readFileSync(path, "utf8"));
+          journal.entries = journal.entries.filter((entry) => entry.idx === 0);
+          fs.writeFileSync(path, JSON.stringify(journal, null, 2) + "\n");
+          NODE
+
+          pnpm exec drizzle-kit generate --name=auth_rate_limit
+
+      - name: Verify a second generation is clean
+        shell: bash
+        working-directory: apps/web
+        run: |
+          set -euo pipefail
+          pnpm exec drizzle-kit generate --name=consistency_check
+          if find drizzle -maxdepth 1 -type f -name '*consistency_check*.sql' | grep -q .; then
+            echo "Drizzle still detects schema changes after auth migration generation"
+            git status --short drizzle
+            exit 1
+          fi
+
+      - name: Commit canonical auth migration
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add apps/web/drizzle
+          if git diff --cached --quiet; then
+            echo "Auth migration is already canonical"
+            exit 0
+          fi
+          git commit -m "fix(auth): add canonical Drizzle auth snapshot"
+          git push origin HEAD:chore/auth-drizzle-generation-check
