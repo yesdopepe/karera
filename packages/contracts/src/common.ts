@@ -2,10 +2,22 @@ import { z } from "zod";
 
 export const uuidSchema = z.uuid();
 export const nonEmptyStringSchema = z.string().trim().min(1);
-export const httpUrlSchema = z.url().refine(
-  (value) => value.startsWith("https://") || value.startsWith("http://localhost"),
-  "URL must use HTTPS outside localhost",
-);
+const loopbackHosts = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+// This is a URL-format check, not permission for a server to fetch the URL.
+export const httpUrlSchema = z.url().refine((value) => {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return false;
+  }
+
+  if (url.username || url.password) return false;
+
+  return url.protocol === "https:" ||
+    (url.protocol === "http:" && loopbackHosts.has(url.hostname));
+}, "URL must use HTTPS outside loopback and must not include credentials");
 
 export const cursorPageInputSchema = z.object({
   cursor: z.string().min(1).optional(),
