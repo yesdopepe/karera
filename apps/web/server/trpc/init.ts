@@ -4,10 +4,15 @@ import type { TRPCContext } from "./context";
 
 const t = initTRPC.context<TRPCContext>().create({
   errorFormatter({ shape, ctx }) {
+    const { stack: _stack, ...publicData } = shape.data;
+
     return {
       ...shape,
+      message: publicData.code === "INTERNAL_SERVER_ERROR"
+        ? "Internal server error"
+        : shape.message,
       data: {
-        ...shape.data,
+        ...publicData,
         requestId: ctx?.requestId,
       },
     };
