@@ -22,6 +22,50 @@ Karera is a conversational career agent that learns a job seeker's preferences, 
 - Playwright adapters for Greenhouse / Lever
 - Docker Compose, Vitest, k6
 
-See [docs/](./docs/) for the proposal, diagrams, architecture decisions, delivery plan, and mockup workspace.
+## Repository layout
 
-> Status: repository initialization in progress.
+- `apps/web` — Next.js product UI
+- `packages/contracts` — shared cross-boundary contracts
+- `packages/outreach-core` — evidence, approval, allowlist, and controlled-send primitives
+- `services/preference-service` — FastAPI preference-learning boundary
+- `infra` — local infrastructure
+- `docs` — proposal, diagrams, plans, ADRs, mockups, and traceability
+- `scripts` — executable project/demo helpers
+
+## Quickstart
+
+Prerequisites: Node 22+, pnpm 10.22+, Python 3.11+, Docker.
+
+```bash
+cp .env.example .env
+pnpm install
+docker compose -f infra/docker-compose.yml up -d
+pnpm dev
+```
+
+Preference service:
+
+```bash
+cd services/preference-service
+python -m venv .venv
+source .venv/bin/activate
+pip install -e .
+uvicorn app.main:app --reload --port 8000
+```
+
+The outreach safety slice has no third-party runtime dependency and can be tested immediately:
+
+```bash
+node --test packages/outreach-core/test/outreach.test.js
+node scripts/demo-outreach.mjs test@example.com
+```
+
+See [docs/EARLY_DEMO.md](./docs/EARLY_DEMO.md) for the 3 December validation flow and [docs/PROJECT_PLAN.md](./docs/PROJECT_PLAN.md) for the full delivery plan.
+
+## Current status
+
+- repository + documentation initialized;
+- 15 implementation issues created;
+- Week 1 design pack substantially prepared;
+- approval-gated outreach safety core implemented and locally tested;
+- full real-company research/contact discovery/Gmail OAuth wiring remains open in issue #1.
