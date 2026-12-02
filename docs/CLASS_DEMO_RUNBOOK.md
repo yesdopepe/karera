@@ -8,7 +8,7 @@ Run `pnpm --filter @karera/web dev`. Visit `http://localhost:3000/demo`. Show th
 
 ## Verify the backend separately
 
-Check `/api/health/live` and `/api/health/ready`. Use the isolated local database and [Postman collection](postman/Karera.postman_collection.json) per [the quickstart](postman/README.md). Do not point tests that create test users or seed approvals at a database with real users. Unit/transport tests, database migration and HTTP integration results are separate from the browser fixture; the approval API does not dispatch email.
+Check `/api/health` and `/api/ready`. Use the isolated local database and [Postman collection](postman/Karera.postman_collection.json) per [the quickstart](postman/README.md). Do not point tests that create test users or seed approvals at a database with real users. Unit/transport tests, database migration and HTTP integration results are separate from the browser fixture; the approval API does not dispatch email.
 
 ## Deploy a Vercel preview
 
