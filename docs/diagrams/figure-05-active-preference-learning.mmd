@@ -1,0 +1,9 @@
+flowchart LR
+  A[Sohbet yanıtı] --> X[LLM yanıtı ayrıştırır]
+  X -->|güncelleme| B[Bayesçi tercih modeli]
+  B -->|her yanıtta| S[Kısa listeyi güncelle]
+  B --> C[Yapılandırılmış aday sorgu üret]
+  C --> E[Beklenen bilgi kazancıyla seç]
+  E -->|en bilgilendirici soru| Q[Soruyu sor]
+  Q -->|yanıtlar| A
+  E -->|kazanç düşük| STOP[Dur ya da kullanıcı devam eder]

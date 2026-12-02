@@ -1,0 +1,9 @@
+flowchart LR
+  UI[Next.js arayüzü / React] -->|tRPC, akış| API[Next.js sunucu + tRPC]
+  API -->|Drizzle| DB[(PostgreSQL + pgvector)]
+  PREF[Tercih servisi / FastAPI] -->|soru seçimi| AGENT[LangGraph.js ajanı]
+  API --> AGENT
+  AGENT -->|araç çağrısı| LLM[LLM inference]
+  AGENT -->|iş kuyruğu| WORKER[İşçi / Node + pg-boss]
+  WORKER -->|gönder, takip| MAIL[Gmail API + e-posta bulucu]
+  WORKER -->|Playwright| ATS[Greenhouse / Lever adaptörleri]

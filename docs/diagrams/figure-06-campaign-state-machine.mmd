@@ -1,0 +1,13 @@
+stateDiagram-v2
+  [*] --> HedefListesi
+  HedefListesi --> KaynakliTaslaklar
+  KaynakliTaslaklar --> Onay
+  Onay --> Gonderildi: onayla / kampanya onayı
+  Gonderildi --> Bekle: takip etkin
+  Gonderildi --> Kapandi: takip kapalı
+  Bekle --> TakipGonder: süre doldu
+  TakipGonder --> Bekle: sıradaki takip
+  Bekle --> YanittaTakipleriIptalEt: yanıt / bounce
+  YanittaTakipleriIptalEt --> Kapandi
+  Bekle --> Kapandi: politika tamamlandı
+  Kapandi --> [*]

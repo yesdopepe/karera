@@ -1,0 +1,14 @@
+erDiagram
+  ADAY ||--o{ TERCIH_YANITI : verir
+  ADAY ||--o{ BASVURU : yapar
+  ADAY ||--o{ KAMPANYA : sahip_olur
+  ILAN_SURUMU ||--o{ TERCIH_YANITI : karsilastirilir
+  ILAN_SURUMU ||--o{ BASVURU : hedefler
+  SIRKET ||--o{ ILAN_SURUMU : yayinlar
+  SIRKET ||--o{ KAYNAK_KOPYASI : kaynak
+  KAYNAK_KOPYASI ||--o{ KANIT_PARCASI : icerir
+  KAMPANYA ||--o{ MESAJ : icerir
+  KAMPANYA }o--|| KISI : hedefler
+  MESAJ ||--o{ MESAJ_IDDIASI : iddia
+  MESAJ_IDDIASI }o--|| KANIT_PARCASI : dayanir
+  MESAJ_IDDIASI }o--|| PORTFOY_KAYDI : dayanir

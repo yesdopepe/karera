@@ -1,0 +1,9 @@
+flowchart LR
+  M[Kullanıcı mesajı] --> P[LLM planlayıcı]
+  P -->|okuma| R[Okuma araçları: ara, araştır, sırala]
+  R --> O[Araç sonucu]
+  O -->|gözlem| P
+  P -->|eylem| W[Eylem araçları: gönder, başvur]
+  W -->|kesme| H[İnsan onayı: onayla, düzenle, reddet]
+  H -->|onaylandı| O
+  H -->|yanıt ve öneri| P
