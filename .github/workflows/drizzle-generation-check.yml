@@ -1,0 +1,40 @@
+name: Drizzle Generation Check
+
+on:
+  push:
+    branches:
+      - chore/drizzle-generation-check
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/karera
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.22.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --no-frozen-lockfile
+      - name: Generate from schema
+        id: generate
+        continue-on-error: true
+        working-directory: apps/web
+        run: pnpm exec drizzle-kit generate --name=snapshot-check
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: drizzle-generation-check
+          path: apps/web/drizzle
+      - name: Verify generator and repository state
+        shell: bash
+        run: |
+          if [ "${{ steps.generate.outcome }}" != "success" ]; then
+            echo "drizzle-kit generate failed"
+            exit 1
+          fi
+          git status --short apps/web/drizzle
+          test -z "$(git status --porcelain apps/web/drizzle)"
