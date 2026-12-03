@@ -6,6 +6,26 @@ on:
 jobs:
   web:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: karera
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d karera"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/karera
+      DATABASE_MAX_CONNECTIONS: "1"
+      BETTER_AUTH_URL: http://localhost:3000
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      BETTER_AUTH_SECRET: ci-only-karera-auth-secret-0123456789abcdef
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -14,10 +34,26 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile=false
+      - run: pnpm install --frozen-lockfile
+      - name: Verify Drizzle migration snapshots are current
+        working-directory: apps/web
+        shell: bash
+        run: |
+          set -euo pipefail
+          pnpm exec drizzle-kit generate --name=ci_consistency
+          if [ -n "$(git status --porcelain drizzle)" ]; then
+            echo "Drizzle schema changed without a committed migration/snapshot:"
+            git status --short drizzle
+            exit 1
+          fi
+      - run: pnpm --filter @karera/web db:migrate
       - run: pnpm typecheck
+      - run: pnpm test
       - run: pnpm build
+      - name: Verify authenticated HTTP approval flow against disposable PostgreSQL
+        env:
+          KARERA_DISPOSABLE_TEST_DB: "1"
+        run: node apps/web/scripts/http-flow.mjs
 
   preference-service:
     runs-on: ubuntu-latest
@@ -29,5 +65,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: python -m pip install -e .
-      - run: python -m compileall app
+      - run: python -m pip install -e '.[dev]'
+      - run: python -m pytest -q

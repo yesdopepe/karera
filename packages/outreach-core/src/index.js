@@ -40,13 +40,14 @@ export function createApprovalRequest(draft) {
 export function decideApproval(request, decision, editedDraft = null) {
   if (request.status !== "pending") throw new Error("Approval request is already decided");
   if (!new Set(["approve", "edit", "reject"]).has(decision)) throw new Error("Invalid approval decision");
-  const nextDraft = decision === "edit" ? editedDraft : request.draft;
   if (decision === "edit") {
     if (!editedDraft) throw new Error("Edited draft is required");
     const validation = validateDraftClaims(editedDraft);
     if (!validation.ok) throw new Error("Edited draft contains unsupported company claims");
+    // The caller replaces the previous review request with this new pending one.
+    return { ...createApprovalRequest(editedDraft), supersedesApprovalId: request.id };
   }
-  return { ...request, status: decision === "reject" ? "rejected" : "approved", decidedAt: new Date().toISOString(), draft: nextDraft };
+  return { ...request, status: decision === "reject" ? "rejected" : "approved", decidedAt: new Date().toISOString() };
 }
 
 function encodeBase64Url(input) {

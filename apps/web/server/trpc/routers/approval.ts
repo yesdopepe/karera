@@ -1,0 +1,230 @@
+import { randomUUID } from "node:crypto";
+
+import { approvalDecisionInputSchema } from "@karera/contracts";
+import { TRPCError } from "@trpc/server";
+import { and, desc, eq, exists, ne } from "drizzle-orm";
+import { z } from "zod";
+
+import { approvals, auditEvents, workflows } from "@/server/db/schema";
+import { hashPayload } from "@/server/security/payload-hash";
+
+import { protectedProcedure, router } from "../init";
+
+const decisionSchema = approvalDecisionInputSchema.strict().superRefine((value, ctx) => {
+  if (value.decision === "edit" && !value.editedPayload) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["editedPayload"],
+      message: "editedPayload is required when decision is edit",
+    });
+  }
+
+  if (value.decision !== "edit" && value.editedPayload) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["editedPayload"],
+      message: "editedPayload is only allowed for edit decisions",
+    });
+  }
+});
+
+export const approvalRouter = router({
+  pending: protectedProcedure
+    .input(z.object({
+      limit: z.number().int().min(1).max(100).default(25),
+    }).strict().default({ limit: 25 }))
+    .query(({ ctx, input }) =>
+      ctx.db
+        .select()
+        .from(approvals)
+        .where(and(
+          eq(approvals.userId, ctx.session.user.id),
+          eq(approvals.status, "pending"),
+          exists(ctx.db
+            .select({ id: workflows.id })
+            .from(workflows)
+            .where(and(
+              eq(workflows.id, approvals.workflowId),
+              eq(workflows.userId, ctx.session.user.id),
+              ne(workflows.status, "cancelled"),
+            ))),
+        ))
+        .orderBy(desc(approvals.createdAt))
+        .limit(input.limit)
+    ),
+
+  decide: protectedProcedure
+    .input(decisionSchema)
+    .mutation(async ({ ctx, input }) => {
+      const result = await ctx.db.transaction(async (tx) => {
+        const [current] = await tx
+          .select()
+          .from(approvals)
+          .where(and(
+            eq(approvals.id, input.approvalId),
+            eq(approvals.userId, ctx.session.user.id),
+          ))
+          .limit(1);
+
+        if (!current) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Approval not found" });
+        }
+
+        // Serialize this decision with cancellation of the underlying workflow.
+        const [workflow] = await tx
+          .select({ status: workflows.status })
+          .from(workflows)
+          .where(and(
+            eq(workflows.id, current.workflowId),
+            eq(workflows.userId, ctx.session.user.id),
+          ))
+          .for("update");
+
+        if (!workflow || workflow.status === "cancelled") {
+          throw new TRPCError({ code: "CONFLICT", message: "Approval workflow is not active" });
+        }
+
+        if (current.status !== "pending") {
+          throw new TRPCError({ code: "CONFLICT", message: "Approval is already decided" });
+        }
+
+        const storedPayloadHash = current.payloadHash.toLowerCase();
+        const actualPayloadHash = hashPayload(current.payload).toLowerCase();
+
+        if (storedPayloadHash !== actualPayloadHash) {
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message: "Approval payload integrity check failed",
+          });
+        }
+
+        if (storedPayloadHash !== input.expectedPayloadHash.toLowerCase()) {
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message: "Approval payload changed; refresh before deciding",
+          });
+        }
+
+        if (current.expiresAt && current.expiresAt.getTime() <= Date.now()) {
+          const [expired] = await tx
+            .update(approvals)
+            .set({ status: "expired", updatedAt: new Date() })
+            .where(and(
+              eq(approvals.id, current.id),
+              eq(approvals.status, "pending"),
+            ))
+            .returning({ id: approvals.id });
+
+          if (!expired) {
+            throw new TRPCError({
+              code: "CONFLICT",
+              message: "Approval changed concurrently",
+            });
+          }
+
+          return { status: "expired" as const };
+        }
+
+        if (input.decision === "edit") {
+          const replacementId = randomUUID();
+          const editedPayload = input.editedPayload as Record<string, unknown>;
+          const replacementHash = hashPayload(editedPayload);
+
+          const [edited] = await tx
+            .update(approvals)
+            .set({
+              status: "edited",
+              decisionPayload: {
+                decision: "edit",
+                replacementApprovalId: replacementId,
+              },
+              decidedAt: new Date(),
+              updatedAt: new Date(),
+            })
+            .where(and(
+              eq(approvals.id, current.id),
+              eq(approvals.status, "pending"),
+            ))
+            .returning({ id: approvals.id });
+
+          if (!edited) {
+            throw new TRPCError({
+              code: "CONFLICT",
+              message: "Approval changed concurrently",
+            });
+          }
+
+          const [replacement] = await tx
+            .insert(approvals)
+            .values({
+              id: replacementId,
+              workflowId: current.workflowId,
+              userId: current.userId,
+              actionType: current.actionType,
+              status: "pending",
+              payloadHash: replacementHash,
+              payload: editedPayload,
+              expiresAt: current.expiresAt,
+            })
+            .returning();
+
+          await tx.insert(auditEvents).values({
+            userId: ctx.session.user.id,
+            workflowId: current.workflowId,
+            requestId: ctx.requestId,
+            eventType: "approval.edited",
+            outcome: "success",
+            metadata: {
+              approvalId: current.id,
+              replacementApprovalId: replacementId,
+            },
+          });
+
+          return {
+            status: "edited" as const,
+            approval: replacement,
+          };
+        }
+
+        const nextStatus = input.decision === "approve" ? "approved" : "rejected";
+
+        const [updated] = await tx
+          .update(approvals)
+          .set({
+            status: nextStatus,
+            decisionPayload: { decision: input.decision },
+            decidedAt: new Date(),
+            updatedAt: new Date(),
+          })
+          .where(and(
+            eq(approvals.id, current.id),
+            eq(approvals.status, "pending"),
+          ))
+          .returning();
+
+        if (!updated) {
+          throw new TRPCError({ code: "CONFLICT", message: "Approval changed concurrently" });
+        }
+
+        await tx.insert(auditEvents).values({
+          userId: ctx.session.user.id,
+          workflowId: current.workflowId,
+          requestId: ctx.requestId,
+          eventType: "approval." + nextStatus,
+          outcome: "success",
+          metadata: { approvalId: current.id },
+        });
+
+        return {
+          status: nextStatus,
+          approval: updated,
+        };
+      });
+
+      // Throw only after the transaction commits the expiration.
+      if (result.status === "expired") {
+        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Approval has expired" });
+      }
+      return result;
+    }),
+});

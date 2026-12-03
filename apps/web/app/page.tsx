@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 const goals = [
   "Learn preferences with expected information gain",
   "Research companies and contacts with traceable evidence",
@@ -10,7 +12,11 @@ export default function HomePage() {
     <main style={{ maxWidth: 760, margin: "64px auto", fontFamily: "system-ui", padding: 24 }}>
       <p style={{ textTransform: "uppercase", letterSpacing: 1.2 }}>Karera</p>
       <h1>Conversational career agent</h1>
-      <p>Repository foundation is live. The first product slice is the controlled evidence-grounded outreach demo.</p>
+      <p>Explore the classroom prototype for evidence-grounded career outreach.</p>
+      <p>
+        <Link href="/demo">Open the classroom demo</Link>
+        {" "}· Review a sourced draft and simulate delivery. No emails are sent.
+      </p>
       <ul>{goals.map((goal) => <li key={goal}>{goal}</li>)}</ul>
     </main>
   );
