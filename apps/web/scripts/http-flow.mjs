@@ -53,6 +53,20 @@ async function request(path, { method = "GET", body, cookie } = {}) {
   return { status: response.status, data: await response.json(), cookies: response.headers.getSetCookie() };
 }
 
+async function browserPage(path, cookie) {
+  const response = await fetch(origin + path, {
+    headers: { Accept: "text/html", ...(cookie ? { Cookie: cookie } : {}) },
+    redirect: "manual",
+    signal: AbortSignal.timeout(10_000),
+  });
+  const location = response.headers.get("location");
+  return {
+    status: response.status,
+    location: location ? new URL(location, origin).pathname : null,
+    html: await response.text(),
+  };
+}
+
 async function ready() {
   for (let attempt = 0; attempt < 60; attempt++) {
     if (server.exitCode !== null || server.signalCode !== null) throw new Error("Next.js exited before readiness");
@@ -79,7 +93,7 @@ async function identity(label) {
   // A production build sets Secure cookies. Pass the localhost-only test cookie explicitly.
   const cookie = login.cookies.map((part) => part.split(";", 1)[0]).join("; ");
   assert.ok(cookie, "sign in must return a session cookie");
-  return { cookie, id: signup.data.user.id };
+  return { cookie, id: signup.data.user.id, email };
 }
 
 async function rpc(name, input, cookie, mutation = false) {
@@ -112,10 +126,30 @@ async function seed(workflowId, userId, payload, expiresAt = null) {
 
 try {
   await ready();
+  const signedOutAccount = await browserPage("/account");
+  assert.equal(signedOutAccount.status, 307, "protected account redirects without a session");
+  assert.equal(signedOutAccount.location, "/sign-in");
+  const form = await browserPage("/sign-in");
+  assert.equal(form.status, 200, "real sign-in form is reachable");
+  assert.match(form.html, /Sign in to Karera/);
   denied(await rpc("workflow.list", { limit: 10 }), 401, "UNAUTHORIZED", "anonymous list");
   const owner = await identity("owner");
   const other = await identity("other");
   assert.notEqual(owner.id, other.id);
+
+  const account = await browserPage("/account", owner.cookie);
+  assert.equal(account.status, 200, "signed-in account page");
+  assert.ok(account.html.includes(owner.email) && !account.html.includes(other.email), "show only the current account");
+  const secondAccount = await browserPage("/account", other.cookie);
+  assert.equal(secondAccount.status, 200, "second user account page");
+  assert.ok(secondAccount.html.includes(other.email) && !secondAccount.html.includes(owner.email), "second user's account stays isolated");
+  const signedInForm = await browserPage("/sign-in", owner.cookie);
+  assert.equal(signedInForm.status, 307, "existing session skips the sign-in screen");
+  assert.equal(signedInForm.location, "/account");
+  const reloadedAccount = await browserPage("/account", owner.cookie);
+  assert.equal(reloadedAccount.status, 200, "account remains available on reload");
+  assert.ok(reloadedAccount.html.includes(owner.email));
+  console.log("PASS signed-in pages, reload, and account separation");
 
   const workflow = success(await rpc("workflow.create", { type: "outreach", initialState: { fixture: true } }, owner.cookie, true), "create outreach workflow");
   const lookup = { workflowId: workflow.id };
@@ -171,6 +205,15 @@ try {
   assert.ok(!success(await rpc("approval.pending", { limit: 10 }, owner.cookie), "pending after cancellation").some((row) => row.id === cancelled.approvalId));
   denied(await rpc("approval.decide", { ...cancelled, decision: "approve" }, owner.cookie, true), 409, "CONFLICT", "cancelled workflow cannot be approved");
   console.log("PASS workflow cancellation hides and blocks pending approvals");
+
+  for (const user of [owner, other]) {
+    const logout = await request("/api/auth/sign-out", { method: "POST", body: {}, cookie: user.cookie });
+    assert.equal(logout.status, 200, "sign out");
+    const afterSignOut = await browserPage("/account", user.cookie);
+    assert.equal(afterSignOut.status, 307, "sign out removes account access");
+    assert.equal(afterSignOut.location, "/sign-in");
+  }
+  console.log("PASS sign-out revokes both synthetic sessions");
 } finally {
   try {
     if (userIds.length) await pool.query("delete from audit_events where user_id = any($1::text[])", [userIds]);

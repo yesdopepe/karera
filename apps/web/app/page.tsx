@@ -17,6 +17,7 @@ export default function HomePage() {
         <Link href="/demo">Open the classroom demo</Link>
         {" "}· Review a sourced draft and simulate delivery. No emails are sent.
       </p>
+      <p><Link href="/sign-in">Sign in to your Karera account</Link></p>
       <ul>{goals.map((goal) => <li key={goal}>{goal}</li>)}</ul>
     </main>
   );
