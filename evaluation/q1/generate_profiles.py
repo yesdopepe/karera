@@ -8,9 +8,11 @@ import json
 from pathlib import Path
 import sys
 
-SCHEMA_VERSION = "karera-q1-profiles/v1"
+SCHEMA_VERSION = "karera-q1-profiles/v2"
+# Keep the v1 weight stream fixed to isolate changes to category assignment.
+WEIGHT_DRAW_VERSION = "karera-q1-profiles/v1"
 CANONICAL_SEED = 401
-FIXTURE = Path(__file__).with_name("profiles.v1.json")
+FIXTURE = Path(__file__).with_name("profiles.v2.json")
 DIMENSIONS = {
     "work_mode": ("remote", "hybrid", "on_site"),
     "task_family": ("data_engineering", "applied_ml", "backend", "analytics", "research"),
@@ -26,16 +28,18 @@ ARCHETYPES = {
     "organization_first": "company_type",
 }
 PROFILES_PER_ARCHETYPE = 10
+PAIR_COVERAGE = (("work_mode", "location_market"), ("seniority", "company_type"))
+MAX_ASSIGNMENT_ATTEMPTS = 1024
 
 
-def stable_draw(seed, profile_id, label):
-    key = f"{SCHEMA_VERSION}|{seed}|{profile_id}|{label}"
+def stable_draw(seed, profile_id, label, version=SCHEMA_VERSION):
+    key = f"{version}|{seed}|{profile_id}|{label}"
     return int.from_bytes(sha256(key.encode("utf-8")).digest()[:8], "big")
 
 
 def weights_for(seed, profile_id, priority):
     raw = {
-        name: (42 if name == priority else 7) + stable_draw(seed, profile_id, f"weight:{name}") % 8
+        name: (42 if name == priority else 7) + (stable_draw(seed, profile_id, f"weight:{name}", WEIGHT_DRAW_VERSION) % 8)
         for name in DIMENSIONS
     }
     total = sum(raw.values())
@@ -47,20 +51,49 @@ def weights_for(seed, profile_id, priority):
     return units
 
 
+def balanced_column(seed, archetype, name, attempt=0):
+    """Independently order balanced category slots for one feature."""
+    options = DIMENSIONS[name]
+    ranked = sorted(
+        options,
+        key=lambda option: (stable_draw(seed, archetype, f"extras:{name}:{option}"), option),
+    )
+    copies, extras = divmod(PROFILES_PER_ARCHETYPE, len(ranked))
+    slots = ranked * copies + ranked[:extras]
+    indexes = sorted(
+        range(len(slots)),
+        key=lambda index: (stable_draw(seed, archetype, f"slots:{name}:{attempt}:{index}"), index),
+    )
+    return [slots[index] for index in indexes]
+
+
+def coverage_target(left, right):
+    return min(PROFILES_PER_ARCHETYPE, len(DIMENSIONS[left]) * len(DIMENSIONS[right]))
+
+
+def balanced_assignments(seed, archetype):
+    columns = {name: balanced_column(seed, archetype, name) for name in DIMENSIONS}
+    # Preserve margins and independently seeded ordering; condition only the second
+    # column of each guarded pair to rule out deterministic cross-feature shortcuts.
+    for left, right in PAIR_COVERAGE:
+        for attempt in range(MAX_ASSIGNMENT_ATTEMPTS):
+            candidate = columns[right] if attempt == 0 else balanced_column(seed, archetype, right, attempt)
+            if len(set(zip(columns[left], candidate))) == coverage_target(left, right):
+                columns[right] = candidate
+                break
+        else:
+            raise ValueError(f"{archetype}: unable to satisfy coverage for {left} x {right} (seed {seed})")
+    return columns
+
+
 def generate(seed):
     profiles = []
     for archetype, priority in ARCHETYPES.items():
         first_index = len(profiles) + 1
+        columns = balanced_assignments(seed, archetype)
         for group_index in range(PROFILES_PER_ARCHETYPE):
             profile_id = f"synthetic-{first_index + group_index:03d}"
-            preferred = {}
-            for name, options in DIMENSIONS.items():
-                # Balanced category coverage per group, with a stable seeded permutation.
-                ranked = sorted(
-                    options,
-                    key=lambda option: (stable_draw(seed, archetype, f"{name}:{option}"), option),
-                )
-                preferred[name] = ranked[group_index % len(ranked)]
+            preferred = {name: values[group_index] for name, values in columns.items()}
             profiles.append({
                 "profile_id": profile_id,
                 "archetype": archetype,
@@ -81,6 +114,8 @@ def generate(seed):
 
 
 def validate(result):
+    if result["schema_version"] != SCHEMA_VERSION:
+        raise ValueError("unexpected fixture version")
     profiles = result["profiles"]
     if len(profiles) != 50 or len({entry["profile_id"] for entry in profiles}) != 50:
         raise ValueError("expected exactly 50 distinct profiles")
@@ -104,6 +139,11 @@ def validate(result):
             counts = Counter(entry["oracle"]["preferred"][name] for entry in group)
             if set(counts) != set(options) or max(counts.values()) - min(counts.values()) > 1:
                 raise ValueError(f"{archetype}: unbalanced categories for {name}")
+        for left, right in PAIR_COVERAGE:
+            pairs = {(entry["oracle"]["preferred"][left], entry["oracle"]["preferred"][right]) for entry in group}
+            expected = coverage_target(left, right)
+            if len(pairs) != expected:
+                raise ValueError(f"{archetype}: expected {expected} distinct preference pairs for {left} x {right}")
 
 
 def fixture_bytes(seed):

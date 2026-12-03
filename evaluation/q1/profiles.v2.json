@@ -1,5 +1,5 @@
 {
-  "schema_version": "karera-q1-profiles/v1",
+  "schema_version": "karera-q1-profiles/v2",
   "seed": 401,
   "provenance": "fully_synthetic_no_personal_data",
   "feature_values": {
@@ -39,10 +39,10 @@
       "archetype": "work_mode_first",
       "oracle": {
         "preferred": {
-          "work_mode": "remote",
-          "task_family": "backend",
-          "seniority": "mid",
-          "location_market": "turkiye",
+          "work_mode": "on_site",
+          "task_family": "data_engineering",
+          "seniority": "intern",
+          "location_market": "global_remote",
           "company_type": "public_research"
         },
         "weight_permille": {
@@ -59,11 +59,11 @@
       "archetype": "work_mode_first",
       "oracle": {
         "preferred": {
-          "work_mode": "on_site",
-          "task_family": "data_engineering",
-          "seniority": "senior",
+          "work_mode": "remote",
+          "task_family": "research",
+          "seniority": "intern",
           "location_market": "global_remote",
-          "company_type": "startup"
+          "company_type": "enterprise"
         },
         "weight_permille": {
           "work_mode": 488,
@@ -80,10 +80,10 @@
       "oracle": {
         "preferred": {
           "work_mode": "hybrid",
-          "task_family": "analytics",
-          "seniority": "intern",
-          "location_market": "europe",
-          "company_type": "enterprise"
+          "task_family": "backend",
+          "seniority": "entry",
+          "location_market": "global_remote",
+          "company_type": "startup"
         },
         "weight_permille": {
           "work_mode": 525,
@@ -99,11 +99,11 @@
       "archetype": "work_mode_first",
       "oracle": {
         "preferred": {
-          "work_mode": "remote",
-          "task_family": "research",
-          "seniority": "entry",
-          "location_market": "turkiye",
-          "company_type": "scaleup"
+          "work_mode": "hybrid",
+          "task_family": "backend",
+          "seniority": "mid",
+          "location_market": "europe",
+          "company_type": "startup"
         },
         "weight_permille": {
           "work_mode": 557,
@@ -119,11 +119,11 @@
       "archetype": "work_mode_first",
       "oracle": {
         "preferred": {
-          "work_mode": "on_site",
-          "task_family": "applied_ml",
+          "work_mode": "remote",
+          "task_family": "analytics",
           "seniority": "mid",
-          "location_market": "global_remote",
-          "company_type": "public_research"
+          "location_market": "turkiye",
+          "company_type": "enterprise"
         },
         "weight_permille": {
           "work_mode": 500,
@@ -139,8 +139,8 @@
       "archetype": "work_mode_first",
       "oracle": {
         "preferred": {
-          "work_mode": "hybrid",
-          "task_family": "backend",
+          "work_mode": "on_site",
+          "task_family": "applied_ml",
           "seniority": "senior",
           "location_market": "europe",
           "company_type": "startup"
@@ -159,9 +159,9 @@
       "archetype": "work_mode_first",
       "oracle": {
         "preferred": {
-          "work_mode": "remote",
-          "task_family": "data_engineering",
-          "seniority": "intern",
+          "work_mode": "on_site",
+          "task_family": "research",
+          "seniority": "senior",
           "location_market": "turkiye",
           "company_type": "enterprise"
         },
@@ -179,11 +179,11 @@
       "archetype": "work_mode_first",
       "oracle": {
         "preferred": {
-          "work_mode": "on_site",
-          "task_family": "analytics",
-          "seniority": "entry",
-          "location_market": "global_remote",
-          "company_type": "scaleup"
+          "work_mode": "remote",
+          "task_family": "applied_ml",
+          "seniority": "senior",
+          "location_market": "europe",
+          "company_type": "public_research"
         },
         "weight_permille": {
           "work_mode": 550,
@@ -200,10 +200,10 @@
       "oracle": {
         "preferred": {
           "work_mode": "hybrid",
-          "task_family": "research",
+          "task_family": "data_engineering",
           "seniority": "mid",
-          "location_market": "europe",
-          "company_type": "public_research"
+          "location_market": "turkiye",
+          "company_type": "scaleup"
         },
         "weight_permille": {
           "work_mode": 472,
@@ -219,11 +219,11 @@
       "archetype": "work_mode_first",
       "oracle": {
         "preferred": {
-          "work_mode": "remote",
-          "task_family": "applied_ml",
-          "seniority": "senior",
-          "location_market": "turkiye",
-          "company_type": "startup"
+          "work_mode": "on_site",
+          "task_family": "analytics",
+          "seniority": "entry",
+          "location_market": "global_remote",
+          "company_type": "scaleup"
         },
         "weight_permille": {
           "work_mode": 490,
@@ -239,11 +239,11 @@
       "archetype": "task_first",
       "oracle": {
         "preferred": {
-          "work_mode": "on_site",
-          "task_family": "data_engineering",
-          "seniority": "senior",
-          "location_market": "global_remote",
-          "company_type": "scaleup"
+          "work_mode": "hybrid",
+          "task_family": "backend",
+          "seniority": "intern",
+          "location_market": "europe",
+          "company_type": "public_research"
         },
         "weight_permille": {
           "work_mode": 144,
@@ -260,10 +260,10 @@
       "oracle": {
         "preferred": {
           "work_mode": "remote",
-          "task_family": "analytics",
-          "seniority": "entry",
-          "location_market": "turkiye",
-          "company_type": "startup"
+          "task_family": "backend",
+          "seniority": "senior",
+          "location_market": "global_remote",
+          "company_type": "public_research"
         },
         "weight_permille": {
           "work_mode": 77,
@@ -280,9 +280,9 @@
       "oracle": {
         "preferred": {
           "work_mode": "hybrid",
-          "task_family": "backend",
-          "seniority": "intern",
-          "location_market": "europe",
+          "task_family": "research",
+          "seniority": "mid",
+          "location_market": "turkiye",
           "company_type": "public_research"
         },
         "weight_permille": {
@@ -300,10 +300,10 @@
       "oracle": {
         "preferred": {
           "work_mode": "on_site",
-          "task_family": "research",
-          "seniority": "mid",
-          "location_market": "global_remote",
-          "company_type": "enterprise"
+          "task_family": "data_engineering",
+          "seniority": "entry",
+          "location_market": "turkiye",
+          "company_type": "startup"
         },
         "weight_permille": {
           "work_mode": 141,
@@ -319,11 +319,11 @@
       "archetype": "task_first",
       "oracle": {
         "preferred": {
-          "work_mode": "remote",
-          "task_family": "applied_ml",
-          "seniority": "senior",
-          "location_market": "turkiye",
-          "company_type": "scaleup"
+          "work_mode": "on_site",
+          "task_family": "research",
+          "seniority": "intern",
+          "location_market": "europe",
+          "company_type": "enterprise"
         },
         "weight_permille": {
           "work_mode": 81,
@@ -340,10 +340,10 @@
       "oracle": {
         "preferred": {
           "work_mode": "hybrid",
-          "task_family": "data_engineering",
-          "seniority": "entry",
-          "location_market": "europe",
-          "company_type": "startup"
+          "task_family": "analytics",
+          "seniority": "mid",
+          "location_market": "global_remote",
+          "company_type": "enterprise"
         },
         "weight_permille": {
           "work_mode": 146,
@@ -359,11 +359,11 @@
       "archetype": "task_first",
       "oracle": {
         "preferred": {
-          "work_mode": "on_site",
-          "task_family": "analytics",
-          "seniority": "intern",
-          "location_market": "global_remote",
-          "company_type": "public_research"
+          "work_mode": "remote",
+          "task_family": "applied_ml",
+          "seniority": "entry",
+          "location_market": "turkiye",
+          "company_type": "enterprise"
         },
         "weight_permille": {
           "work_mode": 106,
@@ -379,11 +379,11 @@
       "archetype": "task_first",
       "oracle": {
         "preferred": {
-          "work_mode": "remote",
-          "task_family": "backend",
-          "seniority": "mid",
-          "location_market": "turkiye",
-          "company_type": "enterprise"
+          "work_mode": "on_site",
+          "task_family": "data_engineering",
+          "seniority": "senior",
+          "location_market": "global_remote",
+          "company_type": "scaleup"
         },
         "weight_permille": {
           "work_mode": 122,
@@ -399,11 +399,11 @@
       "archetype": "task_first",
       "oracle": {
         "preferred": {
-          "work_mode": "hybrid",
-          "task_family": "research",
+          "work_mode": "remote",
+          "task_family": "applied_ml",
           "seniority": "senior",
-          "location_market": "europe",
-          "company_type": "scaleup"
+          "location_market": "turkiye",
+          "company_type": "startup"
         },
         "weight_permille": {
           "work_mode": 96,
@@ -419,11 +419,11 @@
       "archetype": "task_first",
       "oracle": {
         "preferred": {
-          "work_mode": "on_site",
-          "task_family": "applied_ml",
+          "work_mode": "remote",
+          "task_family": "analytics",
           "seniority": "entry",
-          "location_market": "global_remote",
-          "company_type": "startup"
+          "location_market": "europe",
+          "company_type": "scaleup"
         },
         "weight_permille": {
           "work_mode": 89,
@@ -440,9 +440,9 @@
       "oracle": {
         "preferred": {
           "work_mode": "hybrid",
-          "task_family": "analytics",
+          "task_family": "applied_ml",
           "seniority": "mid",
-          "location_market": "turkiye",
+          "location_market": "global_remote",
           "company_type": "public_research"
         },
         "weight_permille": {
@@ -461,7 +461,7 @@
         "preferred": {
           "work_mode": "on_site",
           "task_family": "data_engineering",
-          "seniority": "intern",
+          "seniority": "entry",
           "location_market": "europe",
           "company_type": "scaleup"
         },
@@ -479,10 +479,10 @@
       "archetype": "level_first",
       "oracle": {
         "preferred": {
-          "work_mode": "remote",
-          "task_family": "research",
-          "seniority": "senior",
-          "location_market": "global_remote",
+          "work_mode": "hybrid",
+          "task_family": "data_engineering",
+          "seniority": "mid",
+          "location_market": "europe",
           "company_type": "enterprise"
         },
         "weight_permille": {
@@ -499,9 +499,9 @@
       "archetype": "level_first",
       "oracle": {
         "preferred": {
-          "work_mode": "hybrid",
-          "task_family": "backend",
-          "seniority": "entry",
+          "work_mode": "on_site",
+          "task_family": "analytics",
+          "seniority": "intern",
           "location_market": "turkiye",
           "company_type": "startup"
         },
@@ -519,11 +519,11 @@
       "archetype": "level_first",
       "oracle": {
         "preferred": {
-          "work_mode": "on_site",
-          "task_family": "applied_ml",
-          "seniority": "mid",
-          "location_market": "europe",
-          "company_type": "public_research"
+          "work_mode": "remote",
+          "task_family": "analytics",
+          "seniority": "senior",
+          "location_market": "global_remote",
+          "company_type": "enterprise"
         },
         "weight_permille": {
           "work_mode": 148,
@@ -539,11 +539,11 @@
       "archetype": "level_first",
       "oracle": {
         "preferred": {
-          "work_mode": "remote",
-          "task_family": "analytics",
-          "seniority": "intern",
-          "location_market": "global_remote",
-          "company_type": "scaleup"
+          "work_mode": "hybrid",
+          "task_family": "backend",
+          "seniority": "senior",
+          "location_market": "turkiye",
+          "company_type": "public_research"
         },
         "weight_permille": {
           "work_mode": 91,
@@ -559,10 +559,10 @@
       "archetype": "level_first",
       "oracle": {
         "preferred": {
-          "work_mode": "hybrid",
-          "task_family": "data_engineering",
-          "seniority": "senior",
-          "location_market": "turkiye",
+          "work_mode": "on_site",
+          "task_family": "applied_ml",
+          "seniority": "intern",
+          "location_market": "global_remote",
           "company_type": "enterprise"
         },
         "weight_permille": {
@@ -581,9 +581,9 @@
         "preferred": {
           "work_mode": "on_site",
           "task_family": "research",
-          "seniority": "entry",
-          "location_market": "europe",
-          "company_type": "startup"
+          "seniority": "intern",
+          "location_market": "turkiye",
+          "company_type": "scaleup"
         },
         "weight_permille": {
           "work_mode": 148,
@@ -602,8 +602,8 @@
           "work_mode": "remote",
           "task_family": "backend",
           "seniority": "mid",
-          "location_market": "global_remote",
-          "company_type": "public_research"
+          "location_market": "turkiye",
+          "company_type": "scaleup"
         },
         "weight_permille": {
           "work_mode": 127,
@@ -619,11 +619,11 @@
       "archetype": "level_first",
       "oracle": {
         "preferred": {
-          "work_mode": "hybrid",
-          "task_family": "applied_ml",
-          "seniority": "intern",
-          "location_market": "turkiye",
-          "company_type": "scaleup"
+          "work_mode": "remote",
+          "task_family": "research",
+          "seniority": "entry",
+          "location_market": "europe",
+          "company_type": "startup"
         },
         "weight_permille": {
           "work_mode": 149,
@@ -639,11 +639,11 @@
       "archetype": "market_first",
       "oracle": {
         "preferred": {
-          "work_mode": "hybrid",
-          "task_family": "applied_ml",
-          "seniority": "mid",
-          "location_market": "turkiye",
-          "company_type": "startup"
+          "work_mode": "remote",
+          "task_family": "analytics",
+          "seniority": "entry",
+          "location_market": "europe",
+          "company_type": "public_research"
         },
         "weight_permille": {
           "work_mode": 150,
@@ -659,11 +659,11 @@
       "archetype": "market_first",
       "oracle": {
         "preferred": {
-          "work_mode": "remote",
-          "task_family": "backend",
-          "seniority": "intern",
-          "location_market": "europe",
-          "company_type": "enterprise"
+          "work_mode": "on_site",
+          "task_family": "research",
+          "seniority": "senior",
+          "location_market": "global_remote",
+          "company_type": "startup"
         },
         "weight_permille": {
           "work_mode": 107,
@@ -679,11 +679,11 @@
       "archetype": "market_first",
       "oracle": {
         "preferred": {
-          "work_mode": "on_site",
+          "work_mode": "remote",
           "task_family": "analytics",
-          "seniority": "senior",
-          "location_market": "global_remote",
-          "company_type": "public_research"
+          "seniority": "intern",
+          "location_market": "turkiye",
+          "company_type": "scaleup"
         },
         "weight_permille": {
           "work_mode": 122,
@@ -699,11 +699,11 @@
       "archetype": "market_first",
       "oracle": {
         "preferred": {
-          "work_mode": "hybrid",
-          "task_family": "research",
-          "seniority": "entry",
-          "location_market": "turkiye",
-          "company_type": "scaleup"
+          "work_mode": "on_site",
+          "task_family": "backend",
+          "seniority": "mid",
+          "location_market": "global_remote",
+          "company_type": "public_research"
         },
         "weight_permille": {
           "work_mode": 92,
@@ -719,11 +719,11 @@
       "archetype": "market_first",
       "oracle": {
         "preferred": {
-          "work_mode": "remote",
-          "task_family": "data_engineering",
-          "seniority": "mid",
-          "location_market": "europe",
-          "company_type": "startup"
+          "work_mode": "hybrid",
+          "task_family": "applied_ml",
+          "seniority": "entry",
+          "location_market": "turkiye",
+          "company_type": "scaleup"
         },
         "weight_permille": {
           "work_mode": 149,
@@ -739,9 +739,9 @@
       "archetype": "market_first",
       "oracle": {
         "preferred": {
-          "work_mode": "on_site",
-          "task_family": "applied_ml",
-          "seniority": "intern",
+          "work_mode": "remote",
+          "task_family": "backend",
+          "seniority": "entry",
           "location_market": "global_remote",
           "company_type": "enterprise"
         },
@@ -760,10 +760,10 @@
       "oracle": {
         "preferred": {
           "work_mode": "hybrid",
-          "task_family": "backend",
-          "seniority": "senior",
-          "location_market": "turkiye",
-          "company_type": "public_research"
+          "task_family": "data_engineering",
+          "seniority": "mid",
+          "location_market": "europe",
+          "company_type": "enterprise"
         },
         "weight_permille": {
           "work_mode": 125,
@@ -779,11 +779,11 @@
       "archetype": "market_first",
       "oracle": {
         "preferred": {
-          "work_mode": "remote",
-          "task_family": "analytics",
-          "seniority": "entry",
+          "work_mode": "on_site",
+          "task_family": "data_engineering",
+          "seniority": "senior",
           "location_market": "europe",
-          "company_type": "scaleup"
+          "company_type": "public_research"
         },
         "weight_permille": {
           "work_mode": 132,
@@ -799,9 +799,9 @@
       "archetype": "market_first",
       "oracle": {
         "preferred": {
-          "work_mode": "on_site",
-          "task_family": "research",
-          "seniority": "mid",
+          "work_mode": "hybrid",
+          "task_family": "applied_ml",
+          "seniority": "intern",
           "location_market": "global_remote",
           "company_type": "startup"
         },
@@ -819,11 +819,11 @@
       "archetype": "market_first",
       "oracle": {
         "preferred": {
-          "work_mode": "hybrid",
-          "task_family": "data_engineering",
-          "seniority": "intern",
+          "work_mode": "on_site",
+          "task_family": "research",
+          "seniority": "mid",
           "location_market": "turkiye",
-          "company_type": "enterprise"
+          "company_type": "scaleup"
         },
         "weight_permille": {
           "work_mode": 134,
@@ -841,9 +841,9 @@
         "preferred": {
           "work_mode": "hybrid",
           "task_family": "analytics",
-          "seniority": "entry",
-          "location_market": "europe",
-          "company_type": "enterprise"
+          "seniority": "senior",
+          "location_market": "turkiye",
+          "company_type": "public_research"
         },
         "weight_permille": {
           "work_mode": 136,
@@ -860,10 +860,10 @@
       "oracle": {
         "preferred": {
           "work_mode": "remote",
-          "task_family": "research",
+          "task_family": "applied_ml",
           "seniority": "senior",
-          "location_market": "turkiye",
-          "company_type": "startup"
+          "location_market": "global_remote",
+          "company_type": "enterprise"
         },
         "weight_permille": {
           "work_mode": 84,
@@ -879,11 +879,11 @@
       "archetype": "organization_first",
       "oracle": {
         "preferred": {
-          "work_mode": "on_site",
+          "work_mode": "hybrid",
           "task_family": "data_engineering",
           "seniority": "intern",
-          "location_market": "global_remote",
-          "company_type": "public_research"
+          "location_market": "europe",
+          "company_type": "startup"
         },
         "weight_permille": {
           "work_mode": 141,
@@ -899,9 +899,9 @@
       "archetype": "organization_first",
       "oracle": {
         "preferred": {
-          "work_mode": "hybrid",
-          "task_family": "backend",
-          "seniority": "mid",
+          "work_mode": "on_site",
+          "task_family": "applied_ml",
+          "seniority": "entry",
           "location_market": "europe",
           "company_type": "scaleup"
         },
@@ -919,10 +919,10 @@
       "archetype": "organization_first",
       "oracle": {
         "preferred": {
-          "work_mode": "remote",
-          "task_family": "applied_ml",
-          "seniority": "entry",
-          "location_market": "turkiye",
+          "work_mode": "on_site",
+          "task_family": "backend",
+          "seniority": "intern",
+          "location_market": "global_remote",
           "company_type": "enterprise"
         },
         "weight_permille": {
@@ -939,11 +939,11 @@
       "archetype": "organization_first",
       "oracle": {
         "preferred": {
-          "work_mode": "on_site",
-          "task_family": "analytics",
-          "seniority": "senior",
-          "location_market": "global_remote",
-          "company_type": "startup"
+          "work_mode": "remote",
+          "task_family": "data_engineering",
+          "seniority": "intern",
+          "location_market": "turkiye",
+          "company_type": "public_research"
         },
         "weight_permille": {
           "work_mode": 124,
@@ -959,11 +959,11 @@
       "archetype": "organization_first",
       "oracle": {
         "preferred": {
-          "work_mode": "hybrid",
-          "task_family": "research",
-          "seniority": "intern",
-          "location_market": "europe",
-          "company_type": "public_research"
+          "work_mode": "on_site",
+          "task_family": "backend",
+          "seniority": "mid",
+          "location_market": "turkiye",
+          "company_type": "scaleup"
         },
         "weight_permille": {
           "work_mode": 150,
@@ -979,11 +979,11 @@
       "archetype": "organization_first",
       "oracle": {
         "preferred": {
-          "work_mode": "remote",
-          "task_family": "data_engineering",
-          "seniority": "mid",
-          "location_market": "turkiye",
-          "company_type": "scaleup"
+          "work_mode": "hybrid",
+          "task_family": "research",
+          "seniority": "entry",
+          "location_market": "global_remote",
+          "company_type": "enterprise"
         },
         "weight_permille": {
           "work_mode": 84,
@@ -999,11 +999,11 @@
       "archetype": "organization_first",
       "oracle": {
         "preferred": {
-          "work_mode": "on_site",
-          "task_family": "backend",
+          "work_mode": "hybrid",
+          "task_family": "research",
           "seniority": "entry",
           "location_market": "global_remote",
-          "company_type": "enterprise"
+          "company_type": "startup"
         },
         "weight_permille": {
           "work_mode": 141,
@@ -1019,11 +1019,11 @@
       "archetype": "organization_first",
       "oracle": {
         "preferred": {
-          "work_mode": "hybrid",
-          "task_family": "applied_ml",
-          "seniority": "senior",
+          "work_mode": "remote",
+          "task_family": "analytics",
+          "seniority": "mid",
           "location_market": "europe",
-          "company_type": "startup"
+          "company_type": "public_research"
         },
         "weight_permille": {
           "work_mode": 112,
