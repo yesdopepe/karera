@@ -1,10 +1,14 @@
 # Karera classroom demo and staging runbook
 
+## Show the hosted classroom demo
+
+Open [Karera's class demo](https://karera-class-demo.vercel.app/demo), click **Demo sign-in**, and walk through **Overview → Job tracker → Outreach → Activity**. Change a sample job stage or approve and simulate the Vidco draft to add a timeline entry. Demo sign-in uses only a temporary browser session. No real account, database, generated outreach, or email provider is connected. The public Vercel site is a standalone snapshot, not an automatic release from `main`.
+
 ## Rehearse locally
 
 Use Node 22 and pnpm 10.22.0 (`corepack enable`). Run `pnpm install --frozen-lockfile`. Copy `.env.example` to `apps/web/.env.local` for Next.js. Use a fresh local/disposable PostgreSQL database. Set `DATABASE_URL` and (if separate) `DATABASE_MIGRATION_URL` in your shell when running `pnpm --filter @karera/web db:migrate`; the Next-only `.env.local` file is not loaded by Drizzle. Set `BETTER_AUTH_URL=http://localhost:3000` and independently generate a long random `BETTER_AUTH_SECRET`. Never commit local environment files.
 
-Run `pnpm --filter @karera/web dev`. Visit `http://localhost:3000/demo`. Show the Vidco sources, edit the draft, approve it, edit again to invalidate the approval, reapprove, then produce one simulated receipt. The demo is a browser-only fixture. No actual email, OAuth, external fetch, live vacancy claim, or backend dispatch is involved. A refresh resets the fixture.
+Run `pnpm --filter @karera/web dev`. Visit `http://localhost:3000/demo`, click **Demo sign-in**, and open **Outreach**. Show the Vidco sources, edit the draft, approve it, edit again to invalidate the approval, reapprove, then produce one simulated receipt. The demo is a browser-only fixture. No actual email, OAuth, external fetch, live vacancy claim, or backend dispatch is involved. Refreshing resets the sample data and draft. **Sign out** clears the demo session.
 
 ## Verify the backend separately
 
