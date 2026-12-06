@@ -6,6 +6,7 @@ import { and, desc, eq, exists, ne } from "drizzle-orm";
 import { z } from "zod";
 
 import { approvals, auditEvents, workflows } from "@/server/db/schema";
+import { pilotAction } from "@/server/outreach/pilot";
 import { hashPayload } from "@/server/security/payload-hash";
 
 import { protectedProcedure, router } from "../init";
@@ -68,6 +69,10 @@ export const approvalRouter = router({
 
         if (!current) {
           throw new TRPCError({ code: "NOT_FOUND", message: "Approval not found" });
+        }
+
+        if (current.actionType === pilotAction) {
+          throw new TRPCError({ code: "CONFLICT", message: "Use the outreach review to decide this draft" });
         }
 
         // Serialize this decision with cancellation of the underlying workflow.

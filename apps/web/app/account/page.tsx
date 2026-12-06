@@ -37,6 +37,7 @@ export default async function AccountPage() {
           <dl className={styles.accountDetails}>
             <div><dt>Signed-in email</dt><dd>{session.user.email}</dd></div>
           </dl>
+          <p><Link href="/account/outreach">Open the outreach pilot</Link></p>
           <SignOutButton />
         </div>
       </section>

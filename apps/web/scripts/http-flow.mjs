@@ -206,6 +206,65 @@ try {
   denied(await rpc("approval.decide", { ...cancelled, decision: "approve" }, owner.cookie, true), 409, "CONFLICT", "cancelled workflow cannot be approved");
   console.log("PASS workflow cancellation hides and blocks pending approvals");
 
+  // The typed pilot must create its own first approval; seed() is not used here.
+  const anonymousPilot = await browserPage("/account/outreach");
+  assert.equal(anonymousPilot.status, 307);
+  assert.equal(anonymousPilot.location, "/sign-in");
+  denied(await rpc("outreach.create", null, undefined, true), 401, "UNAUTHORIZED", "anonymous pilot");
+  assert.equal(success(await rpc("outreach.latest", null, owner.cookie), "no prior pilot"), null);
+  const draft = success(await rpc("outreach.create", null, owner.cookie, true), "create pilot without seeding");
+  assert.equal(draft.status, "waiting_approval");
+  assert.equal(draft.receipt, null);
+  assert.equal(draft.review.draft.recipient, "outreach-pilot@example.com");
+  const pilotKey = ({ workflowId, approvalId, payloadHash }) => ({ workflowId, approvalId, expectedPayloadHash: payloadHash });
+  const key = pilotKey(draft);
+  denied(await rpc("outreach.get", { workflowId: draft.workflowId }, other.cookie), 404, "NOT_FOUND", "peer cannot read pilot");
+  denied(await rpc("outreach.approve", key, other.cookie, true), 404, "NOT_FOUND", "peer cannot approve pilot");
+  denied(await rpc("outreach.edit", { ...key, draft: { tone: "concise", claim: "documented-api" } }, other.cookie, true), 404, "NOT_FOUND", "peer cannot edit pilot");
+  denied(await rpc("approval.decide", { approvalId: key.approvalId, expectedPayloadHash: key.expectedPayloadHash, decision: "approve" }, owner.cookie, true), 409, "CONFLICT", "generic approval cannot decide a pilot");
+  const unsupported = await rpc("outreach.edit", { ...key, draft: { tone: "warm", claim: "hiring-claim" } }, owner.cookie, true);
+  denied(unsupported, 400, "BAD_REQUEST", "real citation cannot support hiring claim");
+  assert.match(unsupported.data.error.message, /not a hiring claim/);
+  assert.deepEqual(success(await rpc("outreach.get", { workflowId: draft.workflowId }, owner.cookie), "failed edit did not mutate the draft"), draft);
+  const revision = success(await rpc("outreach.edit", { ...key, draft: { tone: "warm", claim: "documented-api" } }, owner.cookie, true), "edit creates fresh review");
+  assert.equal(revision.version, 2);
+  assert.notEqual(revision.approvalId, draft.approvalId);
+  assert.notEqual(revision.payloadHash, draft.payloadHash);
+  assert.equal(revision.receipt, null);
+  denied(await rpc("outreach.approve", key, owner.cookie, true), 412, "PRECONDITION_FAILED", "cannot approve old version");
+  const results = await Promise.all(Array.from({ length: 2 }, () => rpc("outreach.approve", pilotKey(revision), owner.cookie, true)));
+  const first = success(results[0], "approve pilot");
+  const retry = success(results[1], "retry same approval");
+  assert.deepEqual(retry.receipt, first.receipt);
+  assert.equal(first.receipt.id, revision.approvalId);
+  assert.equal(first.receipt.emailsSent, 0);
+  assert.equal(first.status, "completed");
+  assert.deepEqual(success(await rpc("outreach.get", { workflowId: draft.workflowId }, owner.cookie), "recover receipt after reload"), first);
+  assert.deepEqual(success(await rpc("outreach.latest", null, owner.cookie), "recover newest receipt from account"), first);
+  assert.equal(success(await rpc("outreach.latest", null, other.cookie), "peer has no outreach history"), null);
+  denied(await rpc("workflow.cancel", { workflowId: draft.workflowId }, owner.cookie, true), 409, "CONFLICT", "cannot cancel completed pilot");
+  const receiptCount = await pool.query("select count(*)::int as n from approvals where workflow_id = $1 and decision_payload->>'receipt' is not null", [draft.workflowId]);
+  assert.equal(receiptCount.rows[0].n, 1, "exactly one saved receipt");
+  const auditCount = await pool.query("select count(*)::int as n from audit_events where workflow_id = $1 and event_type = 'outreach.dry_run.recorded'", [draft.workflowId]);
+  assert.equal(auditCount.rows[0].n, 1, "exactly one receipt audit entry");
+  console.log("PASS signed-in outreach: no seeding, source check, isolation, edit/reapproval, one saved receipt, and zero emails");
+
+  const cancelledPilot = success(await rpc("outreach.create", null, owner.cookie, true), "create cancellable pilot");
+  success(await rpc("workflow.cancel", { workflowId: cancelledPilot.workflowId }, owner.cookie, true), "cancel before approving");
+  denied(await rpc("outreach.approve", pilotKey(cancelledPilot), owner.cookie, true), 409, "CONFLICT", "cancelled pilot cannot get a receipt");
+  assert.equal(success(await rpc("outreach.get", { workflowId: cancelledPilot.workflowId }, owner.cookie), "cancelled view").receipt, null);
+
+  const racing = success(await rpc("outreach.create", null, owner.cookie, true), "create race pilot");
+  const raceLookup = { workflowId: racing.workflowId };
+  const race = await Promise.all([
+    rpc("outreach.approve", pilotKey(racing), owner.cookie, true),
+    rpc("workflow.cancel", raceLookup, owner.cookie, true),
+  ]);
+  assert.deepEqual(race.map((response) => response.status).sort(), [200, 409], "only one terminal action commits");
+  const raced = success(await rpc("outreach.get", raceLookup, owner.cookie), "recover terminal result");
+  assert.ok((raced.status === "completed" && raced.receipt) || (raced.status === "cancelled" && !raced.receipt));
+  console.log("PASS outreach cancellation and approval are mutually exclusive");
+
   for (const user of [owner, other]) {
     const logout = await request("/api/auth/sign-out", { method: "POST", body: {}, cookie: user.cookie });
     assert.equal(logout.status, 200, "sign out");
