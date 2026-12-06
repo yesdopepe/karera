@@ -299,8 +299,8 @@ try {
   const locationPrompt = await ask(["Find job leads", "Data engineer"]);
   assert.equal(locationPrompt.status, 200);
   assert.match(locationPrompt.data.text, /remote work/);
-  const leads = await ask(["Find job leads", "Data engineer", "Remote"]);
-  assert.equal(leads.data.handoff?.href, "/account/leads?search=1&keyword=Data+engineer&location=remote");
+  const leadHandoff = await ask(["Find job leads", "Data engineer", "Remote"]);
+  assert.equal(leadHandoff.data.handoff?.href, "/account/leads?search=1&keyword=Data+engineer&location=remote");
   const campaign = await ask(["Plan a campaign"]);
   assert.equal(campaign.data.handoff?.href, "/account/outreach/campaign");
   console.log("PASS signed-in chat role/location follow-up and campaign review handoff");
