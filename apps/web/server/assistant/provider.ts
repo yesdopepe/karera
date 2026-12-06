@@ -12,8 +12,8 @@ export type AssistantReadTools = {
   hasSavedProfile: () => Promise<boolean>;
 };
 
-// The browser speaks only the reply contract. A future planner may replace this
-// adapter without adding permissions to the chat transport or accepting model URLs.
+// The browser speaks only the reply contract. The agent policy decides which
+// capabilities run; interpretation does not grant access to additional tools.
 export type AssistantReplyOptions = {
   allowExternalInterpretation?: boolean;
   priorLeadInterpretations?: ReadonlyArray<{ turn: number; intent: unknown }>;

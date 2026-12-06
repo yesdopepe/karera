@@ -6,7 +6,7 @@ export const ASSISTANT_MODE = "deterministic" as const;
 
 export type AssistantHandoff = {
   label: string;
-  href: "/account/application-preview" | "/account/application-preview/profile" | "/account/outreach" | "/account/outreach/campaign" | `/account/leads?${string}`;
+  href: "/account/application-preview" | "/account/application-preview/profile" | "/account/outreach" | "/account/outreach/campaign" | `/account/leads?${string}` | `/account/application-preview/greenhouse/${string}`;
 };
 
 export type AssistantReply = {

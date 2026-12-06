@@ -1,5 +1,9 @@
 import { eq } from "drizzle-orm";
 
+import { getApprovedApplicationContact } from "@/app/account/application-preview/profile/persistence";
+import { createCareerAgent } from "@/server/assistant/agent";
+import { findPublicLeads } from "@/server/leads/public-leads";
+import { getGreenhouseQuestions } from "@/server/leads/greenhouse-questions";
 import { createAssistantPost } from "@/server/assistant/http";
 import { createPreviewAssistantProvider } from "@/server/assistant/preview-provider";
 import { auth } from "@/server/auth";
@@ -16,7 +20,13 @@ export const POST = createAssistantPost({
     return session?.user.id ?? null;
   },
   trustedOrigins: () => getAuthRuntimeConfig().trustedOrigins,
-  provider: () => createPreviewAssistantProvider(),
+  provider: (userId) => createCareerAgent(createPreviewAssistantProvider(), {
+    searchJobs: findPublicLeads,
+    inspectApplication: getGreenhouseQuestions,
+    async approvedContact() {
+      return (await getApprovedApplicationContact(userId))?.contact ?? null;
+    },
+  }),
   async hasSavedProfile(userId) {
     const [profile] = await db.select({ id: candidateProfiles.id }).from(candidateProfiles)
       .where(eq(candidateProfiles.userId, userId)).limit(1);

@@ -69,3 +69,5 @@ See [docs/EARLY_DEMO.md](./docs/EARLY_DEMO.md) for the 3 December validation flo
 - Week 1 design pack substantially prepared;
 - approval-gated outreach safety core implemented and locally tested;
 - full real-company research/contact discovery/Gmail OAuth wiring remains open in issue #1.
+
+For the signed-in assistant’s tool loop, authority boundaries and production milestones, see [Career agent architecture](./docs/CAREER_AGENT_ARCHITECTURE.md).
