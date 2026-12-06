@@ -291,6 +291,20 @@ try {
   assert.ok((raced.status === "completed" && raced.receipt) || (raced.status === "cancelled" && !raced.receipt));
   console.log("PASS outreach cancellation and approval are mutually exclusive");
 
+  assert.equal((await request("/api/assistant", { method: "POST", body: { turns: ["Find job leads"] } })).status, 401);
+  const ask = (turns) => request("/api/assistant", { method: "POST", body: { turns }, cookie: owner.cookie });
+  const rolePrompt = await ask(["Find job leads"]);
+  assert.equal(rolePrompt.status, 200);
+  assert.match(rolePrompt.data.text, /kind of role/);
+  const locationPrompt = await ask(["Find job leads", "Data engineer"]);
+  assert.equal(locationPrompt.status, 200);
+  assert.match(locationPrompt.data.text, /remote work/);
+  const leads = await ask(["Find job leads", "Data engineer", "Remote"]);
+  assert.equal(leads.data.handoff?.href, "/account/leads?search=1&keyword=Data+engineer&location=remote");
+  const campaign = await ask(["Plan a campaign"]);
+  assert.equal(campaign.data.handoff?.href, "/account/outreach/campaign");
+  console.log("PASS signed-in chat role/location follow-up and campaign review handoff");
+
   for (const user of [owner, other]) {
     const logout = await request("/api/auth/sign-out", { method: "POST", body: {}, cookie: user.cookie });
     assert.equal(logout.status, 200, "sign out");
@@ -299,6 +313,13 @@ try {
     assert.equal(afterSignOut.location, "/sign-in");
   }
   console.log("PASS sign-out revokes both synthetic sessions");
+
+  const campaignTest = spawn(process.execPath, [new URL("./campaign-http.mjs", import.meta.url).pathname], {
+    env: { ...process.env, KARERA_CAMPAIGN_TEST_ORIGIN: origin },
+    stdio: "inherit",
+  });
+  assert.equal((await once(campaignTest, "exit"))[0], 0, "synthetic campaign HTTP flow");
+
 } finally {
   try {
     if (userIds.length) await pool.query("delete from audit_events where user_id = any($1::text[])", [userIds]);

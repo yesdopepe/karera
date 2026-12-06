@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "@/server/auth/session";
 import { getGreenhouseQuestions } from "@/server/leads/greenhouse-questions";
 
+import { getApprovedApplicationContact } from "../../profile/persistence";
 import { ContactReview } from "../contact-review";
 import styles from "../greenhouse.module.css";
 
@@ -31,13 +32,16 @@ const empty = {
 };
 
 export default async function GreenhouseReviewPage({ params }: { params: Promise<{ jobId: string }> }) {
-  if (!(await getServerSession())) redirect("/sign-in");
+  const session = await getServerSession();
+  if (!session) redirect("/sign-in");
 
   const { jobId } = await params;
   const result = await getGreenhouseQuestions(jobId);
   const state = result.status === "ready"
     ? (result.questions.length ? null : empty.no_questions)
     : empty[result.status];
+
+  const approved = result.status === "ready" && !state ? await getApprovedApplicationContact(session.user.id) : null;
 
   return (
     <main className={styles.page} aria-labelledby="greenhouse-review-title">
@@ -56,7 +60,7 @@ export default async function GreenhouseReviewPage({ params }: { params: Promise
                 Open official Greenhouse posting <span aria-hidden="true">↗</span><span className={styles.srOnly}> (new tab)</span>
               </a>
             </header>
-            <ContactReview key={jobId} questions={result.questions} />
+            <ContactReview questions={result.questions} approvedContact={approved?.contact ?? null} />
           </>
         ) : (
           <header className={styles.hero}>

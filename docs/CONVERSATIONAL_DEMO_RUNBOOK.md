@@ -1,0 +1,35 @@
+# Karera conversational demo
+
+This slice connects three parts of the [submitted proposal](./proposal/230291603_YamenKASHKASH.docx):
+the conversational agent ([#9](https://github.com/yesdopepe/karera/issues/9)),
+application review ([#12](https://github.com/yesdopepe/karera/issues/12)), and
+campaign approvals ([#11](https://github.com/yesdopepe/karera/issues/11)).
+Use a synthetic account on the protected Preview. Do not use the public classroom
+fixture to demonstrate authenticated workflows.
+
+1. Sign in and open the assistant. Specify a role, then answer a follow-up about
+   location. Confirm the follow-up refers to the role and the lead link opens
+   the right search. The demo conversation uses a deterministic adapter, not an
+   external language model; conversation history is scoped to the current tab.
+2. Save synthetic application contact facts once with explicit approval. Open a
+   supported Greenhouse lead and confirm the application review fills known
+   fields without per-job typing. Leave unknown required fields, including
+   unsupported or sensitive answers, for manual review. Withdraw your approved
+   facts and confirm the next review no longer fills them.
+3. Open the campaign dry run with synthetic recipients. Inspect the draft and
+   planned conditional follow-ups, then explicitly approve the simulation.
+   Confirm the receipt shows zero emails sent and zero jobs scheduled.
+
+Check that signed-out visitors cannot reach the authenticated screens, a second
+account cannot see the first account’s facts, and mobile screens are usable.
+Run unit and type checks first, then disposable PostgreSQL HTTP tests, then the
+browser walkthrough against a production build and the exact protected Preview.
+
+## Not exercised by this demo
+
+Real model inference, across-session chat persistence, voice, CV extraction,
+open-answer drafting, widening to Lever forms, ATS submission, Gmail delivery,
+real recipients, and scheduled follow-ups are separate work. The proposal's
+required-field accuracy target is not a claimed result: the Q3 evaluation still
+requires at least 15 dry-run forms across Greenhouse and Lever. Provider secrets
+belong in approved secret settings, not source, logs or chat.

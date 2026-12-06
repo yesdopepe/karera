@@ -1,0 +1,55 @@
+"use client";
+
+import { useActionState, useState } from "react";
+
+import { blankDraft, contactFields, type ContactDraft, type ContactKey } from "../greenhouse/answers";
+import styles from "../greenhouse/greenhouse.module.css";
+import { saveApplicationContact, type ProfileActionState } from "./actions";
+
+const initial: ProfileActionState = { status: "idle", message: "" };
+const keys = Object.keys(contactFields) as ContactKey[];
+
+export function ProfileForm({ approvedContact }: { approvedContact: ContactDraft | null }) {
+  const [draft, setDraft] = useState(approvedContact ?? blankDraft);
+  const [state, action, pending] = useActionState(saveApplicationContact, initial);
+
+  return (
+    <form action={action} className={styles.details} aria-labelledby="profile-contact-fields">
+      <div className={styles.sectionHeader}>
+        <div>
+          <h2 id="profile-contact-fields">Contact details</h2>
+          <p id="profile-contact-help">Only enter the details you want Karera to suggest. Blank fields will stay missing.</p>
+        </div>
+      </div>
+      <div className={styles.inputs}>
+        {keys.map((key) => {
+          const field = contactFields[key];
+          return (
+            <label key={key}>
+              {field.label}
+              <input
+                aria-describedby="profile-contact-help"
+                autoComplete="off"
+                maxLength={field.maxLength}
+                name={key}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setDraft((current) => ({ ...current, [key]: value }));
+                }}
+                type={field.type}
+                value={draft[key]}
+              />
+            </label>
+          );
+        })}
+      </div>
+      <p>
+        <label><input name="consent" type="checkbox" value="approve-contact-reuse" /> Allow Karera to reuse these details inside my application previews.</label>
+      </p>
+      <button className={styles.clear} type="submit" disabled={pending}>
+        {pending ? "Saving…" : "Approve and save details"}
+      </button>
+      {state.message && <p role={state.status === "error" ? "alert" : "status"}>{state.message}</p>}
+    </form>
+  );
+}

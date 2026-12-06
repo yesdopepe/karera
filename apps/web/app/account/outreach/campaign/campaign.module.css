@@ -1,0 +1,14 @@
+.fields { display: grid; gap: .6rem; min-width: 0; margin: 0; border: 1px solid #d9d5ea; border-radius: .65rem; padding: .75rem; }
+.fields legend { font-weight: 700; padding: 0 .25rem; }
+.fields p, .summary { margin: 0; color: #4f486a; line-height: 1.55; }
+.fields .choice { display: flex; align-items: baseline; gap: .45rem; }
+.choice span, .draft summary { overflow-wrap: anywhere; }
+.fields input { accent-color: #5140af; }
+.days { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); gap: .7rem; }
+.days input { width: 100%; max-width: 8rem; border: 1px solid #6855b3; border-radius: .5rem; padding: .5rem .6rem; font: inherit; }
+.fields :is(input, summary):focus-visible, .draft summary:focus-visible { outline: 3px solid #866cf6; outline-offset: 3px; }
+.draft { border: 1px solid #d9d5ea; background: #fff; border-radius: .7rem; margin: .8rem 0; padding: .85rem; }
+.draft summary { cursor: pointer; font-weight: 700; }
+.followups p { line-height: 1.55; }
+.receipt { background: #edf8f1; border: 1px solid #9dc7ac; border-radius: .7rem; color: #163e2a; padding: 1rem; overflow-wrap: anywhere; }
+.receipt p:last-child { margin-bottom: 0; }

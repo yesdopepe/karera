@@ -27,6 +27,7 @@ export default async function ApplicationPreviewPage() {
     <main className={styles.page} aria-labelledby="application-preview-title">
       <div className={styles.frame}>
         <Link className={styles.back} href="/account">← Back to account</Link>
+        <p><Link className={styles.back} href="/account/application-preview/profile" prefetch={false}>Manage my approved application details</Link></p>
         <header className={styles.heading}>
           <p className={styles.eyebrow}>Karera · application filler</p>
           <h1 id="application-preview-title">Review sample answers</h1>

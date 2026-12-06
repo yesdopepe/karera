@@ -6,7 +6,7 @@ This folder is the source of truth for the Karera project.
 
 - [PROJECT_PLAN.md](./PROJECT_PLAN.md) — delivery plan, milestones, sequencing, and definition of done
 - [REQUIREMENTS_TRACEABILITY.md](./REQUIREMENTS_TRACEABILITY.md) — proposal requirements mapped to implementation and verification
-- [proposal/](./proposal/) — repository-native copy of the submitted proposal
+- [Submitted proposal (Word)](./proposal/230291603_YamenKASHKASH.docx) — original Turkish proposal with embedded figures
 - [diagrams/](./diagrams/) — version-controlled diagram sources
 - [mockups/](./mockups/) — Figma links, exports, flows, and design notes
 - [adr/](./adr/) — architecture decision records

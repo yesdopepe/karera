@@ -24,7 +24,7 @@ export const contactFields = {
 
 export const blankDraft: ContactDraft = { firstName: "", lastName: "", email: "", phone: "" };
 
-function validContact(key: ContactKey, value: string): boolean {
+export function isValidContact(key: ContactKey, value: string): boolean {
   if (value.length > contactFields[key].maxLength || /[\u0000-\u001f\u007f]/.test(value)) return false;
   if (key === "email") return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
   if (key === "phone") return /^\+?[\d(). -]+$/.test(value) && value.replace(/\D/g, "").length >= 3;
@@ -41,11 +41,11 @@ export function buildReview(questions: readonly ApplicationQuestion[], contact: 
     if (!value) {
       return {
         ...question, state: question.required ? "missing" : "optional",
-        note: `Enter ${contactFields[key].label.toLowerCase()} above to prepare an answer.`,
+        note: `Approve ${contactFields[key].label.toLowerCase()} in your application profile to prepare this answer.`,
       };
     }
-    if (!validContact(key, value)) {
-      return { ...question, state: "invalid", note: `Check the ${contactFields[key].label.toLowerCase()} you entered above.` };
+    if (!isValidContact(key, value)) {
+      return { ...question, state: "invalid", note: `Check ${contactFields[key].label.toLowerCase()} in your application profile.` };
     }
     return { ...question, state: "ready", value };
   });

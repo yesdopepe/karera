@@ -37,9 +37,14 @@ export default async function AccountPage() {
           <dl className={styles.accountDetails}>
             <div><dt>Signed-in email</dt><dd>{session.user.email}</dd></div>
           </dl>
-          <p><Link href="/account/outreach">Open the outreach pilot</Link></p>
-          <p><Link href="/account/application-preview">Preview application answers</Link></p>
-          <p><Link href="/account/leads">Find job leads</Link></p>
+          <nav aria-label="Career tools" className={styles.accountTools}>
+            <p><Link href="/account/assistant">Chat with Karera</Link></p>
+            <p><Link href="/account/leads">Find job leads</Link></p>
+            <p><Link href="/account/application-preview/profile">Manage application facts</Link></p>
+            <p><Link href="/account/application-preview">Preview application answers</Link></p>
+            <p><Link href="/account/outreach/campaign">Review a campaign dry run</Link></p>
+            <p><Link href="/account/outreach">Open the outreach pilot</Link></p>
+          </nav>
           <SignOutButton />
         </div>
       </section>
