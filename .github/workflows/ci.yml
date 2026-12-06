@@ -50,6 +50,10 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - name: Verify resumable application checkpoints against disposable PostgreSQL
+        env:
+          KARERA_RUN_CHECKPOINT_TEST: "1"
+        run: pnpm --filter @karera/web exec vitest run server/assistant/runs/application-run.postgres.test.ts
       - name: Verify authenticated HTTP approval flow against disposable PostgreSQL
         env:
           KARERA_DISPOSABLE_TEST_DB: "1"
