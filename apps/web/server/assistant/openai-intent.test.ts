@@ -88,6 +88,63 @@ describe("optional OpenAI intent adapter", () => {
     expect(parsed).not.toHaveProperty("previous_response_id");
   });
 
+  it("uses the isolated OpenRouter credential and validates a compatible chat reply", async () => {
+    const network = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
+      choices: [{ finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(goodIntent), tool_calls: [] } }],
+    }));
+    const alternate = getOpenAIIntentInterpreter({
+      ...fakeConfig,
+      KARERA_ASSISTANT_ENDPOINT: "https://openrouter.ai/api/v1/chat/completions",
+      KARERA_ASSISTANT_ENDPOINT_API_KEY: "openrouter-fixture-key",
+      KARERA_ASSISTANT_OPENAI_MODEL: "openai/gpt-4.1-mini",
+    }, network)!;
+    expect(await alternate(consented)).toEqual({ status: "interpreted", intent: goodIntent });
+    expect(network).toHaveBeenCalledOnce();
+    const [target, options] = network.mock.calls[0];
+    expect(target).toBe("https://openrouter.ai/api/v1/chat/completions");
+    expect(options).toMatchObject({ method: "POST", redirect: "error", credentials: "omit" });
+    expect(new Headers(options?.headers).get("authorization")).toBe("Bearer openrouter-fixture-key");
+    const payload = JSON.parse(String(options?.body));
+    expect(payload).toMatchObject({
+      model: "openai/gpt-4.1-mini", provider: { require_parameters: true, data_collection: "deny" },
+      response_format: { type: "json_schema", json_schema: { strict: true } },
+    });
+    expect(payload.messages[1].content).toBe("could help me find remote data engineer jobs");
+    expect(payload).not.toHaveProperty("tools");
+  });
+
+  it("does not send credentials to unapproved endpoints or reuse the OpenAI key for OpenRouter", () => {
+    const network = vi.fn<typeof fetch>();
+    const alternate = { ...fakeConfig, KARERA_ASSISTANT_OPENAI_MODEL: "openai/gpt-4.1-mini" };
+    expect(getOpenAIIntentInterpreter({
+      ...alternate, KARERA_ASSISTANT_ENDPOINT: "https://openrouter.ai/api/v1/chat/completions",
+    }, network)).toBeNull();
+    for (const endpoint of [
+      "http://api.openai.com/v1/responses", "https://api.openai.com/v1/responses?proxy=1",
+      "https://openrouter.ai.example.test/api/v1/chat/completions",
+      "https://127.0.0.1/v1/responses", "https://openrouter.ai/api/v1/responses",
+    ]) {
+      expect(getOpenAIIntentInterpreter({
+        ...alternate, KARERA_ASSISTANT_ENDPOINT: endpoint, KARERA_ASSISTANT_ENDPOINT_API_KEY: "fixture-key",
+      }, network)).toBeNull();
+    }
+    expect(network).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { finish_reason: "tool_calls", message: { role: "assistant", content: JSON.stringify(goodIntent) } },
+    { finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(goodIntent), tool_calls: [{ function: {} }] } },
+    { finish_reason: "stop", message: { role: "assistant", content: "not JSON" } },
+  ])("rejects unsafe or invalid chat completion %#", async (choice) => {
+    const network = vi.fn<typeof fetch>().mockResolvedValue(Response.json({ choices: [choice] }));
+    const adapter = getOpenAIIntentInterpreter({
+      ...fakeConfig, KARERA_ASSISTANT_ENDPOINT: "https://openrouter.ai/api/v1/chat/completions",
+      KARERA_ASSISTANT_ENDPOINT_API_KEY: "openrouter-fixture-key",
+      KARERA_ASSISTANT_OPENAI_MODEL: "openai/gpt-4.1-mini",
+    }, network)!;
+    expect(await adapter(consented)).toEqual({ status: "unavailable" });
+  });
+
   it("rejects non-allowlisted or ungrounded fields and any tool-call output", async () => {
     const bad = [
       providerOutput({ ...goodIntent, url: "https://evil.invalid" }),

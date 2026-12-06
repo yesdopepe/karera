@@ -64,7 +64,3 @@ export function createPreviewAssistantProvider(
     },
   };
 }
-
-export function isExternalLeadInterpretationAvailable(): boolean {
-  return getOpenAIIntentInterpreter() !== null;
-}

@@ -14,7 +14,8 @@ import styles from "./assistant.module.css";
 type Exchange = { user: string; assistant: AssistantReply };
 const starters = ["Find job leads", "Prepare an application", "Draft outreach", "Plan a campaign", "Check my profile"];
 
-export function Conversation({ externalInterpretationAvailable }: { externalInterpretationAvailable: boolean }) {
+export function Conversation({ externalProvider }: { externalProvider: "OpenAI" | "OpenRouter" | null }) {
+  const externalInterpretationAvailable = externalProvider !== null;
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState("");
@@ -106,7 +107,7 @@ export function Conversation({ externalInterpretationAvailable }: { externalInte
             <article className={styles.assistant}>
               <p className={styles.speaker}>Karera</p>
               <p>{turn.assistant.text}</p>
-              {turn.assistant.leadInterpretation && <p className={styles.interpreted}>OpenAI helped interpret the job filters.</p>}
+              {turn.assistant.leadInterpretation && <p className={styles.interpreted}>{externalProvider ?? "The model provider"} helped interpret the job filters.</p>}
               {turn.assistant.handoff && (
                 <Link className={styles.handoff} href={turn.assistant.handoff.href} prefetch={false}>
                   {turn.assistant.handoff.label} <span aria-hidden="true">↗</span>
@@ -164,12 +165,12 @@ export function Conversation({ externalInterpretationAvailable }: { externalInte
                 disabled={Boolean(pending)}
                 aria-describedby="career-provider-disclosure"
               />
-              Use OpenAI to interpret job filters for this message
+              Use {externalProvider} to interpret job filters for this message
             </label>
           )}
           {externalInterpretationAvailable && (
             <p id="career-provider-disclosure" className={styles.disclosure}>
-              Karera sends only recognized job-search words from this message (such as role or city), not the raw message, earlier chat, or saved profile. Don’t include sensitive information. This option resets after sending.
+              Karera sends {externalProvider} only recognized job-search words from this message (such as role or city), not the raw message, earlier chat, or saved profile. Don’t include sensitive information. This option resets after sending.
             </p>
           )}
         </form>

@@ -1,19 +1,21 @@
-# Optional OpenAI intent interpretation
+# Optional model endpoint for lead interpretation
 
-The signed-in rule-based preview is the default and needs no provider settings. Configure the optional OpenAI preview only to offer a per-message consent checkbox.
+The signed-in rule-based preview is the default and needs no provider settings. Configure the optional OpenAI preview only to offer a per-message consent checkbox. The label names the selected provider.
 
 For an opt-in integration, configure these **server-only** variables:
 
 | Setting | Purpose |
 | --- | --- |
 | `KARERA_ASSISTANT_MODE=openai` | Makes this option available only if the two scoped settings below are also valid. Use `deterministic` for CI and the default preview. |
-| `KARERA_ASSISTANT_OPENAI_MODEL` | An approved OpenAI Responses API model that supports Structured Outputs. |
-| `KARERA_ASSISTANT_OPENAI_API_KEY` | A scoped OpenAI project API key, kept in the deployment's secret manager. Do not prefix this variable with `NEXT_PUBLIC_`. |
+| `KARERA_ASSISTANT_OPENAI_MODEL` | Model ID with Structured Outputs: e.g. `gpt-4.1-mini` with OpenAI or `openai/gpt-4.1-mini` with OpenRouter. |
+| `KARERA_ASSISTANT_OPENAI_API_KEY` | A scoped OpenAI project key, used only with the OpenAI endpoint. |
+| `KARERA_ASSISTANT_ENDPOINT` | Optional full HTTPS endpoint. Blank defaults to `https://api.openai.com/v1/responses`. The alternative is `https://openrouter.ai/api/v1/chat/completions`. |
+| `KARERA_ASSISTANT_ENDPOINT_API_KEY` | An OpenRouter key, used only with the OpenRouter endpoint. Never reuse the OpenAI key. |
 
-The route discloses OpenAI before the user opts in to interpreting one typed lead message. The choice resets after each send and suggested buttons run locally. The adapter does not receive earlier turns, user identifiers, profile/CV data, application answers, or outreach drafts. The adapter recognizes only a closed vocabulary and sends that projection rather than the raw message. It may omit facts or choose not to request interpretation. It requests `store: false`; review the applicable OpenAI data controls rather than describing that setting as zero retention.
+The route discloses the selected provider before the user opts in to interpreting one typed lead message. The choice resets after each send and suggested buttons run locally. The adapter does not receive earlier turns, user identifiers, profile/CV data, application answers, or outreach drafts. The adapter recognizes only a closed vocabulary and sends that projection rather than the raw message. It may omit facts or choose not to request interpretation. OpenAI requests use `store: false`; OpenRouter requests require structured-output support and set `data_collection: deny`. Review the provider’s data controls rather than assuming zero retention. Set keys as server-only Preview secrets, never as `NEXT_PUBLIC_*`.
 
-Only a grounded `search_leads` interpretation can enrich the existing local rules. Other intents, failures and missing consent fall back to local behavior. Prior approved lead filters can travel with tab-only state to resolve later follow-up messages; they are locally revalidated against their original turns and are not sent to OpenAI. The interpreter cannot choose URLs, tools, requests, or side effects. The only provider host is OpenAI's fixed Responses API endpoint. Redirects are disabled and timeout/errors never surface external diagnostics.
+Only a grounded `search_leads` interpretation can enrich the existing local rules. Other intents, failures and missing consent fall back to local behavior. Prior approved lead filters can travel with tab-only state to resolve later follow-up messages; they are locally revalidated against their original turns and are not sent to OpenAI. The interpreter cannot choose URLs, tools, requests, or side effects. Only the two exact configured API URLs are accepted; arbitrary URLs and key fallback to another provider are disabled. Redirects are disabled and timeout/errors never surface external diagnostics.
 
-References: [Responses API](https://developers.openai.com/api/reference/resources/responses/methods/create), [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs).
+References: [Responses API](https://developers.openai.com/api/reference/resources/responses/methods/create), [OpenAI Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs), [OpenRouter structured outputs](https://openrouter.ai/docs/features/structured-outputs).
 
 Run `pnpm --filter @karera/web test server/assistant/openai-intent.test.ts`. These tests use only fake fetch and synthetic text.
