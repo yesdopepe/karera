@@ -1,0 +1,60 @@
+.shell {
+  min-height: 100dvh;
+  padding: clamp(16px, 4vw, 45px);
+  background: #edf1ea;
+  color: #172b24;
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}
+
+.shell, .shell * { box-sizing: border-box; }
+.frame { width: min(100%, 850px); margin: 0 auto; }
+.header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+.header a { color: #214631; font-weight: 700; text-underline-offset: 3px; }
+.pill { border: 1px solid #bacbb8; border-radius: 999px; padding: 7px 10px; background: #f9fcf5; font-size: .82rem; font-weight: 700; }
+.hero { margin: 20px 0 14px; border-radius: 20px; padding: clamp(22px, 5vw, 48px); background: radial-gradient(ellipse at 92% 22%, #3a602d, #18382b 70%); color: #fafff4; }
+.eyebrow { color: #d3e6b1; margin: 0 0 8px; text-transform: uppercase; letter-spacing: .12em; font-size: .74rem; font-weight: 800; }
+.hero h1 { margin: 0; font-size: clamp(2.2rem, 7vw, 4rem); letter-spacing: -.065em; line-height: 1; }
+.hero p:last-child { color: #e4f0dd; max-width: 57ch; margin: 11px 0 0; line-height: 1.6; }
+.card { padding: clamp(14px, 4vw, 28px); background: #fff; border: 1px solid #d5dfd1; border-radius: 20px; }
+.toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; padding-bottom: 12px; border-bottom: 1px solid #e1e9dd; }
+.toolbar p, .limit { margin: 0; color: #405849; font-size: .87rem; line-height: 1.5; }
+.timeline { max-height: min(55vh, 540px); overflow-y: auto; overscroll-behavior: contain; padding: 15px 0 5px; }
+.exchange { display: grid; justify-items: start; }
+.assistant, .user { display: inline-block; max-width: min(85%, 58ch); padding: 10px 14px; margin: 0 0 11px; border-radius: 12px; overflow-wrap: anywhere; line-height: 1.55; }
+.assistant { background: #eef4e9; border: 1px solid #dae7d6; color: #203629; }
+.user { justify-self: end; background: #244b37; color: #f5fff4; }
+.assistant p, .user p { margin: 0; white-space: pre-wrap; }
+.assistant .speaker, .user .speaker { margin: 0 0 4px; text-transform: uppercase; font-size: .68rem; font-weight: 800; letter-spacing: .1em; }
+.assistant .speaker { color: #456747; }
+.user .speaker { color: #d4e7d2; }
+.handoff { display: inline-block; margin-top: 8px; color: #1d542a; font-weight: 760; text-underline-offset: 3px; }
+.pending { margin: 0 0 10px; font-size: .9rem; color: #4e6556; }
+.suggestions { display: flex; flex-wrap: wrap; gap: 7px; margin: 8px 0 13px; }
+.suggestions button, .subtleButton { border: 1px solid #b9cbb6; border-radius: 999px; background: #f5f9f1; color: #254232; padding: 8px 11px; font: inherit; font-size: .83rem; font-weight: 700; cursor: pointer; }
+.suggestions button:enabled:hover, .subtleButton:enabled:hover { background: #e5f0dc; }
+.compose { border-top: 1px solid #e1e9dd; padding-top: 12px; }
+.compose label { display: block; margin-bottom: 6px; font-size: .86rem; font-weight: 700; }
+.compose div { display: flex; align-items: stretch; gap: 8px; }
+.compose textarea { min-width: 0; flex: 1; width: 100%; border: 1px solid #b8cbb6; border-radius: 10px; padding: 9px 11px; background: #fbfcfa; color: #182e22; font: inherit; resize: vertical; }
+.compose button { align-self: end; border: 0; border-radius: 10px; padding: 11px 16px; background: #264e36; color: #fff; font: inherit; font-weight: 760; cursor: pointer; }
+.compose button:enabled:hover { background: #173a24; }
+.shell button:disabled { opacity: .55; cursor: not-allowed; }
+.shell :is(a, button, textarea):focus-visible { outline: 3px solid #63852e; outline-offset: 2px; }
+.error { color: #9b2c2b; font-size: .9rem; }
+.error a { color: inherit; }
+@media (max-width: 510px) {
+  .assistant, .user { max-width: 95%; }
+  .compose div { display: grid; }
+  .compose button { justify-self: end; }
+}
+
+.compose .optIn { display: flex; align-items: center; gap: 7px; margin: 11px 0 3px; cursor: pointer; }
+.optIn input { flex-shrink: 0; margin: 0; accent-color: #264e36; }
+.disclosure, .assistant .interpreted { color: #405849; font-size: .82rem; line-height: 1.5; }
+.disclosure { margin: 3px 0 0; }
+.assistant .interpreted { display: block; margin-top: 5px; }
+
+.storage { margin-top: 10px; }
+.storageControls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 4px; }
+.storageControls p { flex-basis: 100%; color: #405849; margin: 4px 0; font-size: .86rem; }
+.saveNotice { color: #254232; font-size: .86rem; margin: 6px 0 0; }

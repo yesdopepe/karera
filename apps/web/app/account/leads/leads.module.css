@@ -1,0 +1,33 @@
+.page { min-height: 100dvh; margin: -8px; background: #f8f8fd; color: #22223d; font-family: system-ui, sans-serif; }
+.frame { max-width: 58rem; margin: 0 auto; padding: clamp(1rem, 4vw, 3rem); }
+.hero { background: #252051; color: #fff; border-radius: 1rem; padding: clamp(1.25rem, 5vw, 2.5rem); }
+.hero a { color: #eee9ff; text-underline-offset: .2em; }
+.hero h1 { font-size: clamp(2rem, 7vw, 3.2rem); line-height: 1.1; margin: .2rem 0; }
+.hero p { max-width: 64ch; line-height: 1.55; }
+.eyebrow { color: #dfd6ff; font-size: .75rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.card { background: white; border: 1px solid #d9d5ea; border-radius: .9rem; margin-top: 1rem; padding: clamp(1rem, 3vw, 1.6rem); }
+.card h2 { margin: 0 0 .7rem; font-size: 1.28rem; }
+.hint { color: #504c68; line-height: 1.5; }
+.form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: .75rem; }
+.form label { display: grid; gap: .3rem; min-width: 0; font-size: .88rem; font-weight: 700; }
+.form input, .form button { min-height: 2.75rem; box-sizing: border-box; font: inherit; border: 1px solid #9e94c4; border-radius: .5rem; padding: .55rem .65rem; }
+.form input { min-width: 0; width: 100%; color: #22223d; background: #fdfcff; }
+.form button { border-color: #5140af; background: #5140af; color: white; cursor: pointer; font-weight: 750; }
+.form button:hover { background: #3e2c8d; }
+.notice { color: #6c3b00; background: #fff1d5; border-radius: .5rem; padding: .7rem .8rem; }
+.list, .sources { padding: 0; list-style: none; }
+.job, .sources li { display: flex; min-width: 0; gap: .6rem 1rem; align-items: center; justify-content: space-between; flex-wrap: wrap; border-top: 1px solid #e7e2f2; padding: .85rem 0; overflow-wrap: anywhere; }
+.job h3 { font-size: 1.09rem; margin: .2rem 0; }
+.job p { margin: .1rem 0; }
+.company { color: #5945a8; font-size: .8rem; font-weight: 750; }
+.job a, .sources a { color: #492fa7; text-underline-offset: .18em; font-size: .9rem; font-weight: 700; }
+.checked, .unavailable { border-radius: .35rem; padding: .15rem .4rem; font-size: .8rem; font-weight: 700; }
+.checked { background: #e3f3e9; color: #20543c; }
+.unavailable { background: #fff1d5; color: #6c3b00; }
+.page :is(a, button, input):focus-visible { outline: 3px solid #7960eb; outline-offset: 2px; }
+@media (max-width: 620px) {
+  .form { grid-template-columns: 1fr; }
+  .form button { justify-self: start; }
+}
+
+.jobActions { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; }

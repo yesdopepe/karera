@@ -3,10 +3,11 @@ import { TRPCError } from "@trpc/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
+import { applicationPrivateKeys } from "@/app/account/application-preview/profile/private-keys";
 import { candidateProfiles } from "@/server/db/schema";
 
 import { protectedProcedure, router } from "../init";
-import { upsertCandidateProfile } from "./profile-persistence";
+import { publicCandidateProfile, upsertCandidateProfile } from "./profile-persistence";
 
 // This does not delete the account, workflows, or arbitrary career-related data.
 const deleteProfileProcedure = protectedProcedure
@@ -28,11 +29,14 @@ export const profileRouter = router({
       .where(eq(candidateProfiles.userId, ctx.session.user.id))
       .limit(1);
 
-    return profile ?? null;
+    return profile ? publicCandidateProfile(profile) : null;
   }),
 
   upsert: protectedProcedure
-    .input(candidateProfilePatchSchema.strict())
+    .input(candidateProfilePatchSchema.strict().refine(
+      (input) => !applicationPrivateKeys.some((key) => Object.hasOwn(input.profileData ?? {}, key)),
+      "Use the application profile to approve private application facts.",
+    ))
     .mutation(async ({ ctx, input }) => {
       const [updated] = await upsertCandidateProfile(ctx.db, ctx.session.user.id, input);
 
@@ -40,7 +44,7 @@ export const profileRouter = router({
         throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
       }
 
-      return updated;
+      return publicCandidateProfile(updated);
     }),
 
   deleteProfile: deleteProfileProcedure,

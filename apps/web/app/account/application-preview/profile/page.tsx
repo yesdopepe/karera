@@ -1,0 +1,51 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+
+import { getServerSession } from "@/server/auth/session";
+
+import styles from "../greenhouse/greenhouse.module.css";
+import { withdrawApplicationContact } from "./actions";
+import { getApprovedApplicationContact } from "./persistence";
+import { ProfileForm } from "./profile-form";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+export const metadata: Metadata = {
+  title: "Application profile | Karera",
+  robots: { index: false, follow: false },
+};
+
+export default async function ApplicationProfilePage() {
+  const session = await getServerSession();
+  if (!session) redirect("/sign-in");
+  const approved = await getApprovedApplicationContact(session.user.id);
+
+  return (
+    <main className={styles.page} aria-labelledby="application-profile-heading">
+      <div className={styles.frame}>
+        <nav className={styles.nav} aria-label="Application profile navigation">
+          <Link href="/account/leads">← Back to job leads</Link>
+          <Link href="/account">Your account</Link>
+        </nav>
+        <header className={styles.hero}>
+          <p className={styles.eyebrow}>Application review · Private profile</p>
+          <h1 id="application-profile-heading">Approve details for application previews</h1>
+          <p>Save contact facts once and see them suggested when you open a supported application. Karera does not use your sign-in details, fill an employer’s form, or submit anything.</p>
+        </header>
+        {approved && <p role="status">Application contact details are approved for reuse.</p>}
+        <p><Link href="/account/application-preview/profile/cv" prefetch={false}>Review work facts from a CV</Link></p>
+        <ProfileForm key={approved?.approvedAt ?? "empty"} approvedContact={approved?.contact ?? null} />
+        {approved && (
+          <section className={styles.details} aria-labelledby="withdraw-details">
+            <h2 id="withdraw-details">Stop reuse</h2>
+            <p>Remove these approved details from Karera. Other profile data and your sign-in stay unchanged.</p>
+            <form action={withdrawApplicationContact}>
+              <button className={styles.clear} type="submit">Remove approved details</button>
+            </form>
+          </section>
+        )}
+      </div>
+    </main>
+  );
+}

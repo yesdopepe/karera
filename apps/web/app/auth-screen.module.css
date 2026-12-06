@@ -78,3 +78,27 @@
   .intro h1 { max-width: 19ch; }
   .panel { padding: 2rem 1.5rem; }
 }
+
+.accountTools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: 0.65rem;
+}
+
+.accountTools p {
+  margin: 0;
+}
+
+.accountTools a {
+  display: block;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid currentColor;
+  border-radius: 0.6rem;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.accountTools a:hover,
+.accountTools a:focus-visible {
+  text-decoration: underline;
+}

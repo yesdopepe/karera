@@ -150,6 +150,32 @@ try {
   assert.equal(reloadedAccount.status, 200, "account remains available on reload");
   assert.ok(reloadedAccount.html.includes(owner.email));
   console.log("PASS signed-in pages, reload, and account separation");
+  const guestLeads = await browserPage("/account/leads?search=1&keyword=engineer", undefined);
+  assert.equal(guestLeads.status, 307, "job search requires signed-in session before provider reads");
+  assert.equal(guestLeads.location, "/sign-in");
+  const leads = await browserPage("/account/leads", owner.cookie);
+  assert.equal(leads.status, 200);
+  assert.match(leads.html, /Find job leads/);
+  assert.match(leads.html, /Search openings/);
+  assert.doesNotMatch(leads.html, /Showing \d+ matching/);
+  const guestLiveFiller = await browserPage("/account/application-preview/greenhouse/123");
+  assert.equal(guestLiveFiller.status, 307, "live application preview is protected before data retrieval");
+  assert.equal(guestLiveFiller.location, "/sign-in");
+  const invalidLiveFiller = await browserPage("/account/application-preview/greenhouse/not-a-job", owner.cookie);
+  assert.equal(invalidLiveFiller.status, 200, "invalid job shows a recoverable view without a provider request");
+  assert.doesNotMatch(invalidLiveFiller.html, /<button[^>]+type="submit"/);
+  console.log("PASS signed-in job finder and live filler entry; CI does not call public feeds");
+  const guestFiller = await browserPage("/account/application-preview");
+  assert.equal(guestFiller.status, 307, "application filler is protected");
+  assert.equal(guestFiller.location, "/sign-in");
+  const filler = await browserPage("/account/application-preview", owner.cookie);
+  assert.equal(filler.status, 200);
+  assert.match(filler.html, /Review sample answers/);
+  assert.match(filler.html, /ada.sample@example.com/);
+  assert.ok(!filler.html.includes(owner.email), "fixture must not use account details");
+  assert.match(filler.html, /Needs manual input/);
+  assert.doesNotMatch(filler.html, /type="submit"/);
+  console.log("PASS signed-in application preview, sample-only values, manual fields and no submission control");
 
   const workflow = success(await rpc("workflow.create", { type: "outreach", initialState: { fixture: true } }, owner.cookie, true), "create outreach workflow");
   const lookup = { workflowId: workflow.id };
@@ -265,6 +291,20 @@ try {
   assert.ok((raced.status === "completed" && raced.receipt) || (raced.status === "cancelled" && !raced.receipt));
   console.log("PASS outreach cancellation and approval are mutually exclusive");
 
+  assert.equal((await request("/api/assistant", { method: "POST", body: { turns: ["Find job leads"] } })).status, 401);
+  const ask = (turns) => request("/api/assistant", { method: "POST", body: { turns }, cookie: owner.cookie });
+  const rolePrompt = await ask(["Find job leads"]);
+  assert.equal(rolePrompt.status, 200);
+  assert.match(rolePrompt.data.text, /kind of role/);
+  const locationPrompt = await ask(["Find job leads", "Data engineer"]);
+  assert.equal(locationPrompt.status, 200);
+  assert.match(locationPrompt.data.text, /remote work/);
+  const leadHandoff = await ask(["Find job leads", "Data engineer", "Remote"]);
+  assert.equal(leadHandoff.data.handoff?.href, "/account/leads?search=1&keyword=Data+engineer&location=remote");
+  const campaign = await ask(["Plan a campaign"]);
+  assert.equal(campaign.data.handoff?.href, "/account/outreach/campaign");
+  console.log("PASS signed-in chat role/location follow-up and campaign review handoff");
+
   for (const user of [owner, other]) {
     const logout = await request("/api/auth/sign-out", { method: "POST", body: {}, cookie: user.cookie });
     assert.equal(logout.status, 200, "sign out");
@@ -273,6 +313,13 @@ try {
     assert.equal(afterSignOut.location, "/sign-in");
   }
   console.log("PASS sign-out revokes both synthetic sessions");
+
+  const campaignTest = spawn(process.execPath, [new URL("./campaign-http.mjs", import.meta.url).pathname], {
+    env: { ...process.env, KARERA_CAMPAIGN_TEST_ORIGIN: origin },
+    stdio: "inherit",
+  });
+  assert.equal((await once(campaignTest, "exit"))[0], 0, "synthetic campaign HTTP flow");
+
 } finally {
   try {
     if (userIds.length) await pool.query("delete from audit_events where user_id = any($1::text[])", [userIds]);

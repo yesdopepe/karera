@@ -1,0 +1,61 @@
+import Link from "next/link";
+
+import { CopyAnswer } from "../copy-answer";
+import { blankDraft, buildReview, type ApplicationQuestion, type ContactDraft } from "./answers";
+import styles from "./greenhouse.module.css";
+
+const states = {
+  ready: "Ready to copy",
+  missing: "Missing",
+  invalid: "Check value",
+  manual: "Answer on Greenhouse",
+  optional: "Optional, blank",
+};
+
+export function ContactReview({ questions, approvedContact }: {
+  questions: ApplicationQuestion[];
+  approvedContact: ContactDraft | null;
+}) {
+  const { answers, ready, requiredOutstanding } = buildReview(questions, approvedContact ?? blankDraft);
+
+  return (
+    <>
+      <section className={styles.details} aria-labelledby="contact-profile-heading">
+        <div className={styles.sectionHeader}>
+          <div>
+            <h2 id="contact-profile-heading">Application profile</h2>
+            <p>{approvedContact
+              ? "Karera mapped the contact details you approved. Review each suggestion before copying it."
+              : "No contact details approved. You can still review the employer’s questions here."}</p>
+          </div>
+          <Link href="/account/application-preview/profile" prefetch={false}>
+            {approvedContact ? "Review approved details" : "Approve contact details"}
+          </Link>
+        </div>
+      </section>
+      <section aria-labelledby="live-questions-heading">
+        <div className={styles.questionsHeader}>
+          <h2 id="live-questions-heading">Application questions</h2>
+          <p>{ready} ready to copy · {requiredOutstanding} required fields need attention</p>
+        </div>
+        <ol className={styles.questions}>
+          {answers.map((answer) => (
+            <li className={styles.question} key={answer.id}>
+              <div className={styles.questionHeader}>
+                <h3>{answer.label}</h3>
+                <span className={styles[answer.state]}>{states[answer.state]}</span>
+              </div>
+              <p className={styles.requirement}>{answer.required ? "Required" : "Optional"}</p>
+              {answer.state === "ready" ? (
+                <div className={styles.answer}>
+                  <p>{answer.value}</p>
+                  <CopyAnswer key={answer.value} label={answer.label} value={answer.value} />
+                </div>
+              ) : <p>{answer.note}</p>}
+            </li>
+          ))}
+        </ol>
+      </section>
+    </>
+  );
+}
