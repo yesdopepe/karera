@@ -1,0 +1,138 @@
+import { describe, expect, it, vi } from "vitest";
+import { createCareerAgent, type CareerReadTools } from "./agent";
+import { deterministicAssistantProvider } from "./provider";
+import { parseSavedExchanges } from "./saved-contract";
+import { createAssistantPost } from "./http";
+
+const gitlab = { id: "greenhouse:gitlab:123", title: "Data Engineer", company: "GitLab",
+  location: "Remote", provider: "Greenhouse" as const, url: "https://job-boards.greenhouse.io/gitlab/jobs/123" };
+const source = { company: gitlab.company, provider: gitlab.provider, url: gitlab.url, status: "ok" as const };
+const profile = { firstName: "Synthetic", lastName: "User", email: "do-not-expose@example.test", phone: "" };
+const questions = [
+  { id: "q1", label: "Email", required: true, suggest: "email" as const },
+  { id: "q2", label: "Requires visa sponsorship?", required: true, suggest: null },
+];
+
+function setup() {
+  const searchJobs = vi.fn<CareerReadTools["searchJobs"]>().mockResolvedValue({
+    jobs: [gitlab], sources: [source], checkedAt: "2026-12-06T00:00:00Z",
+  });
+  const inspectApplication = vi.fn<CareerReadTools["inspectApplication"]>().mockResolvedValue({
+    status: "ready", title: gitlab.title, url: gitlab.url, questions,
+  });
+  const approvedContact = vi.fn<CareerReadTools["approvedContact"]>().mockResolvedValue(profile);
+  const hasSavedProfile = vi.fn().mockResolvedValue(false);
+  const provider = createCareerAgent(deterministicAssistantProvider, { searchJobs, inspectApplication, approvedContact });
+  return { provider, reply: (...turns: string[]) => provider.reply(turns, { hasSavedProfile }),
+    searchJobs, inspectApplication, approvedContact };
+}
+
+describe("bounded Karera agent loop", () => {
+  it("clarifies once, then searches actual boards using both turns", async () => {
+    const s = setup();
+    expect((await s.reply("Find data engineer jobs")).text).toMatch(/particular city/i);
+    expect(s.searchJobs).not.toHaveBeenCalled();
+    const reply = await s.reply("Find data engineer jobs", "Remote");
+    expect(s.searchJobs).toHaveBeenCalledExactlyOnceWith({ keyword: "data engineer", location: "remote" });
+    expect(reply.text).toMatch(/Data Engineer at GitLab \(Remote\)/);
+    expect(reply.suggestions).toContain("Prepare application for Greenhouse job 123");
+    expect(s.inspectApplication).not.toHaveBeenCalled();
+    expect(s.approvedContact).not.toHaveBeenCalled();
+  });
+
+  it("inspects one selected job, produces review counts without echoing profile, and saves a safe handoff", async () => {
+    const s = setup();
+    const user = "Prepare application for Greenhouse job 123";
+    const assistant = await s.reply("Find data engineer jobs", "Remote", user);
+    expect(s.searchJobs).not.toHaveBeenCalled();
+    expect(s.inspectApplication).toHaveBeenCalledExactlyOnceWith("123");
+    expect(s.approvedContact).toHaveBeenCalledTimes(1);
+    expect(assistant.text).toContain("1 of 2 answers ready");
+    expect(assistant.text).toContain("1 required question");
+    expect(assistant.text).toContain("Nothing was submitted");
+    expect(JSON.stringify(assistant)).not.toContain(profile.email);
+    expect(parseSavedExchanges([{ user, assistant }])).toEqual([{ user, assistant }]);
+    expect(parseSavedExchanges([{ user, assistant: { ...assistant, handoff: {
+      ...assistant.handoff, href: "/account/application-preview/greenhouse/123?user=peer",
+    } } }])).toBeNull();
+  });
+
+  it("does not search after a cancellation or ask the provider to interpret an invalid target", async () => {
+    const s = setup();
+    await s.reply("Find data engineer jobs", "Remote", "Stop the search");
+    await s.reply("Find data engineer jobs", "Remote", "Don't search yet");
+    await s.reply("Prepare application for Greenhouse job https://other.invalid/123");
+    expect(s.searchJobs).not.toHaveBeenCalled();
+    expect(s.inspectApplication).not.toHaveBeenCalled();
+    expect(s.approvedContact).not.toHaveBeenCalled();
+  });
+
+  it("does not repeat unchanged searches or turn an outbound request into a search", async () => {
+    const s = setup();
+    const previous = ["Find data engineer jobs", "Remote"];
+    await s.reply(...previous, "Thanks");
+    await s.reply(...previous, "What do you think?");
+    const action = await s.reply(...previous, "Submit the application");
+    expect(action.text).toMatch(/aren’t enabled/);
+    expect(s.searchJobs).not.toHaveBeenCalled();
+    expect(s.inspectApplication).not.toHaveBeenCalled();
+    await s.reply(...previous, "Search again");
+    expect(s.searchJobs).toHaveBeenCalledTimes(1);
+  });
+
+  it("uses different outcomes for no match, partial data and total outage", async () => {
+    const s = setup();
+    s.searchJobs.mockResolvedValueOnce({ jobs: [], sources: [source, { ...source, status: "unavailable" }], checkedAt: "" });
+    expect((await s.reply("Find data engineer jobs", "Remote")).text).toMatch(/no matches.+Some boards were unavailable/);
+    s.searchJobs.mockResolvedValueOnce({ jobs: [], sources: [{ ...source, status: "unavailable" }], checkedAt: "" });
+    expect((await s.reply("Find data engineer jobs", "Remote")).text).toMatch(/couldn’t check for matches/);
+    s.searchJobs.mockRejectedValueOnce(new Error("private adapter detail"));
+    expect((await s.reply("Find data engineer jobs", "Remote")).text).not.toMatch(/private adapter detail/);
+  });
+
+  it("runs a bounded search-to-preview plan when explicitly asked", async () => {
+    const s = setup();
+    const reply = await s.reply("Find data engineer jobs near Remote and prepare the first supported application.");
+    expect(s.searchJobs).toHaveBeenCalledTimes(1);
+    expect(s.inspectApplication).toHaveBeenCalledExactlyOnceWith("123");
+    expect(s.approvedContact).toHaveBeenCalledTimes(1);
+    expect(reply.text).toMatch(/first supported match.+Nothing was submitted/);
+    expect(reply.handoff?.href).toBe("/account/application-preview/greenhouse/123");
+  });
+
+  it("never revives an old chained action when the next turn supplies a filter", async () => {
+    const s = setup();
+    await s.reply("Find data engineer jobs and prepare the first supported application.");
+    const reply = await s.reply("Find data engineer jobs and prepare the first supported application.", "Remote");
+    expect(s.searchJobs).toHaveBeenCalledTimes(1);
+    expect(s.inspectApplication).not.toHaveBeenCalled();
+    expect(reply.suggestions).toContain("Prepare application for Greenhouse job 123");
+  });
+
+  it("does not load any profile if the posting has no available questions", async () => {
+    const s = setup();
+    s.inspectApplication.mockResolvedValueOnce({ status: "no_questions" });
+    const result = await s.reply("Prepare application for Greenhouse job 123");
+    expect(result.handoff).toBeUndefined();
+    expect(s.approvedContact).not.toHaveBeenCalled();
+  });
+
+  it("binds tools to the authenticated owner and rejects cross-origin actions before creating the loop", async () => {
+    const s = setup();
+    const factory = vi.fn().mockReturnValue(s.provider);
+    const origin = "https://karera.example.test";
+    const post = createAssistantPost({
+      provider: factory, getUserId: async () => "owner", trustedOrigins: () => [origin], hasSavedProfile: async () => false,
+    });
+    const request = (where: string) => new Request(origin + "/api/assistant", {
+      method: "POST", headers: { origin: where, "content-type": "application/json" },
+      body: JSON.stringify({ turns: ["Prepare application for Greenhouse job 123"] }),
+    });
+    expect((await post(request("https://external.example.test"))).status).toBe(403);
+    expect(factory).not.toHaveBeenCalled();
+    const result = await post(request(origin));
+    expect(result.status).toBe(200);
+    expect(factory).toHaveBeenCalledExactlyOnceWith("owner");
+    expect(await result.json()).toMatchObject({ handoff: { href: "/account/application-preview/greenhouse/123" } });
+  });
+});

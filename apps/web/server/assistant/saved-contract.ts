@@ -20,7 +20,7 @@ const acceptableHandoffs = new Set([
 ]);
 
 function isAllowedHandoff(value: string): value is AssistantHandoff["href"] {
-  if (acceptableHandoffs.has(value)) return true;
+  if (acceptableHandoffs.has(value) || /^\/account\/application-preview\/greenhouse\/[1-9][0-9]{0,17}$/u.test(value)) return true;
   if (!value.startsWith("/account/leads?") || value.includes("#")) return false;
   const parameters = new URLSearchParams(value.slice("/account/leads?".length));
   if (parameters.get("search") !== "1") return false;

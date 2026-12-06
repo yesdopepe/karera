@@ -18,7 +18,7 @@ const requestSchema = z.object({
 type Dependencies = {
   getUserId: (request: Request) => Promise<string | null>;
   trustedOrigins: () => readonly string[];
-  provider: () => AssistantProvider;
+  provider: (userId: string) => AssistantProvider;
   hasSavedProfile: (userId: string) => Promise<boolean>;
 };
 
@@ -45,7 +45,7 @@ export function createAssistantPost(deps: Dependencies) {
       const parsed = requestSchema.safeParse(body.value);
       if (!parsed.success) return json({ error: "The conversation is empty or exceeds the supported limits." }, 400);
 
-      const response = await deps.provider().reply(parsed.data.turns, {
+      const response = await deps.provider(userId).reply(parsed.data.turns, {
         hasSavedProfile: () => deps.hasSavedProfile(userId),
       }, {
         allowExternalInterpretation: parsed.data.allowExternalInterpretation,
