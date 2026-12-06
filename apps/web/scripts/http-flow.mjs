@@ -3,6 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
 import { setTimeout as wait } from "node:timers/promises";
 import pg from "pg";
 
@@ -19,7 +20,9 @@ const port = Number(process.env.KARERA_HTTP_TEST_PORT ?? 3087);
 assert.ok(Number.isInteger(port) && port >= 1024 && port <= 65535, "invalid HTTP test port");
 const origin = `http://127.0.0.1:${port}`;
 const require = createRequire(import.meta.url);
-const server = spawn(process.execPath, [require.resolve("next/dist/bin/next"), "start", "--hostname", "127.0.0.1", "--port", String(port)], {
+const server = spawn(process.execPath, [
+  "--require", fileURLToPath(new URL("./career-agent-http-fixtures.cjs", import.meta.url)),
+  require.resolve("next/dist/bin/next"), "start", "--hostname", "127.0.0.1", "--port", String(port)], {
   cwd: new URL("../", import.meta.url),
   env: {
     ...process.env,
@@ -30,6 +33,7 @@ const server = spawn(process.execPath, [require.resolve("next/dist/bin/next"), "
     GOOGLE_CLIENT_ID: "",
     GOOGLE_CLIENT_SECRET: "",
     GMAIL_REFRESH_TOKEN: "",
+    KARERA_ASSISTANT_MODE: "deterministic",
   },
   stdio: "inherit",
 });
@@ -301,6 +305,37 @@ try {
   assert.match(locationPrompt.data.text, /remote work/);
   const leadHandoff = await ask(["Find job leads", "Data engineer", "Remote"]);
   assert.equal(leadHandoff.data.handoff?.href, "/account/leads?search=1&keyword=Data+engineer&location=remote");
+  assert.match(leadHandoff.data.text, /Data Engineer \(HTTP fixture\) at GitLab/);
+  assert.match(leadHandoff.data.text, /Some boards were unavailable/);
+  const prepare = "Prepare application for Greenhouse job 6543219870";
+  assert.ok(leadHandoff.data.suggestions.includes(prepare));
+  const approvedEmail = "approved-flow@example.invalid";
+  await pool.query(`insert into candidate_profiles (user_id, profile_data) values ($1, $2::jsonb)
+    on conflict (user_id) do update set profile_data = candidate_profiles.profile_data || excluded.profile_data`,
+    [owner.id, JSON.stringify({ kareraApplicationContactV1: {
+      v: 1, approvedAt: new Date().toISOString(),
+      contact: { firstName: "", lastName: "", phone: "", email: approvedEmail },
+    } })]);
+  const prepared = await ask(["Find job leads", "Data engineer", "Remote", prepare]);
+  assert.equal(prepared.status, 200);
+  assert.match(prepared.data.text, /1 of 2 answers ready; 1 required question still needs review/);
+  assert.match(prepared.data.text, /Nothing was submitted/);
+  assert.ok(!JSON.stringify(prepared.data).includes(approvedEmail), "chat must omit approved contact values");
+  const chained = await ask(["Find remote data engineer jobs and prepare the first supported application."]);
+  assert.match(chained.data.text, /selected the first supported match/);
+  assert.match(chained.data.text, /1 of 2 answers ready/);
+  const previewPath = "/account/application-preview/greenhouse/6543219870";
+  assert.equal(prepared.data.handoff?.href, previewPath);
+  assert.equal(chained.data.handoff?.href, previewPath);
+  const ownReview = await browserPage(previewPath, owner.cookie);
+  assert.equal(ownReview.status, 200);
+  assert.ok(ownReview.html.includes(approvedEmail), "owner’s review can include the approved email");
+  const peerReview = await browserPage(previewPath, other.cookie);
+  assert.equal(peerReview.status, 200);
+  assert.ok(!peerReview.html.includes(approvedEmail), "peer’s review cannot include the owner’s email");
+  const peerPrepared = await request("/api/assistant", { method: "POST", body: { turns: [prepare] }, cookie: other.cookie });
+  assert.match(peerPrepared.data.text, /0 of 2 answers ready/);
+  console.log("PASS real HTTP agent search and application review, partial provider results and account isolation");
   const campaign = await ask(["Plan a campaign"]);
   assert.equal(campaign.data.handoff?.href, "/account/outreach/campaign");
   console.log("PASS signed-in chat role/location follow-up and campaign review handoff");

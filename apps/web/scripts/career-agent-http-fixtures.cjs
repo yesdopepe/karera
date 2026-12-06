@@ -1,0 +1,33 @@
+// Imported by the disposable-DB HTTP test server only. Public provider reads
+// are stubbed at the HTTP boundary so CI does not depend on live job listings.
+if (process.env.KARERA_DISPOSABLE_TEST_DB !== "1") throw new Error("HTTP fixtures require the disposable test harness");
+
+const upstreamFetch = globalThis.fetch;
+const board = "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs";
+const posting = { id: 6543219870, title: "Data Engineer (HTTP fixture)", location: { name: "Remote" },
+  absolute_url: "https://job-boards.greenhouse.io/gitlab/jobs/6543219870" };
+
+globalThis.fetch = async (input, init) => {
+  const value = input instanceof Request ? input.url : String(input);
+  const url = new URL(value);
+  if (["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)) return upstreamFetch(input, init);
+  const method = init?.method ?? (input instanceof Request ? input.method : "GET");
+  const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+  if (method !== "GET" || init?.body || headers.has("authorization") || headers.has("cookie")) {
+    throw new Error("Provider fixture prohibits credentials and writes");
+  }
+
+  if (value === board) return Response.json({ jobs: [posting], meta: { total: 1 } });
+  if (value === board + "/" + posting.id + "?questions=true") return Response.json({
+    ...posting,
+    questions: [
+      { label: "Email", required: true, fields: [{ type: "input_text", name: "email" }] },
+      { label: "Work authorization", required: true, fields: [{ type: "input_text", name: "question_42" }] },
+    ],
+  });
+  if (value === "https://api.lever.co/v0/postings/getmidas?mode=json&limit=501") return Response.json([]);
+  if (value === "https://api.lever.co/v0/postings/commencis?mode=json&limit=501") {
+    return Response.json({}, { status: 503 });
+  }
+  throw new Error("Unexpected external request in disposable HTTP test");
+};
