@@ -1,0 +1,25 @@
+.page { max-width: 50rem; margin: 0 auto; padding: clamp(1rem, 4vw, 3rem); font-family: system-ui, sans-serif; color: #22223d; }
+.hero { background: #252051; color: #fff; border-radius: 1rem; padding: clamp(1.2rem, 4vw, 2.2rem); }
+.hero h1 { line-height: 1.1; font-size: clamp(2rem, 7vw, 3rem); margin: .25rem 0; }
+.hero p { line-height: 1.55; }
+.hero a { color: #eee9ff; text-underline-offset: .2em; }
+.eyebrow { font-size: .76rem; letter-spacing: .12em; font-weight: 800; color: #dbd1ff; }
+.card { margin-top: 1rem; border: 1px solid #d9d5ea; border-radius: 1rem; padding: clamp(1.15rem, 4vw, 2rem); background: #faf9ff; }
+.card h2, .card h3 { margin-top: 0; }
+.badge { color: #4b367e; font-weight: 750; }
+.details { display: grid; gap: .7rem; }
+.details dt { font-size: .83rem; color: #504c68; }
+.details dd { margin: .15rem 0 0; font-weight: 650; overflow-wrap: anywhere; }
+.message { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; padding: 1rem; background: white; border: 1px solid #d9d5ea; border-radius: .7rem; }
+.evidence { margin: 1rem 0; padding: .9rem 1rem; border-left: .25rem solid #7767cb; background: #eeeafb; overflow-wrap: anywhere; }
+.evidence p { margin: .45rem 0; line-height: 1.5; }
+.error { padding: .65rem; background: #fbe8ea; color: #861d38; border-radius: .5rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .8rem; }
+.card button, .card select { padding: .6rem .75rem; border-radius: .5rem; border: 1px solid #6855b3; font: inherit; }
+.card button { color: #372575; background: white; cursor: pointer; font-weight: 700; }
+.card button:first-child { background: #5140af; color: white; }
+.card button:disabled { opacity: .65; cursor: wait; }
+.page :is(a, button, select):focus-visible { outline: 3px solid #866cf6; outline-offset: 3px; }
+.edit { display: grid; gap: .8rem; }
+.edit label { display: grid; gap: .35rem; min-width: 0; }
+.edit select { max-width: 100%; background: white; color: #22223d; }
