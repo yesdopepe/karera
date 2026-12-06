@@ -12,9 +12,16 @@ export type AssistantReadTools = {
 
 // The browser speaks only the reply contract. A future planner may replace this
 // adapter without adding permissions to the chat transport or accepting model URLs.
-export type AssistantProvider = {
-  reply: (turns: readonly string[], tools: AssistantReadTools) => Promise<AssistantReply>;
+export type AssistantReplyOptions = {
+  allowExternalInterpretation?: boolean;
+  priorLeadInterpretations?: ReadonlyArray<{ turn: number; intent: unknown }>;
 };
+
+export type AssistantProvider = {
+  reply: (turns: readonly string[], tools: AssistantReadTools, options?: AssistantReplyOptions) => Promise<AssistantReply>;
+};
+
+export type LeadFilterHint = { role?: string; location?: string };
 
 const suggestedStarts = ["Find job leads", "Prepare an application", "Draft outreach"];
 
@@ -25,6 +32,11 @@ function detectTopic(text: string): Topic | null {
   if (/\b(?:apply|applying|application|greenhouse questions)\b/i.test(text)) return "application";
   if (/\b(?:jobs?|leads?|openings?|search|internships?|roles?)\b/i.test(text)) return "leads";
   return null;
+}
+
+export function canInterpretLeadMessage(text: string): boolean {
+  const topic = detectTopic(text);
+  return topic === null || topic === "leads";
 }
 
 function cleanFilter(value: string | undefined): string {
@@ -79,84 +91,91 @@ function reply(text: string, suggestions: string[] = [], handoff?: AssistantHand
   return { mode: ASSISTANT_MODE, text, suggestions, ...(handoff ? { handoff } : {}) };
 }
 
+export async function replyFromLocalRules(
+  turns: readonly string[],
+  tools: AssistantReadTools,
+  leadHints: ReadonlyMap<number, LeadFilterHint> = new Map(),
+): Promise<AssistantReply> {
+  let topic: Topic | null = null;
+  let requestedLocation = false;
+  const search: SearchState = { role: "", location: null };
+
+  for (const [index, text] of turns.entries()) {
+    const explicit = detectTopic(text);
+    const hint = canInterpretLeadMessage(text) ? leadHints.get(index) : undefined;
+    const wasWaitingForRole = topic === "leads" && !search.role;
+    const wasWaitingForLocation = topic === "leads" && Boolean(search.role) && search.location === null;
+    const explicitRole = roleIn(text) || hint?.role || "";
+    if (explicit) topic = explicit;
+    else if (hint || (!topic && explicitRole)) topic = "leads";
+
+    if (topic === "leads") {
+      const explicitLocation = locationIn(text) ?? hint?.location ?? null;
+      if (explicitRole) search.role = explicitRole;
+      else if (wasWaitingForRole && !explicit && explicitLocation === null) search.role = roleReply(text);
+      if (explicitLocation !== null) {
+        search.location = explicitLocation;
+      } else if (wasWaitingForLocation && !explicit && !explicitRole && requestedLocation) {
+        search.location = locationReply(text);
+      }
+      requestedLocation = Boolean(search.role) && search.location === null;
+    }
+  }
+
+  switch (topic) {
+    case "leads": {
+      if (!search.role) {
+        return reply("What kind of role are you after? You can give me a title, a field, or say you’re open to anything.",
+          ["Data engineer", "Software engineering", "Any role"]);
+      }
+      if (search.location === null) {
+        const role = search.role === "any role" ? "a broad search" : search.role;
+        return reply("Got it: " + role + ". Do you want remote work, a particular city, or any location?",
+          ["Remote", "Istanbul", "Any location"]);
+      }
+      const role = search.role === "any role" ? "any role" : search.role;
+      const area = search.location || "any location";
+      return reply(
+        "I’ve set up a search for " + role + " with location: " + area
+          + ". Open the review to check listings and their employer sources. I haven’t searched or applied from this chat.",
+        ["Prepare an application", "Draft outreach"], searchHandoff(search),
+      );
+    }
+    case "application":
+      return reply(
+        "Open Application Review to use approved profile facts on a supported Greenhouse listing. Karera fills the fields it knows and flags the rest for you to review. Nothing is submitted from this chat.",
+        ["Find job leads", "Check my profile"], { label: "Open Application Review", href: "/account/application-preview" },
+      );
+    case "campaign":
+      return reply(
+        "Review a simulated campaign with sample recipients and conditional follow-ups. Approval records only a dry-run receipt; nothing is sent or scheduled.",
+        ["Find job leads", "Draft outreach"], { label: "Review a campaign dry run", href: "/account/outreach/campaign" },
+      );
+    case "outreach":
+      return reply(
+        "Start with the company and a source you trust. Open Outreach to review the evidence and edit the draft yourself. This conversation does not send email.",
+        ["Find job leads", "Check my profile"], { label: "Open Outreach Review", href: "/account/outreach" },
+      );
+    case "profile": {
+      const hasProfile = await tools.hasSavedProfile();
+      return reply(
+        hasProfile
+          ? "Your account has a saved career profile. I checked whether it exists; I didn’t load or share its contents."
+          : "There isn’t a saved career profile on this account yet. You can still search for jobs or review a draft.",
+        suggestedStarts,
+        { label: "Review your career profile", href: "/account/application-preview/profile" },
+      );
+    }
+    default:
+      return reply(
+        "What should we work on: finding roles, preparing an application, or drafting outreach? A sentence about what you’re aiming for is enough to start.",
+        suggestedStarts,
+      );
+  }
+}
+
 export const deterministicAssistantProvider: AssistantProvider = {
-  async reply(turns, tools) {
-    let topic: Topic | null = null;
-    let requestedLocation = false;
-    const search: SearchState = { role: "", location: null };
-
-    for (const text of turns) {
-      const explicit = detectTopic(text);
-      const wasWaitingForRole = topic === "leads" && !search.role;
-      const wasWaitingForLocation = topic === "leads" && Boolean(search.role) && search.location === null;
-      const explicitRole = roleIn(text);
-      if (explicit) topic = explicit;
-      else if (!topic && explicitRole) topic = "leads";
-
-      if (topic === "leads") {
-        const explicitLocation = locationIn(text);
-        if (explicitRole) search.role = explicitRole;
-        else if (wasWaitingForRole && !explicit && explicitLocation === null) search.role = roleReply(text);
-        if (explicitLocation !== null) {
-          search.location = explicitLocation;
-        } else if (wasWaitingForLocation && !explicit && !explicitRole && requestedLocation) {
-          search.location = locationReply(text);
-        }
-        requestedLocation = Boolean(search.role) && search.location === null;
-      }
-    }
-
-    switch (topic) {
-      case "leads": {
-        if (!search.role) {
-          return reply("What kind of role are you after? You can give me a title, a field, or say you’re open to anything.",
-            ["Data engineer", "Software engineering", "Any role"]);
-        }
-        if (search.location === null) {
-          const role = search.role === "any role" ? "a broad search" : search.role;
-          return reply("Got it: " + role + ". Do you want remote work, a particular city, or any location?",
-            ["Remote", "Istanbul", "Any location"]);
-        }
-        const role = search.role === "any role" ? "any role" : search.role;
-        const area = search.location || "any location";
-        return reply(
-          "I’ve set up a search for " + role + " with location: " + area
-            + ". Open the review to check listings and their employer sources. I haven’t searched or applied from this chat.",
-          ["Prepare an application", "Draft outreach"], searchHandoff(search),
-        );
-      }
-      case "application":
-        return reply(
-          "Open Application Review to use approved profile facts on a supported Greenhouse listing. Karera fills the fields it knows and flags the rest for you to review. Nothing is submitted from this chat.",
-          ["Find job leads", "Check my profile"], { label: "Open Application Review", href: "/account/application-preview" },
-        );
-      case "campaign":
-        return reply(
-          "Review a simulated campaign with sample recipients and conditional follow-ups. Approval records only a dry-run receipt; nothing is sent or scheduled.",
-          ["Find job leads", "Draft outreach"], { label: "Review a campaign dry run", href: "/account/outreach/campaign" },
-        );
-      case "outreach":
-        return reply(
-          "Start with the company and a source you trust. Open Outreach to review the evidence and edit the draft yourself. This conversation does not send email.",
-          ["Find job leads", "Check my profile"], { label: "Open Outreach Review", href: "/account/outreach" },
-        );
-      case "profile": {
-        const hasProfile = await tools.hasSavedProfile();
-        return reply(
-          hasProfile
-            ? "Your account has a saved career profile. I checked whether it exists; I didn’t load or share its contents."
-            : "There isn’t a saved career profile on this account yet. You can still search for jobs or review a draft.",
-          suggestedStarts,
-          { label: "Review your career profile", href: "/account/application-preview/profile" },
-        );
-      }
-      default:
-        return reply(
-          "What should we work on: finding roles, preparing an application, or drafting outreach? A sentence about what you’re aiming for is enough to start.",
-          suggestedStarts,
-        );
-    }
-  },
+  reply: (turns, tools) => replyFromLocalRules(turns, tools),
 };
 
 export function getAssistantProvider(mode = process.env.KARERA_ASSISTANT_MODE?.trim() || ASSISTANT_MODE): AssistantProvider {

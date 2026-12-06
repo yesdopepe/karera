@@ -25,6 +25,10 @@ account cannot see the first account’s facts, and mobile screens are usable.
 Run unit and type checks first, then disposable PostgreSQL HTTP tests, then the
 browser walkthrough against a production build and the exact protected Preview.
 
+## Optional provider preview
+
+The default walkthrough uses no external model. See [Preview-only model setup](../apps/web/server/assistant/openai-intent.md) to opt into limited model interpretation of job-search words. This is not open-ended LLM chat and does not enable tools or side effects.
+
 ## Not exercised by this demo
 
 Real model inference, across-session chat persistence, voice, CV extraction,

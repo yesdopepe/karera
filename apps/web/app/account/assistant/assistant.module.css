@@ -47,3 +47,9 @@
   .compose div { display: grid; }
   .compose button { justify-self: end; }
 }
+
+.compose .optIn { display: flex; align-items: center; gap: 7px; margin: 11px 0 3px; cursor: pointer; }
+.optIn input { flex-shrink: 0; margin: 0; accent-color: #264e36; }
+.disclosure, .assistant .interpreted { color: #405849; font-size: .82rem; line-height: 1.5; }
+.disclosure { margin: 3px 0 0; }
+.assistant .interpreted { display: block; margin-top: 5px; }

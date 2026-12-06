@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import { createAssistantPost } from "@/server/assistant/http";
-import { getAssistantProvider } from "@/server/assistant/provider";
+import { createPreviewAssistantProvider } from "@/server/assistant/preview-provider";
 import { auth } from "@/server/auth";
 import { getAuthRuntimeConfig } from "@/server/auth/config";
 import { db } from "@/server/db/client";
@@ -16,7 +16,7 @@ export const POST = createAssistantPost({
     return session?.user.id ?? null;
   },
   trustedOrigins: () => getAuthRuntimeConfig().trustedOrigins,
-  provider: () => getAssistantProvider(),
+  provider: () => createPreviewAssistantProvider(),
   async hasSavedProfile(userId) {
     const [profile] = await db.select({ id: candidateProfiles.id }).from(candidateProfiles)
       .where(eq(candidateProfiles.userId, userId)).limit(1);

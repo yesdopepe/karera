@@ -14,11 +14,12 @@ import styles from "./assistant.module.css";
 type Exchange = { user: string; assistant: AssistantReply };
 const starters = ["Find job leads", "Prepare an application", "Draft outreach", "Plan a campaign", "Check my profile"];
 
-export function Conversation() {
+export function Conversation({ externalInterpretationAvailable }: { externalInterpretationAvailable: boolean }) {
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState("");
   const [error, setError] = useState("");
+  const [allowNextExternalInterpretation, setAllowNextExternalInterpretation] = useState(false);
   const inFlight = useRef(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const messages = useRef<HTMLDivElement>(null);
@@ -30,11 +31,12 @@ export function Conversation() {
     if (list && (exchanges.length || pending)) list.scrollTop = list.scrollHeight;
   }, [exchanges.length, pending]);
 
-  async function submit(value: string) {
+  async function submit(value: string, allowExternalInterpretation = false) {
     const text = value.trim();
     if (!text || text.length > ASSISTANT_MAX_MESSAGE_LENGTH || inFlight.current || reachedLimit) return;
     inFlight.current = true;
     setError("");
+    setAllowNextExternalInterpretation(false);
     setPending(text);
     setDraft(text);
     try {
@@ -42,7 +44,14 @@ export function Conversation() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "same-origin",
-        body: JSON.stringify({ turns: [...exchanges.map((turn) => turn.user), text] }),
+        body: JSON.stringify({
+          turns: [...exchanges.map((turn) => turn.user), text],
+          ...(externalInterpretationAvailable ? {
+            allowExternalInterpretation,
+            priorLeadInterpretations: exchanges.flatMap((turn, index) =>
+              turn.assistant.leadInterpretation ? [{ turn: index, intent: turn.assistant.leadInterpretation }] : []),
+          } : {}),
+        }),
       });
       if (!response.ok) {
         setError(response.status === 401 ? "Your session expired. Sign in again to continue."
@@ -63,7 +72,7 @@ export function Conversation() {
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void submit(draft);
+    void submit(draft, externalInterpretationAvailable && allowNextExternalInterpretation);
   }
 
   function clear() {
@@ -71,13 +80,16 @@ export function Conversation() {
     setExchanges([]);
     setDraft("");
     setError("");
+    setAllowNextExternalInterpretation(false);
     input.current?.focus();
   }
 
   return (
     <section className={styles.card} aria-label="Career conversation">
       <div className={styles.toolbar}>
-        <p id="chat-privacy">Tab-only preview. Reloading clears this chat; no text is sent to an external AI provider.</p>
+        <p id="chat-privacy">{externalInterpretationAvailable
+          ? "Reloading clears this chat. Messages stay with Karera unless you opt in below for one job-search message."
+          : "Tab-only preview. Reloading clears this chat; no text is sent to an external AI provider."}</p>
         <button type="button" className={styles.subtleButton} disabled={Boolean(pending) || (!exchanges.length && !draft)} onClick={clear}>Start over</button>
       </div>
       <div className={styles.timeline} ref={messages} role="log" aria-label="Conversation messages" aria-relevant="additions text">
@@ -94,6 +106,7 @@ export function Conversation() {
             <article className={styles.assistant}>
               <p className={styles.speaker}>Karera</p>
               <p>{turn.assistant.text}</p>
+              {turn.assistant.leadInterpretation && <p className={styles.interpreted}>OpenAI helped interpret the job filters.</p>}
               {turn.assistant.handoff && (
                 <Link className={styles.handoff} href={turn.assistant.handoff.href} prefetch={false}>
                   {turn.assistant.handoff.label} <span aria-hidden="true">↗</span>
@@ -142,6 +155,23 @@ export function Conversation() {
             />
             <button type="submit" disabled={Boolean(pending) || !draft.trim()}>Send</button>
           </div>
+          {externalInterpretationAvailable && (
+            <label className={styles.optIn}>
+              <input
+                type="checkbox"
+                checked={allowNextExternalInterpretation}
+                onChange={(event) => setAllowNextExternalInterpretation(event.target.checked)}
+                disabled={Boolean(pending)}
+                aria-describedby="career-provider-disclosure"
+              />
+              Use OpenAI to interpret job filters for this message
+            </label>
+          )}
+          {externalInterpretationAvailable && (
+            <p id="career-provider-disclosure" className={styles.disclosure}>
+              Karera sends only recognized job-search words from this message (such as role or city), not the raw message, earlier chat, or saved profile. Don’t include sensitive information. This option resets after sending.
+            </p>
+          )}
         </form>
       )}
     </section>

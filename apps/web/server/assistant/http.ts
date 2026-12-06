@@ -8,6 +8,11 @@ const MAX_BODY_BYTES = 32768;
 const noStore = { "Cache-Control": "no-store" };
 const requestSchema = z.object({
   turns: z.array(z.string().trim().min(1).max(ASSISTANT_MAX_MESSAGE_LENGTH)).min(1).max(ASSISTANT_MAX_TURNS),
+  allowExternalInterpretation: z.boolean().optional(),
+  priorLeadInterpretations: z.array(z.object({
+    turn: z.number().int().min(0).max(ASSISTANT_MAX_TURNS - 2),
+    intent: z.unknown(),
+  }).strict()).max(ASSISTANT_MAX_TURNS - 1).optional(),
 }).strict();
 
 type Dependencies = {
@@ -42,6 +47,9 @@ export function createAssistantPost(deps: Dependencies) {
 
       const response = await deps.provider().reply(parsed.data.turns, {
         hasSavedProfile: () => deps.hasSavedProfile(userId),
+      }, {
+        allowExternalInterpretation: parsed.data.allowExternalInterpretation,
+        priorLeadInterpretations: parsed.data.priorLeadInterpretations,
       });
       return json(response);
     } catch {

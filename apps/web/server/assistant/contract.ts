@@ -1,3 +1,5 @@
+import type { OpenAILeadIntent } from "./openai-intent";
+
 export const ASSISTANT_MAX_TURNS = 12;
 export const ASSISTANT_MAX_MESSAGE_LENGTH = 400;
 export const ASSISTANT_MODE = "deterministic" as const;
@@ -12,4 +14,5 @@ export type AssistantReply = {
   text: string;
   suggestions: string[];
   handoff?: AssistantHandoff;
+  leadInterpretation?: OpenAILeadIntent;
 };
