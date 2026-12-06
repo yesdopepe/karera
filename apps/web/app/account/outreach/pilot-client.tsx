@@ -119,9 +119,13 @@ export function OutreachPilot({ initialId }: { initialId: string | null }) {
           </dl>
           <p className={styles.message}>{current.review.draft.body}</p>
           <div className={styles.evidence}>
-            <h3>Source checked</h3>
+            <h3>What the reviewed source supports</h3>
             <a href={current.review.evidence.url} target="_blank" rel="noreferrer">{current.review.evidence.label}</a>
             <p>{current.review.evidence.summary}</p>
+            <ul>
+              {current.review.draft.claims.map((item) => <li key={item.text}>{item.text}</li>)}
+            </ul>
+            <p><strong>Not verified:</strong> current openings and who to contact. The address is synthetic.</p>
           </div>
           {current.receipt && (
             <section aria-labelledby="receipt-heading" className={styles.evidence}>
@@ -149,6 +153,7 @@ export function OutreachPilot({ initialId }: { initialId: string | null }) {
               </select></label>
               <label>Company claim<select value={claim} disabled={pending} onChange={(e) => setClaim(e.target.value as typeof claim)}>
                 <option value="documented-api">ikas documents an Admin API</option>
+                <option value="documented-theme">ikas documents an early-access storefront theme toolkit</option>
                 <option value="hiring-claim">Test an unsupported hiring claim</option>
               </select></label>
               <div className={styles.actions}>

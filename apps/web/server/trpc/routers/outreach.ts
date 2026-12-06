@@ -27,7 +27,7 @@ function checkedReview(input: PilotInput): Review {
   const review = makePilotReview(input);
   if (!review) throw new TRPCError({
     code: "BAD_REQUEST",
-    message: "The cited documentation supports the API claim, not a hiring claim. No change was saved.",
+    message: "The cited developer documentation supports product facts, not a hiring claim. No change was saved.",
   });
   return review;
 }

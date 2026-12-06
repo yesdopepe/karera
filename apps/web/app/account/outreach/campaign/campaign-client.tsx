@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 
 import type { CampaignView } from "@/server/outreach/campaign";
+import { topicForSource, type OutreachTopic } from "@/server/outreach/pilot";
 
 import base from "../pilot.module.css";
 import styles from "./campaign.module.css";
@@ -21,6 +22,7 @@ export function CampaignClient({ initial }: { initial: CampaignView | null }) {
   const [formMode, setFormMode] = useState<"new" | "edit" | null>(initial ? null : "new");
   const [recipients, setRecipients] = useState<RecipientId[]>(["sample-1"]);
   const [tone, setTone] = useState<Tone>("concise");
+  const [topic, setTopic] = useState<OutreachTopic>("documented-api");
   const [first, setFirst] = useState("3");
   const [second, setSecond] = useState("");
   const [busy, setBusy] = useState(false);
@@ -30,6 +32,7 @@ export function CampaignClient({ initial }: { initial: CampaignView | null }) {
     const preview = mode === "edit" ? review?.preview : null;
     setRecipients(preview?.drafts.map((draft) => draft.id) ?? ["sample-1"]);
     setTone(preview?.tone ?? "concise");
+    setTopic(preview ? topicForSource(preview.evidence.id) : "documented-api");
     setFirst(String(preview ? preview.followUps[0]?.daysAfterInitial ?? "" : 3));
     setSecond(String(preview?.followUps[1]?.daysAfterInitial ?? ""));
     setError("");
@@ -58,7 +61,7 @@ export function CampaignClient({ initial }: { initial: CampaignView | null }) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const input = { recipients, tone, followUpDays: [first, second].filter(Boolean).map(Number) };
+    const input = { recipients, tone, topic, followUpDays: [first, second].filter(Boolean).map(Number) };
     if (formMode === "edit" && review) {
       void send({
         operation: "decide", id: review.id,
@@ -101,6 +104,13 @@ export function CampaignClient({ initial }: { initial: CampaignView | null }) {
               <option value="warm">Warm</option>
             </select>
           </label>
+          <label>Reviewed company fact
+            <select value={topic} disabled={busy}
+              onChange={(event) => setTopic(event.currentTarget.value === "documented-theme" ? "documented-theme" : "documented-api")}>
+              <option value="documented-api">GraphQL Admin API</option>
+              <option value="documented-theme">Early-access storefront themes</option>
+            </select>
+          </label>
           <fieldset className={styles.fields} disabled={busy}>
             <legend>Optional follow-ups</legend>
             <p>Enter 2–30 days after the first draft, in increasing order. Leave both blank to skip follow-ups.</p>
@@ -128,6 +138,9 @@ export function CampaignClient({ initial }: { initial: CampaignView | null }) {
         <aside className={base.evidence}>
           <strong>Source:</strong> <a href={review.preview.evidence.url} target="_blank" rel="noreferrer">{review.preview.evidence.label}</a>
           <p>{review.preview.evidence.summary}</p>
+          <strong>Supported in each initial draft:</strong>
+          <ul>{review.preview.drafts[0].claims.map((item) => <li key={item.text}>{item.text}</li>)}</ul>
+          <p><strong>Not verified:</strong> current openings and who to contact. All addresses are synthetic.</p>
         </aside>
         {review.preview.followUps.length > 0 && <div className={styles.followups}>
           <h3>Hypothetical follow-ups</h3>

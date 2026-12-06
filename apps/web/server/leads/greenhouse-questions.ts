@@ -2,7 +2,8 @@
 // metadata. No application input, personal data or API key is sent here.
 // https://docs.greenhouse.io/job-board.html#retrieve-a-job
 type Suggestion = "firstName" | "lastName" | "email" | "phone";
-type ApplicationQuestion = { id: string; label: string; required: boolean; suggest: Suggestion | null };
+export const releaseToolQuestionLabel = "Tell us about a release, deployment or CI/CD tool you built yourself, in Go or Ruby. What problem did it solve, what did you personally write, and what improved because of it?";
+type ApplicationQuestion = { id: string; label: string; required: boolean; suggest: Suggestion | null; draftKind?: "release_tool" };
 export type GreenhouseApplicationResult =
   | { status: "ready"; title: string; url: string; questions: ApplicationQuestion[] }
   | { status: "not_found" | "unavailable" | "no_questions" };
@@ -88,6 +89,8 @@ function readCoreQuestions(rows: unknown[]): ApplicationQuestion[] | null {
     questions.push({
       id: `question-${index + 1}`, label, required: question.required,
       suggest: suggestField(question.fields, label),
+      ...(label === releaseToolQuestionLabel && question.fields.length === 1 && object(question.fields[0])?.type === "textarea"
+        ? { draftKind: "release_tool" as const } : {}),
     });
   }
   return questions;

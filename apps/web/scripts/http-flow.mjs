@@ -336,6 +336,23 @@ try {
   const peerPrepared = await request("/api/assistant", { method: "POST", body: { turns: [prepare] }, cookie: other.cookie });
   assert.match(peerPrepared.data.text, /0 of 2 answers ready/);
   console.log("PASS real HTTP agent search and application review, partial provider results and account isolation");
+  const leverPreviewPath = "/account/application-preview/lever/getmidas/a373385d-09ca-46b0-a23e-4a6044956fdd";
+  const leverFind = await browserPage("/account/leads?search=1&keyword=product&location=istanbul", owner.cookie);
+  assert.equal(leverFind.status, 200);
+  assert.ok(leverFind.html.includes(leverPreviewPath), "the checked Lever result links to its contact preview");
+  assert.equal((await browserPage(leverPreviewPath)).location, "/sign-in");
+  const leverOwn = await browserPage(leverPreviewPath, owner.cookie);
+  assert.equal(leverOwn.status, 200);
+  assert.match(leverOwn.html, /Generic contact checklist/);
+  assert.match(leverOwn.html, /not verified employer fields/);
+  assert.ok(leverOwn.html.includes(approvedEmail));
+  assert.ok(!leverOwn.html.includes("Ignore this custom field"));
+  assert.ok(!leverOwn.html.includes("https://example.invalid/untrusted-apply"));
+  const leverPeer = await browserPage(leverPreviewPath, other.cookie);
+  assert.equal(leverPeer.status, 200);
+  assert.ok(!leverPeer.html.includes(approvedEmail));
+  console.log("PASS authenticated Lever contact preview, provider limits and account isolation");
+
   if (process.env.KARERA_APPLICATION_RUNS === "1") {
     const path = "/api/assistant/application-task";
     const id = randomUUID();
