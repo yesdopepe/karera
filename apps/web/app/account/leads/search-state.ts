@@ -42,3 +42,15 @@ export function officialBoardHref(value: string): string | null {
     return null;
   }
 }
+
+// Only offer the live application preview for the Greenhouse board we support.
+export function applicationPreviewHref(job: { id: string; provider: string; url: string }) {
+  if (job.provider !== "Greenhouse") return null;
+  const match = /^greenhouse:gitlab:([1-9][0-9]{0,17})$/.exec(job.id);
+  const href = officialBoardHref(job.url);
+  if (!match || match[0] !== job.id || !href) return null;
+  const source = new URL(href);
+  if (!["job-boards.greenhouse.io", "boards.greenhouse.io"].includes(source.hostname) ||
+      source.pathname !== `/gitlab/jobs/${match[1]}`) return null;
+  return `/account/application-preview/greenhouse/${match[1]}`;
+}

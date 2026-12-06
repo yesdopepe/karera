@@ -32,6 +32,7 @@ export default async function ApplicationPreviewPage() {
           <h1 id="application-preview-title">Review sample answers</h1>
           <p>{greenhouseFixture.title} at {greenhouseFixture.employer} · Greenhouse-style practice form</p>
           <p className={styles.notice}>Sample profile and opening only. Karera does not access the employer’s form, upload documents, or submit anything.</p>
+          <p><Link href="/account/leads">Find a live Greenhouse posting instead</Link></p>
         </header>
         <section aria-labelledby="field-preview-title">
           <div className={styles.summary}>

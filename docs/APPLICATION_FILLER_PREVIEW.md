@@ -1,4 +1,6 @@
-# Application filler: fixture-only preview
+# Application answer previews
+
+## Practice form
 This is the first slice of [issue #12](https://github.com/yesdopepe/karera/issues/12). It uses a synthetic profile and a local Greenhouse-style form, not a real job opening or the signed-in user's profile.
 
 1. Sign in to Karera and open **Preview application answers** from **Your account**.
@@ -6,3 +8,9 @@ This is the first slice of [issue #12](https://github.com/yesdopepe/karera/issue
 3. Review the three required blockers: missing phone, manual resume, and manual work-authorization question. Karera does not infer answers or select files.
 
 No ATS credentials, browser automation, uploads, employer contact, or submission. The deterministic mapper uses fixed field IDs with matching types and never guesses by label. Run `pnpm --filter @karera/web test` from the repository root to verify mapping, blanks, invalid values and unsupported fields. This is not evidence of live Greenhouse or Lever form compatibility.
+
+## Real Greenhouse postings
+
+Sign in, open **Find job leads**, and select **Preview answers** on a GitLab posting. This reads the public list of application questions from Greenhouse. Other boards still have their official posting links, but no live question preview yet. If a posting closes or its questions cannot be read, use the official posting rather than assuming the practice form matches.
+
+Type only the contact details you want to use in this tab. Karera matches supported fields locally and lets you copy one answer at a time. It does not save those details, forward them to Greenhouse, guess eligibility or demographic answers, upload documents, or submit the application. Always review the official employer form for any additional sections, required consents, and the final submission.

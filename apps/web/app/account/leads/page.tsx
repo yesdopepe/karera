@@ -6,7 +6,7 @@ import { getServerSession } from "@/server/auth/session";
 import { findPublicLeads } from "@/server/leads/public-leads";
 
 import styles from "./leads.module.css";
-import { MAX_DISPLAY_JOBS, MAX_SEARCH_LENGTH, officialBoardHref, parseLeadSearch, sourceStatus } from "./search-state";
+import { applicationPreviewHref, MAX_DISPLAY_JOBS, MAX_SEARCH_LENGTH, officialBoardHref, parseLeadSearch, sourceStatus } from "./search-state";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -47,7 +47,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           <Link href="/account">← Your account</Link>
           <p className={styles.eyebrow}>Karera workspace</p>
           <h1>Find job leads</h1>
-          <p>Search selected employer boards on Greenhouse and Lever. Open the employer’s listing to confirm requirements and apply yourself.</p>
+          <p>Search selected employer boards on Greenhouse and Lever. Preview questions on supported Greenhouse listings, or open the employer’s posting to apply yourself.</p>
         </header>
 
         <section className={styles.card} aria-labelledby="filters-heading">
@@ -83,6 +83,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                 <ul className={styles.list}>
                   {jobs.map((job) => {
                     const href = officialBoardHref(job.url);
+                    const previewHref = applicationPreviewHref(job);
                     return (
                       <li key={`${job.provider}-${job.company}-${job.id}`} className={styles.job}>
                         <div>
@@ -90,7 +91,10 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                           <h3>{job.title}</h3>
                           <p className={styles.hint}>{job.location || "Location not stated"}</p>
                         </div>
-                        {href && <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`Open official posting for ${job.title} at ${job.company} (opens in a new tab)`}>Official posting ↗</a>}
+                        <div className={styles.jobActions}>
+                          {previewHref && <Link href={previewHref} prefetch={false} aria-label={`Preview application answers for ${job.title} at ${job.company}`}>Preview answers</Link>}
+                          {href && <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`Open official posting for ${job.title} at ${job.company} (opens in a new tab)`}>Official posting ↗</a>}
+                        </div>
                       </li>
                     );
                   })}

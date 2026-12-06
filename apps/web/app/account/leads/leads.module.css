@@ -29,3 +29,5 @@
   .form { grid-template-columns: 1fr; }
   .form button { justify-self: start; }
 }
+
+.jobActions { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; }
