@@ -14,6 +14,25 @@ describe("deterministic assistant conversation", () => {
     expect(complete.text).toContain("I haven’t searched or applied");
   });
 
+  it("does not search for explicitly excluded remote work and asks for a supported alternative", async () => {
+    const result = await ask("Find data engineer jobs, not remote");
+    expect(result.handoff).toBeUndefined();
+    expect(result.text).toMatch(/which mode/i);
+    expect(result.suggestions).toEqual(["Hybrid", "On-site", "Any location"]);
+    expect((await ask("Find data engineer jobs, remote only", "No remote")).handoff).toBeUndefined();
+    expect((await ask("Find data engineer jobs, not remote", "Istanbul")).handoff).toBeUndefined();
+    expect((await ask("Find data engineer jobs, not remote", "Hybrid")).handoff?.href)
+      .toBe("/account/leads?search=1&keyword=data+engineer&location=hybrid");
+  });
+
+  it("sets one positive work mode that does not conflict with the stated exclusion", async () => {
+    expect((await ask("Find data engineer jobs, hybrid rather than remote.")).handoff?.href)
+      .toBe("/account/leads?search=1&keyword=data+engineer&location=hybrid");
+    expect((await ask("Find data engineer jobs, remote only")).handoff?.href)
+      .toBe("/account/leads?search=1&keyword=data+engineer&location=remote");
+    expect((await ask("Find data engineer jobs, remote or hybrid")).handoff).toBeUndefined();
+  });
+
   it("accepts freeform role and location in one turn", async () => {
     expect((await ask("I'm looking for software engineering internships in Elazığ")).handoff?.href)
       .toBe("/account/leads?search=1&keyword=software+engineering&location=Elaz%C4%B1%C4%9F");

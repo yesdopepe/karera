@@ -5,7 +5,9 @@ import {
 } from "./contract";
 
 type Topic = "leads" | "application" | "outreach" | "campaign" | "profile";
-type SearchState = { role: string; location: string | null };
+type WorkMode = "remote" | "hybrid" | "on-site";
+type WorkModePreference = { mode: WorkMode | null; excluded: WorkMode[]; clarify: boolean };
+type SearchState = { role: string; location: string | null; workModeQuestion: WorkModePreference | null };
 export type AssistantReadTools = {
   hasSavedProfile: () => Promise<boolean>;
 };
@@ -34,9 +36,31 @@ function detectTopic(text: string): Topic | null {
   return null;
 }
 
+const workModes: WorkMode[] = ["remote", "hybrid", "on-site"];
+
+function workModePreference(text: string): WorkModePreference {
+  const positive = new Set<WorkMode>();
+  const excluded = new Set<WorkMode>();
+  for (const match of text.matchAll(/\b(remote|hybrid|on[- ]?site|in[ -]person)\b/giu)) {
+    const raw = match[0].toLowerCase();
+    const mode = raw === "remote" || raw === "hybrid" ? raw : "on-site";
+    const prefix = text.slice(0, match.index).trimEnd();
+    const suffix = text.slice(match.index + match[0].length);
+    const negative = /(?:\b(?:not|no|never|non|exclude|avoid|without)|\b(?:anything but|rather than|instead of|prefer .{1,32} over|less interested in))[- ]*$/iu.test(prefix)
+      || /\b(?:don['’]t|do not|wouldn['’]t|won['’]t|cannot|can['’]t)\s+(?:(?:want|prefer|consider|do|work|accept|be|look for)\s+)?$/iu.test(prefix + " ")
+      || /^\s+(?:won['’]t work|doesn['’]t work|is out|is not an option|isn['’]t an option)\b/iu.test(suffix);
+    (negative ? excluded : positive).add(mode);
+  }
+  for (const mode of excluded) positive.delete(mode);
+  const [mode] = positive;
+  return { mode: positive.size === 1 ? mode : null, excluded: [...excluded],
+    clarify: positive.size > 1 || (positive.size === 0 && excluded.size > 0) };
+}
+
 export function canInterpretLeadMessage(text: string): boolean {
   const topic = detectTopic(text);
-  return topic === null || topic === "leads";
+  const workMode = workModePreference(text);
+  return (topic === null || topic === "leads") && !workMode.clarify && workMode.excluded.length === 0;
 }
 
 function cleanFilter(value: string | undefined): string {
@@ -48,9 +72,6 @@ function locationIn(text: string): string | null {
   const explicit = text.match(/(?:^|[,;]\s*)location:\s*([^,;]+)$/i)?.[1];
   const named = text.match(/(?:^|\s)(?:in|near|around)\s+([\p{L}][\p{L} .'-]{1,48})[.!?]?$/iu)?.[1];
   if (explicit || named) return cleanFilter(explicit ?? named);
-  if (/\bremote\b/i.test(text)) return "remote";
-  if (/\bhybrid\b/i.test(text)) return "hybrid";
-  if (/\b(?:on[- ]site|in person)\b/i.test(text)) return "on-site";
   return null;
 }
 
@@ -98,7 +119,7 @@ export async function replyFromLocalRules(
 ): Promise<AssistantReply> {
   let topic: Topic | null = null;
   let requestedLocation = false;
-  const search: SearchState = { role: "", location: null };
+  const search: SearchState = { role: "", location: null, workModeQuestion: null };
 
   for (const [index, text] of turns.entries()) {
     const explicit = detectTopic(text);
@@ -110,12 +131,18 @@ export async function replyFromLocalRules(
     else if (hint || (!topic && explicitRole)) topic = "leads";
 
     if (topic === "leads") {
-      const explicitLocation = locationIn(text) ?? hint?.location ?? null;
+      const workMode = workModePreference(text);
+      const place = locationIn(text);
+      const explicitLocation = workMode.excluded.length > 0 ? workMode.mode : place ?? workMode.mode ?? hint?.location ?? null;
       if (explicitRole) search.role = explicitRole;
-      else if (wasWaitingForRole && !explicit && explicitLocation === null) search.role = roleReply(text);
-      if (explicitLocation !== null) {
+      else if (wasWaitingForRole && !explicit && explicitLocation === null && !workMode.clarify) search.role = roleReply(text);
+      if (workMode.clarify) {
+        search.location = null;
+        search.workModeQuestion = workMode;
+      } else if (workMode.mode || place === "" || (explicitLocation !== null && !search.workModeQuestion)) {
         search.location = explicitLocation;
-      } else if (wasWaitingForLocation && !explicit && !explicitRole && requestedLocation) {
+        search.workModeQuestion = null;
+      } else if (!search.workModeQuestion && wasWaitingForLocation && !explicit && !explicitRole && requestedLocation) {
         search.location = locationReply(text);
       }
       requestedLocation = Boolean(search.role) && search.location === null;
@@ -127,6 +154,12 @@ export async function replyFromLocalRules(
       if (!search.role) {
         return reply("What kind of role are you after? You can give me a title, a field, or say you’re open to anything.",
           ["Data engineer", "Software engineering", "Any role"]);
+      }
+      if (search.workModeQuestion) {
+        const choices = workModes.filter((mode) => !search.workModeQuestion?.excluded.includes(mode));
+        const remaining = choices.map((mode) => mode === "remote" ? "Remote" : mode === "hybrid" ? "Hybrid" : "On-site");
+        return reply("I can search for one work mode at a time. Which mode should I use, or should I leave work mode unfiltered?",
+          [...remaining, "Any location"]);
       }
       if (search.location === null) {
         const role = search.role === "any role" ? "a broad search" : search.role;

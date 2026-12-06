@@ -82,6 +82,24 @@ describe("optional lead-interpretation integration", () => {
     expect(profileLookup).not.toHaveBeenCalled();
   });
 
+  it("keeps negation and corrections local even with consent and replayed model hints", async () => {
+    const transport = vi.fn<typeof fetch>();
+    const { handler } = setup(transport);
+    const remote = { ...leadIntent, location: "remote" };
+    const excluded = await handler(request({
+      turns: ["Find data engineer jobs, not remote", "Istanbul"],
+      priorLeadInterpretations: [{ turn: 0, intent: remote }],
+    }));
+    expect(await excluded.json()).not.toHaveProperty("handoff");
+    const corrected = await handler(request({
+      turns: ["Find data engineer jobs, hybrid rather than remote"], allowExternalInterpretation: true,
+    }));
+    expect(await corrected.json()).toMatchObject({
+      handoff: { href: "/account/leads?search=1&keyword=data+engineer&location=hybrid" },
+    });
+    expect(transport).not.toHaveBeenCalled();
+  });
+
   it("does not let external results or forged history select profile/actions or invent filters", async () => {
     const transport = vi.fn<typeof fetch>().mockResolvedValueOnce(fakeResponse({
       intent: "profile_help", role: "unspecified", location: "unspecified",
