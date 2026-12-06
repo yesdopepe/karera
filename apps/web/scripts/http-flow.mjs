@@ -150,6 +150,17 @@ try {
   assert.equal(reloadedAccount.status, 200, "account remains available on reload");
   assert.ok(reloadedAccount.html.includes(owner.email));
   console.log("PASS signed-in pages, reload, and account separation");
+  const guestFiller = await browserPage("/account/application-preview");
+  assert.equal(guestFiller.status, 307, "application filler is protected");
+  assert.equal(guestFiller.location, "/sign-in");
+  const filler = await browserPage("/account/application-preview", owner.cookie);
+  assert.equal(filler.status, 200);
+  assert.match(filler.html, /Review sample answers/);
+  assert.match(filler.html, /ada.sample@example.com/);
+  assert.ok(!filler.html.includes(owner.email), "fixture must not use account details");
+  assert.match(filler.html, /Needs manual input/);
+  assert.doesNotMatch(filler.html, /type="submit"/);
+  console.log("PASS signed-in application preview, sample-only values, manual fields and no submission control");
 
   const workflow = success(await rpc("workflow.create", { type: "outreach", initialState: { fixture: true } }, owner.cookie, true), "create outreach workflow");
   const lookup = { workflowId: workflow.id };
