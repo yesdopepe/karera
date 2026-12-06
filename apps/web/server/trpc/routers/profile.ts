@@ -3,7 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
-import { applicationContactKey } from "@/app/account/application-preview/profile/contact-schema";
+import { applicationPrivateKeys } from "@/app/account/application-preview/profile/private-keys";
 import { candidateProfiles } from "@/server/db/schema";
 
 import { protectedProcedure, router } from "../init";
@@ -34,8 +34,8 @@ export const profileRouter = router({
 
   upsert: protectedProcedure
     .input(candidateProfilePatchSchema.strict().refine(
-      (input) => !input.profileData || !Object.hasOwn(input.profileData, applicationContactKey),
-      "Use the application profile to approve contact details.",
+      (input) => !applicationPrivateKeys.some((key) => Object.hasOwn(input.profileData ?? {}, key)),
+      "Use the application profile to approve private application facts.",
     ))
     .mutation(async ({ ctx, input }) => {
       const [updated] = await upsertCandidateProfile(ctx.db, ctx.session.user.id, input);

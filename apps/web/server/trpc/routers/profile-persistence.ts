@@ -1,6 +1,6 @@
 import { sql, type SQL } from "drizzle-orm";
 
-import { applicationContactKey } from "../../../app/account/application-preview/profile/contact-schema";
+import { applicationPrivateKeys } from "../../../app/account/application-preview/profile/private-keys";
 import type { Database } from "../../db/client";
 import { candidateProfiles } from "../../db/schema";
 
@@ -9,12 +9,12 @@ type ProfilePatch = Partial<Pick<
   "headline" | "summary" | "location" | "profileData"
 >>;
 
-export function withoutApplicationContact(profileData: Record<string, unknown>) {
-  return Object.fromEntries(Object.entries(profileData).filter(([key]) => key !== applicationContactKey));
+export function withoutPrivateApplicationFacts(profileData: Record<string, unknown>) {
+  return Object.fromEntries(Object.entries(profileData).filter(([key]) => !applicationPrivateKeys.some((reserved) => reserved === key)));
 }
 
 export function publicCandidateProfile<T extends { profileData: Record<string, unknown> }>(profile: T): T {
-  return { ...profile, profileData: withoutApplicationContact(profile.profileData) };
+  return { ...profile, profileData: withoutPrivateApplicationFacts(profile.profileData) };
 }
 
 export function upsertCandidateProfile(db: Pick<Database, "insert">, userId: string, input: ProfilePatch) {
@@ -25,15 +25,14 @@ export function upsertCandidateProfile(db: Pick<Database, "insert">, userId: str
   if (input.headline !== undefined) updates.headline = input.headline;
   if (input.summary !== undefined) updates.summary = input.summary;
   if (input.location !== undefined) updates.location = input.location;
-  const publicData = input.profileData === undefined ? undefined : withoutApplicationContact(input.profileData);
+  const publicData = input.profileData === undefined ? undefined : withoutPrivateApplicationFacts(input.profileData);
   if (publicData !== undefined) {
-    // Retain this private contact record only through the explicit application intake.
-    // Generic writes otherwise still replace the unrelated public key set.
-    updates.profileData = sql`${JSON.stringify(publicData)}::jsonb ||
-      case when ${candidateProfiles.profileData} ? ${applicationContactKey}::text
-        then jsonb_build_object(${applicationContactKey}::text, ${candidateProfiles.profileData} -> ${applicationContactKey}::text)
-        else '{}'::jsonb
-      end`;
+    // Private namespaces are approved only through application intake.
+    const reserved = applicationPrivateKeys.map((key) =>
+      sql`case when ${candidateProfiles.profileData} ? ${key}::text
+        then jsonb_build_object(${key}::text, ${candidateProfiles.profileData} -> ${key}::text)
+        else '{}'::jsonb end`);
+    updates.profileData = sql`${JSON.stringify(publicData)}::jsonb || ${sql.join(reserved, sql` || `)}`;
   }
 
   return db

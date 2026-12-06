@@ -10,12 +10,12 @@ fixture to demonstrate authenticated workflows.
 1. Sign in and open the assistant. Specify a role, then answer a follow-up about
    location. Confirm the follow-up refers to the role and the lead link opens
    the right search. The demo conversation uses a deterministic adapter, not an
-   external language model; conversation history is scoped to the current tab.
+   external language model. If migration 0002 is applied, use **Save chat to account** and **Resume saved chat** after reload; otherwise history stays in this tab and these controls are hidden.
 2. Save synthetic application contact facts once with explicit approval. Open a
    supported Greenhouse lead and confirm the application review fills known
    fields without per-job typing. Leave unknown required fields, including
    unsupported or sensitive answers, for manual review. Withdraw your approved
-   facts and confirm the next review no longer fills them.
+   facts and confirm the next review no longer fills them. Use **Review work facts from a CV** to approve a few synthetic role, skill, or project details; a supported listing shows a separate practice answer grounded only in the approved facts.
 3. Open the campaign dry run with synthetic recipients. Inspect the draft and
    planned conditional follow-ups, then explicitly approve the simulation.
    Confirm the receipt shows zero emails sent and zero jobs scheduled.
@@ -31,8 +31,8 @@ The default walkthrough uses no external model. See [Preview-only model setup](.
 
 ## Not exercised by this demo
 
-Real model inference, across-session chat persistence, voice, CV extraction,
-open-answer drafting, widening to Lever forms, ATS submission, Gmail delivery,
+Real model inference, voice, arbitrary CV document parsing, answer mapping to
+actual employer free-text questions, widening to Lever forms, ATS submission, Gmail delivery,
 real recipients, and scheduled follow-ups are separate work. The proposal's
 required-field accuracy target is not a claimed result: the Q3 evaluation still
 requires at least 15 dry-run forms across Greenhouse and Lever. Provider secrets

@@ -53,3 +53,8 @@
 .disclosure, .assistant .interpreted { color: #405849; font-size: .82rem; line-height: 1.5; }
 .disclosure { margin: 3px 0 0; }
 .assistant .interpreted { display: block; margin-top: 5px; }
+
+.storage { margin-top: 10px; }
+.storageControls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 4px; }
+.storageControls p { flex-basis: 100%; color: #405849; margin: 4px 0; font-size: .86rem; }
+.saveNotice { color: #254232; font-size: .86rem; margin: 6px 0 0; }

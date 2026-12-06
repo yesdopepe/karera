@@ -34,6 +34,7 @@ export default async function ApplicationProfilePage() {
           <p>Save contact facts once and see them suggested when you open a supported application. Karera does not use your sign-in details, fill an employer’s form, or submit anything.</p>
         </header>
         {approved && <p role="status">Application contact details are approved for reuse.</p>}
+        <p><Link href="/account/application-preview/profile/cv" prefetch={false}>Review work facts from a CV</Link></p>
         <ProfileForm key={approved?.approvedAt ?? "empty"} approvedContact={approved?.contact ?? null} />
         {approved && (
           <section className={styles.details} aria-labelledby="withdraw-details">

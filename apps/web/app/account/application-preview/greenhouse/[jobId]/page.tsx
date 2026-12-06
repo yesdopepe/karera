@@ -5,8 +5,11 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "@/server/auth/session";
 import { getGreenhouseQuestions } from "@/server/leads/greenhouse-questions";
 
+import { experienceDryRun } from "../../profile/cv/facts";
+import { getApprovedCvFacts } from "../../profile/cv/persistence";
 import { getApprovedApplicationContact } from "../../profile/persistence";
 import { ContactReview } from "../contact-review";
+import { ExperienceReview } from "../experience-review";
 import styles from "../greenhouse.module.css";
 
 export const dynamic = "force-dynamic";
@@ -41,7 +44,13 @@ export default async function GreenhouseReviewPage({ params }: { params: Promise
     ? (result.questions.length ? null : empty.no_questions)
     : empty[result.status];
 
-  const approved = result.status === "ready" && !state ? await getApprovedApplicationContact(session.user.id) : null;
+  const [approved, cvFacts] = result.status === "ready" && !state
+    ? await Promise.all([
+        getApprovedApplicationContact(session.user.id),
+        getApprovedCvFacts(session.user.id),
+      ])
+    : [null, null];
+  const experience = experienceDryRun(cvFacts);
 
   return (
     <main className={styles.page} aria-labelledby="greenhouse-review-title">
@@ -60,6 +69,7 @@ export default async function GreenhouseReviewPage({ params }: { params: Promise
                 Open official Greenhouse posting <span aria-hidden="true">↗</span><span className={styles.srOnly}> (new tab)</span>
               </a>
             </header>
+            <ExperienceReview draft={experience} />
             <ContactReview questions={result.questions} approvedContact={approved?.contact ?? null} />
           </>
         ) : (

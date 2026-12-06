@@ -16,3 +16,11 @@ export type AssistantReply = {
   handoff?: AssistantHandoff;
   leadInterpretation?: OpenAILeadIntent;
 };
+
+export type AssistantExchange = { user: string; assistant: AssistantReply };
+
+export type SavedAssistantConversation = {
+  revision: string;
+  exchanges: AssistantExchange[];
+  updatedAt: string;
+};

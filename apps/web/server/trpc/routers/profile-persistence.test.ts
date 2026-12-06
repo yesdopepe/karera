@@ -2,7 +2,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { describe, expect, it } from "vitest";
 
 import * as schema from "../../db/schema";
-import { applicationContactKey } from "../../../app/account/application-preview/profile/contact-schema";
+import { applicationContactKey, applicationCvKey } from "../../../app/account/application-preview/profile/private-keys";
 import { publicCandidateProfile, upsertCandidateProfile } from "./profile-persistence";
 
 const db = drizzle.mock({ schema });
@@ -31,10 +31,11 @@ describe("candidate profile upsert", () => {
 
   it("replaces ordinary profile data without touching the approved contact namespace", () => {
     const query = upsertCandidateProfile(db, "synthetic-user", {
-      profileData: { note: "synthetic", [applicationContactKey]: { unauthorized: true } },
+      profileData: { note: "synthetic", [applicationContactKey]: { unauthorized: true }, [applicationCvKey]: { unauthorized: true } },
     }).toSQL();
     expect(query.sql).toContain('jsonb_build_object');
     expect(query.params.filter((value) => value === applicationContactKey)).toHaveLength(3);
+    expect(query.params.filter((value) => value === applicationCvKey)).toHaveLength(3);
     const jsonParams = query.params.filter((value) => typeof value === "string" && value.startsWith("{"));
     expect(jsonParams.some((value) => value === '{"note":"synthetic"}')).toBe(true);
     expect(jsonParams.every((value) => !(value as string).includes("unauthorized"))).toBe(true);
@@ -42,7 +43,7 @@ describe("candidate profile upsert", () => {
 
   it("never serializes approved application contacts through the generic profile helper", () => {
     expect(publicCandidateProfile({
-      id: "synthetic", profileData: { unrelated: true, [applicationContactKey]: { email: "synthetic@example.com" } },
+      id: "synthetic", profileData: { unrelated: true, [applicationContactKey]: { email: "synthetic@example.com" }, [applicationCvKey]: { project: "synthetic project" } },
     })).toEqual({ id: "synthetic", profileData: { unrelated: true } });
   });
 

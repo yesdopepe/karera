@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { getAssistantIntentProviderName } from "@/server/assistant/openai-intent";
+import { savedChatIsAvailable } from "@/server/assistant/saved-db";
 import { getServerSession } from "@/server/auth/session";
 
 import { Conversation } from "./conversation";
@@ -18,6 +19,7 @@ export const metadata: Metadata = {
 export default async function AssistantPage() {
   if (!(await getServerSession())) redirect("/sign-in");
   const externalProvider = getAssistantIntentProviderName();
+  const canSaveChat = await savedChatIsAvailable();
 
   return (
     <main className={styles.shell}>
@@ -31,7 +33,7 @@ export default async function AssistantPage() {
           <h1>Career assistant</h1>
           <p>Talk through a job search, application, or outreach draft. I’ll ask what’s missing, then give you a place to review the next step.</p>
         </div>
-        <Conversation externalProvider={externalProvider} />
+        <Conversation externalProvider={externalProvider} canSaveChat={canSaveChat} />
       </div>
     </main>
   );
