@@ -38,6 +38,7 @@ export default async function AccountPage() {
             <div><dt>Signed-in email</dt><dd>{session.user.email}</dd></div>
           </dl>
           <p><Link href="/account/outreach">Open the outreach pilot</Link></p>
+          <p><Link href="/account/leads">Find job leads</Link></p>
           <SignOutButton />
         </div>
       </section>
