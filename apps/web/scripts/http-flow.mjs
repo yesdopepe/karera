@@ -150,6 +150,15 @@ try {
   assert.equal(reloadedAccount.status, 200, "account remains available on reload");
   assert.ok(reloadedAccount.html.includes(owner.email));
   console.log("PASS signed-in pages, reload, and account separation");
+  const guestLeads = await browserPage("/account/leads?search=1&keyword=engineer", undefined);
+  assert.equal(guestLeads.status, 307, "job search requires signed-in session before provider reads");
+  assert.equal(guestLeads.location, "/sign-in");
+  const leads = await browserPage("/account/leads", owner.cookie);
+  assert.equal(leads.status, 200);
+  assert.match(leads.html, /Find job leads/);
+  assert.match(leads.html, /Search openings/);
+  assert.doesNotMatch(leads.html, /Showing \d+ matching/);
+  console.log("PASS signed-in job finder and explicit search entry; CI does not call public feeds");
   const guestFiller = await browserPage("/account/application-preview");
   assert.equal(guestFiller.status, 307, "application filler is protected");
   assert.equal(guestFiller.location, "/sign-in");

@@ -39,6 +39,7 @@ export default async function AccountPage() {
           </dl>
           <p><Link href="/account/outreach">Open the outreach pilot</Link></p>
           <p><Link href="/account/application-preview">Preview application answers</Link></p>
+          <p><Link href="/account/leads">Find job leads</Link></p>
           <SignOutButton />
         </div>
       </section>
