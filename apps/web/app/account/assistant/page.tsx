@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { getAssistantIntentProviderName } from "@/server/assistant/openai-intent";
+import { applicationRunsAvailable } from "@/server/assistant/runs/runtime";
 import { savedChatIsAvailable } from "@/server/assistant/saved-db";
 import { getServerSession } from "@/server/auth/session";
 
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
 export default async function AssistantPage() {
   if (!(await getServerSession())) redirect("/sign-in");
   const externalProvider = getAssistantIntentProviderName();
-  const canSaveChat = await savedChatIsAvailable();
+  const [canSaveChat, canRunTasks] = await Promise.all([savedChatIsAvailable(), applicationRunsAvailable()]);
 
   return (
     <main className={styles.shell}>
@@ -34,7 +35,7 @@ export default async function AssistantPage() {
           <p>Find roles, prepare applications, and review outreach drafts. You decide what goes out.</p>
           <div className={styles.heroMark} aria-hidden="true"><span>K</span></div>
         </div>
-        <Conversation externalProvider={externalProvider} canSaveChat={canSaveChat} />
+        <Conversation externalProvider={externalProvider} canSaveChat={canSaveChat} canRunTasks={canRunTasks} />
       </div>
     </main>
   );

@@ -72,6 +72,11 @@ describe.skipIf(!enabled)("resumable application graph with real PostgreSQL", ()
     await expect(fresh.advance(bob, runId, "Remote")).rejects.toBeInstanceOf(ApplicationRunNotFound);
     expect(toolsForOwner).not.toHaveBeenCalled();
     expect((await fresh.get(alice, runId)).state).toBe("awaiting_location");
+    expect(await fresh.latest(bob)).toBeNull();
+    expect(await fresh.latest(alice)).toEqual(stopped);
+    await expect(fresh.start(alice, randomUUID(), { role: "another role", location: null })).rejects
+      .toThrow("An application task already exists");
+    expect(await fresh.remove(bob, runId)).toBe(false);
 
     const [a, b] = await Promise.all([fresh.advance(alice, runId, "Remote"), fresh.advance(alice, runId, "Istanbul")]);
     expect(a).toEqual(b);

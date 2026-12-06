@@ -1,0 +1,164 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState, type FormEvent } from "react";
+import type { ApplicationRunView } from "@/server/assistant/runs/application-run-service";
+import styles from "./application-task.module.css";
+
+const endpoint = "/api/assistant/application-task";
+const reasons = {
+  sources_unavailable: "The job boards weren’t available when Karera tried.",
+  no_supported_match: "Karera didn’t find a listing it can prepare with those filters.",
+  posting_unavailable: "The selected listing didn’t provide public application questions.",
+} as const;
+
+async function requestTask(init?: RequestInit): Promise<ApplicationRunView | null> {
+  const response = await fetch(endpoint, { cache: "no-store", ...init });
+  if (!response.ok) throw new Error("Task request was not confirmed");
+  return ((await response.json()) as { task: ApplicationRunView | null }).task;
+}
+
+export function ApplicationTask() {
+  const [task, setTask] = useState<ApplicationRunView | null>(null);
+  const [role, setRole] = useState("");
+  const [location, setLocation] = useState("");
+  const [busy, setBusy] = useState(true);
+  const [verify, setVerify] = useState(false);
+  const [error, setError] = useState("");
+  const [confirm, setConfirm] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    requestTask({ signal: controller.signal }).then((res) => {
+      if (!controller.signal.aborted) setTask(res);
+    }).catch(() => {
+      if (!controller.signal.aborted) {
+        setError("Could not check for a saved task.");
+        setVerify(true);
+      }
+    }).finally(() => {
+      if (!controller.signal.aborted) setBusy(false);
+    });
+    return () => controller.abort();
+  }, []);
+
+  async function recover() {
+    if (busy) return;
+    setError("");
+    setBusy(true);
+    try {
+      setTask(await requestTask());
+      setVerify(false);
+    } catch {
+      setError("Could not check for a saved task.");
+      setVerify(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function update(data: Record<string, unknown>) {
+    if (busy || verify) return;
+    setError("");
+    setBusy(true);
+    try {
+      setTask(await requestTask({
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),
+      }));
+      setConfirm(false);
+    } catch {
+      // A request can commit even when its response is lost. The signed-in
+      // GET discovers the one task on this account; never blindly start over.
+      try {
+        const recovered = await requestTask();
+        setTask(recovered);
+        setConfirm(false);
+        if (!recovered && data.action !== "remove") setError("No saved task was found. You can retry.");
+        if (recovered?.state === "awaiting_location" && data.action === "advance") {
+          setError("Location wasn’t confirmed. You can try again.");
+        }
+        if (recovered && data.action === "remove") setError("The saved task is still there.");
+      } catch {
+        setVerify(true);
+        setError("That step wasn’t confirmed. Check your saved task before retrying.");
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function submitRole(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!role.trim() || busy || verify) return;
+    void update({ action: "start", runId: crypto.randomUUID(), goal: { role: role.trim(), location: null } });
+  }
+
+  function answer(value: string) {
+    if (task?.state === "awaiting_location") void update({ action: "advance", runId: task.runId, location: value.trim() });
+  }
+
+  return (
+    <section className={styles.task} aria-labelledby="application-task-heading" aria-busy={busy}>
+      <div>
+        <p className={styles.kicker}>Saved application task</p>
+        <h3 id="application-task-heading">{task ? "Continue an application" : "Find and prepare an application"}</h3>
+        <p>Karera looks for a supported listing and fills what it can from approved facts. Nothing is submitted.</p>
+      </div>
+
+      {busy && <p role="status">Checking your task…</p>}
+      {error && <p role="alert">{error}</p>}
+      {verify && <button type="button" onClick={() => void recover()} disabled={busy}>Check saved task</button>}
+
+      {!verify && !task && !busy && (
+        <form onSubmit={submitRole} className={styles.form}>
+          <label htmlFor="application-task-role">What role are you looking for?</label>
+          <div className={styles.row}>
+            <input id="application-task-role" value={role} onChange={(event) => setRole(event.target.value)}
+              maxLength={80} placeholder="For example, data engineer" required />
+            <button disabled={!role.trim()}>Start and save task</button>
+          </div>
+          <p>Your job preferences and progress are saved to this account, not the full conversation.</p>
+        </form>
+      )}
+
+      {!verify && task?.state === "awaiting_location" && (
+        <form className={styles.form} onSubmit={(event) => { event.preventDefault(); if (location.trim()) answer(location); }}>
+          <label htmlFor="application-task-location">{task.question}</label>
+          <div className={styles.row}>
+            <input id="application-task-location" value={location} onChange={(event) => setLocation(event.target.value)}
+              placeholder="For example, Istanbul or remote" maxLength={80} disabled={busy} required />
+            <button disabled={busy || !location.trim()}>Find and prepare</button>
+          </div>
+          <button type="button" className={styles.secondary} disabled={busy} onClick={() => answer("")}>Any location</button>
+        </form>
+      )}
+
+      {task?.state === "review_ready" && (
+        <div className={styles.result}>
+          <p><strong>{task.review.title}</strong></p>
+          <p>{task.review.preparedCount} answer(s) prepared. {task.review.outstandingRequired.length} required field(s) still need review.</p>
+          {task.review.outstandingRequired.length > 0 && <details>
+            <summary>See required fields</summary>
+            <ul>{task.review.outstandingRequired.map((field, i) => <li key={i}>{field}</li>)}</ul>
+          </details>}
+          <div className={styles.links}>
+            <Link href={`/account/application-preview/greenhouse/${task.review.jobId}`} prefetch={false}>Review application answers</Link>
+            <a href={task.review.source} target="_blank" rel="noopener noreferrer">Employer source (new tab)</a>
+          </div>
+        </div>
+      )}
+
+      {task?.state === "blocked" && <p>{reasons[task.reason]} You can remove this task and try a different search.</p>}
+      {!verify && (task?.state === "not_started" || task?.state === "interrupted") && (
+        <button type="button" disabled={busy} onClick={() => void update({ action: "advance", runId: task.runId })}>Resume saved task</button>
+      )}
+      {task && !verify && <div className={styles.links}>
+        {confirm ? <>
+          <span>Remove this saved task and its preview?</span>
+          <button type="button" disabled={busy} onClick={() => void update({ action: "remove", runId: task.runId })}>Confirm removal</button>
+          <button type="button" className={styles.secondary} disabled={busy} onClick={() => setConfirm(false)}>Keep task</button>
+        </> : <button type="button" className={styles.secondary} disabled={busy} onClick={() => setConfirm(true)}>Remove saved task</button>}
+      </div>}
+    </section>
+  );
+}

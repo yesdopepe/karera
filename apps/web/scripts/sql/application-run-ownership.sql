@@ -8,7 +8,7 @@ create table if not exists karera_agent.application_run_owners (
   goal jsonb not null check (jsonb_typeof(goal) = 'object'),
   created_at timestamptz not null default now()
 );
-create index if not exists application_run_owners_owner_idx
+create unique index if not exists application_run_owners_single_owner_idx
   on karera_agent.application_run_owners (owner_id);
 
 -- Keep the checkpoint retention tied to the owning account. This trigger also

@@ -12,6 +12,7 @@ import {
 } from "@/server/assistant/contract";
 
 import styles from "./assistant.module.css";
+import { ApplicationTask } from "./application-task";
 import { describeReview } from "./review-action";
 
 const starters = ["Find job leads", "Prepare an application", "Draft outreach", "Plan a campaign", "Check my profile"];
@@ -22,7 +23,7 @@ const starterNotes: Record<string, string> = {
   "Draft outreach": "Review or edit a draft",
 };
 
-export function Conversation({ externalProvider, canSaveChat }: { externalProvider: "OpenAI" | "OpenRouter" | null; canSaveChat: boolean }) {
+export function Conversation({ externalProvider, canSaveChat, canRunTasks = false }: { externalProvider: "OpenAI" | "OpenRouter" | null; canSaveChat: boolean; canRunTasks?: boolean }) {
   const externalInterpretationAvailable = externalProvider !== null;
   const [exchanges, setExchanges] = useState<AssistantExchange[]>([]);
   const [draft, setDraft] = useState("");
@@ -234,6 +235,7 @@ export function Conversation({ externalProvider, canSaveChat }: { externalProvid
           )}
         </div>
 
+        {canRunTasks && <ApplicationTask />}
         {!reachedLimit && (lastReply?.suggestions ?? starters).length > 0 && (
           <div className={styles.suggestionBlock}>
             <p className={styles.cardKicker}>{lastReply ? "Suggested replies" : "Quick start"}</p>
