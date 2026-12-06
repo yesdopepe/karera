@@ -4,7 +4,7 @@ Sign in and open `/account/outreach/campaign`. This is the next step after the [
 
 ## Review flow
 
-1. Select one to three fixed `example.com` sample inboxes, a draft tone and zero to two hypothetical follow-up days. Click **Prepare drafts** and inspect the messages and evidence. The initial draft reuses the pilot’s curated ikas API reference and does not assert a vacancy.
+1. Select one to three fixed `example.com` sample inboxes, a draft tone and zero to two hypothetical follow-up days. Click **Prepare drafts** and inspect the messages and evidence. The initial drafts reuse a curated ikas product fact (GraphQL Admin API or early-access themes). The review shows the exact source-backed sentence and does not claim a vacancy or verify a recipient.
 2. **Edit plan** creates a fresh review and invalidates the old version without extending its 24-hour expiry. Follow-ups are labeled “only if no reply”; the application does not look for replies.
 3. Click **Approve dry run** to save a simulation receipt, or reject or cancel instead. The receipt reports `0 emails sent` and `0 jobs scheduled`. Reload the page to see the most recently created campaign and its receipt.
 

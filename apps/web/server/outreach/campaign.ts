@@ -4,7 +4,7 @@ import type { OutreachDraft } from "@karera/contracts";
 import { z } from "zod";
 
 import { hashPayload } from "../security/payload-hash";
-import { makePilotReview, toneSchema } from "./pilot";
+import { makePilotReview, toneSchema, topicSchema } from "./pilot";
 
 const DAY_MS = 86_400_000;
 const demoRecipients = {
@@ -17,6 +17,7 @@ const recipientId = z.enum(["sample-1", "sample-2", "sample-3"]);
 export const campaignInput = z.object({
   recipients: z.array(recipientId).min(1).max(3),
   tone: toneSchema,
+  topic: topicSchema.optional(),
   followUpDays: z.array(z.number().int().min(2).max(30)).max(2),
 }).strict().superRefine((input, ctx) => {
   if (new Set(input.recipients).size !== input.recipients.length) {
@@ -37,7 +38,7 @@ type CampaignPreview = {
 
 export function makeCampaignPreview(input: unknown): CampaignPreview {
   const parsed = campaignInput.parse(input);
-  const pilot = makePilotReview({ tone: parsed.tone, claim: "documented-api" });
+  const pilot = makePilotReview({ tone: parsed.tone, claim: parsed.topic ?? "documented-api" });
   if (!pilot) throw new Error("The campaign evidence fixture is invalid.");
   const { recipient: _recipient, ...draft } = pilot.draft;
   return {

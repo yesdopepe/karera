@@ -1,0 +1,86 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+
+import { getServerSession } from "@/server/auth/session";
+import { getLeverPosting } from "@/server/leads/public-leads";
+
+import { CopyAnswer } from "../../../copy-answer";
+import styles from "../../../greenhouse/greenhouse.module.css";
+import { getApprovedApplicationContact } from "../../../profile/persistence";
+import { buildLeverContactChecklist } from "../../contact-checklist";
+
+export const dynamic = "force-dynamic";
+export const runtime = "nodejs";
+export const metadata: Metadata = {
+  title: "Prepare Lever application contact details | Karera",
+  robots: { index: false, follow: false },
+};
+
+export default async function LeverReviewPage({ params }: { params: Promise<{ board: string; jobId: string }> }) {
+  const session = await getServerSession();
+  if (!session) redirect("/sign-in");
+
+  const { board, jobId } = await params;
+  const result = await getLeverPosting(board, jobId);
+  const approved = result.status === "ready" ? await getApprovedApplicationContact(session.user.id) : null;
+  const checklist = buildLeverContactChecklist(approved?.contact ?? null);
+
+  return (
+    <main className={styles.page} aria-labelledby="lever-review-title">
+      <div className={styles.frame}>
+        <nav className={styles.nav} aria-label="Application preparation navigation">
+          <Link href="/account/leads">← Back to job leads</Link>
+          <Link href="/account/application-preview">Practice with a sample form</Link>
+        </nav>
+        {result.status === "ready" ? (
+          <>
+            <header className={styles.hero}>
+              <p className={styles.eyebrow}>Lever preparation · Verified public posting</p>
+              <h1 id="lever-review-title">{result.posting.title}</h1>
+              <p>{result.posting.company}{result.posting.location ? ` · ${result.posting.location}` : ""}</p>
+              <a className={styles.jobLink} href={result.posting.url} target="_blank" rel="noopener noreferrer">
+                Open official Lever posting <span aria-hidden="true">↗</span><span className={styles.srOnly}> (new tab)</span>
+              </a>
+            </header>
+            <section className={styles.details} aria-labelledby="lever-form-heading">
+              <h2 id="lever-form-heading">Verify the form on Lever</h2>
+              <p>The public posting does not expose employer-specific questions or verify which fields are required. Check the official form for questions, uploads and any consent or eligibility requirements. Karera does not open, fill or submit that form.</p>
+            </section>
+            <section aria-labelledby="lever-contact-heading">
+              <div className={styles.questionsHeader}>
+                <h2 id="lever-contact-heading">Generic contact checklist</h2>
+                <p>These are not verified employer fields. Copy only the details you want to use, from your approved application profile.</p>
+                <Link href="/account/application-preview/profile" prefetch={false}>{approved ? "Review approved details" : "Approve contact details"}</Link>
+              </div>
+              <ul className={styles.questions}>
+                {checklist.map((item) => (
+                  <li className={styles.question} key={item.id}>
+                    <div className={styles.questionHeader}>
+                      <h3>{item.label}</h3>
+                      <span className={item.value ? styles.ready : styles.optional}>
+                        {item.value ? "Ready to copy" : "No approved value"}
+                      </span>
+                    </div>
+                    {item.value && <div className={styles.answer}>
+                      <p>{item.value}</p>
+                      <CopyAnswer key={item.value} label={item.label} value={item.value} />
+                    </div>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </>
+        ) : (
+          <header className={styles.hero}>
+            <p className={styles.eyebrow}>Lever preparation</p>
+            <h1 id="lever-review-title">{result.status === "not_found" ? "Posting not available" : "Could not verify posting"}</h1>
+            <p>{result.status === "not_found"
+              ? "This listing may have closed or is not supported by Karera. Return to the leads list and choose another posting."
+              : "The public Lever listing could not be checked. Try again later or return to the leads list."}</p>
+          </header>
+        )}
+      </div>
+    </main>
+  );
+}

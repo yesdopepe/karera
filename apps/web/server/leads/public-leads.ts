@@ -1,3 +1,5 @@
+import { isLeverBoard, isLeverPostingId, leverBoards, leverPostingUrl } from "./lever-boards";
+
 // Authentication is not required for these public, read-only job endpoints:
 // https://docs.greenhouse.io/job-board.html#authentication
 // https://github.com/lever/postings-api#list
@@ -29,20 +31,13 @@ const boards: readonly Board[] = [
     url: "https://job-boards.greenhouse.io/gitlab",
     endpoint: "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs",
   },
-  {
-    company: "Midas",
-    provider: "Lever",
-    slug: "getmidas",
-    url: "https://jobs.lever.co/getmidas",
-    endpoint: "https://api.lever.co/v0/postings/getmidas?mode=json&limit=501",
-  },
-  {
-    company: "Commencis",
-    provider: "Lever",
-    slug: "commencis",
-    url: "https://jobs.lever.co/commencis",
-    endpoint: "https://api.lever.co/v0/postings/commencis?mode=json&limit=501",
-  },
+  ...Object.entries(leverBoards).map(([slug, entry]) => ({
+    company: entry.company,
+    provider: "Lever" as const,
+    slug,
+    url: `https://${entry.postingHost}/${slug}`,
+    endpoint: `https://${entry.apiHost}/v0/postings/${slug}?mode=json&limit=501`,
+  })),
 ];
 
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
@@ -63,19 +58,14 @@ function clean(value: unknown, max: number): string | null {
 }
 
 function postingUrl(value: unknown, board: Board, id: string) {
+  if (board.provider === "Lever") return isLeverBoard(board.slug) ? leverPostingUrl(value, board.slug, id) : null;
   if (typeof value !== "string" || value.length > 2_048) return null;
   try {
     const url = new URL(value);
-    if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
     const path = url.pathname.replace(/\/$/, "");
-    if (board.provider === "Greenhouse") {
-      if (!["job-boards.greenhouse.io", "boards.greenhouse.io"].includes(url.hostname)) return null;
-      if (path !== `/${board.slug}/jobs/${id}`) return null;
-    } else {
-      if (!["jobs.lever.co", "jobs.eu.lever.co"].includes(url.hostname)) return null;
-      if (path !== `/${board.slug}/${id}`) return null;
-    }
-    // Drop tracking and fragments. Never hand off an apply URL or redirect.
+    if (url.protocol !== "https:" || url.username || url.password || url.port ||
+        !["job-boards.greenhouse.io", "boards.greenhouse.io"].includes(url.hostname) ||
+        path !== `/${board.slug}/jobs/${id}`) return null;
     return `${url.origin}${path}`;
   } catch {
     return null;
@@ -88,7 +78,7 @@ function normalize(value: unknown, board: Board): PublicLead | null {
   const greenhouse = board.provider === "Greenhouse";
   const id = greenhouse
     ? typeof row.id === "number" && Number.isSafeInteger(row.id) && row.id > 0 ? String(row.id) : null
-    : typeof row.id === "string" && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(row.id) ? row.id : null;
+    : typeof row.id === "string" && isLeverPostingId(row.id) ? row.id : null;
   if (!id) return null;
   const title = clean(greenhouse ? row.title : row.text, 200);
   const url = postingUrl(greenhouse ? row.absolute_url : row.hostedUrl, board, id);
@@ -192,4 +182,42 @@ export function makePublicLeadFinder(fetcher: typeof fetch) {
 
 export async function findPublicLeads(query: Query) {
   return makePublicLeadFinder(fetch)(query);
+}
+
+export type LeverPostingResult =
+  | { status: "ready"; posting: PublicLead }
+  | { status: "not_found" | "unavailable" };
+
+// The public Lever API provides posting metadata, not custom questions or an
+// authoritative required-field list. Never request the application endpoint,
+// credentials, profile facts, or URLs supplied by a browser or the provider.
+export function makeLeverPostingReader(fetcher: typeof fetch) {
+  return async (boardName: string, postingId: string): Promise<LeverPostingResult> => {
+    if (!isLeverBoard(boardName) || !isLeverPostingId(postingId)) return { status: "not_found" };
+    const board = boards.find(({ provider, slug }) => provider === "Lever" && slug === boardName);
+    if (!board) return { status: "not_found" };
+    try {
+      const response = await fetcher(`https://${leverBoards[boardName].apiHost}/v0/postings/${boardName}/${postingId}?mode=json`, {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        redirect: "error",
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+        cache: "no-store",
+      });
+      if (response.redirected || !response.ok) {
+        await response.body?.cancel().catch(() => {});
+        return { status: !response.redirected && [404, 410].includes(response.status) ? "not_found" : "unavailable" };
+      }
+      const body = await readLimitedJson(response);
+      if (record(body)?.id !== postingId) return { status: "unavailable" };
+      const posting = normalize(body, board);
+      return posting ? { status: "ready", posting } : { status: "unavailable" };
+    } catch {
+      return { status: "unavailable" };
+    }
+  };
+}
+
+export async function getLeverPosting(board: string, postingId: string): Promise<LeverPostingResult> {
+  return makeLeverPostingReader(fetch)(board, postingId);
 }

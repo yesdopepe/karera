@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applicationPreviewHref, MAX_SEARCH_LENGTH, officialBoardHref, parseLeadSearch, sourceStatus } from "./search-state";
+import { applicationPreviewHref, MAX_SEARCH_LENGTH, leverApplicationPreviewHref, officialBoardHref, parseLeadSearch, sourceStatus } from "./search-state";
 
 describe("job leads search", () => {
   it("runs only when explicitly submitted and caps query values", () => {
@@ -35,4 +35,16 @@ it("offers live preview only for a matching typed GitLab job", () => {
   expect(applicationPreviewHref({ ...job, url: job.url.replace("/123", "/456") })).toBeNull();
   expect(applicationPreviewHref({ ...job, id: "greenhouse:other:123" })).toBeNull();
   expect(applicationPreviewHref({ ...job, url: "https://example.com/gitlab/jobs/123" })).toBeNull();
+});
+
+it("offers the generic Lever checklist only for matching supported listings", () => {
+  const id = "a373385d-09ca-46b0-a23e-4a6044956fdd";
+  const job = { id: `lever:getmidas:${id}`, provider: "Lever", url: `https://jobs.lever.co/getmidas/${id}` };
+  expect(leverApplicationPreviewHref(job)).toBe(`/account/application-preview/lever/getmidas/${id}`);
+  expect(applicationPreviewHref(job)).toBeNull();
+  expect(leverApplicationPreviewHref({ ...job, id: job.id + ":more" })).toBeNull();
+  expect(leverApplicationPreviewHref({ ...job, id: job.id.replace("getmidas", "another") })).toBeNull();
+  expect(leverApplicationPreviewHref({ ...job, url: job.url + "/apply" })).toBeNull();
+  expect(leverApplicationPreviewHref({ ...job, url: job.url.replace("/getmidas/", "/commencis/") })).toBeNull();
+  expect(leverApplicationPreviewHref({ ...job, url: job.url.replace("jobs.lever.co", "example.invalid") })).toBeNull();
 });
