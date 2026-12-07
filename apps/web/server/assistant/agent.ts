@@ -1,4 +1,4 @@
-import type { ContactDraft } from "../../app/account/application-preview/greenhouse/answers";
+import type { ApplicationDraft } from "../../app/account/application-preview/greenhouse/answers";
 import { blankDraft, buildReview } from "../../app/account/application-preview/greenhouse/answers";
 import { applicationPreviewHref } from "../../app/account/leads/search-state";
 import type { findPublicLeads } from "../leads/public-leads";
@@ -9,7 +9,7 @@ import type { AssistantProvider, AssistantReadTools } from "./provider";
 export type CareerReadTools = {
   searchJobs: typeof findPublicLeads;
   inspectApplication: (jobId: string) => Promise<GreenhouseApplicationResult>;
-  approvedContact: () => Promise<ContactDraft | null>;
+  approvedContact: () => Promise<ApplicationDraft | null>;
 };
 
 type SearchArgs = Parameters<CareerReadTools["searchJobs"]>[0];

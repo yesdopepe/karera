@@ -1,9 +1,9 @@
 // Read-only Greenhouse Job Board API; questions=true exposes public application
 // metadata. No application input, personal data or API key is sent here.
 // https://docs.greenhouse.io/job-board.html#retrieve-a-job
-type Suggestion = "firstName" | "lastName" | "email" | "phone";
+import type { ApplicationFieldKey } from "../../app/account/application-preview/greenhouse/answers";
 export const releaseToolQuestionLabel = "Tell us about a release, deployment or CI/CD tool you built yourself, in Go or Ruby. What problem did it solve, what did you personally write, and what improved because of it?";
-type ApplicationQuestion = { id: string; label: string; required: boolean; suggest: Suggestion | null; draftKind?: "release_tool" };
+type ApplicationQuestion = { id: string; label: string; required: boolean; suggest: ApplicationFieldKey | null; draftKind?: "release_tool" };
 export type GreenhouseApplicationResult =
   | { status: "ready"; title: string; url: string; questions: ApplicationQuestion[] }
   | { status: "not_found" | "unavailable" | "no_questions" };
@@ -55,14 +55,21 @@ function safePostingUrl(value: unknown, id: string) {
   }
 }
 
-function suggestField(fields: readonly unknown[], label: string): Suggestion | null {
+function suggestField(fields: readonly unknown[], label: string): ApplicationFieldKey | null {
   if (fields.length !== 1) return null;
   const field = object(fields[0]);
-  // Greenhouse's canonical contact fields are described as input_text in
-  // the provider response, including email and phone. No custom field IDs,
-  // unknown field types, alternate values or labels can activate a suggestion.
-  if (!field || field.type !== "input_text") return null;
+  // Check the control and exact label as well as its ID. The only custom
+  // question allowed is an unambiguous LinkedIn profile request.
+  if (!field) return null;
   const name = label.trim().toLowerCase();
+  if (field.type === "input_text") {
+    if (field.name === "website" && name === "portfolio url") return "portfolioUrl";
+    if ((field.name === "linkedin" || /^question_\d+$/.test(String(field.name))) &&
+        /^(?:linkedin profile|linkedin url|linkedin profile url)$/.test(name)) return "linkedinUrl";
+  }
+  if ((field.type === "input_text" || field.type === "input_date") &&
+      field.name === "start_date" && name === "earliest start date") return "earliestStartDate";
+  if (field.type !== "input_text") return null;
   switch (field.name) {
     case "first_name": return name === "first name" ? "firstName" : null;
     case "last_name": return name === "last name" ? "lastName" : null;

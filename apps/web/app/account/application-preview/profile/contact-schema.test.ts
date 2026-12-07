@@ -17,6 +17,26 @@ describe("application contact approval", () => {
     expect(contactDraftSchema.safeParse({ ...blankDraft, address: "sample address" }).success).toBe(false);
   });
 
+  it("accepts reusable details without requiring contacts", () => {
+    expect(approvedContactSchema.safeParse({
+      v: 1, approvedAt: "2026-12-07T12:00:00.000Z",
+      contact: { ...blankDraft, portfolioUrl: "https://portfolio.example.invalid/deniz",
+        linkedinUrl: "https://www.linkedin.com/in/deniz-example", earliestStartDate: "2028-02-29" },
+    }).success).toBe(true);
+  });
+
+  it("rejects unsafe links, incorrect profile destinations and impossible dates", () => {
+    for (const details of [
+      { portfolioUrl: "javascript:alert(1)" },
+      { portfolioUrl: "https://user:password@example.invalid/path" },
+      { portfolioUrl: "https://example.invalid/?secret=token" },
+      { linkedinUrl: "https://linkedin.com.example.invalid/in/deniz" },
+      { linkedinUrl: "https://www.linkedin.com/company/sample" },
+      { earliestStartDate: "2027-02-29" },
+      { earliestStartDate: "Apr 15, 2027" },
+    ]) expect(contactDraftSchema.safeParse({ ...blankDraft, ...details }).success).toBe(false);
+  });
+
   it("rejects incorrect contact formats instead of publishing them to a draft", () => {
     expect(contactDraftSchema.safeParse({ ...blankDraft, email: "invalid" }).success).toBe(false);
     expect(contactDraftSchema.safeParse({ ...blankDraft, phone: "+what" }).success).toBe(false);

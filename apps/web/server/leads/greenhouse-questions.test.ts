@@ -65,6 +65,24 @@ describe("public Greenhouse application questions", () => {
     if (result.status === "ready") expect(result.questions.map((q) => q.suggest)).toEqual([null, null, null, null, null]);
   });
 
+  it("maps exact reusable questions but rejects lookalikes and different controls", async () => {
+    const read = reader(body([
+      question("Portfolio URL", [field("website")]),
+      question("Earliest start date", [field("start_date", "input_date")]),
+      question("LinkedIn profile URL", [field("question_974")]),
+      question("Your reference's LinkedIn URL", [field("question_975")]),
+      question("Portfolio URL", [field("website", "input_file")]),
+      question("Earliest start date", [field("start_date"), field("other")]),
+      question("LinkedIn URL", [field("question_976", "multi_value_single_select")]),
+      question("Portfolio URL", [field("question_977")]),
+    ]));
+    const result = await read(id);
+    expect(result.status).toBe("ready");
+    if (result.status === "ready") expect(result.questions.map((q) => q.suggest)).toEqual([
+      "portfolioUrl", "earliestStartDate", "linkedinUrl", null, null, null, null, null,
+    ]);
+  });
+
   it("shows minimal supplemental manual groups without exposing answer options or hidden metadata", async () => {
     const read = reader(body([question("First Name", [field("first_name")])], {
       location_questions: [question("Location", [field("location")], false), question("Latitude", [field("latitude", "input_hidden")])],

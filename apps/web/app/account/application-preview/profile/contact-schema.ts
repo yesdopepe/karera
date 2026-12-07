@@ -1,17 +1,20 @@
 import { z } from "zod";
 
-import { contactFields, isValidContact, type ContactKey } from "../greenhouse/answers";
+import { applicationFields, isValidApplicationField, type ApplicationFieldKey } from "../greenhouse/answers";
 
 export { applicationContactKey } from "./private-keys";
 
-const optionalContact = (key: ContactKey) => z.string().trim().max(contactFields[key].maxLength)
-  .refine((value) => !value || isValidContact(key, value), "Enter a valid contact value.");
+const optionalContact = (key: ApplicationFieldKey) => z.string().trim().max(applicationFields[key].maxLength)
+  .refine((value) => !value || isValidApplicationField(key, value), "Enter a valid contact value.");
 
 export const contactDraftSchema = z.object({
   firstName: optionalContact("firstName"),
   lastName: optionalContact("lastName"),
   email: optionalContact("email"),
   phone: optionalContact("phone"),
+  portfolioUrl: optionalContact("portfolioUrl").optional(),
+  linkedinUrl: optionalContact("linkedinUrl").optional(),
+  earliestStartDate: optionalContact("earliestStartDate").optional(),
 }).strict();
 
 export const approvedContactSchema = z.object({
