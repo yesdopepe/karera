@@ -1,12 +1,20 @@
 export type ContactKey = "firstName" | "lastName" | "email" | "phone";
-export type ReusableKey = "portfolioUrl" | "linkedinUrl" | "earliestStartDate";
+export type ReusableKey = "portfolioUrl" | "linkedinUrl" | "earliestStartDate" | "residenceCountry";
 export type ApplicationFieldKey = ContactKey | ReusableKey;
+
+export type ApplicationControl = {
+  kind: "text" | "long text" | "date" | "file upload" | "single choice" | "multiple choice" | "other";
+  choiceCount?: number;
+};
 
 export type ApplicationQuestion = {
   id: string;
   label: string;
   required: boolean;
   suggest: ApplicationFieldKey | null;
+  controls?: ApplicationControl[];
+  requirementUnverified?: true;
+  residenceOptions?: readonly string[];
 };
 
 export type ContactDraft = Record<ContactKey, string>;
@@ -28,6 +36,7 @@ export const contactFields = {
 export const reusableFields = {
   portfolioUrl: { label: "Public portfolio URL", type: "url", maxLength: 512 },
   linkedinUrl: { label: "LinkedIn profile URL", type: "url", maxLength: 512 },
+  residenceCountry: { label: "Current country of residence", type: "text", maxLength: 100 },
   earliestStartDate: { label: "Earliest start date", type: "date", maxLength: 10 },
 } as const satisfies Record<ReusableKey, { label: string; type: string; maxLength: number }>;
 
@@ -44,6 +53,7 @@ export function isValidContact(key: ContactKey, value: string): boolean {
 
 export function isValidApplicationField(key: ApplicationFieldKey, value: string): boolean {
   if (!value || value.length > applicationFields[key].maxLength || /[\p{Cc}\p{Cf}]/u.test(value)) return false;
+  if (key === "residenceCountry") return /^[\p{L}\p{M}][\p{L}\p{M} .’'()-]*$/u.test(value);
   if (key === "earliestStartDate") {
     if (!/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value)) return false;
     const date = new Date(value + "T00:00:00Z");
@@ -63,9 +73,15 @@ export function isValidApplicationField(key: ApplicationFieldKey, value: string)
   return isValidContact(key, value);
 }
 
+function countryKey(value: string) {
+  const key = value.normalize("NFC").trim().toLowerCase();
+  // Explicit spelling equivalence only, never a guess based on another fact.
+  return key === "türkiye" ? "turkey" : key;
+}
+
 export function buildReview(questions: readonly ApplicationQuestion[], contact: ApplicationDraft) {
   const answers = questions.map((question): Answer => {
-    if (!question.suggest) {
+    if (!question.suggest || question.requirementUnverified) {
       return { ...question, state: "manual", note: "Complete this on the official application. Karera does not suggest an answer." };
     }
     const key = question.suggest;
@@ -82,6 +98,13 @@ export function buildReview(questions: readonly ApplicationQuestion[], contact: 
     }
     if (!isValidApplicationField(key, value)) {
       return { ...question, state: "invalid", note: `Check ${applicationFields[key].label.toLowerCase()} in your application profile.` };
+    }
+    if (key === "residenceCountry") {
+      const matches = question.residenceOptions?.filter((option) => countryKey(option) === countryKey(value));
+      if (matches?.length !== 1) {
+        return { ...question, state: "manual", note: "No unique employer option matches your approved country of residence." };
+      }
+      return { ...question, state: "ready", value: matches[0] };
     }
     return { ...question, state: "ready", value };
   });

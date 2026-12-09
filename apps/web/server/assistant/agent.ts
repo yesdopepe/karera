@@ -92,11 +92,15 @@ async function runPlan(plan: CareerPlan, reply: AssistantReply, tools: CareerRea
         if (posting.status !== "ready" || !posting.questions.length) return response("Greenhouse didn’t provide public questions for that posting. No preview was prepared.", ["Find job leads"]);
         const contact = await tools.approvedContact();
         const review = buildReview(posting.questions, contact ?? blankDraft);
+        const unverified = review.answers.filter((answer) => answer.requirementUnverified).length;
         return {
           ...response("I checked " + clear(posting.title) + " and prepared a preview using approved contact facts only. "
             + review.ready + " of " + posting.questions.length + " answers ready; "
-            + review.requiredOutstanding + " required " + (review.requiredOutstanding === 1 ? "question still needs" : "questions still need")
-            + " review. Nothing was submitted."),
+            + review.requiredOutstanding + " confirmed required " + (review.requiredOutstanding === 1 ? "question still needs" : "questions still need")
+            + " review. "
+            + (unverified ? unverified + (unverified === 1 ? " requirement needs" : " requirements need")
+              + " verification on the employer’s form. " : "")
+            + "Nothing was submitted."),
           handoff: { label: "Review the Greenhouse application", href: `/account/application-preview/greenhouse/${plan.jobId}` },
         };
       } catch {

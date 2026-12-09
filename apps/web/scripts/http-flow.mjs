@@ -311,7 +311,7 @@ try {
   assert.ok(leadHandoff.data.suggestions.includes(prepare));
   const approvedEmail = "approved-flow@example.invalid";
   const approvedDetails = { portfolioUrl: "https://portfolio.example.invalid/karera-http",
-    linkedinUrl: "https://www.linkedin.com/in/karera-http-example", earliestStartDate: "2031-04-15" };
+    linkedinUrl: "https://www.linkedin.com/in/karera-http-example", earliestStartDate: "2031-04-15", residenceCountry: "Türkiye" };
   await pool.query(`insert into candidate_profiles (user_id, profile_data) values ($1, $2::jsonb)
     on conflict (user_id) do update set profile_data = candidate_profiles.profile_data || excluded.profile_data`,
     [owner.id, JSON.stringify({ kareraApplicationContactV1: {
@@ -320,28 +320,32 @@ try {
     } })]);
   const prepared = await ask(["Find job leads", "Data engineer", "Remote", prepare]);
   assert.equal(prepared.status, 200);
-  assert.match(prepared.data.text, /4 of 5 answers ready; 1 required question still needs review/);
+  assert.match(prepared.data.text, /5 of 6 answers ready; 1 confirmed required question still needs review/);
   assert.match(prepared.data.text, /Nothing was submitted/);
+  assert.ok(!JSON.stringify(prepared.data).includes("Turkey"), "chat omits the matched option");
   assert.ok(!JSON.stringify(prepared.data).includes(approvedEmail), "chat must omit approved contact values");
   const chained = await ask(["Find remote data engineer jobs and prepare the first supported application."]);
   assert.match(chained.data.text, /selected the first supported match/);
-  assert.match(chained.data.text, /4 of 5 answers ready/);
+  assert.match(chained.data.text, /5 of 6 answers ready/);
   const previewPath = "/account/application-preview/greenhouse/6543219870";
   assert.equal(prepared.data.handoff?.href, previewPath);
   assert.equal(chained.data.handoff?.href, previewPath);
   const ownReview = await browserPage(previewPath, owner.cookie);
   assert.equal(ownReview.status, 200);
   assert.ok(ownReview.html.includes(approvedEmail), "owner’s review can include the approved email");
+  assert.match(ownReview.html, /single choice \(2 options\)/);
+  assert.match(ownReview.html, />Turkey</, "the review uses the exact published option label");
   for (const [key, value] of Object.entries(approvedDetails)) {
-    assert.ok(ownReview.html.includes(value), "owner’s review includes approved " + key);
+    if (key !== "residenceCountry") assert.ok(ownReview.html.includes(value), "owner’s review includes approved " + key);
     assert.ok(!JSON.stringify(prepared.data).includes(value), "chat excludes approved " + key);
   }
   const peerReview = await browserPage(previewPath, other.cookie);
   assert.equal(peerReview.status, 200);
+  assert.doesNotMatch(peerReview.html, />Turkey</, "the peer has no suggested residence");
   assert.ok(!peerReview.html.includes(approvedEmail), "peer’s review cannot include the owner’s email");
   for (const [key, value] of Object.entries(approvedDetails)) assert.ok(!peerReview.html.includes(value), "peer cannot see " + key);
   const peerPrepared = await request("/api/assistant", { method: "POST", body: { turns: [prepare] }, cookie: other.cookie });
-  assert.match(peerPrepared.data.text, /0 of 5 answers ready/);
+  assert.match(peerPrepared.data.text, /0 of 6 answers ready/);
   console.log("PASS real HTTP agent search and application review, partial provider results and account isolation");
   const leverPreviewPath = "/account/application-preview/lever/getmidas/a373385d-09ca-46b0-a23e-4a6044956fdd";
   const leverFind = await browserPage("/account/leads?search=1&keyword=product&location=istanbul", owner.cookie);
@@ -383,9 +387,10 @@ try {
     const match = await request(path, { method: "POST", cookie: owner.cookie, body: continueBody });
     assert.equal(match.data.task.state, "review_ready");
     assert.equal(match.data.task.review.id, id);
-    assert.equal(match.data.task.review.preparedCount, 4);
+    assert.equal(match.data.task.review.preparedCount, 5);
     assert.deepEqual(match.data.task.review.outstandingRequired, ["Work authorization"]);
     assert.ok(!JSON.stringify(match.data.task).includes(approvedEmail));
+    assert.ok(!JSON.stringify(match.data.task).includes("Turkey"), "checkpoint omits the matched option");
     for (const value of Object.values(approvedDetails)) assert.ok(!JSON.stringify(match.data.task).includes(value));
     assert.deepEqual((await request(path, { cookie: owner.cookie })).data.task, match.data.task);
     assert.equal((await request(path, { method: "POST", cookie: owner.cookie, body: { action: "remove", runId: id } })).data.task, null);

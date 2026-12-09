@@ -21,7 +21,7 @@ describe("application contact approval", () => {
     expect(approvedContactSchema.safeParse({
       v: 1, approvedAt: "2026-12-07T12:00:00.000Z",
       contact: { ...blankDraft, portfolioUrl: "https://portfolio.example.invalid/deniz",
-        linkedinUrl: "https://www.linkedin.com/in/deniz-example", earliestStartDate: "2028-02-29" },
+        linkedinUrl: "https://www.linkedin.com/in/deniz-example", earliestStartDate: "2028-02-29", residenceCountry: "Türkiye" },
     }).success).toBe(true);
   });
 
@@ -33,6 +33,7 @@ describe("application contact approval", () => {
       { linkedinUrl: "https://linkedin.com.example.invalid/in/deniz" },
       { linkedinUrl: "https://www.linkedin.com/company/sample" },
       { earliestStartDate: "2027-02-29" },
+      { residenceCountry: "Turkey\nGermany" },
       { earliestStartDate: "Apr 15, 2027" },
     ]) expect(contactDraftSchema.safeParse({ ...blankDraft, ...details }).success).toBe(false);
   });
