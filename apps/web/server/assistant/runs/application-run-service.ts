@@ -21,6 +21,10 @@ export class ApplicationRunNotFound extends Error {
   constructor() { super("Application run not found"); }
 }
 
+export class ApplicationRunAlreadyPresent extends Error {
+  constructor() { super("An application task already exists"); }
+}
+
 function waiting(snapshot: Snapshot) {
   return snapshot.tasks.some((task) => task.interrupts.some((i) =>
     Boolean(i.value && typeof i.value === "object" && "type" in i.value && i.value.type === "location")));
@@ -80,9 +84,13 @@ export function createApplicationRunService(deps: {
       const goal = applicationGoal.parse(requestedGoal);
       // Commit the ownership record before creating any LangGraph checkpoint.
       await deps.ownerPool.query(
-        "insert into karera_agent.application_run_owners (run_id, owner_id, goal) values ($1, $2, $3::jsonb) on conflict (run_id) do nothing",
+        "insert into karera_agent.application_run_owners (run_id, owner_id, goal) values ($1, $2, $3::jsonb) on conflict do nothing",
         [id, ownerId, JSON.stringify(goal)],
       );
+      const existing = (await deps.ownerPool.query(
+        "select run_id from karera_agent.application_run_owners where owner_id = $1", [ownerId],
+      )).rows[0];
+      if (existing && existing.run_id !== id) throw new ApplicationRunAlreadyPresent();
       return owned(ownerId, id, async (graph, original) => {
         if (goal.location !== original.location || goal.role !== original.role) throw new Error("Run ID belongs to a different goal");
         let snapshot = await graph.getState(rawConfig(id));
@@ -92,6 +100,26 @@ export function createApplicationRunService(deps: {
         }
         return view(id, snapshot);
       });
+    },
+    async latest(ownerId: string) {
+      const row = (await deps.ownerPool.query(
+        "select run_id from karera_agent.application_run_owners where owner_id = $1", [ownerId],
+      )).rows[0];
+      if (!row) return null;
+      try {
+        return await owned(ownerId, row.run_id, async (graph) => view(row.run_id, await graph.getState(rawConfig(row.run_id))));
+      } catch (err) {
+        if (err instanceof ApplicationRunNotFound) return null;
+        throw err;
+      }
+    },
+    async remove(ownerId: string, runId: string) {
+      // The deletion takes the same row lock as an in-flight graph and the
+      // private-schema trigger deletes all checkpoints with it.
+      return Boolean((await deps.ownerPool.query(
+        "delete from karera_agent.application_run_owners where run_id = $1 and owner_id = $2",
+        [z.uuid().parse(runId), ownerId],
+      )).rowCount);
     },
     async get(ownerId: string, runId: string) {
       return owned(ownerId, runId, async (graph) => view(runId, await graph.getState(rawConfig(runId))));

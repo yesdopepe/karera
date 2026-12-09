@@ -1,7 +1,7 @@
 # Resumable application agent
 
-This change implements the testable runtime core for issue #9, stacked on #40.
-It does not change the current Preview chatbot or enable external actions.
+This work implements the runtime core and an opt-in assistant workspace for issue #9.
+It does not enable external actions.
 
 1. Record an account-owned, immutable goal before Graph starts.
 2. Interrupt on missing location. There is no network call in that node.
@@ -26,7 +26,20 @@ database. Do not grant browser-facing roles schema access. The ownership
 record cascades from account deletion; deleting that record prunes the private
 checkpoints. The integration test initializes both on disposable PostgreSQL.
 
-Before rollout: wire authenticated controls into the chat, add an explicit run
-cancellation path and per-owner quotas, validate Preview migration privileges,
-and exercise restart/replay through the hosted HTTP entry point. Email and ATS
-submission require separate operations and versioned approvals.
+## Workspace opt-in and recovery
+
+The workspace exposes one application task per signed-in account. Start is
+explicit and stores the role and task state, not the full chat. The UI discovers
+the current task from the account after page reloads or ambiguous responses,
+even if the browser lost the original run ID. The database uniqueness rule
+prevents a second start racing with recovery. Remove requires a confirmation
+and purges that task's checkpoints; it is not a background cancellation or an
+application withdrawal. Source, prepared field count, unknown fields and final
+review link are shown near the composer.
+
+The authenticated endpoint is disabled unless `KARERA_APPLICATION_RUNS=1`,
+the private tables and unique index exist, and the deployment is not Vercel
+Production. Deployment should not enable the flag until the staging schema and
+privileges have been verified. Before wider release: add rate quotas and test
+the hosted entry point, including authorization and network interruption. Email
+and ATS submission require separate operations and versioned approvals.

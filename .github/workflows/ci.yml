@@ -57,6 +57,7 @@ jobs:
       - name: Verify authenticated HTTP approval flow against disposable PostgreSQL
         env:
           KARERA_DISPOSABLE_TEST_DB: "1"
+          KARERA_APPLICATION_RUNS: "1"
         run: node apps/web/scripts/http-flow.mjs
 
   preference-service:

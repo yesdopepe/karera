@@ -336,6 +336,38 @@ try {
   const peerPrepared = await request("/api/assistant", { method: "POST", body: { turns: [prepare] }, cookie: other.cookie });
   assert.match(peerPrepared.data.text, /0 of 2 answers ready/);
   console.log("PASS real HTTP agent search and application review, partial provider results and account isolation");
+  if (process.env.KARERA_APPLICATION_RUNS === "1") {
+    const path = "/api/assistant/application-task";
+    const id = randomUUID();
+    const start = { action: "start", runId: id, goal: { role: "data engineer", location: null } };
+    assert.equal((await request(path)).status, 401);
+    assert.equal((await request(path, { cookie: other.cookie })).data.task, null);
+    const cross = await fetch(origin + path, { method: "POST", body: JSON.stringify(start),
+      headers: { Origin: "https://untrusted.example.invalid", "Content-Type": "application/json", Cookie: owner.cookie } });
+    assert.equal(cross.status, 403);
+    const started = await request(path, { method: "POST", cookie: owner.cookie, body: start });
+    assert.equal(started.status, 200);
+    assert.equal(started.data.task.state, "awaiting_location");
+    // Ignore the start payload and recover from a fresh request with no run ID.
+    const recovered = await request(path, { cookie: owner.cookie });
+    assert.equal(recovered.data.task.runId, id);
+    assert.equal(recovered.data.task.state, "awaiting_location");
+    const duplicate = await request(path, { method: "POST", cookie: owner.cookie, body: { ...start, runId: randomUUID() } });
+    assert.equal(duplicate.status, 409);
+    const continueBody = { action: "advance", runId: id, location: "Remote" };
+    assert.equal((await request(path, { method: "POST", cookie: other.cookie, body: continueBody })).status, 404);
+    const match = await request(path, { method: "POST", cookie: owner.cookie, body: continueBody });
+    assert.equal(match.data.task.state, "review_ready");
+    assert.equal(match.data.task.review.id, id);
+    assert.equal(match.data.task.review.preparedCount, 1);
+    assert.deepEqual(match.data.task.review.outstandingRequired, ["Work authorization"]);
+    assert.ok(!JSON.stringify(match.data.task).includes(approvedEmail));
+    assert.deepEqual((await request(path, { cookie: owner.cookie })).data.task, match.data.task);
+    assert.equal((await request(path, { method: "POST", cookie: owner.cookie, body: { action: "remove", runId: id } })).data.task, null);
+    assert.equal((await request(path, { cookie: owner.cookie })).data.task, null);
+    console.log("PASS account-owned task discovery, duplicate start, location, review, and removal over HTTP");
+  }
+
   const campaign = await ask(["Plan a campaign"]);
   assert.equal(campaign.data.handoff?.href, "/account/outreach/campaign");
   console.log("PASS signed-in chat role/location follow-up and campaign review handoff");

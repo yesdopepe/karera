@@ -1,0 +1,48 @@
+.task {
+  margin: .8rem 1.35rem 0;
+  padding: 1rem;
+  display: grid;
+  gap: .8rem;
+  border-radius: 1rem;
+  border: 1px solid #cadbc7;
+  background: #f2f7f0;
+  color: #203c2a;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.kicker { text-transform: uppercase; letter-spacing: .11em; font-size: .68rem; font-weight: 800; }
+.task h3, .task p { margin: .2rem 0; }
+.task h3 { font-size: 1.15rem; }
+.task p, .task label, .task details { font-size: .89rem; line-height: 1.45; }
+.task label { font-weight: 650; }
+.form, .result { display: grid; gap: .5rem; }
+.row, .links { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.row input {
+  flex: 1;
+  min-width: min(100%, 13rem);
+  box-sizing: border-box;
+  border: 1px solid #8fa892;
+  border-radius: .55rem;
+  padding: .6rem .75rem;
+  font: inherit;
+}
+.task button {
+  width: fit-content;
+  min-height: 2.75rem;
+  border: 1px solid #25563b;
+  border-radius: .55rem;
+  background: #25563b;
+  color: #fff;
+  padding: .45rem .75rem;
+  font: inherit;
+  font-size: .85rem;
+  font-weight: 650;
+}
+.task button:disabled { opacity: .62; cursor: not-allowed; }
+.task button.secondary { background: transparent; color: #25563b; }
+.task a { color: #174a2c; font-weight: 700; }
+.task :is(input,button,a,summary):focus-visible { outline: 2px solid #336b49; outline-offset: 3px; }
+@media (max-width: 460px) {
+  .task { margin-inline: .75rem; padding: .85rem; }
+  .row input { flex-basis: 100%; }
+}
