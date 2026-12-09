@@ -1,0 +1,492 @@
+{
+  "schema": "karera-public-job-v1",
+  "samplePerBoard": 8,
+  "sources": [
+    {
+      "provider": "Greenhouse",
+      "company": "GitLab",
+      "board": "gitlab",
+      "status": "ok",
+      "endpoint": "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs?content=true",
+      "accepted": 232,
+      "rejectedRows": 0
+    },
+    {
+      "provider": "Lever",
+      "company": "Midas",
+      "board": "getmidas",
+      "status": "ok",
+      "endpoint": "https://api.lever.co/v0/postings/getmidas?mode=json&limit=501",
+      "accepted": 19,
+      "rejectedRows": 0
+    },
+    {
+      "provider": "Lever",
+      "company": "Commencis",
+      "board": "commencis",
+      "status": "ok",
+      "endpoint": "https://api.lever.co/v0/postings/commencis?mode=json&limit=501",
+      "accepted": 8,
+      "rejectedRows": 0
+    }
+  ],
+  "jobs": [
+    {
+      "id": "greenhouse:gitlab:8858197002",
+      "provider": "Greenhouse",
+      "board": "gitlab",
+      "externalId": "8858197002",
+      "url": "https://job-boards.greenhouse.io/gitlab/jobs/8858197002",
+      "sourceEndpoint": "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs?content=true",
+      "fetchedAt": "2026-12-09T13:44:19.365Z",
+      "contentSha256": "c67c714d075663f1e92d6ce6fc43abc6693609cd4db2f406502c2c5eee22f00a",
+      "metadata": {
+        "company": "GitLab",
+        "title": "Strategic Account Executive, Northeast",
+        "location": "Remote, United States",
+        "department": "AMER - Enterprise",
+        "team": null,
+        "commitment": null,
+        "workplaceType": null
+      }
+    },
+    {
+      "id": "greenhouse:gitlab:8883003002",
+      "provider": "Greenhouse",
+      "board": "gitlab",
+      "externalId": "8883003002",
+      "url": "https://job-boards.greenhouse.io/gitlab/jobs/8883003002",
+      "sourceEndpoint": "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs?content=true",
+      "fetchedAt": "2026-12-09T13:44:19.365Z",
+      "contentSha256": "7b4e134c645dcb91e972faef63dc66a19546bec77632b11eb9a4701290dbb9e2",
+      "metadata": {
+        "company": "GitLab",
+        "title": "Director, Analytics Engineering",
+        "location": "Remote, Canada; Remote, United States",
+        "department": "Data",
+        "team": null,
+        "commitment": null,
+        "workplaceType": null
+      }
+    },
+    {
+      "id": "greenhouse:gitlab:8890971002",
+      "provider": "Greenhouse",
+      "board": "gitlab",
+      "externalId": "8890971002",
+      "url": "https://job-boards.greenhouse.io/gitlab/jobs/8890971002",
+      "sourceEndpoint": "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs?content=true",
+      "fetchedAt": "2026-12-09T13:44:19.365Z",
+      "contentSha256": "772e160456349a25d6fd4faa1b94f33ca033a442005eb97117399776d0642afe",
+      "metadata": {
+        "company": "GitLab",
+        "title": "Intermediate Backend Engineer , Security Factory",
+        "location": "Bangalore, India",
+        "department": "Sec Engineering",
+        "team": null,
+        "commitment": null,
+        "workplaceType": null
+      }
+    },
+    {
+      "id": "greenhouse:gitlab:8937862002",
+      "provider": "Greenhouse",
+      "board": "gitlab",
+      "externalId": "8937862002",
+      "url": "https://job-boards.greenhouse.io/gitlab/jobs/8937862002",
+      "sourceEndpoint": "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs?content=true",
+      "fetchedAt": "2026-12-09T13:44:19.365Z",
+      "contentSha256": "869bb10f65068213fec12e54c4ed88d5d256cbb2be43de98bbc81843d15f9a3c",
+      "metadata": {
+        "company": "GitLab",
+        "title": "Senior Engagement Manager - Professional Services Sales, EMEA",
+        "location": "Remote Ireland; Remote, France; Remote, Germany; Remote, Spain; Remote, United Kingdom",
+        "department": "Practice Management",
+        "team": null,
+        "commitment": null,
+        "workplaceType": null
+      }
+    },
+    {
+      "id": "greenhouse:gitlab:8948002002",
+      "provider": "Greenhouse",
+      "board": "gitlab",
+      "externalId": "8948002002",
+      "url": "https://job-boards.greenhouse.io/gitlab/jobs/8948002002",
+      "sourceEndpoint": "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs?content=true",
+      "fetchedAt": "2026-12-09T13:44:19.365Z",
+      "contentSha256": "15e12b0fd04fe5018b28352ef2a0d6ee05d5cb70504084ae8e670132b4b4f33e",
+      "metadata": {
+        "company": "GitLab",
+        "title": "Candidate Experience Specialist, Contractor (AUS)",
+        "location": "Remote, Australia",
+        "department": "Talent Acquisition",
+        "team": null,
+        "commitment": null,
+        "workplaceType": null
+      }
+    },
+    {
+      "id": "greenhouse:gitlab:8957104002",
+      "provider": "Greenhouse",
+      "board": "gitlab",
+      "externalId": "8957104002",
+      "url": "https://job-boards.greenhouse.io/gitlab/jobs/8957104002",
+      "sourceEndpoint": "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs?content=true",
+      "fetchedAt": "2026-12-09T13:44:19.365Z",
+      "contentSha256": "d16fe7311a893cf92bed366a41cd043a4f9db119be546c3577e1540831ff3259",
+      "metadata": {
+        "company": "GitLab",
+        "title": "Principal Revenue Strategist",
+        "location": "Remote, Canada",
+        "department": "Field Operations",
+        "team": null,
+        "commitment": null,
+        "workplaceType": null
+      }
+    },
+    {
+      "id": "greenhouse:gitlab:8965167002",
+      "provider": "Greenhouse",
+      "board": "gitlab",
+      "externalId": "8965167002",
+      "url": "https://job-boards.greenhouse.io/gitlab/jobs/8965167002",
+      "sourceEndpoint": "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs?content=true",
+      "fetchedAt": "2026-12-09T13:44:19.365Z",
+      "contentSha256": "fda7c876963006d7bfd432994a9af5babce15e95dbf1d9243f3e7abc266e9962",
+      "metadata": {
+        "company": "GitLab",
+        "title": "Strategic Account Executive, Financial Services - US West",
+        "location": "Remote, United States",
+        "department": "AMER - Enterprise",
+        "team": null,
+        "commitment": null,
+        "workplaceType": null
+      }
+    },
+    {
+      "id": "greenhouse:gitlab:8973239002",
+      "provider": "Greenhouse",
+      "board": "gitlab",
+      "externalId": "8973239002",
+      "url": "https://job-boards.greenhouse.io/gitlab/jobs/8973239002",
+      "sourceEndpoint": "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs?content=true",
+      "fetchedAt": "2026-12-09T13:44:19.365Z",
+      "contentSha256": "44d3a314b5baa49a952e9ee57a7116fe9709a8fbc9c8268da7a99c0d8e35218a",
+      "metadata": {
+        "company": "GitLab",
+        "title": "Senior Staff SRE, Architecture Engineering: Hosted Runners",
+        "location": "Remote, United Kingdom",
+        "department": "Architecture Engineering",
+        "team": null,
+        "commitment": null,
+        "workplaceType": null
+      }
+    },
+    {
+      "id": "lever:commencis:138e71e4-2c35-451b-9c7e-967a609e100d",
+      "provider": "Lever",
+      "board": "commencis",
+      "externalId": "138e71e4-2c35-451b-9c7e-967a609e100d",
+      "url": "https://jobs.lever.co/commencis/138e71e4-2c35-451b-9c7e-967a609e100d",
+      "sourceEndpoint": "https://api.lever.co/v0/postings/commencis?mode=json&limit=501",
+      "fetchedAt": "2026-12-09T13:44:19.365Z",
+      "contentSha256": "64e07a98486199b529346fd31ec68e3f620e5a5d06f154ac05c1045a52bd1252",
+      "metadata": {
+        "company": "Commencis",
+        "title": "Senior Backend Engineer",
+        "location": "Istanbul, Turkey",
+        "department": null,
+        "team": "Engineering",
+        "commitment": "Full-time",
+        "workplaceType": "remote"
+      }
+    },
+    {
+      "id": "lever:commencis:4a703e9b-e553-4d55-8b55-2dc767e75389",
+      "provider": "Lever",
+      "board": "commencis",
+      "externalId": "4a703e9b-e553-4d55-8b55-2dc767e75389",
+      "url": "https://jobs.lever.co/commencis/4a703e9b-e553-4d55-8b55-2dc767e75389",
+      "sourceEndpoint": "https://api.lever.co/v0/postings/commencis?mode=json&limit=501",
+      "fetchedAt": "2026-12-09T13:44:19.365Z",
+      "contentSha256": "3f97368607861fa9c029511a04852de54ba593d1901811c3bfaf832c366d7b68",
+      "metadata": {
+        "company": "Commencis",
+        "title": "Future Commencer Summer Internship Program / Design",
+        "location": "Istanbul, Turkey",
+        "department": null,
+        "team": "DESIGN",
+        "commitment": "Intern",
+        "workplaceType": "hybrid"
+      }
+    },
+    {
+      "id": "lever:commencis:75a9979f-78cc-4a64-9818-a20b602cbcdb",
+      "provider": "Lever",
+      "board": "commencis",
+      "externalId": "75a9979f-78cc-4a64-9818-a20b602cbcdb",
+      "url": "https://jobs.lever.co/commencis/75a9979f-78cc-4a64-9818-a20b602cbcdb",
+      "sourceEndpoint": "https://api.lever.co/v0/postings/commencis?mode=json&limit=501",
+      "fetchedAt": "2026-12-09T13:44:19.365Z",
+      "contentSha256": "5fd1d0158a2654cb15908dffe1cd08216c148f92fb43d732ff779fd67176b3f4",
+      "metadata": {
+        "company": "Commencis",
+        "title": "Senior iOS Engineer",
+        "location": "Istanbul, Turkey",
+        "department": null,
+        "team": "Engineering",
+        "commitment": "Full-time",
+        "workplaceType": "remote"
+      }
+    },
+    {
+      "id": "lever:commencis:884ce1d1-b239-48ce-999b-4b1344c91c23",
+      "provider": "Lever",
+      "board": "commencis",
+      "externalId": "884ce1d1-b239-48ce-999b-4b1344c91c23",
+      "url": "https://jobs.lever.co/commencis/884ce1d1-b239-48ce-999b-4b1344c91c23",
+      "sourceEndpoint": "https://api.lever.co/v0/postings/commencis?mode=json&limit=501",
+      "fetchedAt": "2026-12-09T13:44:19.365Z",
+      "contentSha256": "71555f8f0d321de95c5bb561f8c03626d299a44873b4c07d94eefe3188355de0",
+      "metadata": {
+        "company": "Commencis",
+        "title": "Senior Project Manager - Russian Speaking",
+        "location": "Istanbul, Turkey",
+        "department": null,
+        "team": "CLIENT DELIVERY",
+        "commitment": "Full-time",
+        "workplaceType": "remote"
+      }
+    },
+    {
+      "id": "lever:commencis:a034ff92-231b-4f01-9154-57614a7804e9",
+      "provider": "Lever",
+      "board": "commencis",
+      "externalId": "a034ff92-231b-4f01-9154-57614a7804e9",
+      "url": "https://jobs.lever.co/commencis/a034ff92-231b-4f01-9154-57614a7804e9",
+      "sourceEndpoint": "https://api.lever.co/v0/postings/commencis?mode=json&limit=501",
+      "fetchedAt": "2026-12-09T13:44:19.365Z",
+      "contentSha256": "e097fab408bd170857c35ab1b3506a42804f30c9242ec28f3687016b929dd8f7",
+      "metadata": {
+        "company": "Commencis",
+        "title": "Commencis Cloud Camp 2027",
+        "location": "Istanbul, Turkey",
+        "department": null,
+        "team": "CLOUD",
+        "commitment": "Intern",
+        "workplaceType": "remote"
+      }
+    },
+    {
+      "id": "lever:commencis:cd11e67d-ccce-427e-98c5-9e5f5e83d17a",
+      "provider": "Lever",
+      "board": "commencis",
+      "externalId": "cd11e67d-ccce-427e-98c5-9e5f5e83d17a",
+      "url": "https://jobs.lever.co/commencis/cd11e67d-ccce-427e-98c5-9e5f5e83d17a",
+      "sourceEndpoint": "https://api.lever.co/v0/postings/commencis?mode=json&limit=501",
+      "fetchedAt": "2026-12-09T13:44:19.365Z",
+      "contentSha256": "94bf904ead05c5dbcd57b8c319cf02f8d79c94b5390a39a091524d7bbb627ed3",
+      "metadata": {
+        "company": "Commencis",
+        "title": "Senior Android Engineer",
+        "location": "Istanbul, Turkey",
+        "department": null,
+        "team": "Engineering",
+        "commitment": "Full-time",
+        "workplaceType": "remote"
+      }
+    },
+    {
+      "id": "lever:commencis:e41d30bb-82aa-46eb-9c55-a0cce30a5fe0",
+      "provider": "Lever",
+      "board": "commencis",
+      "externalId": "e41d30bb-82aa-46eb-9c55-a0cce30a5fe0",
+      "url": "https://jobs.lever.co/commencis/e41d30bb-82aa-46eb-9c55-a0cce30a5fe0",
+      "sourceEndpoint": "https://api.lever.co/v0/postings/commencis?mode=json&limit=501",
+      "fetchedAt": "2026-12-09T13:44:19.365Z",
+      "contentSha256": "b097d8424d673b193b2d90ba73064a7ef37377414a7a5f1c9b173c7ed9d8bd46",
+      "metadata": {
+        "company": "Commencis",
+        "title": "Future Commencer Summer Internship Program",
+        "location": "Istanbul, Turkey",
+        "department": null,
+        "team": "SOFTWARE DEVELOPMENT",
+        "commitment": "Intern",
+        "workplaceType": "hybrid"
+      }
+    },
+    {
+      "id": "lever:commencis:fea47ffe-c625-4043-9360-b2a18d75b39a",
+      "provider": "Lever",
+      "board": "commencis",
+      "externalId": "fea47ffe-c625-4043-9360-b2a18d75b39a",
+      "url": "https://jobs.lever.co/commencis/fea47ffe-c625-4043-9360-b2a18d75b39a",
+      "sourceEndpoint": "https://api.lever.co/v0/postings/commencis?mode=json&limit=501",
+      "fetchedAt": "2026-12-09T13:44:19.365Z",
+      "contentSha256": "2c40f8667c5516c317cfbf9d5afc3dc3126552e41b13c0a251a632abb391c6e0",
+      "metadata": {
+        "company": "Commencis",
+        "title": "Senior Growth Manager",
+        "location": "Istanbul, Turkey",
+        "department": null,
+        "team": "CLIENT DELIVERY",
+        "commitment": "Full-time",
+        "workplaceType": "hybrid"
+      }
+    },
+    {
+      "id": "lever:getmidas:06b3a906-b139-41b7-b3a2-b794992af3f2",
+      "provider": "Lever",
+      "board": "getmidas",
+      "externalId": "06b3a906-b139-41b7-b3a2-b794992af3f2",
+      "url": "https://jobs.lever.co/getmidas/06b3a906-b139-41b7-b3a2-b794992af3f2",
+      "sourceEndpoint": "https://api.lever.co/v0/postings/getmidas?mode=json&limit=501",
+      "fetchedAt": "2026-12-09T13:44:19.365Z",
+      "contentSha256": "1e6a0cd8ff1bfdf883a8a50c235c5a9b61770c2e0739e3afb58a497aa1b5249b",
+      "metadata": {
+        "company": "Midas",
+        "title": "Quantitative Developer",
+        "location": "İstanbul, Turkey",
+        "department": "Engineering",
+        "team": "Product Engineering",
+        "commitment": "Full-Time",
+        "workplaceType": "remote"
+      }
+    },
+    {
+      "id": "lever:getmidas:0cc957ea-ceef-4609-88b1-024e301279fc",
+      "provider": "Lever",
+      "board": "getmidas",
+      "externalId": "0cc957ea-ceef-4609-88b1-024e301279fc",
+      "url": "https://jobs.lever.co/getmidas/0cc957ea-ceef-4609-88b1-024e301279fc",
+      "sourceEndpoint": "https://api.lever.co/v0/postings/getmidas?mode=json&limit=501",
+      "fetchedAt": "2026-12-09T13:44:19.365Z",
+      "contentSha256": "00fec41328c4a405b303d50a31a940847028ea05cc828c54f3117f7999bcd0fa",
+      "metadata": {
+        "company": "Midas",
+        "title": "Product Specialist",
+        "location": "İstanbul, Turkey",
+        "department": "Business and Product",
+        "team": "Product",
+        "commitment": "Full-Time",
+        "workplaceType": "hybrid"
+      }
+    },
+    {
+      "id": "lever:getmidas:33b1ecaa-2c38-4cea-83d2-38b372cc6328",
+      "provider": "Lever",
+      "board": "getmidas",
+      "externalId": "33b1ecaa-2c38-4cea-83d2-38b372cc6328",
+      "url": "https://jobs.lever.co/getmidas/33b1ecaa-2c38-4cea-83d2-38b372cc6328",
+      "sourceEndpoint": "https://api.lever.co/v0/postings/getmidas?mode=json&limit=501",
+      "fetchedAt": "2026-12-09T13:44:19.365Z",
+      "contentSha256": "7f0ecfbab9245ac8de4b5e398e86edf5ba14be2bcc77f506f8dacad50d0efe83",
+      "metadata": {
+        "company": "Midas",
+        "title": "Group IT Auditor",
+        "location": "İstanbul, Turkey; Turkey",
+        "department": "Legal & Compliance",
+        "team": "Legal & Compliance (Management)",
+        "commitment": "Full-Time",
+        "workplaceType": "hybrid"
+      }
+    },
+    {
+      "id": "lever:getmidas:356a88af-cf73-4137-b843-e7b66c6929d0",
+      "provider": "Lever",
+      "board": "getmidas",
+      "externalId": "356a88af-cf73-4137-b843-e7b66c6929d0",
+      "url": "https://jobs.lever.co/getmidas/356a88af-cf73-4137-b843-e7b66c6929d0",
+      "sourceEndpoint": "https://api.lever.co/v0/postings/getmidas?mode=json&limit=501",
+      "fetchedAt": "2026-12-09T13:44:19.365Z",
+      "contentSha256": "3f0e2cd3fededbd2c955a1418454b25208621fe30ed7a7e4996ea5ceedd99936",
+      "metadata": {
+        "company": "Midas",
+        "title": "Software Engineer, Atlas (Frontend)",
+        "location": "Turkey",
+        "department": "Engineering",
+        "team": "Product Engineering",
+        "commitment": "Full-Time",
+        "workplaceType": "remote"
+      }
+    },
+    {
+      "id": "lever:getmidas:5934d4a2-14d7-4056-a336-b470b60df581",
+      "provider": "Lever",
+      "board": "getmidas",
+      "externalId": "5934d4a2-14d7-4056-a336-b470b60df581",
+      "url": "https://jobs.lever.co/getmidas/5934d4a2-14d7-4056-a336-b470b60df581",
+      "sourceEndpoint": "https://api.lever.co/v0/postings/getmidas?mode=json&limit=501",
+      "fetchedAt": "2026-12-09T13:44:19.365Z",
+      "contentSha256": "537cc4c02abb11c3d651468c59610f9b14860386c56598f0a2964840bf86843c",
+      "metadata": {
+        "company": "Midas",
+        "title": "New Grad - Engineering",
+        "location": "İstanbul, Turkey",
+        "department": "Engineering",
+        "team": "Product Engineering",
+        "commitment": "Full-Time",
+        "workplaceType": "hybrid"
+      }
+    },
+    {
+      "id": "lever:getmidas:933701c2-dfe7-4f46-b026-8e7d9131d3eb",
+      "provider": "Lever",
+      "board": "getmidas",
+      "externalId": "933701c2-dfe7-4f46-b026-8e7d9131d3eb",
+      "url": "https://jobs.lever.co/getmidas/933701c2-dfe7-4f46-b026-8e7d9131d3eb",
+      "sourceEndpoint": "https://api.lever.co/v0/postings/getmidas?mode=json&limit=501",
+      "fetchedAt": "2026-12-09T13:44:19.365Z",
+      "contentSha256": "73800c1a223eaaa0eed3d63d76c4ee158c6d9ae6a72ade8919047d28e8ffab41",
+      "metadata": {
+        "company": "Midas",
+        "title": "Join Midas - Talent & Culture",
+        "location": "İstanbul, Turkey",
+        "department": "Talent & Culture",
+        "team": "Talent",
+        "commitment": "Permanent Full-Time",
+        "workplaceType": "hybrid"
+      }
+    },
+    {
+      "id": "lever:getmidas:ac1e3001-4fe5-401f-8d13-793591c1e21c",
+      "provider": "Lever",
+      "board": "getmidas",
+      "externalId": "ac1e3001-4fe5-401f-8d13-793591c1e21c",
+      "url": "https://jobs.lever.co/getmidas/ac1e3001-4fe5-401f-8d13-793591c1e21c",
+      "sourceEndpoint": "https://api.lever.co/v0/postings/getmidas?mode=json&limit=501",
+      "fetchedAt": "2026-12-09T13:44:19.365Z",
+      "contentSha256": "8cc4da25f963446b6b6b90af7d2af7f13afaaad785fd69fc077f424629da221d",
+      "metadata": {
+        "company": "Midas",
+        "title": "Senior Segment Strategy Specialist",
+        "location": "İstanbul, Turkey; Turkey",
+        "department": "Growth",
+        "team": "Segment Growth",
+        "commitment": "Full-Time",
+        "workplaceType": "onsite"
+      }
+    },
+    {
+      "id": "lever:getmidas:d18b92b4-1c03-4903-9c5d-f4604164a733",
+      "provider": "Lever",
+      "board": "getmidas",
+      "externalId": "d18b92b4-1c03-4903-9c5d-f4604164a733",
+      "url": "https://jobs.lever.co/getmidas/d18b92b4-1c03-4903-9c5d-f4604164a733",
+      "sourceEndpoint": "https://api.lever.co/v0/postings/getmidas?mode=json&limit=501",
+      "fetchedAt": "2026-12-09T13:44:19.365Z",
+      "contentSha256": "f71f30f2434da7cb5353da583f46785a00082870cb7b7ec63dcf41f982616c02",
+      "metadata": {
+        "company": "Midas",
+        "title": "Software Engineer, Data Platform",
+        "location": "İstanbul, Turkey",
+        "department": "Engineering",
+        "team": "Data",
+        "commitment": "Full-Time",
+        "workplaceType": "hybrid"
+      }
+    }
+  ],
+  "manifestSha256": "d22b4c862e6ae79be38e96a4ea2b094a6ad65d2f77cc0557aa31652b2057d3ab"
+}

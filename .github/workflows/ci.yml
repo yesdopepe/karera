@@ -53,6 +53,10 @@ jobs:
       - run: node --test evaluation/outreach/score.test.mjs
       - run: pnpm --dir apps/web exec vitest run --root ../.. evaluation/outreach/pilot.integration.test.ts
       - run: pnpm build
+      - name: Verify job ingestion and versioning against disposable PostgreSQL
+        env:
+          KARERA_RUN_JOB_INGEST_TEST: "1"
+        run: pnpm --filter @karera/web exec vitest run server/leads/job-ingest-store.postgres.test.ts
       - name: Verify resumable application checkpoints against disposable PostgreSQL
         env:
           KARERA_RUN_CHECKPOINT_TEST: "1"

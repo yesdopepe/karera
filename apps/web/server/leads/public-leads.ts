@@ -94,11 +94,12 @@ function normalize(value: unknown, board: Board): PublicLead | null {
     title, location, url, provider: board.provider };
 }
 
-async function readLimitedJson(response: Response): Promise<unknown> {
-  if (!response.ok || !response.body || !/application\/json\b/i.test(response.headers.get("content-type") ?? "")) {
+async function readLimitedJson(response: Response, maxBytes = MAX_RESPONSE_BYTES): Promise<unknown> {
+  if (response.redirected || !response.ok || !response.body || !/application\/json\b/i.test(response.headers.get("content-type") ?? "")) {
+    await response.body?.cancel().catch(() => {});
     throw new Error("Unexpected job board response");
   }
-  if (Number(response.headers.get("content-length")) > MAX_RESPONSE_BYTES) {
+  if (Number(response.headers.get("content-length")) > maxBytes) {
     await response.body.cancel();
     throw new Error("Job board response too large");
   }
@@ -112,7 +113,7 @@ async function readLimitedJson(response: Response): Promise<unknown> {
       const { done, value } = await reader.read();
       if (done) break;
       bytes += value.byteLength;
-      if (bytes > MAX_RESPONSE_BYTES) throw new Error("Job board response too large");
+      if (bytes > maxBytes) throw new Error("Job board response too large");
       result += decoder.decode(value, { stream: true });
     }
     completed = true;
@@ -123,21 +124,53 @@ async function readLimitedJson(response: Response): Promise<unknown> {
   }
 }
 
-async function fetchBoard(board: Board, fetcher: typeof fetch): Promise<PublicLead[]> {
-  const body = await readLimitedJson(await fetcher(board.endpoint, {
+async function fetchBoardRows(board: Board, fetcher: typeof fetch, archive: boolean) {
+  const endpoint = archive && board.provider === "Greenhouse" ? board.endpoint + "?content=true" : board.endpoint;
+  const body = await readLimitedJson(await fetcher(endpoint, {
     method: "GET",
     headers: { Accept: "application/json" },
     redirect: "error",
-    signal: AbortSignal.timeout(TIMEOUT_MS),
-    next: { revalidate: 300 },
-  }));
+    signal: AbortSignal.timeout(archive ? 15_000 : TIMEOUT_MS),
+    ...(archive ? { cache: "no-store" } : { next: { revalidate: 300 } }),
+  }), archive ? 5 * 1024 * 1024 : MAX_RESPONSE_BYTES);
   const rows = board.provider === "Greenhouse" ? record(body)?.jobs : body;
   if (!Array.isArray(rows) || rows.length > MAX_LISTINGS) throw new Error("Unexpected job board data");
   const metadata = record(record(body)?.meta);
   if (typeof metadata?.total === "number" && metadata.total > rows.length) throw new Error("Incomplete job board data");
-  const jobs = rows.map((row) => normalize(row, board)).filter((job): job is PublicLead => job !== null);
-  if (rows.length && !jobs.length) throw new Error("No usable job board rows");
-  return [...new Map(jobs.map((job) => [job.id, job])).values()];
+  const accepted = new Map<string, { lead: PublicLead; row: Record<string, unknown> }>();
+  const duplicateIds = new Set<string>();
+  let rejectedRows = 0;
+  for (const row of rows) {
+    const raw = record(row);
+    const lead = raw && normalize(raw, board);
+    if (!lead) { rejectedRows++; continue; }
+    if (duplicateIds.has(lead.id)) { rejectedRows++; continue; }
+    if (archive && accepted.delete(lead.id)) {
+      duplicateIds.add(lead.id);
+      rejectedRows += 2;
+      continue;
+    }
+    accepted.set(lead.id, { lead, row: raw });
+  }
+  if (rows.length && !accepted.size) throw new Error("No usable job board rows");
+  return { endpoint, jobs: [...accepted.values()], rejectedRows };
+}
+
+// Only the bounded, fixed public job feeds are supported. For archives, skip
+// ambiguous duplicate identities rather than trusting provider ordering.
+export async function readPublicBoardsForIngest(fetcher: typeof fetch) {
+  return Promise.all(boards.map(async (board) => {
+    const source = { slug: board.slug, provider: board.provider, company: board.company };
+    try {
+      return { source, status: "ok" as const, ...await fetchBoardRows(board, fetcher, true) };
+    } catch {
+      return { source, status: "unavailable" as const };
+    }
+  }));
+}
+
+async function fetchBoard(board: Board, fetcher: typeof fetch): Promise<PublicLead[]> {
+  return (await fetchBoardRows(board, fetcher, false)).jobs.map(({ lead }) => lead);
 }
 
 function tokens(text: string) {
