@@ -65,6 +65,10 @@ jobs:
         env:
           KARERA_RUN_CHECKPOINT_TEST: "1"
         run: pnpm --filter @karera/web exec vitest run server/assistant/runs/application-run.postgres.test.ts
+      - name: Verify synthetic campaign cancellation against disposable PostgreSQL
+        env:
+          KARERA_RUN_CAMPAIGN_SIMULATION_TEST: "1"
+        run: pnpm --filter @karera/web exec vitest run server/outreach/campaign-simulation.postgres.test.ts
       - name: Verify authenticated HTTP approval flow against disposable PostgreSQL
         env:
           KARERA_DISPOSABLE_TEST_DB: "1"
