@@ -7,3 +7,5 @@ In a protected Karera account, open **Find job leads** at `/account/leads`. Ente
 - A listed location is source text, not a decision about work eligibility. A remote posting may still limit where you can work.
 
 This is a narrow job-discovery slice for [issue #6](https://github.com/yesdopepe/karera/issues/6). No Hunter, ATS submission, or email credentials needed.
+
+For operator-run job history and the frozen benchmark input, see [Public job ingestion and frozen corpus](JOB_INGESTION.md).
