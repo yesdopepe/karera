@@ -1,0 +1,2725 @@
+{
+  "version": 1,
+  "kind": "read-only-initial-form-metadata",
+  "limits": {
+    "dynamicValidationVerified": false,
+    "liveWrites": 0,
+    "applicationsSubmitted": 0
+  },
+  "syntheticApprovedFacts": {
+    "firstName": "Deniz",
+    "lastName": "KareraDemo",
+    "fullName": "Deniz KareraDemo",
+    "email": "deniz.karera@example.invalid",
+    "phone": "+90 555 010 0203",
+    "linkedinUrl": "https://www.linkedin.com/in/karera-synthetic-example",
+    "residenceCountry": "Türkiye"
+  },
+  "forms": [
+    {
+      "provider": "greenhouse",
+      "postingId": "8963786002",
+      "source": "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs/8963786002?questions=true",
+      "capturedUtc": "2026-12-09T11:48:42.284487+00:00",
+      "httpStatus": 200,
+      "state": "observed",
+      "sourceSha256": "db3c71dd1612822266037a8b4a6fecaa74c710a92965eabc4b4e7c2a6ebe3f92",
+      "groups": [
+        {
+          "id": "q1",
+          "label": "First Name",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "first_name"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "firstName",
+          "expectedValue": "Deniz"
+        },
+        {
+          "id": "q2",
+          "label": "Last Name",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "last_name"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "lastName",
+          "expectedValue": "KareraDemo"
+        },
+        {
+          "id": "q3",
+          "label": "Email",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "email"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "email",
+          "expectedValue": "deniz.karera@example.invalid"
+        },
+        {
+          "id": "q4",
+          "label": "Phone",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "phone"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "phone",
+          "expectedValue": "+90 555 010 0203"
+        },
+        {
+          "id": "q5",
+          "label": "Resume/CV",
+          "kinds": [
+            "input_file",
+            "textarea"
+          ],
+          "names": [
+            "resume",
+            "resume_text"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q6",
+          "label": "Cover Letter",
+          "kinds": [
+            "input_file",
+            "textarea"
+          ],
+          "names": [
+            "cover_letter",
+            "cover_letter_text"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q7",
+          "label": "LinkedIn Profile",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "question_39382471002"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "linkedinUrl",
+          "expectedValue": "https://www.linkedin.com/in/karera-synthetic-example"
+        },
+        {
+          "id": "q8",
+          "label": "What's the name you'd prefer us to use throughout the interview process?",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "question_39382472002"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q9",
+          "label": "Please choose the country in which you are located.",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_39382473002"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            198
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q10",
+          "label": "Are you based in the United Kingdom?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_39387791002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            2
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q11",
+          "label": "Are you subject to any employment agreements and/or post-employment restrictions with your current employer or a past employer?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_39382474002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            2
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q12",
+          "label": "It is important to us to create an accessible and inclusive interview experience. Please let us know if there are any adjustments we can make to assist you during the hiring and interview process.",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "question_39382475002"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q13",
+          "label": "Will you now or in the future require sponsorship for a visa to remain in your current location?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_39382476002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            7
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q14",
+          "label": "Have you previously worked at or consulted for GitLab?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_39382477002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            2
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q15",
+          "label": "What is your current country of residence?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_39382478002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "residenceCountry",
+          "optionCounts": [
+            197
+          ],
+          "expectedValue": "Turkey"
+        },
+        {
+          "id": "c1",
+          "label": "VeteranStatus",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "veteran_status"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            3
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "c2",
+          "label": "Race",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "race"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            8
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "c3",
+          "label": "Gender",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "gender"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            3
+          ],
+          "expectedValue": null
+        }
+      ],
+      "title": "Data Scientist, Enterprise Analytics",
+      "postingUrl": "https://job-boards.greenhouse.io/gitlab/jobs/8963786002"
+    },
+    {
+      "provider": "greenhouse",
+      "postingId": "8556658002",
+      "source": "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs/8556658002?questions=true",
+      "capturedUtc": "2026-12-09T11:48:42.120459+00:00",
+      "httpStatus": 200,
+      "state": "observed",
+      "sourceSha256": "9e8a75056e23d0a2c304574f0f4c13c4fa8f4a28a702a41ccba2ab628fbeb333",
+      "groups": [
+        {
+          "id": "q1",
+          "label": "First Name",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "first_name"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "firstName",
+          "expectedValue": "Deniz"
+        },
+        {
+          "id": "q2",
+          "label": "Last Name",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "last_name"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "lastName",
+          "expectedValue": "KareraDemo"
+        },
+        {
+          "id": "q3",
+          "label": "Email",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "email"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "email",
+          "expectedValue": "deniz.karera@example.invalid"
+        },
+        {
+          "id": "q4",
+          "label": "Phone",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "phone"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "phone",
+          "expectedValue": "+90 555 010 0203"
+        },
+        {
+          "id": "q5",
+          "label": "Resume/CV",
+          "kinds": [
+            "input_file",
+            "textarea"
+          ],
+          "names": [
+            "resume",
+            "resume_text"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q6",
+          "label": "Cover Letter",
+          "kinds": [
+            "input_file",
+            "textarea"
+          ],
+          "names": [
+            "cover_letter",
+            "cover_letter_text"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q7",
+          "label": "LinkedIn Profile",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "question_36622854002"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "linkedinUrl",
+          "expectedValue": "https://www.linkedin.com/in/karera-synthetic-example"
+        },
+        {
+          "id": "q8",
+          "label": "What's the name you'd prefer us to use throughout the interview process?",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "question_36622855002"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q9",
+          "label": "Please choose the country in which you are located.",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_36622856002"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            198
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q10",
+          "label": "What is your current country of residence?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_36622861002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "residenceCountry",
+          "optionCounts": [
+            197
+          ],
+          "expectedValue": "Turkey"
+        },
+        {
+          "id": "q11",
+          "label": "Are you currently located in the United States of America?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_36667493002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            2
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q12",
+          "label": "Do you have strong proficiency in at least one modern scripting language (Python, JavaScript/TypeScript, or similar) and a solid understanding of REST APIs, GraphQL, and integration patterns?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_36667494002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            2
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q13",
+          "label": "Do you have practical fluency across the LLM ecosystem? hands-on experience with models from Anthropic, OpenAI, open-source alternatives, and the judgment to know which to reach for and when?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_36667495002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            2
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q14",
+          "label": "Are you subject to any employment agreements and/or post-employment restrictions with your current employer or a past employer?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_36622857002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            2
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q15",
+          "label": "It is important to us to create an accessible and inclusive interview experience. Please let us know if there are any adjustments we can make to assist you during the hiring and interview process.",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "question_36622858002"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q16",
+          "label": "Will you now or in the future require sponsorship for a visa to remain in your current location?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_36622859002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            7
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q17",
+          "label": "Have you previously worked at or consulted for GitLab?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_36622860002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            2
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "c1",
+          "label": "VeteranStatus",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "veteran_status"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            3
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "c2",
+          "label": "Race",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "race"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            8
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "c3",
+          "label": "Gender",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "gender"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            3
+          ],
+          "expectedValue": null
+        }
+      ],
+      "title": "Senior Applied AI Engineer, Enterprise AI",
+      "postingUrl": "https://job-boards.greenhouse.io/gitlab/jobs/8556658002"
+    },
+    {
+      "provider": "greenhouse",
+      "postingId": "8704363002",
+      "source": "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs/8704363002?questions=true",
+      "capturedUtc": "2026-12-09T11:48:42.060843+00:00",
+      "httpStatus": 200,
+      "state": "observed",
+      "sourceSha256": "2ada42f3d9ac7da6238cb45970355b2a55549b9b773245ef5a07f0ef417ec134",
+      "groups": [
+        {
+          "id": "q1",
+          "label": "First Name",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "first_name"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "firstName",
+          "expectedValue": "Deniz"
+        },
+        {
+          "id": "q2",
+          "label": "Last Name",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "last_name"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "lastName",
+          "expectedValue": "KareraDemo"
+        },
+        {
+          "id": "q3",
+          "label": "Email",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "email"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "email",
+          "expectedValue": "deniz.karera@example.invalid"
+        },
+        {
+          "id": "q4",
+          "label": "Phone",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "phone"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "phone",
+          "expectedValue": "+90 555 010 0203"
+        },
+        {
+          "id": "q5",
+          "label": "Resume/CV",
+          "kinds": [
+            "input_file",
+            "textarea"
+          ],
+          "names": [
+            "resume",
+            "resume_text"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q6",
+          "label": "Cover Letter",
+          "kinds": [
+            "input_file",
+            "textarea"
+          ],
+          "names": [
+            "cover_letter",
+            "cover_letter_text"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q7",
+          "label": "LinkedIn Profile",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "question_37761129002"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "linkedinUrl",
+          "expectedValue": "https://www.linkedin.com/in/karera-synthetic-example"
+        },
+        {
+          "id": "q8",
+          "label": "What's the name you'd prefer us to use throughout the interview process?",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "question_37761130002"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q9",
+          "label": "Are you subject to any employment agreements and/or post-employment restrictions with your current employer or a past employer?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_37761131002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            2
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q10",
+          "label": "It is important to us to create an accessible and inclusive interview experience. Please let us know if there are any adjustments we can make to assist you during the hiring and interview process.",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "question_37761132002"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q11",
+          "label": "What is your GitLab username?",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "question_37761133002"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q12",
+          "label": "Will you now or in the future require sponsorship for a visa to remain in your current location?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_37761134002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            7
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q13",
+          "label": "Have you previously worked at or consulted for GitLab?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_37761135002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            2
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q14",
+          "label": "What is your current country of residence?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_37761136002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "residenceCountry",
+          "optionCounts": [
+            197
+          ],
+          "expectedValue": "Turkey"
+        },
+        {
+          "id": "q15",
+          "label": "Are you currently location in either Canada, UK or Poland?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_37878324002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            2
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "c1",
+          "label": "VeteranStatus",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "veteran_status"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            3
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "c2",
+          "label": "Race",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "race"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            8
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "c3",
+          "label": "Gender",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "gender"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            3
+          ],
+          "expectedValue": null
+        }
+      ],
+      "title": "Backend Engineer (Python),AI Engineering: Agent Foundations",
+      "postingUrl": "https://job-boards.greenhouse.io/gitlab/jobs/8704363002"
+    },
+    {
+      "provider": "greenhouse",
+      "postingId": "8962191002",
+      "source": "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs/8962191002?questions=true",
+      "capturedUtc": "2026-12-09T11:48:42.244441+00:00",
+      "httpStatus": 200,
+      "state": "observed",
+      "sourceSha256": "56733d47fa73409d7b01a94a1bc5bfe9ce9596a9aefc7ed0b583a7a9cf17c3b7",
+      "groups": [
+        {
+          "id": "q1",
+          "label": "First Name",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "first_name"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "firstName",
+          "expectedValue": "Deniz"
+        },
+        {
+          "id": "q2",
+          "label": "Last Name",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "last_name"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "lastName",
+          "expectedValue": "KareraDemo"
+        },
+        {
+          "id": "q3",
+          "label": "Email",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "email"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "email",
+          "expectedValue": "deniz.karera@example.invalid"
+        },
+        {
+          "id": "q4",
+          "label": "Phone",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "phone"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "phone",
+          "expectedValue": "+90 555 010 0203"
+        },
+        {
+          "id": "q5",
+          "label": "Resume/CV",
+          "kinds": [
+            "input_file",
+            "textarea"
+          ],
+          "names": [
+            "resume",
+            "resume_text"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q6",
+          "label": "Cover Letter",
+          "kinds": [
+            "input_file",
+            "textarea"
+          ],
+          "names": [
+            "cover_letter",
+            "cover_letter_text"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q7",
+          "label": "What's the name you'd prefer us to use throughout the interview process?",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "question_39368641002"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q8",
+          "label": "LinkedIn Profile",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "question_39368642002"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "linkedinUrl",
+          "expectedValue": "https://www.linkedin.com/in/karera-synthetic-example"
+        },
+        {
+          "id": "q9",
+          "label": "Are you subject to any employment agreements and/or post-employment restrictions with your current employer or a past employer?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_39368643002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            2
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q10",
+          "label": "It is important to us to create an accessible and inclusive interview experience. Please let us know if there are any adjustments we can make to assist you during the hiring and interview process.",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "question_39368644002"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q11",
+          "label": "What is your GitLab username?",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "question_39368645002"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q12",
+          "label": "Will you now or in the future require sponsorship for a visa to remain in your current location?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_39368646002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            7
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q13",
+          "label": "What is your current country of residence?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_39368647002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "residenceCountry",
+          "optionCounts": [
+            197
+          ],
+          "expectedValue": "Turkey"
+        },
+        {
+          "id": "q14",
+          "label": "Are you currently located in the UK?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_39379351002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            2
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "c1",
+          "label": "VeteranStatus",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "veteran_status"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            3
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "c2",
+          "label": "Race",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "race"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            8
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "c3",
+          "label": "Gender",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "gender"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            3
+          ],
+          "expectedValue": null
+        }
+      ],
+      "title": "Backend Engineer (Go), Primitives: Workflow Engine",
+      "postingUrl": "https://job-boards.greenhouse.io/gitlab/jobs/8962191002"
+    },
+    {
+      "provider": "greenhouse",
+      "postingId": "8771512002",
+      "source": "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs/8771512002?questions=true",
+      "capturedUtc": "2026-12-09T11:48:45.556750+00:00",
+      "httpStatus": 200,
+      "state": "observed",
+      "sourceSha256": "a22b241c51a981acc9cff08ef77366983d4df8e3d6602c9ffebff32418cd7a7b",
+      "groups": [
+        {
+          "id": "q1",
+          "label": "First Name",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "first_name"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "firstName",
+          "expectedValue": "Deniz"
+        },
+        {
+          "id": "q2",
+          "label": "Last Name",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "last_name"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "lastName",
+          "expectedValue": "KareraDemo"
+        },
+        {
+          "id": "q3",
+          "label": "Email",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "email"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "email",
+          "expectedValue": "deniz.karera@example.invalid"
+        },
+        {
+          "id": "q4",
+          "label": "Phone",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "phone"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "phone",
+          "expectedValue": "+90 555 010 0203"
+        },
+        {
+          "id": "q5",
+          "label": "Resume/CV",
+          "kinds": [
+            "input_file",
+            "textarea"
+          ],
+          "names": [
+            "resume",
+            "resume_text"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q6",
+          "label": "Cover Letter",
+          "kinds": [
+            "input_file",
+            "textarea"
+          ],
+          "names": [
+            "cover_letter",
+            "cover_letter_text"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q7",
+          "label": "What is your current country of residence?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_38115715002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "residenceCountry",
+          "optionCounts": [
+            197
+          ],
+          "expectedValue": "Turkey"
+        },
+        {
+          "id": "q8",
+          "label": "LinkedIn Profile",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "question_38115708002"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "linkedinUrl",
+          "expectedValue": "https://www.linkedin.com/in/karera-synthetic-example"
+        },
+        {
+          "id": "q9",
+          "label": "What's the name you'd prefer us to use throughout the interview process?",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "question_38115709002"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q10",
+          "label": "Are you subject to any employment agreements and/or post-employment restrictions with your current employer or a past employer?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_38115710002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            2
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q11",
+          "label": "It is important to us to create an accessible and inclusive interview experience. Please let us know if there are any adjustments we can make to assist you during the hiring and interview process.",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "question_38115711002"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q12",
+          "label": "What is your GitLab username?",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "question_38115712002"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q13",
+          "label": "Will you now or in the future require sponsorship for a visa to remain in your current location?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_38115713002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            7
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q14",
+          "label": "Have you previously worked at or consulted for GitLab?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_38115714002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            2
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q15",
+          "label": "Do you reside in the United States or Canada?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_38960386002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            2
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "c1",
+          "label": "VeteranStatus",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "veteran_status"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            3
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "c2",
+          "label": "Race",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "race"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            8
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "c3",
+          "label": "Gender",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "gender"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            3
+          ],
+          "expectedValue": null
+        }
+      ],
+      "title": "Backend Engineer, GitLab Orbit",
+      "postingUrl": "https://job-boards.greenhouse.io/gitlab/jobs/8771512002"
+    },
+    {
+      "provider": "greenhouse",
+      "postingId": "8773028002",
+      "source": "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs/8773028002?questions=true",
+      "capturedUtc": "2026-12-09T11:48:45.409018+00:00",
+      "httpStatus": 200,
+      "state": "observed",
+      "sourceSha256": "11e11b9e4357e12a22643d4ad1de0f704d84b5a794960e6b41b3da2399455192",
+      "groups": [
+        {
+          "id": "q1",
+          "label": "First Name",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "first_name"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "firstName",
+          "expectedValue": "Deniz"
+        },
+        {
+          "id": "q2",
+          "label": "Last Name",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "last_name"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "lastName",
+          "expectedValue": "KareraDemo"
+        },
+        {
+          "id": "q3",
+          "label": "Email",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "email"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "email",
+          "expectedValue": "deniz.karera@example.invalid"
+        },
+        {
+          "id": "q4",
+          "label": "Phone",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "phone"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "phone",
+          "expectedValue": "+90 555 010 0203"
+        },
+        {
+          "id": "q5",
+          "label": "Resume/CV",
+          "kinds": [
+            "input_file",
+            "textarea"
+          ],
+          "names": [
+            "resume",
+            "resume_text"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q6",
+          "label": "Cover Letter",
+          "kinds": [
+            "input_file",
+            "textarea"
+          ],
+          "names": [
+            "cover_letter",
+            "cover_letter_text"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q7",
+          "label": "LinkedIn Profile",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "question_38122460002"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "linkedinUrl",
+          "expectedValue": "https://www.linkedin.com/in/karera-synthetic-example"
+        },
+        {
+          "id": "q8",
+          "label": "What's the name you'd prefer us to use throughout the interview process?",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "question_38122461002"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q9",
+          "label": "What is your current country of residence?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_38122462002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "residenceCountry",
+          "optionCounts": [
+            197
+          ],
+          "expectedValue": "Turkey"
+        },
+        {
+          "id": "q10",
+          "label": "Are you subject to any employment agreements and/or post-employment restrictions with your current employer or a past employer?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_38122463002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            2
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q11",
+          "label": "It is important to us to create an accessible and inclusive interview experience. Please let us know if there are any adjustments we can make to assist you during the hiring and interview process.",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "question_38122464002"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q12",
+          "label": "What is your GitLab username?",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "question_38122465002"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q13",
+          "label": "Will you now or in the future require sponsorship for a visa to remain in your current location?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_38122466002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            7
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q14",
+          "label": "Have you previously worked at or consulted for GitLab?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_38122467002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            2
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q15",
+          "label": "Are you currently located in Poland?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_39022197002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            2
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "c1",
+          "label": "VeteranStatus",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "veteran_status"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            3
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "c2",
+          "label": "Race",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "race"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            8
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "c3",
+          "label": "Gender",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "gender"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            3
+          ],
+          "expectedValue": null
+        }
+      ],
+      "title": "Intermediate Backend Engineer, Pipeline Authoring",
+      "postingUrl": "https://job-boards.greenhouse.io/gitlab/jobs/8773028002"
+    },
+    {
+      "provider": "greenhouse",
+      "postingId": "8935315002",
+      "source": "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs/8935315002?questions=true",
+      "capturedUtc": "2026-12-09T11:48:45.358878+00:00",
+      "httpStatus": 200,
+      "state": "observed",
+      "sourceSha256": "59d921228ccc2a8c15b290a6a4636d5b943f38e6f3339365697b570738f8386b",
+      "groups": [
+        {
+          "id": "q1",
+          "label": "First Name",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "first_name"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "firstName",
+          "expectedValue": "Deniz"
+        },
+        {
+          "id": "q2",
+          "label": "Last Name",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "last_name"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "lastName",
+          "expectedValue": "KareraDemo"
+        },
+        {
+          "id": "q3",
+          "label": "Email",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "email"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "email",
+          "expectedValue": "deniz.karera@example.invalid"
+        },
+        {
+          "id": "q4",
+          "label": "Phone",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "phone"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "phone",
+          "expectedValue": "+90 555 010 0203"
+        },
+        {
+          "id": "q5",
+          "label": "Resume/CV",
+          "kinds": [
+            "input_file",
+            "textarea"
+          ],
+          "names": [
+            "resume",
+            "resume_text"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q6",
+          "label": "Cover Letter",
+          "kinds": [
+            "input_file",
+            "textarea"
+          ],
+          "names": [
+            "cover_letter",
+            "cover_letter_text"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q7",
+          "label": "LinkedIn Profile",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "question_39182178002"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "linkedinUrl",
+          "expectedValue": "https://www.linkedin.com/in/karera-synthetic-example"
+        },
+        {
+          "id": "q8",
+          "label": "What's the name you'd prefer us to use throughout the interview process?",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "question_39182179002"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q9",
+          "label": "Please choose the country in which you are located.",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_39182180002"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            198
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q10",
+          "label": "This role is open to candidates in Poland. Are you currently located in this location?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_39446328002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            2
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q11",
+          "label": "Will you now or in the future require sponsorship for a visa to remain in your current location?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_39182181002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            7
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q12",
+          "label": "Are you subject to any employment agreements and/or post-employment restrictions with your current employer or a past employer?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_39182182002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            2
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q13",
+          "label": "It is important to us to create an accessible and inclusive interview experience. Please let us know if there are any adjustments we can make to assist you during the hiring and interview process.",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "question_39182183002"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q14",
+          "label": "GitLab employs team members in Poland on permanent, full-time employment contracts. We are not able to engage team members on B2B or contractor arrangements for this role. Are you open to being employed on a permanent, full-time contract?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_39446329002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            2
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q15",
+          "label": "Please describe your experience building AI-assisted / Agentic code review and testing tools / workflows, either on a personal level or production-ready scale.",
+          "kinds": [
+            "textarea"
+          ],
+          "names": [
+            "question_39446330002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q16",
+          "label": "Have you previously worked at or consulted for GitLab?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_39446331002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            2
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q17",
+          "label": "Please share links of any open source projects you own or have made contributions to.",
+          "kinds": [
+            "textarea"
+          ],
+          "names": [
+            "question_39446332002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q18",
+          "label": "What is your primary programming language and/or framework?",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "question_39446333002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l3",
+          "label": "Location",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "location"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "c1",
+          "label": "VeteranStatus",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "veteran_status"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            3
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "c2",
+          "label": "Race",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "race"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            8
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "c3",
+          "label": "Gender",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "gender"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            3
+          ],
+          "expectedValue": null
+        }
+      ],
+      "title": "Backend Engineer, Trusted Agentic Development",
+      "postingUrl": "https://job-boards.greenhouse.io/gitlab/jobs/8935315002"
+    },
+    {
+      "provider": "greenhouse",
+      "postingId": "8916232002",
+      "source": "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs/8916232002?questions=true",
+      "capturedUtc": "2026-12-09T11:48:45.384152+00:00",
+      "httpStatus": 200,
+      "state": "observed",
+      "sourceSha256": "c222f2d8c9adfc5fdf9b98c30d7e9e623dc7dbe4e68baeb3d09a31ee749947c7",
+      "groups": [
+        {
+          "id": "q1",
+          "label": "First Name",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "first_name"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "firstName",
+          "expectedValue": "Deniz"
+        },
+        {
+          "id": "q2",
+          "label": "Last Name",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "last_name"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "lastName",
+          "expectedValue": "KareraDemo"
+        },
+        {
+          "id": "q3",
+          "label": "Email",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "email"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "email",
+          "expectedValue": "deniz.karera@example.invalid"
+        },
+        {
+          "id": "q4",
+          "label": "Phone",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "phone"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": "phone",
+          "expectedValue": "+90 555 010 0203"
+        },
+        {
+          "id": "q5",
+          "label": "Resume/CV",
+          "kinds": [
+            "input_file",
+            "textarea"
+          ],
+          "names": [
+            "resume",
+            "resume_text"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q6",
+          "label": "Cover Letter",
+          "kinds": [
+            "input_file",
+            "textarea"
+          ],
+          "names": [
+            "cover_letter",
+            "cover_letter_text"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q7",
+          "label": "What's the name you'd prefer us to use throughout the interview process?",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "question_38993776002"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q8",
+          "label": "Are you subject to any employment agreements and/or post-employment restrictions with your current employer or a past employer?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_38993778002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            2
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q9",
+          "label": "It is important to us to create an accessible and inclusive interview experience. Please let us know if there are any adjustments we can make to assist you during the hiring and interview process.",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "question_38993779002"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q10",
+          "label": "What is your GitLab username?",
+          "kinds": [
+            "input_text"
+          ],
+          "names": [
+            "question_38993780002"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "q11",
+          "label": "How many years of professional backend software engineering experience do you have?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_39053067002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            4
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q12",
+          "label": "This role requires candidate to be present in Bengaluru, what best describe your situation",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_39053068002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            3
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q13",
+          "label": "How many years of professional, production experience do you have writing Go (Golang) or Ruby?",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "question_39053069002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            5
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "q14",
+          "label": "Tell us about a release, deployment or CI/CD tool you built yourself, in Go or Ruby. What problem did it solve, what did you personally write, and what improved because of it?",
+          "kinds": [
+            "textarea"
+          ],
+          "names": [
+            "question_39053070002"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "c1",
+          "label": "VeteranStatus",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "veteran_status"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            3
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "c2",
+          "label": "Race",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "race"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            8
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "c3",
+          "label": "Gender",
+          "kinds": [
+            "multi_value_single_select"
+          ],
+          "names": [
+            "gender"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "public-api-required-flag"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            3
+          ],
+          "expectedValue": null
+        }
+      ],
+      "title": "Software Engineer, Delivery : Release",
+      "postingUrl": "https://job-boards.greenhouse.io/gitlab/jobs/8916232002"
+    }
+  ]
+}

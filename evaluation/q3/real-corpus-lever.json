@@ -1,0 +1,1838 @@
+{
+  "version": 1,
+  "kind": "read-only-initial-form-metadata",
+  "limits": {
+    "dynamicValidationVerified": false,
+    "liveWrites": 0,
+    "applicationsSubmitted": 0
+  },
+  "syntheticApprovedFacts": {
+    "firstName": "Deniz",
+    "lastName": "KareraDemo",
+    "fullName": "Deniz KareraDemo",
+    "email": "deniz.karera@example.invalid",
+    "phone": "+90 555 010 0203",
+    "linkedinUrl": "https://www.linkedin.com/in/karera-synthetic-example",
+    "residenceCountry": "Türkiye"
+  },
+  "forms": [
+    {
+      "provider": "lever",
+      "postingId": "5934d4a2-14d7-4056-a336-b470b60df581",
+      "source": "https://jobs.lever.co/getmidas/5934d4a2-14d7-4056-a336-b470b60df581/apply",
+      "capturedUtc": "2026-12-09T11:52:23.449033+00:00",
+      "httpStatus": 200,
+      "state": "observed",
+      "sourceSha256": "4aaf05d054639680402071af370d18ee175857ba2d818c96396b37ebabee670f",
+      "groups": [
+        {
+          "id": "l1",
+          "label": "Resume/CV",
+          "kinds": [
+            "file"
+          ],
+          "names": [
+            "resume"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "visible-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l2",
+          "label": "Full name",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "name"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": "fullName",
+          "expectedValue": "Deniz KareraDemo"
+        },
+        {
+          "id": "l3",
+          "label": "Email",
+          "kinds": [
+            "email"
+          ],
+          "names": [
+            "email"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": "email",
+          "expectedValue": "deniz.karera@example.invalid"
+        },
+        {
+          "id": "l4",
+          "label": "Phone",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "phone"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": "phone",
+          "expectedValue": "+90 555 010 0203"
+        },
+        {
+          "id": "l5",
+          "label": "Current location",
+          "kinds": [
+            "location-widget"
+          ],
+          "names": [
+            "location"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l6",
+          "label": "Current company",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "org"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l7",
+          "label": "LinkedIn URL",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "urls[LinkedIn]"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": "linkedinUrl",
+          "expectedValue": "https://www.linkedin.com/in/karera-synthetic-example"
+        },
+        {
+          "id": "l8",
+          "label": "Twitter URL",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "urls[Twitter]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l9",
+          "label": "GitHub URL",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "urls[GitHub]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l10",
+          "label": "Other website",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "urls[Other]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l11",
+          "label": "University",
+          "kinds": [
+            "select"
+          ],
+          "names": [
+            "cards[fcdd5f9a-cc55-43de-81da-ead2b56ce9e0][field0]"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker",
+            "required-wrapper"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            236
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "l12",
+          "label": "University (If other)",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "cards[fcdd5f9a-cc55-43de-81da-ead2b56ce9e0][field1]"
+          ],
+          "requiredness": "conditional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l13",
+          "label": "Major",
+          "kinds": [
+            "select"
+          ],
+          "names": [
+            "cards[fcdd5f9a-cc55-43de-81da-ead2b56ce9e0][field2]"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker",
+            "required-wrapper"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            30
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "l14",
+          "label": "Major (If other)",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "cards[fcdd5f9a-cc55-43de-81da-ead2b56ce9e0][field3]"
+          ],
+          "requiredness": "conditional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l15",
+          "label": "Bachelor’s Graduation Year",
+          "kinds": [
+            "select"
+          ],
+          "names": [
+            "cards[fcdd5f9a-cc55-43de-81da-ead2b56ce9e0][field4]"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker",
+            "required-wrapper"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            5
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "l16",
+          "label": "Highest Degree Completed",
+          "kinds": [
+            "select"
+          ],
+          "names": [
+            "cards[fcdd5f9a-cc55-43de-81da-ead2b56ce9e0][field5]"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker",
+            "required-wrapper"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            6
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "l17",
+          "label": "Highest Degree Completed (If other)",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "cards[fcdd5f9a-cc55-43de-81da-ead2b56ce9e0][field6]"
+          ],
+          "requiredness": "conditional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l18",
+          "label": "GPA",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "cards[fcdd5f9a-cc55-43de-81da-ead2b56ce9e0][field7]"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker",
+            "required-wrapper"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l19",
+          "label": "Area of Interest",
+          "kinds": [
+            "radio"
+          ],
+          "names": [
+            "cards[fcdd5f9a-cc55-43de-81da-ead2b56ce9e0][field8]"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker",
+            "required-wrapper"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            6
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "l20",
+          "label": "Future-contact consent",
+          "kinds": [
+            "consent"
+          ],
+          "names": [
+            "consent[marketing]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        }
+      ]
+    },
+    {
+      "provider": "lever",
+      "postingId": "a034ff92-231b-4f01-9154-57614a7804e9",
+      "source": "https://jobs.lever.co/commencis/a034ff92-231b-4f01-9154-57614a7804e9/apply",
+      "capturedUtc": "2026-12-09T11:52:23.449496+00:00",
+      "httpStatus": 200,
+      "state": "observed",
+      "sourceSha256": "2c35a9ab2a14de8a4a43ac4f04c91b758983f4642e423d38c8821374329889a7",
+      "groups": [
+        {
+          "id": "l2",
+          "label": "Resume/CV",
+          "kinds": [
+            "file"
+          ],
+          "names": [
+            "resume"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l3",
+          "label": "Full name",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "name"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": "fullName",
+          "expectedValue": "Deniz KareraDemo"
+        },
+        {
+          "id": "l4",
+          "label": "Email",
+          "kinds": [
+            "email"
+          ],
+          "names": [
+            "email"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": "email",
+          "expectedValue": "deniz.karera@example.invalid"
+        },
+        {
+          "id": "l5",
+          "label": "Phone",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "phone"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": "phone",
+          "expectedValue": "+90 555 010 0203"
+        },
+        {
+          "id": "l6",
+          "label": "Current location",
+          "kinds": [
+            "location-widget"
+          ],
+          "names": [
+            "location"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l7",
+          "label": "Current company",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "org"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l8",
+          "label": "LinkedIn URL",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "urls[LinkedIn]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": "linkedinUrl",
+          "expectedValue": "https://www.linkedin.com/in/karera-synthetic-example"
+        },
+        {
+          "id": "l9",
+          "label": "Stack Overflow URL",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "urls[Stack Overflow]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l10",
+          "label": "GitHub URL",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "urls[GitHub]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l11",
+          "label": "Portfolio URL",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "urls[Portfolio]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        }
+      ]
+    },
+    {
+      "provider": "lever",
+      "postingId": "79cce898-6063-43b2-819a-2f4072dd8bcb",
+      "source": "https://jobs.lever.co/getmidas/79cce898-6063-43b2-819a-2f4072dd8bcb/apply",
+      "capturedUtc": "2026-12-09T11:52:23.449737+00:00",
+      "httpStatus": 200,
+      "state": "observed",
+      "sourceSha256": "314251dad696414458534e1e9167fe53c47887f5e99f9c84a31bd39921757137",
+      "groups": [
+        {
+          "id": "l1",
+          "label": "Resume/CV",
+          "kinds": [
+            "file"
+          ],
+          "names": [
+            "resume"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "visible-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l2",
+          "label": "Full name",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "name"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": "fullName",
+          "expectedValue": "Deniz KareraDemo"
+        },
+        {
+          "id": "l3",
+          "label": "Email",
+          "kinds": [
+            "email"
+          ],
+          "names": [
+            "email"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": "email",
+          "expectedValue": "deniz.karera@example.invalid"
+        },
+        {
+          "id": "l4",
+          "label": "Phone",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "phone"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": "phone",
+          "expectedValue": "+90 555 010 0203"
+        },
+        {
+          "id": "l5",
+          "label": "Current location",
+          "kinds": [
+            "location-widget"
+          ],
+          "names": [
+            "location"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l6",
+          "label": "Current company",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "org"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l7",
+          "label": "LinkedIn URL",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "urls[LinkedIn]"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": "linkedinUrl",
+          "expectedValue": "https://www.linkedin.com/in/karera-synthetic-example"
+        },
+        {
+          "id": "l8",
+          "label": "Twitter URL",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "urls[Twitter]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l9",
+          "label": "GitHub URL",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "urls[GitHub]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l10",
+          "label": "Other website",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "urls[Other]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l11",
+          "label": "University",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "cards[a8681983-b3d1-4b88-bb09-f4c4ddfc244b][field0]"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker",
+            "required-wrapper"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l12",
+          "label": "Graduation Year",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "cards[a8681983-b3d1-4b88-bb09-f4c4ddfc244b][field1]"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker",
+            "required-wrapper"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l13",
+          "label": "Major",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "cards[a8681983-b3d1-4b88-bb09-f4c4ddfc244b][field2]"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker",
+            "required-wrapper"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l14",
+          "label": "Preferred working arrangement",
+          "kinds": [
+            "select"
+          ],
+          "names": [
+            "cards[a8681983-b3d1-4b88-bb09-f4c4ddfc244b][field3]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            3
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "l15",
+          "label": "Daha önce production ortamında bir incident’i uçtan uca yönetme sorumluluğunuz oldu mu?",
+          "kinds": [
+            "radio"
+          ],
+          "names": [
+            "cards[d1e1a57f-a3e7-423d-876b-8757abb18e82][field0]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            2
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "l16",
+          "label": "Product ekipleriyle birlikte çalışarak geliştireceğiniz özelliğin ürün kararlarına katkıda bulundunuz mu?",
+          "kinds": [
+            "radio"
+          ],
+          "names": [
+            "cards[d1e1a57f-a3e7-423d-876b-8757abb18e82][field1]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            2
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "l17",
+          "label": "Bir özelliği tasarımdan canlıya kadar sahiplenip, sonrasında da takip ettiniz mi?",
+          "kinds": [
+            "radio"
+          ],
+          "names": [
+            "cards[d1e1a57f-a3e7-423d-876b-8757abb18e82][field2]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            2
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "l18",
+          "label": "Future-contact consent",
+          "kinds": [
+            "consent"
+          ],
+          "names": [
+            "consent[marketing]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        }
+      ]
+    },
+    {
+      "provider": "lever",
+      "postingId": "06b3a906-b139-41b7-b3a2-b794992af3f2",
+      "source": "https://jobs.lever.co/getmidas/06b3a906-b139-41b7-b3a2-b794992af3f2/apply",
+      "capturedUtc": "2026-12-09T11:52:23.450087+00:00",
+      "httpStatus": 200,
+      "state": "observed",
+      "sourceSha256": "f8e1873cc6a07fa5bd1d2fae526cefe72550a0832b18f340fda36228e4934211",
+      "groups": [
+        {
+          "id": "l1",
+          "label": "Resume/CV",
+          "kinds": [
+            "file"
+          ],
+          "names": [
+            "resume"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "visible-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l2",
+          "label": "Full name",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "name"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": "fullName",
+          "expectedValue": "Deniz KareraDemo"
+        },
+        {
+          "id": "l3",
+          "label": "Email",
+          "kinds": [
+            "email"
+          ],
+          "names": [
+            "email"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": "email",
+          "expectedValue": "deniz.karera@example.invalid"
+        },
+        {
+          "id": "l4",
+          "label": "Phone",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "phone"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": "phone",
+          "expectedValue": "+90 555 010 0203"
+        },
+        {
+          "id": "l5",
+          "label": "Current location",
+          "kinds": [
+            "location-widget"
+          ],
+          "names": [
+            "location"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l6",
+          "label": "Current company",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "org"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l7",
+          "label": "LinkedIn URL",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "urls[LinkedIn]"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": "linkedinUrl",
+          "expectedValue": "https://www.linkedin.com/in/karera-synthetic-example"
+        },
+        {
+          "id": "l8",
+          "label": "Twitter URL",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "urls[Twitter]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l9",
+          "label": "GitHub URL",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "urls[GitHub]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l10",
+          "label": "Other website",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "urls[Other]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l11",
+          "label": "University",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "cards[a8681983-b3d1-4b88-bb09-f4c4ddfc244b][field0]"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker",
+            "required-wrapper"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l12",
+          "label": "Graduation Year",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "cards[a8681983-b3d1-4b88-bb09-f4c4ddfc244b][field1]"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker",
+            "required-wrapper"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l13",
+          "label": "Major",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "cards[a8681983-b3d1-4b88-bb09-f4c4ddfc244b][field2]"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker",
+            "required-wrapper"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l14",
+          "label": "Preferred working arrangement",
+          "kinds": [
+            "select"
+          ],
+          "names": [
+            "cards[a8681983-b3d1-4b88-bb09-f4c4ddfc244b][field3]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            3
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "l15",
+          "label": "Future-contact consent",
+          "kinds": [
+            "consent"
+          ],
+          "names": [
+            "consent[marketing]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        }
+      ]
+    },
+    {
+      "provider": "lever",
+      "postingId": "bf57eb95-8942-47c7-aeb6-8ef2664a4308",
+      "source": "https://jobs.lever.co/getmidas/bf57eb95-8942-47c7-aeb6-8ef2664a4308/apply",
+      "capturedUtc": "2026-12-09T11:52:23.464816+00:00",
+      "httpStatus": 200,
+      "state": "observed",
+      "sourceSha256": "e10f3b4a3c13af3942cd356482bd350bc74b49897e033afe6b74b6893301d17a",
+      "groups": [
+        {
+          "id": "l1",
+          "label": "Resume/CV",
+          "kinds": [
+            "file"
+          ],
+          "names": [
+            "resume"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "visible-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l2",
+          "label": "Full name",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "name"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": "fullName",
+          "expectedValue": "Deniz KareraDemo"
+        },
+        {
+          "id": "l3",
+          "label": "Email",
+          "kinds": [
+            "email"
+          ],
+          "names": [
+            "email"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": "email",
+          "expectedValue": "deniz.karera@example.invalid"
+        },
+        {
+          "id": "l4",
+          "label": "Phone",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "phone"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": "phone",
+          "expectedValue": "+90 555 010 0203"
+        },
+        {
+          "id": "l5",
+          "label": "Current location",
+          "kinds": [
+            "location-widget"
+          ],
+          "names": [
+            "location"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l6",
+          "label": "Current company",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "org"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l7",
+          "label": "LinkedIn URL",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "urls[LinkedIn]"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": "linkedinUrl",
+          "expectedValue": "https://www.linkedin.com/in/karera-synthetic-example"
+        },
+        {
+          "id": "l8",
+          "label": "Twitter URL",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "urls[Twitter]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l9",
+          "label": "GitHub URL",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "urls[GitHub]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l10",
+          "label": "Other website",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "urls[Other]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l11",
+          "label": "University",
+          "kinds": [
+            "select"
+          ],
+          "names": [
+            "cards[ec62d425-48cf-431d-a574-ca6d7f28eba4][field0]"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker",
+            "required-wrapper"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            236
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "l12",
+          "label": "University (If other)",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "cards[ec62d425-48cf-431d-a574-ca6d7f28eba4][field1]"
+          ],
+          "requiredness": "conditional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l13",
+          "label": "Major",
+          "kinds": [
+            "select"
+          ],
+          "names": [
+            "cards[ec62d425-48cf-431d-a574-ca6d7f28eba4][field2]"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker",
+            "required-wrapper"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            30
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "l14",
+          "label": "Major (If other)",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "cards[ec62d425-48cf-431d-a574-ca6d7f28eba4][field3]"
+          ],
+          "requiredness": "conditional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l15",
+          "label": "Bachelor’s Graduation Year",
+          "kinds": [
+            "select"
+          ],
+          "names": [
+            "cards[ec62d425-48cf-431d-a574-ca6d7f28eba4][field4]"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker",
+            "required-wrapper"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            5
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "l16",
+          "label": "Highest Degree Completed",
+          "kinds": [
+            "select"
+          ],
+          "names": [
+            "cards[ec62d425-48cf-431d-a574-ca6d7f28eba4][field5]"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker",
+            "required-wrapper"
+          ],
+          "goldFact": null,
+          "optionCounts": [
+            6
+          ],
+          "expectedValue": null
+        },
+        {
+          "id": "l17",
+          "label": "Highest Degree Completed (If other)",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "cards[ec62d425-48cf-431d-a574-ca6d7f28eba4][field6]"
+          ],
+          "requiredness": "conditional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l18",
+          "label": "GPA",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "cards[ec62d425-48cf-431d-a574-ca6d7f28eba4][field7]"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker",
+            "required-wrapper"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l19",
+          "label": "Future-contact consent",
+          "kinds": [
+            "consent"
+          ],
+          "names": [
+            "consent[marketing]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        }
+      ]
+    },
+    {
+      "provider": "lever",
+      "postingId": "138e71e4-2c35-451b-9c7e-967a609e100d",
+      "source": "https://jobs.lever.co/commencis/138e71e4-2c35-451b-9c7e-967a609e100d/apply",
+      "capturedUtc": "2026-12-09T11:52:23.467834+00:00",
+      "httpStatus": 200,
+      "state": "observed",
+      "sourceSha256": "7a21e4f22c61dbd51d5880b83dc64d25bdf60a4d9cb45206ef05b49a8ffa8723",
+      "groups": [
+        {
+          "id": "l2",
+          "label": "Resume/CV",
+          "kinds": [
+            "file"
+          ],
+          "names": [
+            "resume"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l3",
+          "label": "Full name",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "name"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": "fullName",
+          "expectedValue": "Deniz KareraDemo"
+        },
+        {
+          "id": "l4",
+          "label": "Email",
+          "kinds": [
+            "email"
+          ],
+          "names": [
+            "email"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": "email",
+          "expectedValue": "deniz.karera@example.invalid"
+        },
+        {
+          "id": "l5",
+          "label": "Phone",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "phone"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": "phone",
+          "expectedValue": "+90 555 010 0203"
+        },
+        {
+          "id": "l6",
+          "label": "Current location",
+          "kinds": [
+            "location-widget"
+          ],
+          "names": [
+            "location"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l7",
+          "label": "Current company",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "org"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l8",
+          "label": "LinkedIn URL",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "urls[LinkedIn]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": "linkedinUrl",
+          "expectedValue": "https://www.linkedin.com/in/karera-synthetic-example"
+        },
+        {
+          "id": "l9",
+          "label": "Stack Overflow URL",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "urls[Stack Overflow]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l10",
+          "label": "GitHub URL",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "urls[GitHub]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l11",
+          "label": "Portfolio URL",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "urls[Portfolio]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        }
+      ]
+    },
+    {
+      "provider": "lever",
+      "postingId": "cd11e67d-ccce-427e-98c5-9e5f5e83d17a",
+      "source": "https://jobs.lever.co/commencis/cd11e67d-ccce-427e-98c5-9e5f5e83d17a/apply",
+      "capturedUtc": "2026-12-09T11:52:23.470749+00:00",
+      "httpStatus": 200,
+      "state": "observed",
+      "sourceSha256": "7c08de53949c2b26e1b86f8665dc90a4a10e921c89338d16480a81cbcd562e57",
+      "groups": [
+        {
+          "id": "l2",
+          "label": "Resume/CV",
+          "kinds": [
+            "file"
+          ],
+          "names": [
+            "resume"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l3",
+          "label": "Full name",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "name"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": "fullName",
+          "expectedValue": "Deniz KareraDemo"
+        },
+        {
+          "id": "l4",
+          "label": "Email",
+          "kinds": [
+            "email"
+          ],
+          "names": [
+            "email"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": "email",
+          "expectedValue": "deniz.karera@example.invalid"
+        },
+        {
+          "id": "l5",
+          "label": "Phone",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "phone"
+          ],
+          "requiredness": "required",
+          "evidence": [
+            "native-required-attribute",
+            "visible-required-marker"
+          ],
+          "goldFact": "phone",
+          "expectedValue": "+90 555 010 0203"
+        },
+        {
+          "id": "l6",
+          "label": "Current location",
+          "kinds": [
+            "location-widget"
+          ],
+          "names": [
+            "location"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l7",
+          "label": "Current company",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "org"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l8",
+          "label": "LinkedIn URL",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "urls[LinkedIn]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": "linkedinUrl",
+          "expectedValue": "https://www.linkedin.com/in/karera-synthetic-example"
+        },
+        {
+          "id": "l9",
+          "label": "Stack Overflow URL",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "urls[Stack Overflow]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l10",
+          "label": "GitHub URL",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "urls[GitHub]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        },
+        {
+          "id": "l11",
+          "label": "Portfolio URL",
+          "kinds": [
+            "text"
+          ],
+          "names": [
+            "urls[Portfolio]"
+          ],
+          "requiredness": "optional",
+          "evidence": [
+            "static-no-required-marker"
+          ],
+          "goldFact": null,
+          "expectedValue": null
+        }
+      ]
+    }
+  ]
+}
