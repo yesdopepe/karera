@@ -320,7 +320,7 @@ try {
     } })]);
   const prepared = await ask(["Find job leads", "Data engineer", "Remote", prepare]);
   assert.equal(prepared.status, 200);
-  assert.match(prepared.data.text, /5 of 6 answers ready; 1 required question still needs review/);
+  assert.match(prepared.data.text, /5 of 6 answers ready; 1 confirmed required question still needs review/);
   assert.match(prepared.data.text, /Nothing was submitted/);
   assert.ok(!JSON.stringify(prepared.data).includes("Turkey"), "chat omits the matched option");
   assert.ok(!JSON.stringify(prepared.data).includes(approvedEmail), "chat must omit approved contact values");

@@ -48,13 +48,27 @@ describe("bounded Karera agent loop", () => {
     expect(s.inspectApplication).toHaveBeenCalledExactlyOnceWith("123");
     expect(s.approvedContact).toHaveBeenCalledTimes(1);
     expect(assistant.text).toContain("1 of 2 answers ready");
-    expect(assistant.text).toContain("1 required question");
+    expect(assistant.text).toContain("1 confirmed required question");
     expect(assistant.text).toContain("Nothing was submitted");
     expect(JSON.stringify(assistant)).not.toContain(profile.email);
     expect(parseSavedExchanges([{ user, assistant }])).toEqual([{ user, assistant }]);
     expect(parseSavedExchanges([{ user, assistant: { ...assistant, handoff: {
       ...assistant.handoff, href: "/account/application-preview/greenhouse/123?user=peer",
     } } }])).toBeNull();
+  });
+
+  it("separates unverified requirements from confirmed required answers", async () => {
+    const s = setup();
+    s.inspectApplication.mockResolvedValueOnce({
+      status: "ready", title: gitlab.title, url: gitlab.url,
+      questions: [questions[0], { id: "q2", label: "Employment status", required: false, suggest: null,
+        requirementUnverified: true }],
+    });
+    const assistant = await s.reply("Prepare application for Greenhouse job 123");
+    expect(assistant.text).toContain("1 of 2 answers ready");
+    expect(assistant.text).toContain("0 confirmed required questions still need review");
+    expect(assistant.text).toContain("1 requirement needs verification on the employer’s form");
+    expect(assistant.text).toContain("Nothing was submitted");
   });
 
   it("does not search after a cancellation or ask the provider to interpret an invalid target", async () => {
