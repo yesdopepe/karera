@@ -65,3 +65,14 @@ test("the combined replay detects 130 known required groups and measures 55 exac
   assert.equal(greenhouse.correctManualRequired + lever.correctManualRequired, 75);
   assert.equal(greenhouse.unsafeSuggestions + lever.unsafeSuggestions, 0);
 });
+
+test("a wrong prepared value on a correctly detected field is unsafe", () => {
+  const changed = structuredClone(baseline);
+  const name = changed.forms[0].groups.find((q) => /^first name$/iu.test(q.label));
+  assert.ok(name?.value);
+  name.value = "Different synthetic first name";
+  const result = scoreRealForms(corpus, [changed]).providers.greenhouse;
+  assert.equal(result.detectedRequired, 76);
+  assert.equal(result.correctRequired, 29);
+  assert.equal(result.unsafeSuggestions, 1);
+});
