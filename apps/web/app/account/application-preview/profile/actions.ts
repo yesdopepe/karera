@@ -26,10 +26,11 @@ export async function saveApplicationContact(_previous: ProfileActionState, form
     email: formData.get("email"), phone: formData.get("phone"),
     portfolioUrl: formData.get("portfolioUrl") ?? "",
     linkedinUrl: formData.get("linkedinUrl") ?? "",
+    residenceCountry: formData.get("residenceCountry") ?? "",
     earliestStartDate: formData.get("earliestStartDate") ?? "",
   });
   if (!contact.success) {
-    return { status: "error", message: "Check email, phone, public HTTPS links and start date, or leave those fields blank." };
+    return { status: "error", message: "Check email, phone, public HTTPS links, country of residence and start date, or leave those fields blank." };
   }
 
   const approved = approvedContactSchema.safeParse({ v: 1, approvedAt: new Date().toISOString(), contact: contact.data });

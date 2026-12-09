@@ -14,6 +14,7 @@ export const contactDraftSchema = z.object({
   phone: optionalContact("phone"),
   portfolioUrl: optionalContact("portfolioUrl").optional(),
   linkedinUrl: optionalContact("linkedinUrl").optional(),
+  residenceCountry: optionalContact("residenceCountry").optional(),
   earliestStartDate: optionalContact("earliestStartDate").optional(),
 }).strict();
 

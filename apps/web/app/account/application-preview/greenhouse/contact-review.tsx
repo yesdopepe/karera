@@ -18,6 +18,8 @@ export function ContactReview({ questions, approvedContact }: {
 }) {
   const { answers, ready, requiredOutstanding } = buildReview(questions, approvedContact ?? blankDraft);
 
+  const unverified = answers.filter((answer) => answer.requirementUnverified).length;
+
   return (
     <>
       <section className={styles.details} aria-labelledby="contact-profile-heading">
@@ -36,7 +38,7 @@ export function ContactReview({ questions, approvedContact }: {
       <section aria-labelledby="live-questions-heading">
         <div className={styles.questionsHeader}>
           <h2 id="live-questions-heading">Application questions</h2>
-          <p>{ready} ready to copy · {requiredOutstanding} required fields need attention</p>
+          <p>{ready} ready to copy · {requiredOutstanding} required questions need attention{unverified ? ` · ${unverified} requirements to verify on Greenhouse` : ""}</p>
         </div>
         <ol className={styles.questions}>
           {answers.map((answer) => (
@@ -45,7 +47,11 @@ export function ContactReview({ questions, approvedContact }: {
                 <h3>{answer.label}</h3>
                 <span className={styles[answer.state]}>{states[answer.state]}</span>
               </div>
-              <p className={styles.requirement}>{answer.required ? "Required" : "Optional"}</p>
+              <p className={styles.requirement}>
+                {answer.requirementUnverified ? "Requirement not verified" : answer.required ? "Required" : "Optional"}
+                {answer.controls?.length ? ` · ${answer.controls.map(({ kind, choiceCount }) =>
+                  choiceCount === undefined ? kind : `${kind} (${choiceCount} options)`).join(" / ")}` : ""}
+              </p>
               {answer.state === "ready" ? (
                 <div className={styles.answer}>
                   <p>{answer.value}</p>
