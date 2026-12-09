@@ -43,6 +43,8 @@ docker compose -f infra/docker-compose.yml up -d
 pnpm dev
 ```
 
+For the full local Compose demo (web, operations observer, preference service, PostgreSQL), see the [deployment runbook](./docs/DEPLOYMENT_AND_OPERATIONS.md).
+
 Preference service:
 
 ```bash

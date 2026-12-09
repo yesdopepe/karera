@@ -1,0 +1,40 @@
+#!/bin/sh
+# Runs inside the isolated Compose DB. Also supports native disposable PG.
+set -eu
+[ "${POSTGRES_DB:-}" = karera ] || { echo "Only the local karera database is supported." >&2; exit 1; }
+: "${POSTGRES_USER:?Missing POSTGRES_USER}"
+export PGUSER="$POSTGRES_USER"
+if [ -n "${POSTGRES_PASSWORD:-}" ]; then export PGPASSWORD="$POSTGRES_PASSWORD"; fi
+case "${1:-}" in
+  backup)
+    exec pg_dump --no-password --format=custom --no-owner --no-acl --dbname="$POSTGRES_DB"
+    ;;
+  restore-check)
+    db="karera_restore_check_$$"
+    if ! createdb --no-password --template=template0 "$db"; then exit 1; fi
+    trap 'dropdb --no-password --if-exists "$db"' EXIT
+    trap 'exit 129' HUP
+    trap 'exit 130' INT
+    trap 'exit 143' TERM
+    pg_restore --no-password --exit-on-error --single-transaction --no-owner --no-acl --dbname="$db"
+    # Fail the check if the archive lacks the applied app/auth migrations or checkpoint tables.
+    psql --no-password --no-psqlrc --set=ON_ERROR_STOP=1 --dbname="$db" <<'SQL'
+DO $$
+BEGIN
+  IF NOT EXISTS (select 1 from drizzle.__drizzle_migrations)
+     OR to_regclass('public."user"') IS NULL
+     OR to_regclass('public.workflows') IS NULL
+     OR to_regclass('public.assistant_saved_conversations') IS NULL
+     OR to_regclass('karera_agent.application_run_owners') IS NULL
+     OR to_regclass('karera_agent.checkpoints') IS NULL THEN
+    RAISE EXCEPTION 'Missing migrated Karera tables';
+  END IF;
+END $$;
+SQL
+    printf '%s\n' "Verified backup in an isolated temporary database."
+    ;;
+  *)
+    printf '%s\n' "Usage: db-maintenance backup | restore-check" >&2
+    exit 2
+    ;;
+esac
