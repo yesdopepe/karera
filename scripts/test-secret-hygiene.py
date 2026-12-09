@@ -1,0 +1,32 @@
+import runpy
+import unittest
+from pathlib import Path
+
+check = runpy.run_path(str(Path(__file__).with_name("secret-hygiene.py")))["check_file"]
+
+
+class HygieneTest(unittest.TestCase):
+    def test_private_files_and_templates(self):
+        self.assertEqual(list(check("apps/web/.env.preview", "")), [(0, "private-config-file")])
+        self.assertEqual(list(check(".env.example", "GMAIL_REFRESH_TOKEN=\n")), [])
+        self.assertEqual(
+            list(check(".env.example", "GMAIL_REFRESH_TOKEN=" + "synthetic-test-marker")),
+            [(1, "literal-service-secret")],
+        )
+
+    def test_managed_connection(self):
+        fixture = "postgresql://" + "fixture:synthetic-test-marker" + "@db.unit-test.supabase.co/karera"
+        self.assertEqual(list(check("README.md", fixture)), [(1, "managed-postgres-password")])
+        self.assertEqual(list(check("README.md", "postgresql://fixture@db.unit-test.supabase.co/karera")), [])
+
+    def test_provider_pattern(self):
+        self.assertEqual(list(check("notes.txt", "gh" + "p_" + "Z" * 36)), [(1, "git-provider-token")])
+        self.assertEqual(list(check("notes.txt", "-----BEGIN " + "PRIVATE KEY-----")), [(1, "private-key")])
+
+    def test_runtime_lookup_not_literal(self):
+        self.assertEqual(list(check("apps/web/script.mjs", "BETTER_AUTH_SECRET: createHash('sha256'),")), [])
+        self.assertEqual(list(check("workflow.yml", "GMAIL_REFRESH_TOKEN: " + "${{ secrets.GMAIL_REFRESH_TOKEN }}")), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

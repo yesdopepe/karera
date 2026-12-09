@@ -28,6 +28,10 @@ jobs:
       BETTER_AUTH_SECRET: ci-only-karera-auth-secret-0123456789abcdef
     steps:
       - uses: actions/checkout@v4
+      - name: Check tracked-source secret hygiene
+        run: |
+          python3 scripts/test-secret-hygiene.py
+          python3 scripts/secret-hygiene.py
       - uses: pnpm/action-setup@v4
         with:
           version: 10.22.0

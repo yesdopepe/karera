@@ -1,0 +1,16 @@
+# Karera security checklist
+
+This check applies to the current prototype, not a certification or a claim that production integrations are enabled.
+
+| Boundary | How to verify |
+|---|---|
+| External job data is read-only | Public adapters use fixed official providers, bounded parsing, inert data extraction, and disabled redirects. See the provider tests under `apps/web/server/leads/`. Employer pages are never trusted as instructions. |
+| Tool and model boundaries | `apps/web/server/assistant/openai-intent.test.ts` checks endpoint allowlisting and closed response schemas. Real calls, when enabled, receive only a consented vocabulary projection. An external suggestion cannot grant approval. |
+| Tenant isolation and safe errors | Run the signed-in HTTP smoke on fresh loopback PostgreSQL. It tests unauthenticated and peer denial, session ownership, version-bound approval and generic error responses. |
+| Outreach remains a dry run | The campaign smoke verifies a stale approval fails, concurrent retries yield one receipt, and the receipt carries zero sends and zero scheduled jobs. Review again before enabling any real provider path. |
+| Secret hygiene | Run `python3 scripts/test-secret-hygiene.py` then `python3 scripts/secret-hygiene.py` in the checkout; CI does both. The preflight reports paths, line numbers, and rules only. It checks tracked files for known credential signatures, credential filenames, selected literal env assignments and password-bearing Supabase/Neon URLs. |
+| Environment separation | Keep runtime and migration database credentials separate. Keep secrets out of commits, issues, test artifacts and logs. Only use disposable test data for smoke tests. |
+
+The secret preflight is not a complete scanner. It does not inspect history, binary proposal attachments, ignored local files, symlink targets, remote logs, or every credential format. Before release, check the reachable history with a full redacting scanner, audit staging logs and separate environment scopes. If a credential is exposed, rotate it; removing it from the latest commit is not enough.
+
+Open for this issue: independent review of all fetch destinations and trust boundaries, a recorded adversarial test checklist for external text in every workflow, runtime log-masking verification across preview/worker, and a complete repository/history scan. Keep [#13](https://github.com/yesdopepe/karera/issues/13) open until those are recorded.
