@@ -6,6 +6,8 @@ import type { TRPCContext } from "../context";
 import { protectedProcedure, router } from "../init";
 import { approvals, auditEvents, workflows } from "@/server/db/schema";
 import { makePilotReview, pilotAction, pilotInput, type PilotInput } from "@/server/outreach/pilot";
+import { researchInput } from "@/server/outreach/research";
+import { prepareSourceBackedResearch } from "@/server/outreach/research-store";
 import { hashPayload } from "@/server/security/payload-hash";
 
 const workflowInput = z.object({ workflowId: z.uuid() }).strict();
@@ -103,6 +105,10 @@ async function readCurrent(db: TRPCContext["db"], userId: string, workflowId?: s
 }
 
 export const outreachRouter = router({
+  research: protectedProcedure.input(researchInput).mutation(({ ctx, input }) =>
+    prepareSourceBackedResearch(ctx.db, input),
+  ),
+
   create: protectedProcedure.mutation(({ ctx }) => ctx.db.transaction(async (tx) => {
     const userId = ctx.session.user.id;
     const [workflow] = await tx.insert(workflows).values({ userId, type: "outreach", status: "waiting_approval" }).returning();

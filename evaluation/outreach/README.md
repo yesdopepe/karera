@@ -41,3 +41,19 @@ expected suitable contact or official channel and support for each **verifiable
 claim** outside the generator, and capture source/version/timestamp. For novel
 wording a human adjudicator must map claims to these independent labels; the
 scorer only normalizes whitespace/Unicode and does not infer entailment.
+
+## Final 12-case annotation format (not populated)
+
+[`q2-gold.schema.json`](./q2-gold.schema.json) defines a frozen 12-case set. The reviewer should
+inspect the public sources before observing generated drafts. Save company/role identifiers,
+canonical allowed claim text, source URL, capture date, digests of the supporting snapshot
+and all required fragments, independently verified public channel links, and explicit rejected
+claims. Include negative controls with no acceptable draft and cases with no appropriate
+channel. A careers page is a handoff destination, never an email recipient.
+
+For comparison against app output, resolve stable (URL, snapshot digest, fragment digests)
+to the exact evidence IDs of the captured run. A snapshot mismatch is unavailable, not
+unsupported evidence matched optimistically. Record the observed results separately;
+do not derive the gold from observed drafts or populate this schema with repeated-tone copies
+of the two ikas topics. The existing narrow pilot scorer and ikas fixtures remain separate
+from this final evaluation.

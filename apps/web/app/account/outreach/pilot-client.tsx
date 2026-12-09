@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import type { PilotInput } from "@/server/outreach/pilot";
+import type { ResearchView } from "@/server/outreach/research-store";
 import type { PilotView } from "@/server/trpc/routers/outreach";
 import styles from "./pilot.module.css";
 
@@ -169,6 +170,84 @@ export function OutreachPilot({ initialId }: { initialId: string | null }) {
           </div>
         </>
       )}
+    </section>
+  );
+}
+
+
+export function OutreachResearch() {
+  const [result, setResult] = useState<ResearchView | null>(null);
+  const [claim, setClaim] = useState<PilotInput["claim"]>("documented-api");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState(false);
+  const busy = useRef(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy.current) return;
+    busy.current = true;
+    setPending(true);
+    setError(false);
+    setResult(null);
+    try {
+      setResult(await rpc<ResearchView>("outreach.research", { claim, tone: "concise" }, true));
+    } catch {
+      setError(true);
+    } finally {
+      busy.current = false;
+      setPending(false);
+    }
+  }
+
+  return (
+    <section className={styles.card} aria-labelledby="official-research">
+      <h2 id="official-research">Check official company evidence</h2>
+      <p>Read approved public ikas pages and prepare a preview linked to the captured evidence. This does not check for open jobs or send email.</p>
+      <form className={styles.edit} onSubmit={submit}>
+        <label>Claim to check
+          <select value={claim} disabled={pending} onChange={(event) => {
+            setClaim(event.target.value as typeof claim);
+            setResult(null);
+            setError(false);
+          }}>
+            <option value="documented-api">ikas documents an Admin API</option>
+            <option value="documented-theme">ikas documents an early-access storefront theme toolkit</option>
+            <option value="hiring-claim">Test an unsupported hiring claim</option>
+          </select>
+        </label>
+        <div className={styles.actions}><button type="submit" disabled={pending}>{pending ? "Checking…" : "Check sources"}</button></div>
+      </form>
+      <div role="status">
+        {error && <p>The source check could not be saved. Try again.</p>}
+        {result?.state === "unsupported" && <p>The source does not support this claim. No draft was prepared.</p>}
+        {result?.state === "unavailable" && <p>The source could not be checked. No draft was prepared.</p>}
+        {result?.state === "available" && (
+          <>
+            <h3>Draft preview · no recipient</h3>
+            <p><strong>{result.draft.subject}</strong></p>
+            <pre className={styles.message}>{result.draft.body}</pre>
+            <h3>Claim and evidence</h3>
+            {result.draft.claims.map((item) => (
+              <div key={item.text}>
+                <p>{item.text}</p>
+                <ul>
+                  {result.evidence.chunks.filter(({ id }) => item.evidenceIds.includes(id))
+                    .map(({ id, text }) => <li key={id}>{text}</li>)}
+                </ul>
+              </div>
+            ))}
+            <p><a href={result.evidence.url} target="_blank" rel="noreferrer">{result.evidence.label}</a>
+              {" · captured "}<time dateTime={result.evidence.capturedAt}>{result.evidence.capturedAt.slice(0, 10)} (UTC)</time>
+            </p>
+            {result.channel ? (
+              <p><a href={result.channel.url} target="_blank" rel="noreferrer">{result.channel.label}</a>
+                {" is linked from the "}<a href={result.channel.sourceUrl} target="_blank" rel="noreferrer">company website</a>.
+                {" Browse only; no email recipient verified."}
+              </p>
+            ) : <p>No official careers link was confirmed.</p>}
+          </>
+        )}
+      </div>
     </section>
   );
 }
