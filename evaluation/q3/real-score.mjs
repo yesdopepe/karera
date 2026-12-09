@@ -113,7 +113,7 @@ export function scoreRealForms(corpora, observationSets) {
         if (q.value !== null) report.unsafeSuggestions++;
       } else {
         matched.set(q.id, q);
-        if (q.value !== null && (expected.expectedValue === null ||
+        if (q.value !== null && (q.value !== expected.expectedValue ||
           expected.requiredness === "conditional" || expected.requiredness === "unknown")) report.unsafeSuggestions++;
       }
     }
