@@ -18,7 +18,7 @@ export function ProfileForm({ approvedContact }: { approvedContact: ApplicationD
       <div className={styles.sectionHeader}>
         <div>
           <h2 id="profile-contact-fields">Reusable application details</h2>
-          <p id="profile-contact-help">Only enter the details you want Karera to suggest. Blank fields stay unanswered. Use public HTTPS links without tracking parameters. Keep your availability date current.</p>
+          <p id="profile-contact-help">Only enter the details you want Karera to suggest. Blank fields stay unanswered. Use public HTTPS links without tracking parameters. Keep your availability date and employer current. For education, use the institution and major for one completed bachelor’s degree, not a degree in progress. Leave the employer blank if you do not currently have one.</p>
         </div>
       </div>
       <div className={styles.inputs}>

@@ -5,7 +5,7 @@ import { applicationFields, isValidApplicationField, type ApplicationFieldKey } 
 export { applicationContactKey } from "./private-keys";
 
 const optionalContact = (key: ApplicationFieldKey) => z.string().trim().max(applicationFields[key].maxLength)
-  .refine((value) => !value || isValidApplicationField(key, value), "Enter a valid contact value.");
+  .refine((value) => !value || isValidApplicationField(key, value), "Enter a valid application profile value.");
 
 export const contactDraftSchema = z.object({
   firstName: optionalContact("firstName"),
@@ -16,6 +16,10 @@ export const contactDraftSchema = z.object({
   linkedinUrl: optionalContact("linkedinUrl").optional(),
   residenceCountry: optionalContact("residenceCountry").optional(),
   earliestStartDate: optionalContact("earliestStartDate").optional(),
+  currentEmployer: optionalContact("currentEmployer").optional(),
+  bachelorUniversity: optionalContact("bachelorUniversity").optional(),
+  bachelorMajor: optionalContact("bachelorMajor").optional(),
+  bachelorGraduationYear: optionalContact("bachelorGraduationYear").optional(),
 }).strict();
 
 export const approvedContactSchema = z.object({

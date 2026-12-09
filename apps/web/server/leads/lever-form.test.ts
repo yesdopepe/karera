@@ -65,6 +65,41 @@ describe("Lever public form discovery", () => {
     expect(buildLeverFormReview(result.questions, { ...profile, linkedinUrl: "https://www.linkedin.com/company/not-a-person" }).ready).toBe(2);
   });
 
+  it("reuses approved employer and exact completed bachelor choices only on a verified Midas card", () => {
+    const card = "fcdd5f9a-cc55-43de-81da-ead2b56ce9e0";
+    const select = (index: number, choices: string) =>
+      `<select name="cards[${card}][field${index}]" required><option value="">Select…</option>${choices}</select>`;
+    const body = [
+      group("Current company", '<input type="text" name="org" data-qa="org-input" required>'),
+      group("University", select(0, '<option>FIRAT ÜNİVERSİTESİ</option><option disabled>Inactive University</option><option>Other</option>')),
+      group("Major", select(2, '<option>Computer Engineering</option>')),
+      group("Bachelor’s Graduation Year", select(4, '<option>2025</option><option>2026</option>')),
+      group("University (If Other)", `<input name="cards[${card}][field1]" type="text">`),
+      group("Graduation Year", '<input name="another-card-year" required>'),
+      group("Work authorization", '<input type="text" name="org" data-qa="org-input" required>'),
+    ].join("");
+    const applicant = {
+      firstName: "", lastName: "", email: "", phone: "", currentEmployer: "Synthetic Lab",
+      bachelorUniversity: "Fırat Üniversitesi", bachelorMajor: "Computer Engineering", bachelorGraduationYear: "2025",
+    };
+    const answers = (content: string, source = url, profile = applicant) => {
+      const parsed = parseLeverApplicationForm(doc(content, source), source);
+      if (parsed.status !== "ready") throw new Error("Expected metadata");
+      return buildLeverFormReview(parsed.questions, profile);
+    };
+    const good = answers(body);
+    expect(good.answers.map(({ value }) => value)).toEqual([
+      "Synthetic Lab", "FIRAT ÜNİVERSİTESİ", "Computer Engineering", "2025", null, null, null,
+    ]);
+    expect(good).toMatchObject({ ready: 4, requiredOutstanding: 2, unverifiedCount: 1 });
+    expect(answers(body, url, { ...applicant, bachelorUniversity: "Other", bachelorMajor: "Computer Science" }).ready).toBe(2);
+    expect(answers(body, url, { ...applicant, bachelorUniversity: "Inactive University", bachelorGraduationYear: "2099" }).ready).toBe(2);
+    expect(answers(body.replace("<option>Computer Engineering</option>", "<option>Computer Engineering</option><option>Computer Engineering</option>")).ready).toBe(3);
+    expect(answers(body.replace("Bachelor’s Graduation Year", "Graduation Year")).ready).toBe(1);
+    expect(answers(body.replace('data-qa="org-input"', 'data-qa="org-input" pattern="[0-9]+"')).ready).toBe(3);
+    expect(answers(body.replaceAll(card, "6b7d0c76-ca5e-4946-9c37-b27384675765")).ready).toBe(1);
+  });
+
   it("keeps absent or mismatched form pages unverified rather than empty", () => {
     const question = group("Full name", '<input name="name" data-qa="name-input">');
     expect(parseLeverApplicationForm(doc(question, "https://jobs.lever.co/commencis/" + id + "/apply"), url)).toEqual({ status: "unverified" });

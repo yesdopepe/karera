@@ -1,11 +1,12 @@
 import { parse, type DefaultTreeAdapterTypes } from "parse5";
+import type { EducationKey } from "../../app/account/application-preview/greenhouse/answers";
 import { isLeverBoard, isLeverPostingId, leverBoards } from "./lever-boards";
 
 type Node = DefaultTreeAdapterTypes.Node;
 type Element = DefaultTreeAdapterTypes.Element;
 export type LeverRequiredness = "required" | "optional" | "unverified";
 export type LeverFieldKind = "text" | "long text" | "date" | "file upload" | "single choice" | "multiple choice" | "location widget" | "other";
-export type LeverMapping = "fullName" | "email" | "phone" | "linkedinUrl" | "portfolioUrl";
+export type LeverMapping = "fullName" | "email" | "phone" | "linkedinUrl" | "portfolioUrl" | "currentEmployer" | EducationKey;
 export type LeverFormQuestion = {
   id: string;
   label: string;
@@ -13,6 +14,7 @@ export type LeverFormQuestion = {
   kind: LeverFieldKind;
   choiceCount?: number;
   mapping: LeverMapping | null;
+  choiceLabels?: readonly string[];
 };
 export type LeverFormResult =
   | { status: "ready"; questions: LeverFormQuestion[]; url: string }
@@ -82,7 +84,7 @@ function isAnswer(node: Element): boolean {
   let hidden = false;
   for (let cur: Element | null = node; cur && cur.tagName !== "form";
     cur = cur.parentNode && isElement(cur.parentNode) ? cur.parentNode : null) {
-    if (attr(cur, "disabled") !== undefined) return false;
+    if (attr(cur, "disabled") !== undefined || attr(cur, "aria-disabled") === "true") return false;
     if (attr(cur, "hidden") !== undefined || attr(cur, "aria-hidden") === "true" ||
         /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\b/i.test(attr(cur, "style") ?? "")) {
       if (cur !== node) return false;
@@ -122,13 +124,19 @@ function isCanonicalUrl(url: string): boolean {
   }
 }
 
+function enabledOptions(select: Element): Element[] {
+  return walk(select).filter(isElement).filter((el) => el.tagName === "option" &&
+    attr(el, "disabled") === undefined && attr(el, "hidden") === undefined &&
+    attr(el, "aria-disabled") !== "true" && attr(el, "value") !== "" &&
+    !(el.parentNode && isElement(el.parentNode) && el.parentNode.tagName === "optgroup" &&
+      (attr(el.parentNode, "disabled") !== undefined || attr(el.parentNode, "hidden") !== undefined ||
+       attr(el.parentNode, "aria-disabled") === "true")));
+}
+
 function shape(node: Element): Pick<LeverFormQuestion, "kind" | "choiceCount"> {
   if (node.tagName === "textarea") return { kind: "long text" };
   if (node.tagName === "select") {
-    const options = walk(node).filter(isElement).filter((el) => el.tagName === "option" &&
-      attr(el, "disabled") === undefined && attr(el, "value") !== "" &&
-      !(el.parentNode && isElement(el.parentNode) && el.parentNode.tagName === "optgroup" &&
-        attr(el.parentNode, "disabled") !== undefined));
+    const options = enabledOptions(node);
     return { kind: attr(node, "multiple") === undefined ? "single choice" : "multiple choice", choiceCount: options.length };
   }
   const type = inputType(node);
@@ -140,16 +148,57 @@ function shape(node: Element): Pick<LeverFormQuestion, "kind" | "choiceCount"> {
   return { kind: "other" };
 }
 
-function approvedMapping(input: Element, label: string, known: boolean): LeverMapping | null {
-  if (!known || input.tagName !== "input" || attr(input, "readonly") !== undefined) return null;
+// Verified Midas bachelor-card templates only. Generic school/major/year fields are
+// otherwise ambiguous. The posting, card, field index, label and control must agree.
+const bachelorCards: Readonly<Record<string, string>> = {
+  "5934d4a2-14d7-4056-a336-b470b60df581": "fcdd5f9a-cc55-43de-81da-ead2b56ce9e0",
+  "bf57eb95-8942-47c7-aeb6-8ef2664a4308": "ec62d425-48cf-431d-a574-ca6d7f28eba4",
+};
+
+function educationMapping(input: Element, label: string, source: URL, controls: readonly Element[], form: Element): EducationKey | null {
+  if (input.tagName !== "select" || attr(input, "multiple") !== undefined) return null;
+  const [, board, posting] = source.pathname.split("/");
+  const card = Object.hasOwn(bachelorCards, posting) ? bachelorCards[posting] : undefined;
+  if (board !== "getmidas" || !card) return null;
+  const yearInput = controls.filter((node) => node.tagName === "select" &&
+    attr(node, "name") === `cards[${card}][field4]`);
+  if (yearInput.length !== 1) return null;
+  const yearGroup = section(yearInput[0], form);
+  if (!yearGroup) return null;
+  const yearLabels = walk(yearGroup).filter(isElement).filter((node) => hasClass(node, "application-label"));
+  if (yearLabels.length !== 1 || !/^bachelor[’']s graduation year$/i.test(cleanLabel(yearLabels[0])) ||
+      explicitlyConditional(cleanLabel(yearLabels[0]), [yearInput[0], yearGroup, container(yearInput[0], yearGroup)])) return null;
+  const name = attr(input, "name"), key = label.toLowerCase();
+  if (name === `cards[${card}][field0]` && key === "university") return "bachelorUniversity";
+  if (name === `cards[${card}][field2]` && key === "major") return "bachelorMajor";
+  if (name === `cards[${card}][field4]` && /^bachelor[’']s graduation year$/.test(key)) return "bachelorGraduationYear";
+  return null;
+}
+
+function approvedMapping(input: Element, label: string, known: boolean, source: URL, controls: readonly Element[], form: Element): LeverMapping | null {
+  if (!known || attr(input, "readonly") !== undefined || attr(input, "aria-disabled") === "true") return null;
+  if (input.tagName === "select") return educationMapping(input, label, source, controls, form);
+  if (input.tagName !== "input") return null;
   const name = attr(input, "name"), qa = attr(input, "data-qa"), type = inputType(input);
   const key = label.toLowerCase();
   if (name === "name" && qa === "name-input" && type === "text" && key === "full name") return "fullName";
   if (name === "email" && qa === "email-input" && type === "email" && ["email", "email address"].includes(key)) return "email";
   if (name === "phone" && qa === "phone-input" && ["tel", "text"].includes(type) && ["phone", "phone number"].includes(key)) return "phone";
+  if (name === "org" && qa === "org-input" && type === "text" && key === "current company" &&
+      ["pattern", "minlength", "maxlength", "list"].every((attribute) => attr(input, attribute) === undefined)) return "currentEmployer";
   if (name === "urls[LinkedIn]" && ["url", "text"].includes(type) && key === "linkedin url") return "linkedinUrl";
   if (name === "urls[Portfolio]" && ["url", "text"].includes(type) && key === "portfolio url") return "portfolioUrl";
   return null;
+}
+
+function reviewedChoiceLabels(select: Element): string[] | undefined {
+  const options = enabledOptions(select);
+  if (!options.length || options.length > 300) return undefined;
+  const labels = options.map((option) => {
+    const label = attr(option, "label") ?? option.childNodes.map((node) => "value" in node ? node.value : "").join("");
+    return label.length <= 160 && !/[<>\p{Cc}\p{Cf}]/u.test(label) ? label.trim() : null;
+  });
+  return labels.every((label): label is string => !!label) ? labels : undefined;
 }
 
 function explicitlyConditional(label: string, elements: readonly Element[]): boolean {
@@ -160,6 +209,7 @@ function explicitlyConditional(label: string, elements: readonly Element[]): boo
 export function parseLeverApplicationForm(html: string, expectedUrl: string): LeverFormResult {
   if (!isCanonicalUrl(expectedUrl) || html.length > MAX_BYTES) return { status: "unverified" };
   try {
+    const source = new URL(expectedUrl);
     const elements = walk(parse(html, { scriptingEnabled: true })).filter(isElement);
     const urls = elements.filter((el) => el.tagName === "meta" && attr(el, "property") === "og:url");
     const forms = elements.filter((el) => el.tagName === "form" && attr(el, "id") === "application-form");
@@ -203,11 +253,14 @@ export function parseLeverApplicationForm(html: string, expectedUrl: string): Le
         const known = (Boolean(labelNode || altLabel) && label.length > 0 && !conflict &&
           (inputs.length === 1 || grouped) && description.kind !== "other" &&
           !explicitlyConditional(label, [group, container(first, group), ...bundle]));
-        const mapping = !grouped && !consent ? approvedMapping(first, label, known) : null;
+        const provisionalMapping = !grouped && !consent ? approvedMapping(first, label, known, source, controls, form) : null;
+        const choiceLabels = provisionalMapping && description.kind === "single choice" ? reviewedChoiceLabels(first) : undefined;
+        const mapping = description.kind === "single choice" && !choiceLabels ? null : provisionalMapping;
         if (mapping) groupedMappings.set(mapping, 1 + (groupedMappings.get(mapping) ?? 0));
         questions.push({
           id: "lever-" + (questions.length + 1), label: label || "Unlabeled form field", ...description,
           requiredness: !known ? "unverified" : required ? "required" : "optional", mapping,
+          ...(choiceLabels ? { choiceLabels } : {}),
         });
       }
     }

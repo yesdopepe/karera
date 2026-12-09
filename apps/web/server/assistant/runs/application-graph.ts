@@ -4,6 +4,7 @@ import { z } from "zod";
 import { blankDraft, buildReview } from "../../../app/account/application-preview/greenhouse/answers";
 import { applicationPreviewHref } from "../../../app/account/leads/search-state";
 import type { CareerReadTools } from "../agent";
+import { leverBoards } from "../../leads/lever-boards";
 
 const filter = z.string().trim().max(80).refine((value) => !/[\p{Cc}\p{Cf}]/u.test(value));
 const locationAnswer = z.object({ location: filter }).strict();
@@ -27,10 +28,37 @@ type SelectedPosting = { jobId: string; source: string };
 type SearchOutcome = "match" | "no_supported_match" | "sources_unavailable";
 type PrepareOutcome = "review_ready" | "posting_unavailable";
 
+const boardSources = [
+  { company: "GitLab", provider: "Greenhouse", url: "https://job-boards.greenhouse.io/gitlab" },
+  ...Object.entries(leverBoards).map(([slug, board]) => ({
+    company: board.company, provider: "Lever", url: `https://${board.postingHost}/${slug}`,
+  })),
+] as const;
+
+export type ReadSource = (typeof boardSources)[number] & { status: "ok" | "unavailable" };
+
+function publicSources(sources: Awaited<ReturnType<CareerReadTools["searchJobs"]>>["sources"]): ReadSource[] {
+  return boardSources.flatMap((board) => {
+    const observed = sources.find((source) => source.url === board.url && source.provider === board.provider);
+    return observed ? [{ ...board, status: observed.status }] : [];
+  });
+}
+
+// LangGraph can checkpoint thrown errors. Never propagate a tool's original
+// exceptions across this boundary: they could contain profile or transport data.
+async function safeRead<T>(read: () => Promise<T>, message: string): Promise<T> {
+  try {
+    return await read();
+  } catch {
+    throw new Error(message);
+  }
+}
+
 const State = Annotation.Root({
   goal: Annotation<ApplicationGoal>(),
   selection: Annotation<SelectedPosting | null>(),
   searchOutcome: Annotation<SearchOutcome>(),
+  searchSources: Annotation<ReadSource[]>(),
   prepareOutcome: Annotation<PrepareOutcome>(),
   review: Annotation<ReviewArtifact>(),
 });
@@ -54,25 +82,28 @@ export function createApplicationGraph(tools: CareerReadTools, checkpointer: Bas
     .addNode("search", async (state) => {
       if (state.goal.location === null) throw new Error("Location was not resolved");
       const query = { keyword: state.goal.role === "any role" ? "" : state.goal.role, location: state.goal.location };
-      const observed = await tools.searchJobs(query);
+      const observed = await safeRead(() => tools.searchJobs(query), "Job board read interrupted");
+      const searchSources = publicSources(observed.sources);
       if (!observed.sources.some((source) => source.status === "ok")) {
-        return { searchOutcome: "sources_unavailable" as const, selection: null };
+        return { searchOutcome: "sources_unavailable" as const, selection: null, searchSources };
       }
       const selection = observed.jobs.map(supportedPosting).find(Boolean) ?? null;
-      return { selection, searchOutcome: selection ? "match" as const : "no_supported_match" as const };
+      return { selection, searchSources, searchOutcome: selection ? "match" as const : "no_supported_match" as const };
     })
     .addNode("prepare", async (state, config) => {
       if (!state.selection) throw new Error("No authorized posting was selected");
-      const job = await tools.inspectApplication(state.selection.jobId);
+      const { jobId, source } = state.selection;
+      const job = await safeRead(() => tools.inspectApplication(jobId), "Application questions read interrupted");
       if (job.status !== "ready" || !job.questions.length) return { prepareOutcome: "posting_unavailable" as const };
-      const fields = buildReview(job.questions, (await tools.approvedContact()) ?? blankDraft);
+      const contact = await safeRead(() => tools.approvedContact(), "Approved profile read interrupted");
+      const fields = buildReview(job.questions, contact ?? blankDraft);
       const id = z.uuid().parse(config.configurable?.thread_id);
       // Only public source metadata and the result of mapping are checkpointed.
       // Do not store raw contact values, file uploads, CV text, or question answers.
       return {
         prepareOutcome: "review_ready" as const,
         review: {
-          id, jobId: state.selection.jobId, title: job.title, source: state.selection.source,
+          id, jobId, title: job.title, source,
           preparedCount: fields.ready,
           outstandingRequired: fields.answers.filter((a) => a.required && a.state !== "ready").map((a) => a.label),
         },

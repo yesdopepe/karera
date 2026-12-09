@@ -3,15 +3,19 @@ import type { Pool, PoolClient } from "pg";
 import { z } from "zod";
 import type { CareerReadTools } from "../agent";
 import { applicationGoal, createApplicationGraph, resumeApplication, startApplication,
-  type ApplicationGoal, type ReviewArtifact } from "./application-graph";
+  type ApplicationGoal, type ReadSource, type ReviewArtifact } from "./application-graph";
 
 export const agentCheckpointSchema = "karera_agent";
 
-export type ApplicationRunView =
+type ApplicationTraceEntry =
+  | { tool: "job_search"; status: "match" | "no_supported_match" | "sources_unavailable" | "interrupted"; sources: ReadSource[] }
+  | { tool: "application_questions"; status: "review_ready" | "posting_unavailable" | "interrupted"; source: string };
+
+export type ApplicationRunView = { trace: readonly ApplicationTraceEntry[] } & (
   | { runId: string; state: "awaiting_location"; question: string }
   | { runId: string; state: "review_ready"; review: ReviewArtifact }
   | { runId: string; state: "blocked"; reason: "sources_unavailable" | "no_supported_match" | "posting_unavailable" }
-  | { runId: string; state: "not_started" | "interrupted" };
+  | { runId: string; state: "not_started" | "interrupted" });
 
 type Graph = ReturnType<typeof createApplicationGraph>;
 type Snapshot = Awaited<ReturnType<Graph["getState"]>>;
@@ -33,14 +37,25 @@ function waiting(snapshot: Snapshot) {
 function view(runId: string, snapshot: Snapshot): ApplicationRunView {
   // Snapshot is produced only by our compiled graph and private checkpointer.
   const v = snapshot.values;
-  if (v.review) return { runId, state: "review_ready", review: v.review };
-  if (waiting(snapshot)) return { runId, state: "awaiting_location", question: "Where should I look for jobs?" };
+  const trace: ApplicationTraceEntry[] = [];
+  if (v.searchOutcome) {
+    trace.push({ tool: "job_search", status: v.searchOutcome, sources: v.searchSources ?? [] });
+  } else if (snapshot.next.includes("search")) {
+    trace.push({ tool: "job_search", status: "interrupted", sources: [] });
+  }
+  if (v.selection && v.prepareOutcome) {
+    trace.push({ tool: "application_questions", status: v.prepareOutcome, source: v.selection.source });
+  } else if (v.selection && snapshot.next.includes("prepare")) {
+    trace.push({ tool: "application_questions", status: "interrupted", source: v.selection.source });
+  }
+  if (v.review) return { runId, state: "review_ready", review: v.review, trace };
+  if (waiting(snapshot)) return { runId, state: "awaiting_location", question: "Where should I look for jobs?", trace };
   for (const reason of [v.searchOutcome, v.prepareOutcome]) {
     if (reason === "sources_unavailable" || reason === "no_supported_match" || reason === "posting_unavailable") {
-      return { runId, state: "blocked", reason };
+      return { runId, state: "blocked", reason, trace };
     }
   }
-  return { runId, state: v.goal ? "interrupted" : "not_started" };
+  return { runId, state: v.goal ? "interrupted" : "not_started", trace };
 }
 
 export function createApplicationRunService(deps: {

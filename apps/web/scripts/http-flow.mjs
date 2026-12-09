@@ -312,11 +312,13 @@ try {
   const approvedEmail = "approved-flow@example.invalid";
   const approvedDetails = { portfolioUrl: "https://portfolio.example.invalid/karera-http",
     linkedinUrl: "https://www.linkedin.com/in/karera-http-example", earliestStartDate: "2031-04-15", residenceCountry: "Türkiye" };
+  const approvedLeverDetails = { currentEmployer: "Karera Synthetic Workplace", bachelorUniversity: "Mock College",
+    bachelorMajor: "Sample Science", bachelorGraduationYear: "2001" };
   await pool.query(`insert into candidate_profiles (user_id, profile_data) values ($1, $2::jsonb)
     on conflict (user_id) do update set profile_data = candidate_profiles.profile_data || excluded.profile_data`,
     [owner.id, JSON.stringify({ kareraApplicationContactV1: {
       v: 1, approvedAt: new Date().toISOString(),
-      contact: { firstName: "", lastName: "", phone: "", email: approvedEmail, ...approvedDetails },
+      contact: { firstName: "", lastName: "", phone: "", email: approvedEmail, ...approvedDetails, ...approvedLeverDetails },
     } })]);
   const prepared = await ask(["Find job leads", "Data engineer", "Remote", prepare]);
   assert.equal(prepared.status, 200);
@@ -347,7 +349,7 @@ try {
   const peerPrepared = await request("/api/assistant", { method: "POST", body: { turns: [prepare] }, cookie: other.cookie });
   assert.match(peerPrepared.data.text, /0 of 6 answers ready/);
   console.log("PASS real HTTP agent search and application review, partial provider results and account isolation");
-  const leverPreviewPath = "/account/application-preview/lever/getmidas/a373385d-09ca-46b0-a23e-4a6044956fdd";
+  const leverPreviewPath = "/account/application-preview/lever/getmidas/5934d4a2-14d7-4056-a336-b470b60df581";
   const leverFind = await browserPage("/account/leads?search=1&keyword=product&location=istanbul", owner.cookie);
   assert.equal(leverFind.status, 200);
   assert.ok(leverFind.html.includes(leverPreviewPath), "the checked Lever result links to its hosted form review");
@@ -355,10 +357,13 @@ try {
   const leverOwn = await browserPage(leverPreviewPath, owner.cookie);
   assert.equal(leverOwn.status, 200);
   assert.match(leverOwn.html, /Employer questions from Lever/);
-  assert.match(leverOwn.html.replaceAll("<!-- -->", ""), /2 ready to copy/);
+  assert.match(leverOwn.html.replaceAll("<!-- -->", ""), /6 ready to copy/);
   assert.match(leverOwn.html, /Requirement unverified/);
   assert.match(leverOwn.html, /Resume\/CV/);
   assert.ok(leverOwn.html.includes(approvedDetails.linkedinUrl));
+  for (const shown of ["Karera Synthetic Workplace", "MOCK COLLEGE", "Sample Science", "2001"]) {
+    assert.ok(leverOwn.html.includes(`<p>${shown}</p>`), "owner’s exact approved answer");
+  }
   assert.doesNotMatch(leverOwn.html, /<input[^>]*type="file"/);
   assert.doesNotMatch(leverOwn.html, /Generic contact checklist/);
   assert.ok(leverOwn.html.includes(approvedEmail));
@@ -368,6 +373,9 @@ try {
   assert.equal(leverPeer.status, 200);
   assert.ok(!leverPeer.html.includes(approvedEmail));
   assert.ok(!leverPeer.html.includes(approvedDetails.linkedinUrl));
+  for (const notShown of ["Karera Synthetic Workplace", "MOCK COLLEGE", "Sample Science", "2001"]) {
+    assert.ok(!leverPeer.html.includes(`<p>${notShown}</p>`), "peer cannot see owner’s matched values");
+  }
   console.log("PASS authenticated Lever contact preview, provider limits and account isolation");
 
   if (process.env.KARERA_APPLICATION_RUNS === "1") {
@@ -382,6 +390,10 @@ try {
     const started = await request(path, { method: "POST", cookie: owner.cookie, body: start });
     assert.equal(started.status, 200);
     assert.equal(started.data.task.state, "awaiting_location");
+    assert.deepEqual(started.data.task.trace, []);
+    const submit = { action: "submit", runId: id };
+    assert.equal((await request(path, { method: "POST", cookie: owner.cookie, body: submit })).status, 400,
+      "application task exposes no submission action before review");
     // Ignore the start payload and recover from a fresh request with no run ID.
     const recovered = await request(path, { cookie: owner.cookie });
     assert.equal(recovered.data.task.runId, id);
@@ -393,6 +405,17 @@ try {
     const match = await request(path, { method: "POST", cookie: owner.cookie, body: continueBody });
     assert.equal(match.data.task.state, "review_ready");
     assert.equal(match.data.task.review.id, id);
+    assert.deepEqual(match.data.task.trace, [
+      { tool: "job_search", status: "match", sources: [
+        { company: "GitLab", provider: "Greenhouse", url: "https://job-boards.greenhouse.io/gitlab", status: "ok" },
+        { company: "Midas", provider: "Lever", url: "https://jobs.lever.co/getmidas", status: "ok" },
+        { company: "Commencis", provider: "Lever", url: "https://jobs.lever.co/commencis", status: "unavailable" },
+      ] },
+      { tool: "application_questions", status: "review_ready",
+        source: "https://job-boards.greenhouse.io/gitlab/jobs/6543219870" },
+    ]);
+    assert.equal((await request(path, { method: "POST", cookie: owner.cookie, body: submit })).status, 400,
+      "a review is not application-submission approval");
     assert.equal(match.data.task.review.preparedCount, 5);
     assert.deepEqual(match.data.task.review.outstandingRequired, ["Work authorization"]);
     assert.ok(!JSON.stringify(match.data.task).includes(approvedEmail));
