@@ -7,7 +7,7 @@ This is the first dry-run milestone of [issue #1](https://github.com/yesdopepe/k
 3. Select **Edit draft** and test the unsupported hiring claim. The app rejects it even though the same source is valid for the API claim. Choose the supported claim and change the wording to **Warm**, then **Save new version**. The old review can no longer be approved.
 4. Select **Approve dry run**. The app saves one receipt and reports **0 emails sent**. Reload the draft or reopen the pilot from your account to recover the same receipt. A second signed-in account cannot read the first account's draft link.
 
-The evidence check is deliberately limited to this curated case, not a general-purpose fact checker, lead finder, or claim about current openings. The app never sends or looks up email and requires no third-party API key. The test database and existing Karera login are sufficient.
+The pilot offers two curated product facts from the official ikas developer portal: the [GraphQL Admin API](https://ikas.dev/docs/api/getting-started/authentication) and [early-access theme documentation](https://ikas.dev/docs/theme/getting-started/introduction). The review lists the exact sentence supported by the selected source and labels current openings and contact identity unverified. The evidence check is deliberately limited to these curated topics, not a general-purpose fact checker, lead finder, or claim about current openings. The app never sends or looks up email and requires no third-party API key. The test database and existing Karera login are sufficient.
 
 ## Test order
 

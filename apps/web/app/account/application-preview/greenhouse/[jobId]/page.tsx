@@ -9,6 +9,7 @@ import { experienceDryRun } from "../../profile/cv/facts";
 import { getApprovedCvFacts } from "../../profile/cv/persistence";
 import { getApprovedApplicationContact } from "../../profile/persistence";
 import { ContactReview } from "../contact-review";
+import { EmployerAnswerReview } from "../employer-answer-review";
 import { ExperienceReview } from "../experience-review";
 import styles from "../greenhouse.module.css";
 
@@ -64,12 +65,14 @@ export default async function GreenhouseReviewPage({ params }: { params: Promise
             <header className={styles.hero}>
               <p className={styles.eyebrow}>Application review · Live Greenhouse questions</p>
               <h1 id="greenhouse-review-title">{result.title}</h1>
-              <p>Review the employer’s public questions and copy the contact answers you choose to prepare. Karera never fills or submits the official form. The employer’s page may have additional requirements.</p>
+              <p>Review the employer’s public questions and copy any supported draft you choose to use. Karera never fills or submits the official form. The employer’s page may have additional requirements.</p>
               <a className={styles.jobLink} href={result.url} target="_blank" rel="noopener noreferrer">
                 Open official Greenhouse posting <span aria-hidden="true">↗</span><span className={styles.srOnly}> (new tab)</span>
               </a>
             </header>
-            <ExperienceReview draft={experience} />
+            {result.questions.some((question) => question.draftKind === "release_tool")
+              ? <EmployerAnswerReview questions={result.questions} approved={cvFacts} />
+              : <ExperienceReview draft={experience} />}
             <ContactReview questions={result.questions} approvedContact={approved?.contact ?? null} />
           </>
         ) : (

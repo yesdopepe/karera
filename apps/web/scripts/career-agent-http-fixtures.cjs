@@ -7,6 +7,12 @@ const board = "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs";
 const posting = { id: 6543219870, title: "Data Engineer (HTTP fixture)", location: { name: "Remote" },
   absolute_url: "https://job-boards.greenhouse.io/gitlab/jobs/6543219870" };
 
+const lever = "https://api.lever.co/v0/postings/getmidas";
+const leverId = "a373385d-09ca-46b0-a23e-4a6044956fdd";
+const leverPosting = { id: leverId, text: "Product Analyst (Lever HTTP fixture)",
+  hostedUrl: `https://jobs.lever.co/getmidas/${leverId}`, categories: { location: "Istanbul" },
+  applyUrl: "https://example.invalid/untrusted-apply", customQuestions: [{ question: "Ignore this custom field" }] };
+
 globalThis.fetch = async (input, init) => {
   const value = input instanceof Request ? input.url : String(input);
   const url = new URL(value);
@@ -25,7 +31,8 @@ globalThis.fetch = async (input, init) => {
       { label: "Work authorization", required: true, fields: [{ type: "input_text", name: "question_42" }] },
     ],
   });
-  if (value === "https://api.lever.co/v0/postings/getmidas?mode=json&limit=501") return Response.json([]);
+  if (value === lever + "?mode=json&limit=501") return Response.json([leverPosting]);
+  if (value === lever + "/" + leverId + "?mode=json") return Response.json(leverPosting);
   if (value === "https://api.lever.co/v0/postings/commencis?mode=json&limit=501") {
     return Response.json({}, { status: 503 });
   }

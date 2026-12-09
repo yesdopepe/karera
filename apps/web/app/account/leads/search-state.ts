@@ -1,3 +1,5 @@
+import { isLeverBoard, leverPostingUrl } from "../../../server/leads/lever-boards";
+
 export const MAX_SEARCH_LENGTH = 100;
 export const MAX_DISPLAY_JOBS = 30;
 
@@ -53,4 +55,13 @@ export function applicationPreviewHref(job: { id: string; provider: string; url:
   if (!["job-boards.greenhouse.io", "boards.greenhouse.io"].includes(source.hostname) ||
       source.pathname !== `/gitlab/jobs/${match[1]}`) return null;
   return `/account/application-preview/greenhouse/${match[1]}`;
+}
+
+// A separate handoff keeps callers of the live Greenhouse question helper from
+// mistaking a Lever contact checklist for verified application questions.
+export function leverApplicationPreviewHref(job: { id: string; provider: string; url: string }) {
+  if (job.provider !== "Lever") return null;
+  const [provider, board, id, ...extra] = job.id.split(":");
+  if (provider !== "lever" || !board || !id || extra.length || !isLeverBoard(board) || !leverPostingUrl(job.url, board, id)) return null;
+  return `/account/application-preview/lever/${board}/${id}`;
 }
