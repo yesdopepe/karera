@@ -1,0 +1,30 @@
+#!/bin/sh
+# Wrapper for the isolated, loopback-only Compose demo.
+set -eu
+root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+env_file="$root/.env.compose.local"
+umask 077
+
+case "${1:-}" in
+  init)
+    if [ -e "$env_file" ]; then
+      printf '%s\n' "Keeping existing .env.compose.local (its DB password matches the local volume)."
+      exit 0
+    fi
+    db_password=$(openssl rand -hex 24)
+    auth_secret=$(openssl rand -hex 32)
+    (set -C; {
+      printf 'KARERA_STACK_DB_PASSWORD=%s\n' "$db_password"
+      printf 'KARERA_STACK_AUTH_SECRET=%s\n' "$auth_secret"
+    } > "$env_file")
+    printf '%s\n' "Created ignored .env.compose.local."
+    ;;
+  *)
+    if [ ! -f "$env_file" ]; then
+      printf '%s\n' "Run infra/stack init first." >&2
+      exit 1
+    fi
+    exec docker compose --project-name karera-stack --env-file "$env_file" \
+      -f "$root/infra/docker-compose.yml" -f "$root/infra/docker-compose.stack.yml" "$@"
+    ;;
+esac

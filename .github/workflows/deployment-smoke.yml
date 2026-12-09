@@ -1,0 +1,46 @@
+name: Local stack smoke
+on:
+  pull_request:
+    paths: ['infra/**', 'apps/web/**', 'packages/**', 'services/preference-service/**', '.dockerignore', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.github/workflows/deployment-smoke.yml']
+  push:
+    branches: [main]
+    paths: ['infra/**', 'apps/web/**', 'packages/**', 'services/preference-service/**', '.dockerignore', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.github/workflows/deployment-smoke.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  compose-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the Compose demo and an isolated restore
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          archive="$(mktemp)"
+          trap 'rm -f "$archive"' EXIT
+          node --test apps/web/scripts/operations-observer.test.mjs
+          infra/stack init
+          infra/stack config --quiet
+          infra/stack up --build --wait --wait-timeout 180
+          curl -fsS http://localhost:3000/api/health >/dev/null
+          curl -fsS http://localhost:3000/api/ready >/dev/null
+          curl -fsS http://localhost:8000/health >/dev/null
+          infra/stack exec -T worker node -e "fetch('http://127.0.0.1:3101/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+          infra/stack logs --no-color worker | grep -F '"event":"failed_work_totals"'
+          infra/stack exec -T postgres karera-db-maintenance backup >"$archive"
+          infra/stack exec -T postgres karera-db-maintenance restore-check <"$archive"
+          if infra/stack exec -T postgres karera-db-maintenance restore-check </dev/null; then
+            echo "Restore must reject invalid archives" >&2
+            exit 1
+          fi
+          test "$(infra/stack exec -T postgres psql -U karera -d karera -Atc "select count(*) from pg_database where datname like 'karera_restore_check_%'")" = 0
+      - name: Show only container status on failure
+        if: failure()
+        run: infra/stack ps -a
+      - name: Tear down CI-only containers and their volume
+        if: always()
+        run: infra/stack down --volumes --remove-orphans

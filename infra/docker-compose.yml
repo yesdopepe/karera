@@ -6,9 +6,9 @@ services:
       POSTGRES_PASSWORD: karera
       POSTGRES_DB: karera
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U karera -d karera"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U karera -d karera"]
       interval: 5s
       timeout: 5s
       retries: 10
