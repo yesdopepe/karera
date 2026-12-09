@@ -10,6 +10,10 @@ import {
   CampaignError, createCampaign, transitionCampaign, type campaignCommand, type CampaignRecord, type CampaignView,
 } from "./campaign";
 
+import {
+  campaignSimulation, simulationSignalSchema, storedSimulationSignals,
+} from "./campaign-simulation";
+
 const marker = "campaign-dry-run/v1";
 const allowedStates = ["waiting_approval", "completed", "cancelled"] as const;
 const draft = outreachDraftSchema.extend({
@@ -115,5 +119,46 @@ export async function updateCampaign(ownerId: string, id: string, command: z.inf
       metadata: { reviewId: review.reviewId, ...(review.receipt && { receiptId: review.receipt.id, emailsSent: 0, scheduledJobs: 0 }) },
     });
     return review;
+  });
+}
+
+// Trusted synthetic test entry point only; never route browser input, provider
+// events or real addresses here. No queue or Gmail adapter is called.
+export async function recordCampaignSimulationSignal(ownerId: string, id: string, input: unknown) {
+  const signal = simulationSignalSchema.parse(input);
+  return db.transaction(async (tx) => {
+    const [row] = await tx.select().from(workflows).where(filter(ownerId, id)).for("update");
+    const current = row && extract(row);
+    if (!current) throw new CampaignError("NOT_FOUND", "Campaign not found.");
+    const { review } = current;
+    if (review.status !== "approved" || review.receipt.id !== signal.receiptId ||
+        !review.preview.drafts.some(({ id }) => id === signal.recipientId)) {
+      throw new CampaignError("CONFLICT", "The signal has no matching approved simulation.");
+    }
+
+    const saved = storedSimulationSignals.safeParse(row.state.simulationSignals ?? []);
+    if (!saved.success || saved.data.some((entry) => entry.receiptId !== review.receipt.id ||
+        !review.preview.drafts.some(({ id }) => id === entry.recipientId))) {
+      throw new CampaignError("CONFLICT", "The saved simulation is unavailable.");
+    }
+    const sameEvent = saved.data.find(({ eventId }) => eventId === signal.eventId);
+    if (sameEvent && (sameEvent.recipientId !== signal.recipientId || sameEvent.kind !== signal.kind)) {
+      throw new CampaignError("CONFLICT", "The synthetic event reference changed.");
+    }
+    if (sameEvent || saved.data.some(({ recipientId }) => recipientId === signal.recipientId) ||
+        review.preview.followUps.length === 0) {
+      return campaignSimulation(review, saved.data);
+    }
+
+    const now = new Date();
+    const signals = [...saved.data, { ...signal, recordedAt: now.toISOString() }];
+    await tx.update(workflows).set({
+      state: { ...row.state, simulationSignals: signals }, updatedAt: now, version: sql`${workflows.version} + 1`,
+    }).where(eq(workflows.id, id));
+    await tx.insert(auditEvents).values({
+      userId: ownerId, workflowId: id, eventType: "outreach.campaign.synthetic-follow-ups-cancelled",
+      outcome: "simulation", metadata: { receiptId: review.receipt.id, hypotheticalFollowUpsCancelled: review.preview.followUps.length },
+    });
+    return campaignSimulation(review, signals);
   });
 }
