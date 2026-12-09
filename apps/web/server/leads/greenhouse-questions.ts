@@ -163,19 +163,30 @@ function supplementalQuestions(body: Record<string, unknown>): ApplicationQuesti
     id: "manual-location", label: "Location (complete on the employer’s form)", required: false, suggest: null, requirementUnverified: true,
   });
 
-  // EEOC questions are distinct from GDPR consent rules. Retain requiredness
-  // and the number of groups without forwarding their labels or answer values.
+  // Greenhouse can wrap EEOC questions in a section with its own type.
+  // Only the nested question carries requiredness. Never expose sensitive labels,
+  // choices, or prompt these groups through the suggestion engine.
   if (Array.isArray(body.compliance)) {
-    for (const [index, value] of body.compliance.slice(0, MAX_QUESTIONS).entries()) {
-      const q = object(value);
-      if (Array.isArray(q?.fields) && q.fields.length && q.fields.every((field) => object(field)?.type === "input_hidden")) continue;
-      manual.push({
-        id: `manual-compliance-${index + 1}`, label: `Compliance question ${index + 1} (review on the employer’s form)`,
-        required: q?.required === true, suggest: null,
-        ...(typeof q?.required !== "boolean" ? { requirementUnverified: true } : {}),
-      });
+    let count = 0;
+    let capped = body.compliance.length > MAX_QUESTIONS;
+    for (const entry of body.compliance.slice(0, MAX_QUESTIONS)) {
+      const section = object(entry);
+      const rows = Array.isArray(section?.questions) ? section.questions : [entry];
+      for (const value of rows) {
+        if (count === MAX_QUESTIONS) { capped = true; break; }
+        count++;
+        const q = object(value);
+        if (Array.isArray(q?.fields) && q.fields.length && q.fields.every((f) => object(f)?.type === "input_hidden")) continue;
+        const known = typeof q?.required === "boolean";
+        manual.push({
+          id: `manual-compliance-${count}`, label: `Compliance question ${count} (review on the employer’s form)`,
+          required: q?.required === true, suggest: null,
+          ...(!known ? { requirementUnverified: true } : {}),
+        });
+      }
+      if (count === MAX_QUESTIONS && capped) break;
     }
-    if (body.compliance.length > MAX_QUESTIONS) manual.push({
+    if (capped) manual.push({
       id: "manual-compliance-more", label: "Additional compliance questions", required: false, suggest: null, requirementUnverified: true,
     });
   } else if (body.compliance != null) manual.push({

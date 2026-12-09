@@ -47,7 +47,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
           <Link href="/account">← Your account</Link>
           <p className={styles.eyebrow}>Karera workspace</p>
           <h1>Find job leads</h1>
-          <p>Search selected employer boards on Greenhouse and Lever. Review public questions on supported Greenhouse listings or prepare a contact checklist for a supported Lever posting. You decide what to copy to the employer’s form.</p>
+          <p>Search selected employer boards on Greenhouse and Lever. Review public questions on supported Greenhouse and Lever listings. You decide what to copy to the employer’s form.</p>
         </header>
 
         <section className={styles.card} aria-labelledby="filters-heading">
@@ -94,7 +94,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
                         </div>
                         <div className={styles.jobActions}>
                           {previewHref && <Link href={previewHref} prefetch={false} aria-label={`Preview application answers for ${job.title} at ${job.company}`}>Preview answers</Link>}
-                          {leverHref && <Link href={leverHref} prefetch={false} aria-label={`Prepare contact details for ${job.title} at ${job.company}`}>Prepare contact details</Link>}
+                          {leverHref && <Link href={leverHref} prefetch={false} aria-label={`Review Lever form for ${job.title} at ${job.company}`}>Review Lever form</Link>}
                           {href && <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`Open official posting for ${job.title} at ${job.company} (opens in a new tab)`}>Official posting ↗</a>}
                         </div>
                       </li>
