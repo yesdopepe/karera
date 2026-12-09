@@ -38,6 +38,17 @@ describe("application contact approval", () => {
     ]) expect(contactDraftSchema.safeParse({ ...blankDraft, ...details }).success).toBe(false);
   });
 
+  it("accepts opted-in completed education and employer without assuming missing facts", () => {
+    const education = { currentEmployer: "  Example Lab  ", bachelorUniversity: "Fırat Üniversitesi",
+      bachelorMajor: "Computer Engineering", bachelorGraduationYear: "2025" };
+    expect(contactDraftSchema.parse({ ...blankDraft, ...education })).toMatchObject({ ...education, currentEmployer: "Example Lab" });
+    for (const invalid of [{ bachelorGraduationYear: "2099" }, { bachelorGraduationYear: "2026–2027" },
+      { bachelorUniversity: "Other" }, { bachelorMajor: "Not applicable" }, { currentEmployer: "None" },
+      { currentEmployer: "Example\nLab" }]) {
+      expect(contactDraftSchema.safeParse({ ...blankDraft, ...education, ...invalid }).success).toBe(false);
+    }
+  });
+
   it("rejects incorrect contact formats instead of publishing them to a draft", () => {
     expect(contactDraftSchema.safeParse({ ...blankDraft, email: "invalid" }).success).toBe(false);
     expect(contactDraftSchema.safeParse({ ...blankDraft, phone: "+what" }).success).toBe(false);

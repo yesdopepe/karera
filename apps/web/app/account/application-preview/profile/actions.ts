@@ -28,9 +28,13 @@ export async function saveApplicationContact(_previous: ProfileActionState, form
     linkedinUrl: formData.get("linkedinUrl") ?? "",
     residenceCountry: formData.get("residenceCountry") ?? "",
     earliestStartDate: formData.get("earliestStartDate") ?? "",
+    currentEmployer: formData.get("currentEmployer") ?? "",
+    bachelorUniversity: formData.get("bachelorUniversity") ?? "",
+    bachelorMajor: formData.get("bachelorMajor") ?? "",
+    bachelorGraduationYear: formData.get("bachelorGraduationYear") ?? "",
   });
   if (!contact.success) {
-    return { status: "error", message: "Check email, phone, public HTTPS links, country of residence and start date, or leave those fields blank." };
+    return { status: "error", message: "Check your details, or leave those fields blank. Graduation year must be the year you completed your bachelor’s degree." };
   }
 
   const approved = approvedContactSchema.safeParse({ v: 1, approvedAt: new Date().toISOString(), contact: contact.data });
@@ -46,7 +50,8 @@ export async function saveApplicationContact(_previous: ProfileActionState, form
 
   revalidatePath(profilePath);
   revalidatePath("/account/application-preview/greenhouse/[jobId]", "page");
-  return { status: "saved", message: "Approved details saved. Karera can now suggest them on future Greenhouse previews." };
+  revalidatePath("/account/application-preview/lever/[board]/[jobId]", "page");
+  return { status: "saved", message: "Approved details saved. Karera can now suggest them on supported application previews." };
 }
 
 export async function withdrawApplicationContact(): Promise<void> {
@@ -56,5 +61,6 @@ export async function withdrawApplicationContact(): Promise<void> {
   await removeApprovedApplicationContact(db, session.user.id);
   revalidatePath(profilePath);
   revalidatePath("/account/application-preview/greenhouse/[jobId]", "page");
+  revalidatePath("/account/application-preview/lever/[board]/[jobId]", "page");
   redirect(profilePath);
 }

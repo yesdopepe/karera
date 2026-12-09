@@ -8,7 +8,7 @@ const posting = { id: 6543219870, title: "Data Engineer (HTTP fixture)", locatio
   absolute_url: "https://job-boards.greenhouse.io/gitlab/jobs/6543219870" };
 
 const lever = "https://api.lever.co/v0/postings/getmidas";
-const leverId = "a373385d-09ca-46b0-a23e-4a6044956fdd";
+const leverId = "5934d4a2-14d7-4056-a336-b470b60df581";
 const leverPosting = { id: leverId, text: "Product Analyst (Lever HTTP fixture)",
   hostedUrl: `https://jobs.lever.co/getmidas/${leverId}`, categories: { location: "Istanbul" },
   applyUrl: "https://example.invalid/untrusted-apply", customQuestions: [{ question: "Ignore this custom field" }] };
@@ -44,6 +44,10 @@ globalThis.fetch = async (input, init) => {
       <form id="application-form" method="post"><ul>
         <li class="application-question"><div class="application-label">Email</div><input type="email" data-qa="email-input" name="email" required></li>
         <li class="application-question"><div class="application-label">LinkedIn URL</div><input name="urls[LinkedIn]" required></li>
+        <li class="application-question"><div class="application-label">Current company</div><input name="org" data-qa="org-input" required></li>
+        <li class="application-question"><div class="application-label">University</div><select name="cards[fcdd5f9a-cc55-43de-81da-ead2b56ce9e0][field0]" required><option>MOCK COLLEGE</option></select></li>
+        <li class="application-question"><div class="application-label">Major</div><select name="cards[fcdd5f9a-cc55-43de-81da-ead2b56ce9e0][field2]" required><option>Sample Science</option></select></li>
+        <li class="application-question"><div class="application-label">Bachelor’s Graduation Year</div><select name="cards[fcdd5f9a-cc55-43de-81da-ead2b56ce9e0][field4]" required><option>2001</option></select></li>
         <li class="application-question"><div class="application-label">Education (If Other)</div><input name="education-other"></li>
         <li class="application-question"><div class="application-label">Resume/CV <span class="required">✱</span></div><input name="resume" type="file"></li>
       </ul></form>`, { headers: { "content-type": "text/html; charset=utf-8" } });

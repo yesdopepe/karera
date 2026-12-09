@@ -11,6 +11,7 @@ const enabled = process.env.KARERA_RUN_CHECKPOINT_TEST === "1";
 const postingId = "6543219870";
 const source = "https://job-boards.greenhouse.io/gitlab/jobs/" + postingId;
 const title = "Data Engineer";
+const board = "https://job-boards.greenhouse.io/gitlab";
 const canary = "private-checkpoint-canary@example.invalid";
 const verify = (url: string) => {
   const address = new URL(url);
@@ -29,7 +30,7 @@ describe.skipIf(!enabled)("resumable application graph with real PostgreSQL", ()
   const available = { company: "GitLab", provider: "Greenhouse" as const, url: source, status: "ok" as const };
   const search = vi.fn<CareerReadTools["searchJobs"]>().mockResolvedValue({
     jobs: [{ ...available, id: "greenhouse:gitlab:" + postingId, title, location: "Remote" }],
-    sources: [available], checkedAt: "",
+    sources: [{ ...available, url: board }], checkedAt: "",
   });
   const inspect = vi.fn<CareerReadTools["inspectApplication"]>().mockResolvedValue({
     status: "ready", title, url: source, questions: [
@@ -63,7 +64,7 @@ describe.skipIf(!enabled)("resumable application graph with real PostgreSQL", ()
     const runId = randomUUID();
     const first = createApplicationRunService({ ownerPool: pool, checkpointPool: initialCheckpointPool, toolsForOwner });
     const stopped = await first.start(alice, runId, { role: "data engineer", location: null });
-    expect(stopped.state).toBe("awaiting_location");
+    expect(stopped).toMatchObject({ state: "awaiting_location", trace: [] });
     expect(search).not.toHaveBeenCalled();
     await initialCheckpointPool.end();
 
@@ -81,7 +82,12 @@ describe.skipIf(!enabled)("resumable application graph with real PostgreSQL", ()
     const [a, b] = await Promise.all([fresh.advance(alice, runId, "Remote"), fresh.advance(alice, runId, "Istanbul")]);
     expect(a).toEqual(b);
     expect(a).toMatchObject({ state: "review_ready", review: { id: runId, jobId: postingId, source, preparedCount: 1,
-      outstandingRequired: ["Do you require work authorization?"] } });
+      outstandingRequired: ["Do you require work authorization?"] },
+      trace: [
+        { tool: "job_search", status: "match", sources: [{ ...available, url: board }] },
+        { tool: "application_questions", status: "review_ready", source },
+      ],
+    });
     expect(search).toHaveBeenCalledExactlyOnceWith({ keyword: "data engineer", location: expect.stringMatching(/^(Remote|Istanbul)$/) });
     expect(inspect).toHaveBeenCalledExactlyOnceWith(postingId);
     expect(JSON.stringify(a)).not.toContain(canary);
@@ -95,5 +101,40 @@ describe.skipIf(!enabled)("resumable application graph with real PostgreSQL", ()
       expect((await pool.query("select 1 from karera_agent." + table + " where thread_id = $1", [runId])).rowCount).toBe(0);
     }
 
+  }, 15000);
+
+  it("redacts a failed read and resumes only the unfinished step after a restart", async () => {
+    search.mockClear();
+    inspect.mockClear();
+    inspect.mockRejectedValueOnce(new Error(canary));
+    const runId = randomUUID();
+    const firstPool = new pg.Pool({ connectionString: testUrl, max: 2 });
+    try {
+      const start = createApplicationRunService({ ownerPool: pool, checkpointPool: firstPool, toolsForOwner });
+      await start.start(bob, runId, { role: "data engineer", location: null });
+      await expect(start.advance(bob, runId, "Remote")).rejects.toThrow("Application questions read interrupted");
+    } finally {
+      await firstPool.end();
+    }
+
+    const fresh = createApplicationRunService({ ownerPool: pool, checkpointPool: newCheckpointPool, toolsForOwner });
+    const interrupted = await fresh.latest(bob);
+    expect(interrupted).toMatchObject({ state: "interrupted", trace: [
+      { tool: "job_search", status: "match", sources: [{ ...available, url: board }] },
+      { tool: "application_questions", status: "interrupted", source },
+    ] });
+    expect(JSON.stringify(interrupted)).not.toContain(canary);
+    const writes = await pool.query("select encode(blob, 'escape') as bytes from karera_agent.checkpoint_writes where thread_id = $1", [runId]);
+    expect(writes.rowCount).toBeGreaterThan(0);
+    expect(JSON.stringify(writes.rows)).not.toContain(canary);
+
+    const resumed = await fresh.advance(bob, runId);
+    expect(resumed).toMatchObject({ state: "review_ready", review: { id: runId, jobId: postingId },
+      trace: [interrupted?.trace[0], { tool: "application_questions", status: "review_ready", source }] });
+    expect(search).toHaveBeenCalledExactlyOnceWith({ keyword: "data engineer", location: "Remote" });
+    expect(inspect).toHaveBeenCalledTimes(2);
+    expect(await fresh.advance(bob, runId)).toEqual(resumed);
+    expect(inspect).toHaveBeenCalledTimes(2);
+    await pool.query('delete from "user" where id = $1', [bob]);
   }, 15000);
 });

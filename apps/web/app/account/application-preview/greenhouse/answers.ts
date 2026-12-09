@@ -1,5 +1,6 @@
 export type ContactKey = "firstName" | "lastName" | "email" | "phone";
-export type ReusableKey = "portfolioUrl" | "linkedinUrl" | "earliestStartDate" | "residenceCountry";
+export type EducationKey = "bachelorUniversity" | "bachelorMajor" | "bachelorGraduationYear";
+export type ReusableKey = "portfolioUrl" | "linkedinUrl" | "earliestStartDate" | "residenceCountry" | "currentEmployer" | EducationKey;
 export type ApplicationFieldKey = ContactKey | ReusableKey;
 
 export type ApplicationControl = {
@@ -37,6 +38,10 @@ export const reusableFields = {
   portfolioUrl: { label: "Public portfolio URL", type: "url", maxLength: 512 },
   linkedinUrl: { label: "LinkedIn profile URL", type: "url", maxLength: 512 },
   residenceCountry: { label: "Current country of residence", type: "text", maxLength: 100 },
+  currentEmployer: { label: "Current employer", type: "text", maxLength: 120 },
+  bachelorUniversity: { label: "University for your completed bachelor’s degree", type: "text", maxLength: 160 },
+  bachelorMajor: { label: "Major for your completed bachelor’s degree", type: "text", maxLength: 160 },
+  bachelorGraduationYear: { label: "Completed bachelor’s graduation year (YYYY)", type: "text", maxLength: 4 },
   earliestStartDate: { label: "Earliest start date", type: "date", maxLength: 10 },
 } as const satisfies Record<ReusableKey, { label: string; type: string; maxLength: number }>;
 
@@ -54,6 +59,12 @@ export function isValidContact(key: ContactKey, value: string): boolean {
 export function isValidApplicationField(key: ApplicationFieldKey, value: string): boolean {
   if (!value || value.length > applicationFields[key].maxLength || /[\p{Cc}\p{Cf}]/u.test(value)) return false;
   if (key === "residenceCountry") return /^[\p{L}\p{M}][\p{L}\p{M} .’'()-]*$/u.test(value);
+  if (key === "bachelorGraduationYear") {
+    return /^\d{4}$/.test(value) && Number(value) >= 1900 && Number(value) <= new Date().getUTCFullYear();
+  }
+  if (isEducationOrEmployerText(key)) {
+    return /[\p{L}\p{N}]/u.test(value) && !isPlaceholder(value);
+  }
   if (key === "earliestStartDate") {
     if (!/^[1-9]\d{3}-\d{2}-\d{2}$/.test(value)) return false;
     const date = new Date(value + "T00:00:00Z");
@@ -71,6 +82,14 @@ export function isValidApplicationField(key: ApplicationFieldKey, value: string)
     }
   }
   return isValidContact(key, value);
+}
+
+function isEducationOrEmployerText(key: ApplicationFieldKey): key is "currentEmployer" | "bachelorUniversity" | "bachelorMajor" {
+  return key === "currentEmployer" || key === "bachelorUniversity" || key === "bachelorMajor";
+}
+
+function isPlaceholder(value: string): boolean {
+  return /^(?:[-–—]+|n[./ ]?a\.?|none|unknown|unemployed|other(?:\b.*)?|not applicable|not currently employed|select(?:\b.*)?|please select(?:\b.*)?)$/iu.test(value.trim());
 }
 
 function countryKey(value: string) {

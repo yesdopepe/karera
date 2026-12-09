@@ -12,6 +12,37 @@ const reasons = {
   posting_unavailable: "The selected listing didn’t provide public application questions.",
 } as const;
 
+const traceMessages = {
+  match: "Found a supported listing.",
+  no_supported_match: "No supported listing matched.",
+  sources_unavailable: "The job boards were unavailable.",
+  review_ready: "Public questions were read and compared with approved profile facts.",
+  posting_unavailable: "Public questions could not be loaded.",
+  interrupted: "This read did not finish. You can resume the saved task.",
+} as const;
+
+function TaskActivity({ trace }: { trace: ApplicationRunView["trace"] }) {
+  if (!trace.length) return null;
+  return <details>
+    <summary>Tool activity and sources</summary>
+    <ol>
+      {trace.map((step) => <li key={step.tool}>
+        <strong>{step.tool === "job_search" ? "Search public job boards" : "Read application questions"}</strong>
+        <p>{traceMessages[step.status]}</p>
+        {step.tool === "job_search" && step.sources.length > 0 && <ul>
+          {step.sources.map((board) => <li key={board.url}>
+            <a href={board.url} target="_blank" rel="noopener noreferrer">{board.company} on {board.provider}</a>
+            {" ("}{board.status === "ok" ? "checked" : "unavailable"}{")"}
+          </li>)}
+        </ul>}
+        {step.tool === "application_questions" && <a href={step.source} target="_blank" rel="noopener noreferrer">
+          Employer listing (new tab)
+        </a>}
+      </li>)}
+    </ol>
+  </details>;
+}
+
 async function requestTask(init?: RequestInit): Promise<ApplicationRunView | null> {
   const response = await fetch(endpoint, { cache: "no-store", ...init });
   if (!response.ok) throw new Error("Task request was not confirmed");
@@ -149,6 +180,7 @@ export function ApplicationTask() {
         </div>
       )}
 
+      {task && !verify && <TaskActivity trace={task.trace} />}
       {task?.state === "blocked" && <p>{reasons[task.reason]} You can remove this task and try a different search.</p>}
       {!verify && (task?.state === "not_started" || task?.state === "interrupted") && (
         <button type="button" disabled={busy} onClick={() => void update({ action: "advance", runId: task.runId })}>Resume saved task</button>
