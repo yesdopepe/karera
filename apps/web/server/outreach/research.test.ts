@@ -1,0 +1,70 @@
+import { describe, expect, it, vi } from "vitest";
+
+import { gatherIkasResearch, readOfficialSource, researchInput } from "./research";
+
+const apiUrl = "https://ikas.dev/docs/api/getting-started/authentication";
+const aboutUrl = "https://ikas.com/tr/hakkimizda";
+export const htmlApi = "<main><article><p>custom integrations with <b>Private Apps</b></p><code>/api/v1/admin/graphql</code></article></main>";
+export const htmlAbout = '<footer><a href="https://ikas.hrpanda.co/tr">Kariyer</a></footer>';
+const html = (body: string, init: ResponseInit = {}) => new Response(body, { headers: { "content-type": "text/html; charset=utf-8" }, ...init });
+
+describe("official company research uses static sources and never emits a sendable contact", () => {
+  it("captures only narrow prereviewed facts and a browse-only link", async () => {
+    const get = vi.fn(async (url: unknown) => html(url === apiUrl ? htmlApi : htmlAbout));
+    const result = await gatherIkasResearch({ claim: "documented-api", tone: "concise" }, get as typeof fetch);
+    expect(result).toMatchObject({
+      state: "available",
+      factCapture: { url: apiUrl, content: "custom integrations with Private Apps\n/api/v1/admin/graphql" },
+      channel: {
+        verification: "linked-from-official-site", confidence: "high", sourceUrl: aboutUrl,
+        url: "https://ikas.hrpanda.co/tr", email: null, canSend: false,
+      },
+    });
+    expect(get.mock.calls).toMatchObject([[apiUrl, {
+      method: "GET", redirect: "error", credentials: "omit",
+    }], [aboutUrl, {
+      method: "GET", redirect: "error", credentials: "omit",
+    }]]);
+  });
+
+  it("blocks unsupported claims without fetching, and rejects arbitrary source or recipient inputs", async () => {
+    const get = vi.fn();
+    expect(await gatherIkasResearch({ claim: "hiring-claim", tone: "warm" }, get as typeof fetch)).toEqual({ state: "unsupported" });
+    expect(get).not.toHaveBeenCalled();
+    expect(researchInput.safeParse({ claim: "documented-api", tone: "warm", url: apiUrl }).success).toBe(false);
+    expect(researchInput.safeParse({ claim: "documented-api", tone: "warm", recipient: "test@example.invalid" }).success).toBe(false);
+  });
+
+  it("ignores evidence hidden in scripts and unsupported contact storefronts", async () => {
+    const hidden = vi.fn(async () => html("<article><script>custom integrations with Private Apps /api/v1/admin/graphql</script></article>"));
+    expect(await readOfficialSource("api-docs", hidden as typeof fetch)).toEqual({ state: "unsupported" });
+    const get = vi.fn(async (url: unknown) => html(url === apiUrl
+      ? htmlApi : '<footer><a href="https://outside.example.invalid/">Kariyer</a><a href="https://ikas.hrpanda.co/tr">Not a careers label</a></footer>'));
+    expect(await gatherIkasResearch({ claim: "documented-api", tone: "concise" }, get as typeof fetch)).toMatchObject({
+      state: "available", channel: null, channelCapture: null,
+    });
+  });
+
+  it("fails closed on status, media type, byte limit and transport failures", async () => {
+    const responses = [
+      () => html(htmlApi, { status: 503 }),
+      () => html(htmlApi, { headers: { "content-type": "application/json" } }),
+      () => html(htmlApi, { headers: { "content-type": "text/html", "content-length": "750001" } }),
+      () => html("<article>" + " ".repeat(750_001) + "</article>"),
+      () => { throw new Error("untrusted transport details"); },
+    ];
+    for (const makeResponse of responses) {
+      const get = vi.fn(async () => makeResponse());
+      expect(await readOfficialSource("api-docs", get as typeof fetch)).toEqual({ state: "unavailable" });
+    }
+  });
+
+  it("retains different byte digests while irrelevant HTML does not change versioned support", async () => {
+    const old = await readOfficialSource("api-docs", (async () => html(htmlApi)) as typeof fetch);
+    const edit = await readOfficialSource("api-docs", (async () => html("<!-- unrelated -->" + htmlApi)) as typeof fetch);
+    if (old.state !== "available" || edit.state !== "available") throw new Error("expected two captures");
+    expect(old.capture.contentHash).toBe(edit.capture.contentHash);
+    expect(old.capture.responseHash).not.toBe(edit.capture.responseHash);
+    expect(old.capture.chunks).toEqual(edit.capture.chunks);
+  });
+});

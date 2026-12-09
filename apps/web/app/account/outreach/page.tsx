@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { getServerSession } from "@/server/auth/session";
-import { OutreachPilot } from "./pilot-client";
+import { OutreachPilot, OutreachResearch } from "./pilot-client";
 import styles from "./pilot.module.css";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +26,7 @@ export default async function OutreachPage({ searchParams }: { searchParams: Pro
         <p>Review a research-backed sample draft for ikas. Approving it saves a receipt to your account. No email is sent.</p>
       </header>
       <OutreachPilot initialId={initialId} />
+      <OutreachResearch />
     </main>
   );
 }

@@ -1,0 +1,205 @@
+import { createHash } from "node:crypto";
+import { parse, type DefaultTreeAdapterTypes } from "parse5";
+import { z } from "zod";
+
+import { claimSchema, pilotSource, themeSource, toneSchema } from "./pilot";
+
+const aboutUrl = "https://ikas.com/tr/hakkimizda";
+const careersUrl = "https://ikas.hrpanda.co/tr";
+const byteLimit = 750_000;
+const timeoutMs = 4_000;
+const sourceCatalog = {
+  "api-docs": {
+    url: pilotSource.url,
+    label: pilotSource.label,
+    anchors: ["custom integrations with Private Apps", "/api/v1/admin/graphql"],
+  },
+  "theme-docs": {
+    url: themeSource.url,
+    label: themeSource.label,
+    anchors: ["building block of ikas storefronts", "only for early access and beta testers"],
+  },
+  "company-about": { url: aboutUrl, label: "ikas official company website", anchors: [] },
+} as const;
+
+export const researchInput = z.object({ claim: claimSchema, tone: toneSchema }).strict();
+export type ResearchInput = z.infer<typeof researchInput>;
+type SourceId = keyof typeof sourceCatalog;
+type Node = DefaultTreeAdapterTypes.Node;
+const sha256 = (value: string | Uint8Array) => createHash("sha256").update(value).digest("hex");
+
+export type SourceCapture = {
+  id: SourceId;
+  url: string;
+  label: string;
+  capturedAt: string;
+  responseHash: string;
+  contentHash: string;
+  content: string;
+  chunks: Array<{ hash: string; text: string }>;
+};
+
+export type OfficialChannel = {
+  id: "ikas-careers";
+  kind: "careers-page";
+  label: "ikas careers page";
+  url: typeof careersUrl;
+  sourceUrl: typeof aboutUrl;
+  verification: "linked-from-official-site";
+  confidence: "high";
+  email: null;
+  canSend: false;
+};
+
+export type ContactCandidate = OfficialChannel | {
+  id: string;
+  kind: "mailbox";
+  email: string;
+  provider: string;
+  sourceUrl: string;
+  confidence: number;
+  verification: "unverified" | "risky" | "invalid" | "verified";
+};
+
+// A future contact vendor reports candidates only. It cannot send, change the
+// approved company identity, or turn its own confidence into send permission.
+export interface ContactDiscoveryProvider<T extends ContactCandidate = ContactCandidate> {
+  discover(input: { company: "ikas"; evidence: SourceCapture | null }): Promise<readonly T[]>;
+}
+
+const noExecutable = new Set(["script", "style", "template", "noscript", "svg", "iframe", "object"]);
+
+function childNodes(node: Node): readonly Node[] {
+  return "childNodes" in node ? node.childNodes : [];
+}
+
+function ignored(node: Node) {
+  return "tagName" in node && (noExecutable.has(node.tagName) ||
+    node.attrs.some((attr) => attr.name === "hidden" || (attr.name === "aria-hidden" && attr.value === "true")));
+}
+
+function* elements(root: Node): Generator<DefaultTreeAdapterTypes.Element> {
+  const stack = [root];
+  while (stack.length) {
+    const node = stack.pop()!;
+    if (ignored(node)) continue;
+    if ("tagName" in node) yield node;
+    const children = childNodes(node);
+    for (let i = children.length - 1; i >= 0; i--) stack.push(children[i]);
+  }
+}
+
+function sourceText(root: Node) {
+  const text: string[] = [];
+  const stack = [root];
+  while (stack.length) {
+    const node = stack.pop()!;
+    if (ignored(node)) continue;
+    if ("value" in node) text.push(node.value);
+    const children = childNodes(node);
+    for (let i = children.length - 1; i >= 0; i--) stack.push(children[i]);
+  }
+  return text.join(" ").normalize("NFC").replace(/\s+/gu, " ");
+}
+
+function collectFragments(id: SourceId, data: Uint8Array): string[] {
+  const document = parse(new TextDecoder("utf-8", { fatal: true }).decode(data));
+  if (id === "company-about") {
+    const footer = [...elements(document)].find(({ tagName }) => tagName === "footer");
+    if (!footer) return [];
+    const isLinked = [...elements(footer)].some((node) =>
+      node.tagName === "a" && sourceText(node).trim() === "Kariyer" &&
+      node.attrs.some((attr) => attr.name === "href" && attr.value === careersUrl));
+    return isLinked ? [careersUrl] : [];
+  }
+  const article = [...elements(document)].find(({ tagName }) => tagName === "article");
+  if (!article) return [];
+  const content = sourceText(article);
+  const pieces = sourceCatalog[id].anchors;
+  // Only these narrow reviewed text fragments enter the persisted evidence.
+  // A webpage never becomes a system prompt, template, or tool target.
+  return pieces.every((piece) => content.includes(piece)) ? [...pieces] : [];
+}
+
+async function boundedBytes(response: Response): Promise<Uint8Array | null> {
+  const mime = response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
+  const length = Number(response.headers.get("content-length"));
+  if (!response.ok || mime !== "text/html" || length > byteLimit || !response.body) {
+    await response.body?.cancel();
+    return null;
+  }
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const next = await reader.read();
+      if (next.done) break;
+      total += next.value.length;
+      if (total > byteLimit) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(next.value);
+    }
+    return Buffer.concat(chunks, total);
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+/** Only server-selected source IDs reach this GET. Never follows redirects. */
+export async function readOfficialSource(
+  id: SourceId, fetcher: typeof fetch = fetch, now: () => Date = () => new Date(),
+): Promise<{ state: "available"; capture: SourceCapture } | { state: "unavailable" | "unsupported" }> {
+  const source = sourceCatalog[id];
+  try {
+    const response = await fetcher(source.url, {
+      method: "GET", redirect: "error", cache: "no-store", credentials: "omit",
+      signal: AbortSignal.timeout(timeoutMs),
+      headers: { Accept: "text/html" },
+    });
+    if (response.redirected || (response.url !== "" && response.url !== source.url)) {
+      await response.body?.cancel();
+      return { state: "unavailable" };
+    }
+    const data = await boundedBytes(response);
+    if (data === null) return { state: "unavailable" };
+    const fragments = collectFragments(id, data);
+    if (!fragments.length) return { state: "unsupported" };
+    const content = fragments.join("\n");
+    return { state: "available", capture: {
+      id, url: source.url, label: source.label, capturedAt: now().toISOString(),
+      responseHash: sha256(data), contentHash: sha256(content), content,
+      chunks: fragments.map((text) => ({ hash: sha256(text), text })),
+    } };
+  } catch {
+    // Fail closed without logging third-party HTML or network errors.
+    return { state: "unavailable" };
+  }
+}
+
+export const officialChannelProvider: ContactDiscoveryProvider<OfficialChannel> = {
+  async discover({ evidence }) {
+    return evidence?.id === "company-about" && evidence.url === aboutUrl &&
+      evidence.chunks.length === 1 && evidence.chunks[0]?.text === careersUrl
+      ? [{
+        id: "ikas-careers", kind: "careers-page", label: "ikas careers page",
+        url: careersUrl, sourceUrl: aboutUrl, verification: "linked-from-official-site",
+        confidence: "high", email: null, canSend: false,
+      }]
+      : [];
+  },
+};
+
+export async function gatherIkasResearch(input: ResearchInput, fetcher: typeof fetch = fetch) {
+  if (input.claim === "hiring-claim") return { state: "unsupported" } as const;
+  const [facts, about] = await Promise.all([
+    readOfficialSource(input.claim === "documented-api" ? "api-docs" : "theme-docs", fetcher),
+    readOfficialSource("company-about", fetcher),
+  ]);
+  if (facts.state !== "available") return { state: facts.state } as const;
+  const channelCapture = about.state === "available" ? about.capture : null;
+  const [channel] = await officialChannelProvider.discover({ company: "ikas", evidence: channelCapture });
+  return { state: "available", factCapture: facts.capture, channelCapture, channel: channel ?? null } as const;
+}

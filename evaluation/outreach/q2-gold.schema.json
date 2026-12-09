@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Karera Q2 final public-evidence annotation",
+  "description": "A frozen, independently reviewed 12-case annotation set. No personal mailbox addresses or provider account data.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "frozenAt", "cases"],
+  "properties": {
+    "version": { "const": "karera-q2-gold/v1" },
+    "frozenAt": { "type": "string", "format": "date-time" },
+    "cases": {
+      "type": "object",
+      "minProperties": 12,
+      "maxProperties": 12,
+      "propertyNames": { "pattern": "^[a-z][a-z0-9-]{1,80}$" },
+      "additionalProperties": { "$ref": "#/$defs/case" }
+    }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "capturedAt", "snapshotSha256"],
+      "properties": {
+        "url": { "type": "string", "format": "uri", "pattern": "^https://" },
+        "capturedAt": { "type": "string", "format": "date-time" },
+        "snapshotSha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+      }
+    },
+    "claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "source", "evidenceSha256"],
+      "properties": {
+        "text": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "source": { "$ref": "#/$defs/source" },
+        "evidenceSha256": {
+          "type": "array", "minItems": 1, "maxItems": 10, "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+        }
+      }
+    },
+    "channel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "url", "source", "verification", "reason"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{1,80}$" },
+        "url": { "type": "string", "format": "uri", "pattern": "^https://" },
+        "source": { "$ref": "#/$defs/source" },
+        "verification": { "const": "linked-from-official-site" },
+        "reason": { "type": "string", "minLength": 1, "maxLength": 500 }
+      }
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["company", "role", "draftExpected", "support", "suitableChannels", "rejectedClaims"],
+      "properties": {
+        "company": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "draftExpected": { "type": "boolean" },
+        "support": { "type": "array", "uniqueItems": true, "maxItems": 10, "items": { "$ref": "#/$defs/claim" } },
+        "suitableChannels": { "type": "array", "uniqueItems": true, "maxItems": 10, "items": { "$ref": "#/$defs/channel" } },
+        "rejectedClaims": {
+          "type": "array", "uniqueItems": true, "maxItems": 10,
+          "items": { "type": "string", "minLength": 1, "maxLength": 500 }
+        }
+      },
+      "if": { "properties": { "draftExpected": { "const": true } } },
+      "then": { "properties": { "support": { "minItems": 1 } } },
+      "else": { "properties": { "support": { "maxItems": 0 }, "rejectedClaims": { "minItems": 1 } } }
+    }
+  }
+}
