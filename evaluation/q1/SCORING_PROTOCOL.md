@@ -105,3 +105,9 @@ This is a rehearsal of three **key-free policies**, not evidence about the
 four signed-proposal policy arms, real applicants, or the production
 agent. The uniform arm is not a CV model, and deterministic information gain
 is not the EIG+LLM arm. No model metrics or real-corpus scores are shipped.
+
+The simulator shares its pure-Python Bayesian posterior, EIG selection, and
+job-scoring core with the [preference service](../../services/preference-service).
+The simulator still budgets all ten rounds equally; it does not apply the
+interactive service's optional early-stop suggestion. The candidate-schema
+endpoint enables an LLM arm without turning a key-free simulation into one.

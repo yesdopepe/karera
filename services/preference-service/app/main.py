@@ -1,7 +1,10 @@
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
 
-app = FastAPI(title="Karera Preference Service", version="0.1.0")
+from app.learning import router as preference_learning
+
+app = FastAPI(title="Karera Preference Service", version="0.2.0")
+app.include_router(preference_learning)
 
 DIMENSIONS = ["work_mode", "task", "seniority", "location", "company_type"]
 
