@@ -50,6 +50,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test evaluation/q3/run.test.mjs
+      - run: node --test evaluation/outreach/score.test.mjs
+      - run: pnpm --dir apps/web exec vitest run --root ../.. evaluation/outreach/pilot.integration.test.ts
       - run: pnpm build
       - name: Verify resumable application checkpoints against disposable PostgreSQL
         env:
