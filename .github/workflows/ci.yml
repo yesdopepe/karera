@@ -49,7 +49,7 @@ jobs:
       - run: pnpm --filter @karera/web db:migrate
       - run: pnpm typecheck
       - run: pnpm test
-      - run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test evaluation/q3/run.test.mjs
+      - run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test evaluation/q3/run.test.mjs evaluation/q3/real-score.test.mjs
       - run: pnpm build
       - name: Verify resumable application checkpoints against disposable PostgreSQL
         env:
