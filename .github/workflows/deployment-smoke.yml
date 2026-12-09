@@ -22,7 +22,7 @@ jobs:
           umask 077
           archive="$(mktemp)"
           trap 'rm -f "$archive"' EXIT
-          node --test apps/web/scripts/operations-observer.test.mjs
+          node --test apps/web/scripts/operations-observer.node.mjs
           infra/stack init
           infra/stack config --quiet
           infra/stack up --build --wait --wait-timeout 180
