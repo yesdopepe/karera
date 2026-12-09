@@ -39,6 +39,15 @@ globalThis.fetch = async (input, init) => {
   });
   if (value === lever + "?mode=json&limit=501") return Response.json([leverPosting]);
   if (value === lever + "/" + leverId + "?mode=json") return Response.json(leverPosting);
+  if (value === leverPosting.hostedUrl + "/apply") {
+    return new Response(`<!doctype html><meta property="og:url" content="${value}">
+      <form id="application-form" method="post"><ul>
+        <li class="application-question"><div class="application-label">Email</div><input type="email" data-qa="email-input" name="email" required></li>
+        <li class="application-question"><div class="application-label">LinkedIn URL</div><input name="urls[LinkedIn]" required></li>
+        <li class="application-question"><div class="application-label">Education (If Other)</div><input name="education-other"></li>
+        <li class="application-question"><div class="application-label">Resume/CV <span class="required">✱</span></div><input name="resume" type="file"></li>
+      </ul></form>`, { headers: { "content-type": "text/html; charset=utf-8" } });
+  }
   if (value === "https://api.lever.co/v0/postings/commencis?mode=json&limit=501") {
     return Response.json({}, { status: 503 });
   }

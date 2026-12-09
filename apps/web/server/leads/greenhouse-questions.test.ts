@@ -138,6 +138,32 @@ describe("public Greenhouse application questions", () => {
     }
   });
 
+  it("reads nested compliance questions without exposing sensitive content or guessing", async () => {
+    const result = await reader(body([question("Email", [field("email")])], {
+      compliance: [{ type: "eeoc", questions: [
+        question("Sensitive optional attribute", [field("attr", "multi_value_single_select")], false),
+        question("Sensitive required attestation", [field("attestation", "multi_value_single_select")]),
+        { label: "Sensitive unverified metadata", fields: [field("unknown")] },
+      ] }],
+    }))(id);
+    if (result.status !== "ready") throw new Error("Expected parsed questions");
+    expect(result.questions.slice(1).map((q) => [q.id, q.required, q.requirementUnverified, q.suggest])).toEqual([
+      ["manual-compliance-1", false, undefined, null],
+      ["manual-compliance-2", true, undefined, null],
+      ["manual-compliance-3", false, true, null],
+    ]);
+    expect(JSON.stringify(result)).not.toContain("Sensitive");
+  });
+
+  it("reports an incomplete inventory if a nested compliance section exceeds the cap", async () => {
+    const result = await reader(body([question("Email", [field("email")])], {
+      compliance: [{ type: "eeoc", questions: Array.from({ length: 121 }, () => question("Sensitive", [field("a")], false)) }],
+    }))(id);
+    if (result.status !== "ready") throw new Error("Expected parsed questions");
+    expect(result.questions).toHaveLength(122);
+    expect(result.questions.at(-1)).toMatchObject({ id: "manual-compliance-more", requirementUnverified: true, suggest: null });
+  });
+
   it("rejects different posting IDs or disallowed destinations even on otherwise valid responses", async () => {
     for (const extra of [
       { id: 1 },
