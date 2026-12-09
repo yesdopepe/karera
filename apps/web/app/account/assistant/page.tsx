@@ -25,13 +25,14 @@ export default async function AssistantPage() {
     <main className={styles.shell}>
       <div className={styles.frame}>
         <header className={styles.header}>
-          <Link href="/account">← Your account</Link>
-          <span className={styles.pill}>{externalProvider ? "Optional " + externalProvider + " interpretation" : "Rule-based preview"}</span>
+          <Link href="/account" className={styles.accountLink}><span aria-hidden="true">←</span> Your account</Link>
+          <span className={styles.pill}>{externalProvider ? "Optional " + externalProvider + " interpretation" : "No external AI provider"}</span>
         </header>
         <div className={styles.hero}>
-          <p className={styles.eyebrow}>Karera workspace</p>
+          <p className={styles.eyebrow}>Karera / Career workspace</p>
           <h1>Career assistant</h1>
-          <p>Talk through a job search, application, or outreach draft. I’ll ask what’s missing, then give you a place to review the next step.</p>
+          <p>Find roles, prepare applications, and review outreach drafts. You decide what goes out.</p>
+          <div className={styles.heroMark} aria-hidden="true"><span>K</span></div>
         </div>
         <Conversation externalProvider={externalProvider} canSaveChat={canSaveChat} />
       </div>
