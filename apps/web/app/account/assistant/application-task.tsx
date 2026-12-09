@@ -136,9 +136,10 @@ export function ApplicationTask() {
       {task?.state === "review_ready" && (
         <div className={styles.result}>
           <p><strong>{task.review.title}</strong></p>
-          <p>{task.review.preparedCount} answer(s) prepared. {task.review.outstandingRequired.length} required field(s) still need review.</p>
+          <p>{task.review.preparedCount} answer(s) prepared. {task.review.outstandingRequired.length} confirmed required question(s) still need review.</p>
+          <p>Check the full review and employer form for unverified or conditional requirements.</p>
           {task.review.outstandingRequired.length > 0 && <details>
-            <summary>See required fields</summary>
+            <summary>See confirmed required questions</summary>
             <ul>{task.review.outstandingRequired.map((field, i) => <li key={i}>{field}</li>)}</ul>
           </details>}
           <div className={styles.links}>

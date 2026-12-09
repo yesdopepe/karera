@@ -1,9 +1,9 @@
 // Read-only Greenhouse Job Board API; questions=true exposes public application
 // metadata. No application input, personal data or API key is sent here.
 // https://docs.greenhouse.io/job-board.html#retrieve-a-job
-type Suggestion = "firstName" | "lastName" | "email" | "phone";
+import type { ApplicationControl, ApplicationFieldKey, ApplicationQuestion as ReviewQuestion } from "../../app/account/application-preview/greenhouse/answers";
 export const releaseToolQuestionLabel = "Tell us about a release, deployment or CI/CD tool you built yourself, in Go or Ruby. What problem did it solve, what did you personally write, and what improved because of it?";
-type ApplicationQuestion = { id: string; label: string; required: boolean; suggest: Suggestion | null; draftKind?: "release_tool" };
+type ApplicationQuestion = ReviewQuestion & { draftKind?: "release_tool" };
 export type GreenhouseApplicationResult =
   | { status: "ready"; title: string; url: string; questions: ApplicationQuestion[] }
   | { status: "not_found" | "unavailable" | "no_questions" };
@@ -11,6 +11,7 @@ export type GreenhouseApplicationResult =
 const MAX_BODY_BYTES = 1024 * 1024;
 const MAX_QUESTIONS = 120;
 const MAX_FIELDS = 20;
+const MAX_CHOICES = 300;
 const REQUEST_TIMEOUT_MS = 5_000;
 const BOARD = "gitlab";
 const JOB_ID = /^[1-9][0-9]{0,17}$/;
@@ -55,14 +56,21 @@ function safePostingUrl(value: unknown, id: string) {
   }
 }
 
-function suggestField(fields: readonly unknown[], label: string): Suggestion | null {
+function suggestField(fields: readonly unknown[], label: string): ApplicationFieldKey | null {
   if (fields.length !== 1) return null;
   const field = object(fields[0]);
-  // Greenhouse's canonical contact fields are described as input_text in
-  // the provider response, including email and phone. No custom field IDs,
-  // unknown field types, alternate values or labels can activate a suggestion.
-  if (!field || field.type !== "input_text") return null;
+  // Check the control and exact label as well as its ID. The only custom
+  // question allowed is an unambiguous LinkedIn profile request.
+  if (!field) return null;
   const name = label.trim().toLowerCase();
+  if (field.type === "input_text") {
+    if (field.name === "website" && name === "portfolio url") return "portfolioUrl";
+    if ((field.name === "linkedin" || /^question_\d+$/.test(String(field.name))) &&
+        /^(?:linkedin profile|linkedin url|linkedin profile url)$/.test(name)) return "linkedinUrl";
+  }
+  if ((field.type === "input_text" || field.type === "input_date") &&
+      field.name === "start_date" && name === "earliest start date") return "earliestStartDate";
+  if (field.type !== "input_text") return null;
   switch (field.name) {
     case "first_name": return name === "first name" ? "firstName" : null;
     case "last_name": return name === "last name" ? "lastName" : null;
@@ -72,24 +80,57 @@ function suggestField(fields: readonly unknown[], label: string): Suggestion | n
   }
 }
 
+const controlKinds = new Map<string, ApplicationControl["kind"]>([
+  ["input_text", "text"], ["textarea", "long text"], ["input_date", "date"],
+  ["input_file", "file upload"], ["multi_value_single_select", "single choice"],
+  ["multi_value_multi_select", "multiple choice"],
+]);
+
+function describeControl(field: Record<string, unknown>): ApplicationControl {
+  const kind = controlKinds.get(String(field.type)) ?? "other";
+  return (kind === "single choice" || kind === "multiple choice") && Array.isArray(field.values)
+    ? { kind, choiceCount: field.values.length }
+    : { kind };
+}
+
+function publishedResidenceOptions(field: Record<string, unknown>, label: string): string[] | undefined {
+  if (field.type !== "multi_value_single_select" || !/^question_\d+$/.test(String(field.name)) ||
+      !/^what is your current country of residence\?$/i.test(label) ||
+      !Array.isArray(field.values) || !field.values.length || field.values.length > MAX_CHOICES) return undefined;
+  const choices = field.values.map((entry) => {
+    const option = object(entry);
+    // For exact matching, don't normalize arbitrary HTML or truncated labels.
+    return typeof option?.label === "string" && option.label.length <= 100 &&
+      !/[<>\p{Cc}\p{Cf}]/u.test(option.label) && option.label.trim() ? option.label.trim() : null;
+  });
+  return choices.every((choice): choice is string => choice !== null) ? choices : undefined;
+}
+
 function readCoreQuestions(rows: unknown[]): ApplicationQuestion[] | null {
   if (rows.length > MAX_QUESTIONS) return null;
   const questions: ApplicationQuestion[] = [];
   for (const [index, value] of rows.entries()) {
     const question = object(value);
-    if (!question || typeof question.required !== "boolean" || !Array.isArray(question.fields) ||
+    if (!question || (question.required != null && typeof question.required !== "boolean") ||
+        !Array.isArray(question.fields) ||
         !question.fields.length || question.fields.length > MAX_FIELDS) return null;
     if (question.fields.some((field) => {
       const f = object(field);
       return !f || typeof f.name !== "string" || typeof f.type !== "string";
     })) return null;
-    if (question.fields.every((field) => object(field)?.type === "input_hidden")) continue;
+    const visible = (question.fields as Record<string, unknown>[]).filter((field) => field.type !== "input_hidden");
+    if (!visible.length) continue;
     const label = plainText(question.label, 300);
     if (!label) return null;
+    const known = typeof question.required === "boolean";
+    const residenceOptions = known && question.fields.length === 1 ? publishedResidenceOptions(visible[0], label) : undefined;
     questions.push({
-      id: `question-${index + 1}`, label, required: question.required,
-      suggest: suggestField(question.fields, label),
-      ...(label === releaseToolQuestionLabel && question.fields.length === 1 && object(question.fields[0])?.type === "textarea"
+      id: `question-${index + 1}`, label, required: question.required === true,
+      ...(!known ? { requirementUnverified: true } : {}),
+      suggest: !known ? null : residenceOptions ? "residenceCountry" : suggestField(question.fields, label),
+      controls: visible.map(describeControl),
+      ...(residenceOptions ? { residenceOptions } : {}),
+      ...(known && label === releaseToolQuestionLabel && question.fields.length === 1 && object(question.fields[0])?.type === "textarea"
         ? { draftKind: "release_tool" as const } : {}),
     });
   }
@@ -98,14 +139,47 @@ function readCoreQuestions(rows: unknown[]): ApplicationQuestion[] | null {
 
 function supplementalQuestions(body: Record<string, unknown>): ApplicationQuestion[] {
   const manual: ApplicationQuestion[] = [];
-  const locations = Array.isArray(body.location_questions)
-    ? body.location_questions.slice(0, MAX_QUESTIONS).map(object).filter((q) =>
-      q && typeof q.required === "boolean" && Array.isArray(q.fields) && q.fields.some((field) => object(field)?.type === "input_text"),
-    )
-    : [];
-  if (locations.length) manual.push({
-    id: "manual-location", label: "Location (complete on the employer’s form)",
-    required: locations.some((q) => q?.required === true), suggest: null,
+  const locations = body.location_questions;
+  if (Array.isArray(locations)) {
+    for (const [index, value] of locations.slice(0, MAX_QUESTIONS).entries()) {
+      const q = object(value);
+      const visible = Array.isArray(q?.fields) ? q.fields.slice(0, MAX_FIELDS).map(object)
+        .filter((f): f is Record<string, unknown> => f !== null && typeof f.type === "string" && f.type !== "input_hidden") : [];
+      // Coordinates and other provider-managed hidden controls are not user answers.
+      if (Array.isArray(q?.fields) && q.fields.length && q.fields.every((f) => object(f)?.type === "input_hidden")) continue;
+      const known = typeof q?.required === "boolean" && visible.length > 0 && Array.isArray(q.fields) &&
+        q.fields.length <= MAX_FIELDS && q.fields.every((field) => typeof object(field)?.type === "string");
+      manual.push({
+        id: index === 0 ? "manual-location" : `manual-location-${index + 1}`,
+        label: plainText(q?.label, 300) ?? "Location (complete on the employer’s form)",
+        required: known && q?.required === true, suggest: null, controls: visible.map(describeControl),
+        ...(!known ? { requirementUnverified: true } : {}),
+      });
+    }
+    if (locations.length > MAX_QUESTIONS) manual.push({
+      id: "manual-location-more", label: "Additional location requirements", required: false, suggest: null, requirementUnverified: true,
+    });
+  } else if (locations != null) manual.push({
+    id: "manual-location", label: "Location (complete on the employer’s form)", required: false, suggest: null, requirementUnverified: true,
+  });
+
+  // EEOC questions are distinct from GDPR consent rules. Retain requiredness
+  // and the number of groups without forwarding their labels or answer values.
+  if (Array.isArray(body.compliance)) {
+    for (const [index, value] of body.compliance.slice(0, MAX_QUESTIONS).entries()) {
+      const q = object(value);
+      if (Array.isArray(q?.fields) && q.fields.length && q.fields.every((field) => object(field)?.type === "input_hidden")) continue;
+      manual.push({
+        id: `manual-compliance-${index + 1}`, label: `Compliance question ${index + 1} (review on the employer’s form)`,
+        required: q?.required === true, suggest: null,
+        ...(typeof q?.required !== "boolean" ? { requirementUnverified: true } : {}),
+      });
+    }
+    if (body.compliance.length > MAX_QUESTIONS) manual.push({
+      id: "manual-compliance-more", label: "Additional compliance questions", required: false, suggest: null, requirementUnverified: true,
+    });
+  } else if (body.compliance != null) manual.push({
+    id: "manual-compliance", label: "Compliance requirements", required: false, suggest: null, requirementUnverified: true,
   });
 
   const compliance = Array.isArray(body.data_compliance)
@@ -118,11 +192,21 @@ function supplementalQuestions(body: Record<string, unknown>): ApplicationQuesti
   }
 
   const demographics = object(body.demographic_questions)?.questions;
+  if (body.demographic_questions != null && !Array.isArray(demographics)) manual.push({
+    id: "manual-demographics", label: "Demographic requirements", required: false, suggest: null, requirementUnverified: true,
+  });
   if (Array.isArray(demographics)) {
-    const known = demographics.slice(0, MAX_QUESTIONS).map(object).filter((q) => q && typeof q.required === "boolean");
-    if (known.length) manual.push({
-      id: "manual-demographics", label: "Demographic section (review on the employer’s form)",
-      required: known.some((q) => q?.required === true), suggest: null,
+    for (const [index, value] of demographics.slice(0, MAX_QUESTIONS).entries()) {
+      const q = object(value);
+      manual.push({
+        id: index === 0 ? "manual-demographics" : `manual-demographics-${index + 1}`,
+        label: `Demographic question ${index + 1} (review on the employer’s form)`,
+        required: q?.required === true, suggest: null,
+        ...(typeof q?.required !== "boolean" ? { requirementUnverified: true } : {}),
+      });
+    }
+    if (demographics.length > MAX_QUESTIONS) manual.push({
+      id: "manual-demographics-more", label: "Additional demographic questions", required: false, suggest: null, requirementUnverified: true,
     });
   }
   return manual;

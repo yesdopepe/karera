@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { blankDraft, buildReview } from "../../app/account/application-preview/greenhouse/answers";
 import { makeGreenhouseQuestionReader } from "./greenhouse-questions";
 
 const id = "8916232002";
@@ -42,12 +43,12 @@ describe("public Greenhouse application questions", () => {
     await expect(read(id)).resolves.toEqual({
       status: "ready", title: "Delivery & Release", url: `https://job-boards.greenhouse.io/gitlab/jobs/${id}`,
       questions: [
-        { id: "question-1", label: "First Name", required: true, suggest: "firstName" },
-        { id: "question-2", label: "Last Name", required: true, suggest: "lastName" },
-        { id: "question-3", label: "Email", required: true, suggest: "email" },
-        { id: "question-4", label: "Phone", required: false, suggest: "phone" },
-        { id: "question-5", label: "Résumé /CV", required: true, suggest: null },
-        { id: "question-6", label: "Work authorization?", required: true, suggest: null },
+        { id: "question-1", label: "First Name", required: true, suggest: "firstName", controls: [{ kind: "text" }] },
+        { id: "question-2", label: "Last Name", required: true, suggest: "lastName", controls: [{ kind: "text" }] },
+        { id: "question-3", label: "Email", required: true, suggest: "email", controls: [{ kind: "text" }] },
+        { id: "question-4", label: "Phone", required: false, suggest: "phone", controls: [{ kind: "text" }] },
+        { id: "question-5", label: "Résumé /CV", required: true, suggest: null, controls: [{ kind: "file upload" }, { kind: "long text" }] },
+        { id: "question-6", label: "Work authorization?", required: true, suggest: null, controls: [{ kind: "single choice" }] },
       ],
     });
   });
@@ -63,6 +64,62 @@ describe("public Greenhouse application questions", () => {
     const result = await read(id);
     expect(result.status).toBe("ready");
     if (result.status === "ready") expect(result.questions.map((q) => q.suggest)).toEqual([null, null, null, null, null]);
+  });
+
+  it("maps exact reusable questions but rejects lookalikes and different controls", async () => {
+    const read = reader(body([
+      question("Portfolio URL", [field("website")]),
+      question("Earliest start date", [field("start_date", "input_date")]),
+      question("LinkedIn profile URL", [field("question_974")]),
+      question("Your reference's LinkedIn URL", [field("question_975")]),
+      question("Portfolio URL", [field("website", "input_file")]),
+      question("Earliest start date", [field("start_date"), field("other")]),
+      question("LinkedIn URL", [field("question_976", "multi_value_single_select")]),
+      question("Portfolio URL", [field("question_977")]),
+    ]));
+    const result = await read(id);
+    expect(result.status).toBe("ready");
+    if (result.status === "ready") expect(result.questions.map((q) => q.suggest)).toEqual([
+      "portfolioUrl", "earliestStartDate", "linkedinUrl", null, null, null, null, null,
+    ]);
+  });
+
+  it("prepares an exact published residence option from an approved fact only", async () => {
+    const option = (label: string) => ({ label, value: 1 });
+    const single = (values: unknown[]) => [{ ...field("question_123", "multi_value_single_select"), values }];
+    const label = "What is your current country of residence?";
+    const result = await reader(body([
+      question(label, single([option("Turkey"), option("Germany")])),
+      question(label, single([option("Turkey"), option("Türkiye")])),
+      question(label, single([option("Germany")])),
+      question(label, single([option("<b>Turkey</b>")])),
+      question("Are you authorized to work in Turkey?", single([option("Turkey")])),
+      question("Please choose the country in which you are located.", single([option("Turkey")])),
+    ]))(id);
+    if (result.status !== "ready") throw new Error("Expected parsed questions");
+    const approved = buildReview(result.questions, { ...blankDraft, residenceCountry: "Türkiye" });
+    expect(approved.answers.map((answer) => answer.state)).toEqual(["ready", "manual", "manual", "manual", "manual", "manual"]);
+    expect(approved.answers[0]).toMatchObject({ value: "Turkey", controls: [{ kind: "single choice", choiceCount: 2 }] });
+    expect(buildReview(result.questions, blankDraft).ready).toBe(0);
+  });
+
+  it("keeps groups separate and never treats missing requiredness as optional", async () => {
+    const result = await reader(body([{ label: "Email", fields: [field("email")] }], {
+      location_questions: [
+        question("City", [field("location")]),
+        question("Street", [field("street")], false),
+        { label: "Extra city control", fields: [field("other")] },
+        question("Hidden latitude", [field("latitude", "input_hidden")]),
+      ],
+      compliance: [question("Sensitive attest", [field("other")], false)],
+      demographic_questions: { questions: [{ required: false }, { required: true }] },
+    }))(id);
+    if (result.status !== "ready") throw new Error("Expected parsed questions");
+    expect(result.questions.map((q) => [q.id, q.requirementUnverified ? "unknown" : q.required, q.suggest])).toEqual([
+      ["question-1", "unknown", null], ["manual-location", true, null], ["manual-location-2", false, null], ["manual-location-3", "unknown", null],
+      ["manual-compliance-1", false, null], ["manual-demographics", false, null], ["manual-demographics-2", true, null],
+    ]);
+    expect(JSON.stringify(result)).not.toMatch(/Sensitive attest|Hidden latitude/);
   });
 
   it("shows minimal supplemental manual groups without exposing answer options or hidden metadata", async () => {

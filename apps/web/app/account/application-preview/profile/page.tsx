@@ -31,9 +31,9 @@ export default async function ApplicationProfilePage() {
         <header className={styles.hero}>
           <p className={styles.eyebrow}>Application review · Private profile</p>
           <h1 id="application-profile-heading">Approve details for application previews</h1>
-          <p>Save contact facts once and see them suggested when you open a supported application. Karera does not use your sign-in details, fill an employer’s form, or submit anything.</p>
+          <p>Save application details once and see them suggested when you open a supported application. Karera does not use your sign-in details, fill an employer’s form, or submit anything.</p>
         </header>
-        {approved && <p role="status">Application contact details are approved for reuse.</p>}
+        {approved && <p role="status">Application details are approved for reuse.</p>}
         <p><Link href="/account/application-preview/profile/cv" prefetch={false}>Review work facts from a CV</Link></p>
         <ProfileForm key={approved?.approvedAt ?? "empty"} approvedContact={approved?.contact ?? null} />
         {approved && (
