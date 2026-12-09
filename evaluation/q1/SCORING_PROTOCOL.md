@@ -68,9 +68,8 @@ answer-conditioned beliefs and held-out scoring. It works on the pinned #30
 v2 synthetic fixtures without credentials. Example from the repo root:
 
 ```sh
-git fetch origin pull/30/head
-git show aecbf0c9c0dbf214ef6fa148633fb1f6dc131c70:evaluation/q1/profiles.v2.json > /tmp/karera-q1-profiles-v2.json
-python evaluation/q1/rehearsal.py --profiles /tmp/karera-q1-profiles-v2.json --pair-seed 401
+python evaluation/q1/generate_profiles.py --check
+python evaluation/q1/rehearsal.py --profiles evaluation/q1/profiles.v2.json --pair-seed 401
 python -m unittest discover -s evaluation/q1
 ```
 

@@ -1,21 +1,10 @@
 # Lever application preparation (review-only)
 
-1. Sign in and open **Find job leads**. Search for a role or browse.
-2. On a supported Midas or Commencis result, choose **Prepare contact details**.
-3. Karera checks the exact public posting and shows its official link. Review the
-   contact checklist, and copy any approved details you choose. With no approved
-   facts the checklist stays blank; it never substitutes account identity.
-4. Open the official posting to verify required fields, questions, uploads,
-   eligibility and consent before deciding whether to apply yourself.
+1. Sign in and open **Find job leads**.
+2. On a supported Midas or Commencis result, choose **Review Lever form**.
+3. Review the detected required, optional and unverified questions. Karera prepares copyable values only when the published control exactly matches an approved profile fact. It never substitutes account identity.
+4. Open the official form to check conditional requirements, uploads, consent and eligibility. Karera does not enter anything into the employer form or submit it.
 
-Lever’s [official Postings API](https://github.com/lever/postings-api#introduction)
-does not expose employer-specific questions. The checklist is not a reproduction
-of an employer’s form and cannot establish application completeness or
-required-field accuracy. The Greenhouse preview is separate and still reads
-public question metadata for its supported board.
+The [Lever Postings API](https://github.com/lever/postings-api#introduction) does not expose custom questions. Karera therefore reads the allowlisted public apply page using bounded HTTPS GETs without redirects or credentials. It parses the static HTML without executing scripts or loading subresources. If the form cannot be verified, the generic contact checklist is explicitly not an employer form.
 
-Karera uses fixed read-only HTTPS provider endpoints, validates the posting ID
-and canonical hosted URL, and sends no profile data or credentials to Lever.
-It does not visit an application URL, fill an employer form, submit an
-application, or send email. Provider errors and closed/unsupported listings
-are shown without exposing approved contact details.
+The [read-only benchmark](../evaluation/q3/REAL_FORMS.md) measures static form detection and exact prepared suggestions. It does not establish correctness on browser-only or conditional controls.

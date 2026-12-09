@@ -57,8 +57,7 @@ export function applicationPreviewHref(job: { id: string; provider: string; url:
   return `/account/application-preview/greenhouse/${match[1]}`;
 }
 
-// A separate handoff keeps callers of the live Greenhouse question helper from
-// mistaking a Lever contact checklist for verified application questions.
+// Lever hosted forms use a separate review route and metadata adapter.
 export function leverApplicationPreviewHref(job: { id: string; provider: string; url: string }) {
   if (job.provider !== "Lever") return null;
   const [provider, board, id, ...extra] = job.id.split(":");
