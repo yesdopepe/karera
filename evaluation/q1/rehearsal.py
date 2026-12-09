@@ -2,91 +2,31 @@
 """Key-free Q1 policy rehearsal. Not the four proposal arms or a product benchmark."""
 from argparse import ArgumentParser
 from collections import Counter
-from dataclasses import dataclass
 from hashlib import sha256
-from itertools import combinations, permutations, product
+from itertools import combinations, product
 import json
-from math import log2
 from pathlib import Path
 import random
 from statistics import fmean
+import sys
 
 from scoring import ARCHETYPES, ROUNDS, auc, need
 
-DIMENSIONS = ("work_mode", "task_family", "seniority", "location_market", "company_type")
-CATEGORY = "category"
-PRIORITY = "priority"
+# Use exactly the service's posterior, ranking, and EIG policy. Adding the
+# repository service path keeps this offline CLI standard-library-only.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "services/preference-service"))
+from karera_preference.core import (
+    BANK, DIMENSIONS, CATEGORY, PRIORITY, Belief, Question, estimate,
+    select_informative_question, sign,
+)
+
 ARMS = ("static_prior", "fixed_questions", "deterministic_information_gain")
-# Prior is declared independently of the fixture's hidden permille weights.
-# All 120 strict dimension orders have equal mass, with these rank weights.
-RANK_WEIGHTS = (5, 4, 3, 2, 1)
 PAIR_LIMIT = 60
 CORPUS_SCHEMA = "karera-q1-labeled-job-snapshot/v1"
-
-
-@dataclass(frozen=True)
-class Question:
-    kind: str
-    left: str
-    right: str = ""
-
-    def code(self):
-        return ":".join(filter(None, (self.kind, self.left, self.right)))
-
-
-BANK = (
-    *(Question(CATEGORY, d) for d in DIMENSIONS),
-    *(Question(PRIORITY, a, b) for a, b in combinations(DIMENSIONS, 2)),
-)
 FIXED = BANK[:len(DIMENSIONS)] + tuple(
     Question(PRIORITY, *sorted((a, b), key=DIMENSIONS.index))
     for a, b in zip(DIMENSIONS, DIMENSIONS[1:] + DIMENSIONS[:1])
 )
-PRIOR_ORDERS = tuple(permutations(DIMENSIONS))
-
-
-def sign(left, right):
-    return int(left > right) - int(left < right)
-
-
-def priority_answer(order, q):
-    return sign(order.index(q.right), order.index(q.left))
-
-
-@dataclass
-class Belief:
-    # No profile ID, archetype, oracle or job comparison can enter this object.
-    domains: dict
-    known: dict
-    possible_orders: tuple = PRIOR_ORDERS
-
-    def expected_information(self, q):
-        # With a deterministic response model H(response | state) = 0;
-        # expected information gain is the entropy of the response distribution.
-        if q.kind == CATEGORY:
-            return 0.0 if q.left in self.known else log2(len(self.domains[q.left]))
-        counts = Counter(priority_answer(order, q) for order in self.possible_orders)
-        total = len(self.possible_orders)
-        return -sum((n / total) * log2(n / total) for n in counts.values())
-
-    def update(self, q, reply):
-        if q.kind == CATEGORY:
-            need(reply in self.domains[q.left], "category answer outside the declared vocabulary")
-            self.known[q.left] = reply
-        elif reply != 0:
-            # The strict-order prior cannot express equal importance. An oracle
-            # tie consumes a turn but contributes no constraint instead of fabricating a winner.
-            narrowed = tuple(order for order in self.possible_orders if priority_answer(order, q) == reply)
-            need(bool(narrowed), "inconsistent strict priority observations")
-            self.possible_orders = narrowed
-
-    def snapshot(self):
-        # Export only inferred category/evidence and expected rank coefficients.
-        totals = {d: 0 for d in DIMENSIONS}
-        for order in self.possible_orders:
-            for d, weight in zip(order, RANK_WEIGHTS):
-                totals[d] += weight
-        return dict(self.known), totals
 
 
 def select_question(arm, turn, asked, belief):
@@ -95,7 +35,7 @@ def select_question(arm, turn, asked, belief):
     if arm == "fixed_questions":
         return FIXED[turn]
     # Stable bank order breaks ties without using profile identity or outcomes.
-    return max((q for q in BANK if q not in asked), key=belief.expected_information)
+    return select_informative_question(belief, BANK, asked)
 
 
 def read_oracle(profile):
@@ -113,20 +53,6 @@ def answer(oracle, q):
 def truth(oracle, job):
     preferences, weights = oracle
     return sum(weights[d] for d in DIMENSIONS if job["features"][d] == preferences[d])
-
-
-def estimate(state, job, domains):
-    known, weights = state
-    total = 0.0
-    for d in DIMENSIONS:
-        observed = job["features"][d]
-        # Unknown labels are neutral: the average match over the declared
-        # categories, not a claim that the field matches or fails.
-        if d not in known or observed is None:
-            total += weights[d] / len(domains[d])
-        elif known[d] == observed:
-            total += weights[d]
-    return total
 
 
 def validate_profiles(raw):
