@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { CopyAnswer } from "../copy-answer";
-import { blankDraft, buildReview, type ApplicationQuestion, type ContactDraft } from "./answers";
+import { blankDraft, buildReview, type ApplicationQuestion, type ApplicationDraft } from "./answers";
 import styles from "./greenhouse.module.css";
 
 const states = {
@@ -14,7 +14,7 @@ const states = {
 
 export function ContactReview({ questions, approvedContact }: {
   questions: ApplicationQuestion[];
-  approvedContact: ContactDraft | null;
+  approvedContact: ApplicationDraft | null;
 }) {
   const { answers, ready, requiredOutstanding } = buildReview(questions, approvedContact ?? blankDraft);
 
@@ -25,11 +25,11 @@ export function ContactReview({ questions, approvedContact }: {
           <div>
             <h2 id="contact-profile-heading">Application profile</h2>
             <p>{approvedContact
-              ? "Karera mapped the contact details you approved. Review each suggestion before copying it."
-              : "No contact details approved. You can still review the employer’s questions here."}</p>
+              ? "Karera mapped the details you approved. Review each suggestion before copying it."
+              : "No application details approved. You can still review the employer’s questions here."}</p>
           </div>
           <Link href="/account/application-preview/profile" prefetch={false}>
-            {approvedContact ? "Review approved details" : "Approve contact details"}
+            {approvedContact ? "Review approved details" : "Approve application details"}
           </Link>
         </div>
       </section>

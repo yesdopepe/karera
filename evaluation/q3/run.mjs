@@ -7,7 +7,11 @@ import { forms, unscoredLever } from "./cases.mjs";
 const percent = (num, denom) => denom ? Math.round(10000 * num / denom) / 100 : null;
 const present = (x, k) => Object.hasOwn(x, k);
 
-async function execute(testCase) {
+// Same forms, scoring and contact data in both runs. The second run adds only
+// two explicitly approved synthetic facts on the matching original form.
+const approvedDetails = { portfolioUrl: "https://portfolio.example.invalid/deniz", earliestStartDate: "2027-04-15" };
+
+async function execute(testCase, withApprovedDetails) {
   const { jobId, responseCode = 200, questions, contact, supplemental } = testCase;
   const requests = [];
   const read = makeGreenhouseQuestionReader(async (url, init) => {
@@ -29,7 +33,10 @@ async function execute(testCase) {
   const base = { id: testCase.id, provider: testCase.provider, evidence: testCase.evidence, scenario: testCase.summary, status: response.status };
   if (response.status !== "ready") return base;
 
-  const { answers, requiredOutstanding } = buildReview(response.questions, contact);
+  const enriched = withApprovedDetails && testCase.id === "gh-15";
+  const gold = enriched ? [testCase.gold[0], { state: "ready", value: approvedDetails.portfolioUrl },
+    { state: "ready", value: approvedDetails.earliestStartDate }] : testCase.gold;
+  const { answers, requiredOutstanding } = buildReview(response.questions, enriched ? { ...contact, ...approvedDetails } : contact);
   assert.equal(answers.length, testCase.gold.length, testCase.id + ": question count");
   if (testCase.expectedIds) assert.deepEqual(answers.map(a => a.id), testCase.expectedIds);
   const requiredFlags = testCase.gold.map((_, i) => !testCase.optionalIndexes?.includes(i));
@@ -39,7 +46,7 @@ async function execute(testCase) {
   const disagreements = [];
 
   for (const [i, answer] of answers.entries()) {
-    const expected = testCase.gold[i];
+    const expected = gold[i];
     const storedValue = present(answer, "value");
     const agrees = answer.state === expected.state && storedValue === present(expected, "value")
       && (!storedValue || answer.value === expected.value);
@@ -48,6 +55,7 @@ async function execute(testCase) {
     if (expected.state === "ready") {
       expectedReady++;
       if (agrees) correctReady++;
+      else if (answer.state === "ready" || storedValue) unsafeReady++;
     } else if (answer.state === "ready" || storedValue) {
       unsafeReady++;
     } else if (agrees) {
@@ -61,14 +69,15 @@ async function execute(testCase) {
     correctFilledRequired: correctReady, correctRequiredAbstentions: safeHold, unsafeRequiredSuggestions: unsafeReady, disagreements };
 }
 
-export async function run() {
+export async function run({ withApprovedDetails = false } = {}) {
   const measured = [];
-  for (const testCase of forms) measured.push(await execute(testCase));
+  for (const testCase of forms) measured.push(await execute(testCase, withApprovedDetails));
   const ready = measured.filter(item => item.status === "ready");
   const total = key => ready.reduce((sum, item) => sum + item[key], 0);
   const all = total("requiredFields"), fillable = total("expectedFillableRequired"), correct = total("correctFilledRequired");
   return {
     evidence: "synthetic Greenhouse intake-and-mapping rehearsal; not Q3 final results",
+    profileScenario: withApprovedDetails ? "two extra approved facts on gh-15" : "original contact-only profiles",
     executableSyntheticForms: ready.length,
     syntheticStatusOnlyCases: measured.length - ready.length,
     blockedLeverCases: unscoredLever.length,
@@ -88,7 +97,11 @@ export async function run() {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const report = await run();
+  const args = process.argv.slice(2);
+  if (args.length && (args.length !== 1 || args[0] !== "--with-approved-details")) {
+    throw new Error("Usage: node evaluation/q3/run.mjs [--with-approved-details]");
+  }
+  const report = await run({ withApprovedDetails: args[0] === "--with-approved-details" });
   console.log(JSON.stringify(report, null, 2));
   if (report.cases.some(item => item.disagreements?.length)) process.exitCode = 1;
 }

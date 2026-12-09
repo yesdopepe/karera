@@ -28,6 +28,9 @@ globalThis.fetch = async (input, init) => {
     ...posting,
     questions: [
       { label: "Email", required: true, fields: [{ type: "input_text", name: "email" }] },
+      { label: "Portfolio URL", required: true, fields: [{ type: "input_text", name: "website" }] },
+      { label: "Earliest start date", required: true, fields: [{ type: "input_date", name: "start_date" }] },
+      { label: "LinkedIn URL", required: false, fields: [{ type: "input_text", name: "question_41" }] },
       { label: "Work authorization", required: true, fields: [{ type: "input_text", name: "question_42" }] },
     ],
   });

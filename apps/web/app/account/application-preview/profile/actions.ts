@@ -24,14 +24,17 @@ export async function saveApplicationContact(_previous: ProfileActionState, form
   const contact = contactDraftSchema.safeParse({
     firstName: formData.get("firstName"), lastName: formData.get("lastName"),
     email: formData.get("email"), phone: formData.get("phone"),
+    portfolioUrl: formData.get("portfolioUrl") ?? "",
+    linkedinUrl: formData.get("linkedinUrl") ?? "",
+    earliestStartDate: formData.get("earliestStartDate") ?? "",
   });
   if (!contact.success) {
-    return { status: "error", message: "Check the contact fields. Use a valid email and phone number, or leave them blank." };
+    return { status: "error", message: "Check email, phone, public HTTPS links and start date, or leave those fields blank." };
   }
 
   const approved = approvedContactSchema.safeParse({ v: 1, approvedAt: new Date().toISOString(), contact: contact.data });
   if (!approved.success) {
-    return { status: "error", message: "Enter at least one contact detail, or remove already approved details below." };
+    return { status: "error", message: "Enter at least one reusable detail, or remove already approved details below." };
   }
 
   try {

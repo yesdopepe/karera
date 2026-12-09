@@ -5,6 +5,7 @@ database, browser, model, credentials, or employer account):
 
 ```sh
 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON evaluation/q3/run.mjs
+node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON evaluation/q3/run.mjs --with-approved-details
 node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test evaluation/q3/run.test.mjs
 ```
 
@@ -37,6 +38,17 @@ accuracy denominator. Optional fields are asserted, but not scored in the
 required-field denominator. The exercise deliberately includes missing
 consent/approved profile values, bad formats, résumé upload, unknown questions,
 eligibility, and optional or hidden controls.
+
+### Approved-detail replay (same 15 forms)
+
+The original contact-only inputs still score **23/43 (53.49%)**. In a
+separate scenario, the same questions, required flags and contact values are
+replayed with explicit synthetic approval of a portfolio URL and start
+date. Both now appear as exact copyable answers, increasing the count to
+**25/43 (58.14%)**, with 18 safe abstentions, zero unsafe suggestions and
+zero submissions. The added facts are a precondition for the gain, not
+imputed values. The new LinkedIn mapping has focused unit coverage and is
+not counted in this aggregate. This is not the proposal's 85% result.
 
 ## Final acceptance protocol
 
