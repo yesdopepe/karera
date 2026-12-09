@@ -60,3 +60,48 @@ left wins, -1 means right wins, 0 is tie. The CLI requires multiple seeds and
 ten profiles from each of the five v2 archetypes, per seed.
 
 [fixture]: https://github.com/yesdopepe/karera/tree/aecbf0c9c0dbf214ef6fa148633fb1f6dc131c70/evaluation/q1
+
+## Key-free rehearsal
+
+`rehearsal.py` exercises the offline loop from question selection through
+answer-conditioned beliefs and held-out scoring. It works on the pinned #30
+v2 synthetic fixtures without credentials. Example from the repo root:
+
+```sh
+python evaluation/q1/generate_profiles.py --check
+python evaluation/q1/rehearsal.py --profiles evaluation/q1/profiles.v2.json --pair-seed 401
+python -m unittest discover -s evaluation/q1
+```
+
+The default 36-job synthetic catalog and up to 60 held-out pairs are seeded
+and hashed. Each of the 50 profiles receives the same pair list and starts
+with no observed preferences. Arms: unchanged uniform prior; fixed
+five-category/five-relative-priority questions; or choose the next
+question with the highest expected entropy reduction over the same
+structured bank. Both asking arms use the same belief update and
+ten-question budget. The policy sees only declared vocabularies, previously
+asked questions and their permitted answers through its belief; the
+evaluator retains profiles, oracle weights, job catalog and held-out pairs.
+The information-gain policy uses an explicit uniform prior over strict
+dimension orders with rank weights 5/4/3/2/1 and uniform category
+marginals. A tie in oracle importance gives no evidence and still
+consumes a turn. This prior is deliberately distinct from the oracle; it
+does not learn exact oracle weights. Job labels that are unknown are
+neutral for prediction and cannot contribute an exact match to the oracle.
+Prediction ties earn half credit, oracle ties are excluded, profiles with
+no scorable pairs are reported, and AUC is calculated over rounds 1–10.
+
+An optional `--corpus path.json` accepts an independently reviewed frozen
+snapshot. Its schema is `karera-q1-labeled-job-snapshot/v1`, `scope` is
+`external_labeled`, `reference` names the immutable capture, and `jobs` is
+a list of `{"id":"...","source":"https://...","features":{...},"evidence":{...}}`.
+Use the exact five feature names/vocabularies from profiles v2, `null`
+for unknown, and an evidence reference per known dimension. The CLI hashes
+input bytes and validates shapes; it does **not** attest to source rights,
+evidence correctness, coverage or a job's eligibility. Freeze the digest
+before comparing methods, and preregister pair seeds.
+
+This is a rehearsal of three **key-free policies**, not evidence about the
+four signed-proposal policy arms, real applicants, or the production
+agent. The uniform arm is not a CV model, and deterministic information gain
+is not the EIG+LLM arm. No model metrics or real-corpus scores are shipped.
