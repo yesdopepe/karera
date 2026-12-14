@@ -10,6 +10,7 @@ import {
   type AssistantReply,
   type SavedAssistantConversation,
 } from "@/server/assistant/contract";
+import type { ProviderName } from "@/server/assistant/openai-intent";
 
 import styles from "./assistant.module.css";
 import { ApplicationTask } from "./application-task";
@@ -23,7 +24,7 @@ const starterNotes: Record<string, string> = {
   "Draft outreach": "Review or edit a draft",
 };
 
-export function Conversation({ externalProvider, canSaveChat, canRunTasks = false }: { externalProvider: "OpenAI" | "OpenRouter" | null; canSaveChat: boolean; canRunTasks?: boolean }) {
+export function Conversation({ externalProvider, canSaveChat, canRunTasks = false }: { externalProvider: ProviderName | null; canSaveChat: boolean; canRunTasks?: boolean }) {
   const externalInterpretationAvailable = externalProvider !== null;
   const [exchanges, setExchanges] = useState<AssistantExchange[]>([]);
   const [draft, setDraft] = useState("");
