@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
+import { matchPublicClaim, matchPublicChannel } from "./public-evidence.mjs";
 import { scoreOutreach } from "./score.mjs";
 import { ikasGold, sourceLabels } from "./ikas-gold.mjs";
 
@@ -80,4 +82,30 @@ test("only explicit blocks count as correct abstentions, not outages or missing 
   ] }), /non-drafts/);
   assert.equal(out.claimSupport.rate, 0);
   assert.equal(out.fullySupportedDraftCoverage.rate, null);
+});
+
+test("Cloudflare annotation pins every official excerpt and the browse-only handoff, not a run", () => {
+  const path = new URL("./public-cases/cloudflare-platform-engineering.json", import.meta.url);
+  const { annotation, excerpts, observation, unknowns } = JSON.parse(readFileSync(path, "utf8"));
+  assert.equal(observation, null);
+  assert.ok(unknowns.length);
+  assert.equal(annotation.support.length, 1);
+  assert.equal(annotation.suitableChannels.length, 1);
+  const [claim] = annotation.support;
+  const [channel] = annotation.suitableChannels;
+  assert.equal(claim.text, "Cloudflare documents Workers as a serverless platform for deploying applications across its global network.");
+  assert.ok(annotation.rejectedClaims.length && !annotation.rejectedClaims.includes(claim.text));
+  const docs = { url: "https://developers.cloudflare.com/workers/", fragments: excerpts.claim };
+  const link = { url: "https://www.cloudflare.com/about-overview/", linkText: excerpts.channel[0], destination: excerpts.channel[1] };
+  assert.equal(link.destination, "https://www.cloudflare.com/careers/");
+  assert.equal(matchPublicClaim(claim, docs), "matched");
+  assert.equal(matchPublicChannel(channel, link), "matched");
+  for (const capture of [null, { ...docs, url: link.url }, { ...docs, fragments: docs.fragments.slice(1) },
+    { ...docs, fragments: [...docs.fragments].reverse() }, { ...docs, fragments: [...docs.fragments, "Withdrawn."] }]) {
+    assert.equal(matchPublicClaim(claim, capture), "unavailable");
+  }
+  for (const capture of [null, { ...link, linkText: "Support" }, { ...link, url: docs.url },
+    { ...link, destination: "https://www.cloudflare.com/careers/other/" }]) {
+    assert.equal(matchPublicChannel(channel, capture), "unavailable");
+  }
 });
