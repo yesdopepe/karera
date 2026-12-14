@@ -52,6 +52,38 @@ describe("public job discovery", () => {
     }
   });
 
+  it.each(["remote", "hybrid", "on-site"])("matches Lever's %s workplace type independently of the city", async (workplaceType) => {
+    const posting = { ...lever, workplaceType, categories: { location: "İstanbul, Türkiye" } };
+    const find = makePublicLeadFinder(fake({ jobs: [] }, [posting]));
+    for (const location of [workplaceType, "Istanbul", `Istanbul ${workplaceType.toUpperCase()}`]) {
+      const { jobs } = await find({ keyword: "Data Engineer", location });
+      expect(jobs).toHaveLength(1);
+      expect(jobs[0].location).toBe("İstanbul, Türkiye");
+      expect(jobs[0]).not.toHaveProperty("workplaceType");
+    }
+    expect((await find({ keyword: "", location: `Ankara ${workplaceType}` })).jobs).toEqual([]);
+  });
+
+  it("prefers an explicit Lever workplace type over conflicting free text, never on Greenhouse", async () => {
+    const find = makePublicLeadFinder(fake(
+      { jobs: [{ ...greenhouse(), workplaceType: "hybrid" }] }, [{ ...lever, workplaceType: "on-site" }],
+    ));
+    const companies = async (location: string) => (await find({ keyword: "", location })).jobs.map(job => job.company);
+    expect(await companies("remote")).toEqual(["GitLab"]);
+    expect(await companies("hybrid")).toEqual([]);
+    expect(await companies("onsite")).toEqual(["Midas"]);
+    expect(await companies("on-site remote")).toEqual([]);
+    expect(await companies("on site Istanbul")).toEqual(["Midas"]);
+  });
+
+  it.each([undefined, "unspecified", "unknown", "hybrid remote", { mode: "hybrid" }])(
+    "falls back to location text for absent or invalid Lever workplace type %j", async (workplaceType) => {
+      const find = makePublicLeadFinder(fake({ jobs: [] }, [{ ...lever, workplaceType }]));
+      expect((await find({ keyword: "", location: "remote" })).jobs).toHaveLength(1);
+      expect((await find({ keyword: "", location: "hybrid" })).jobs).toEqual([]);
+    },
+  );
+
   it("distinguishes successful empty results from a failed source", async () => {
     const fetcher = vi.fn<typeof fetch>(async (url) => {
       if (String(url).includes("/getmidas?")) throw new Error("provider timed out");

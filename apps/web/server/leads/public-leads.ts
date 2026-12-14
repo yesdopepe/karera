@@ -169,10 +169,6 @@ export async function readPublicBoardsForIngest(fetcher: typeof fetch) {
   }));
 }
 
-async function fetchBoard(board: Board, fetcher: typeof fetch): Promise<PublicLead[]> {
-  return (await fetchBoardRows(board, fetcher, false)).jobs.map(({ lead }) => lead);
-}
-
 function tokens(text: string) {
   return (text.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().match(/[\p{L}\p{N}+#]+/gu) ?? [])
     .map((token) => token === "turkiye" ? "turkey" : token);
@@ -185,6 +181,19 @@ function matches(text: string, query: string) {
   ));
 }
 
+// Lever exposes workplaceType separately from the city, but does not support
+// filtering by it on the board API. Keep the employer's display text intact.
+function matchesLocation(lead: PublicLead, workplaceType: unknown, query: string) {
+  const place = lead.location ?? "";
+  if (lead.provider !== "Lever" || (workplaceType !== "remote" && workplaceType !== "hybrid" && workplaceType !== "on-site")) {
+    return matches(place, query);
+  }
+  const normalized = query.slice(0, 100).toLowerCase().replace(/\bon[- ]?site\b/g, "on-site");
+  const mode = /\b(?:remote|hybrid|on-site)\b/g;
+  const requested = normalized.match(mode) ?? [];
+  return requested.every((term) => term === workplaceType) && matches(place, normalized.replace(mode, " "));
+}
+
 // Keep the browser's search terms on our server. Provider requests go only to
 // the fixed public endpoints above and never contain candidate data.
 export function makePublicLeadFinder(fetcher: typeof fetch) {
@@ -193,15 +202,16 @@ export function makePublicLeadFinder(fetcher: typeof fetch) {
     const boardsChecked = await Promise.all(boards.map(async (board) => {
       const source = { company: board.company, provider: board.provider, url: board.url };
       try {
-        const jobs = await fetchBoard(board, fetcher);
+        const rows = await fetchBoardRows(board, fetcher, false);
+        const jobs = rows.jobs.filter(({ lead, row }) =>
+          matches(`${lead.title} ${lead.company}`, query.keyword) && matchesLocation(lead, row.workplaceType, query.location),
+        ).map(({ lead }) => lead);
         return { jobs, source: { ...source, status: "ok" as const } };
       } catch {
         return { jobs: [], source: { ...source, status: "unavailable" as const } };
       }
     }));
-    const matchesByBoard = boardsChecked.map(({ jobs }) => jobs.filter((job) =>
-      matches(`${job.title} ${job.company}`, query.keyword) && matches(job.location ?? "", query.location),
-    ));
+    const matchesByBoard = boardsChecked.map(({ jobs }) => jobs);
     // Interleave boards so a long list from one company does not hide the other.
     const jobs: PublicLead[] = [];
     for (let index = 0; jobs.length < MAX_RESULTS && matchesByBoard.some((matches) => index < matches.length); index++) {

@@ -86,6 +86,8 @@ describe("optional OpenAI intent adapter", () => {
     });
     expect(parsed).not.toHaveProperty("tools");
     expect(parsed).not.toHaveProperty("previous_response_id");
+    expect(parsed).not.toHaveProperty("temperature");
+    expect(parsed.instructions).not.toContain(JSON.stringify(parsed.text.format.schema));
   });
 
   it("uses the isolated OpenRouter credential and validates a compatible chat reply", async () => {
@@ -110,6 +112,8 @@ describe("optional OpenAI intent adapter", () => {
       response_format: { type: "json_schema", json_schema: { strict: true } },
     });
     expect(payload.messages[1].content).toBe("could help me find remote data engineer jobs");
+    expect(payload).not.toHaveProperty("temperature");
+    expect(payload.messages[0].content).not.toContain(JSON.stringify(payload.response_format.json_schema.schema));
     expect(payload).not.toHaveProperty("tools");
   });
 
@@ -139,7 +143,23 @@ describe("optional OpenAI intent adapter", () => {
     expect(new Headers(init?.headers).get("authorization")).toBe("Bearer together-fixture-key");
     const payload = JSON.parse(String(init?.body));
     expect(payload.messages[1].content).toBe("could help me find remote data engineer jobs");
-    expect(payload).toMatchObject({ response_format: { type: "json_schema", json_schema: { strict: true } } });
+    expect(payload).toMatchObject({
+      temperature: 0,
+      response_format: { type: "json_schema", json_schema: { strict: true } },
+    });
+    const schema = payload.response_format.json_schema.schema;
+    expect(schema).toMatchObject({
+      type: "object", additionalProperties: false, required: ["intent", "role", "location"],
+      properties: {
+        intent: { enum: expect.arrayContaining(["unsure", "search_leads"]) },
+        role: { enum: expect.arrayContaining(["unspecified", "data_engineer"]) },
+        location: { enum: expect.arrayContaining(["unspecified", "remote", "hybrid"]) },
+      },
+    });
+    expect(payload.messages).toHaveLength(2);
+    expect(payload.messages[0].role).toBe("system");
+    expect(payload.messages[0].content).toContain(JSON.stringify(schema));
+    expect(JSON.stringify(payload)).not.toContain("NotebookCanary");
     expect(payload).not.toHaveProperty("provider");
     expect(payload.reasoning).toEqual({ enabled: false });
     expect(payload).not.toHaveProperty("tools");

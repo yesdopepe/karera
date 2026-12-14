@@ -309,6 +309,15 @@ try {
   assert.match(leadHandoff.data.text, /Some boards were unavailable/);
   const prepare = "Prepare application for Greenhouse job 6543219870";
   assert.ok(leadHandoff.data.suggestions.includes(prepare));
+  const politeSearch = await ask(["Could you help me find a remote data engineer job?"]);
+  assert.equal(politeSearch.status, 200);
+  assert.equal(politeSearch.data.handoff?.href, "/account/leads?search=1&keyword=data+engineer&location=remote");
+  assert.match(politeSearch.data.text, /Data Engineer \(HTTP fixture\) at GitLab/);
+  assert.ok(politeSearch.data.suggestions.includes(prepare));
+  const politeLeadsPage = await browserPage(politeSearch.data.handoff.href, owner.cookie);
+  assert.equal(politeLeadsPage.status, 200);
+  assert.ok(politeLeadsPage.html.includes("Data Engineer (HTTP fixture)"), "Job Leads page uses the same clean filters");
+  console.log("PASS polite search → matching job → signed-in Job Leads page with the model disabled");
   const approvedEmail = "approved-flow@example.invalid";
   const approvedDetails = { portfolioUrl: "https://portfolio.example.invalid/karera-http",
     linkedinUrl: "https://www.linkedin.com/in/karera-http-example", earliestStartDate: "2031-04-15", residenceCountry: "Türkiye" };

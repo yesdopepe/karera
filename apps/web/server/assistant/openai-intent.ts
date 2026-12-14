@@ -217,6 +217,13 @@ const instructions = "Classify a short career-workspace message. The supplied pu
   + "Use any only when the words express no preference. Choose unsure if the request is unclear or unsupported. "
   + "You cannot search, contact anyone, access a profile, submit an application, or send email.";
 
+// Together recommends including the same schema in the prompt and response_format.
+const togetherInstructions = instructions
+  + " The words may be incomplete or accent-stripped English or Turkish."
+  + " Label direct or polite requests to find openings and statements of job seeking as search_leads."
+  + " A request for help alone is unsure. Work modes (remote, hybrid, on-site) are location filters."
+  + " Respond only in JSON matching this schema: " + JSON.stringify(outputSchema);
+
 function createOpenAIIntentInterpreter(
   config: Config,
   transport: typeof fetch,
@@ -253,10 +260,14 @@ function createOpenAIIntentInterpreter(
             text: { format: { type: "json_schema", name: "career_intent", strict: true, schema: outputSchema } },
           } : {
             model: config.model,
-            messages: [{ role: "system", content: instructions }, { role: "user", content: projected }],
+            messages: [
+              { role: "system", content: config.providerName === "Together AI" ? togetherInstructions : instructions },
+              { role: "user", content: projected },
+            ],
             max_tokens: 256,
             ...(config.providerName === "OpenRouter"
-              ? { provider: { require_parameters: true, data_collection: "deny" } } : { reasoning: { enabled: false } }),
+              ? { provider: { require_parameters: true, data_collection: "deny" } }
+              : { reasoning: { enabled: false }, temperature: 0 }),
             response_format: { type: "json_schema", json_schema: { name: "career_intent", strict: true, schema: outputSchema } },
           }),
         });
