@@ -70,6 +70,8 @@ export default async function GreenhouseReviewPage({ params }: { params: Promise
             </header>
             {!result.questions.some((question) => question.draftKind) &&
               <ExperienceReview draft={experienceDryRun(cvFacts)} />}
+            {result.coreMetadataUnavailable &&
+              <p>Greenhouse published additional questions but didn’t provide the main question list. Check the official form for the rest.</p>}
             <ContactReview questions={result.questions} approvedContact={approved?.contact ?? null} approvedWork={cvFacts} />
           </>
         ) : (

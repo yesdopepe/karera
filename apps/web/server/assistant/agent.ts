@@ -7,6 +7,7 @@ import type { findPublicLeads } from "../leads/public-leads";
 import type { GreenhouseApplicationResult } from "../leads/greenhouse-questions";
 import { ASSISTANT_MODE, type AssistantReply } from "./contract";
 import type { AssistantProvider, AssistantReadTools } from "./provider";
+import { controlTurn } from "./control-turn";
 
 export type CareerReadTools = {
   searchJobs: typeof findPublicLeads;
@@ -42,10 +43,6 @@ type CareerPlan =
 const leadPath = "/account/leads?";
 const prepCommand = /^prepare (?:an? |the )?application for (?:gitlab )?greenhouse job ([1-9][0-9]{0,17})[.!]?$/i;
 const chain = /(?:[,;]?\s+)(?:and|then) (?:also )?prepare the first supported (?:match|application)[.!]?$/i;
-const stop = /^(?:please\s+)?(?:stop|cancel|pause)(?:\s+(?:the |this )?(?:search|application|task))?[.!]?$/i;
-const doNotSearch = /\b(?:don['’]t|do not|no need to|never)\s+(?:search|look|find)\b/i;
-const acknowledgement = /^(?:ok(?:ay)?|thanks?(?: you)?|got it|cool|great)[.!]?$/i;
-const outbound = /^(?:please )?(?:i (?:want|need) you to )?(?:send|submit|schedule|apply)\b/i;
 const repeatSearch = /\b(?:search|look|try|check|find) (?:again|once more)\b/i;
 const applicationCommandPrefix = /^prepare (?:an? |the )?application for (?:gitlab )?greenhouse job\b/i;
 
@@ -125,6 +122,7 @@ async function runPlan(plan: CareerPlan, reply: AssistantReply, tools: CareerRea
               + " from approved work facts for your review. " : "")
             + (unverified ? unverified + (unverified === 1 ? " requirement needs" : " requirements need")
               + " verification on the employer’s form. " : "")
+            + (posting.coreMetadataUnavailable ? "Greenhouse didn’t provide the main question list; check the official form for the rest. " : "")
             + "Nothing was submitted."),
           handoff: { label: "Review the Greenhouse application", href: `/account/application-preview/greenhouse/${plan.jobId}` },
         };
@@ -139,9 +137,10 @@ export function createCareerAgent(interpreter: AssistantProvider, reads: CareerR
   return {
     async reply(turns, tools: AssistantReadTools, options) {
       const latest = turns.at(-1) ?? "";
-      if (stop.test(latest) || doNotSearch.test(latest)) return response("Okay. I won’t run a search or prepare anything from this message.");
-      if (acknowledgement.test(latest)) return response("What would you like me to do next?", ["Find job leads", "Draft outreach"]);
-      if (outbound.test(latest)) return response("I can prepare a draft for your review. Sending email, scheduling delivery and submitting applications aren’t enabled in this agent.", ["Prepare an application", "Draft outreach"]);
+      const control = controlTurn(latest);
+      if (control === "stop") return response("Okay. I won’t run a search or prepare anything from this message.");
+      if (control === "acknowledgement") return response("What would you like me to do next?", ["Find job leads", "Draft outreach"]);
+      if (control === "outbound") return response("I can prepare a draft for your review. Sending email, scheduling delivery and submitting applications aren’t enabled in this agent.", ["Prepare an application", "Draft outreach"]);
       if (applicationCommandPrefix.test(latest)) {
         const selected = prepCommand.exec(latest);
         if (!selected) return response("Choose a valid GitLab Greenhouse job from Job Leads, or give me its numeric job ID.", ["Find job leads"]);

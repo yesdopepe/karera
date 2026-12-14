@@ -136,6 +136,33 @@ describe("bounded Karera agent loop", () => {
     expect(s.searchJobs).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    { turns: ["Find job leads", "Cool", "Remote"], prompt: /what kind of role/i, followUp: "Data engineer" },
+    { turns: ["Find data engineer jobs", "Pause", "Search again"], prompt: /particular city/i, followUp: "Remote" },
+  ])("does not reinterpret chat control turns as job filters: $turns", async ({ turns, prompt, followUp }) => {
+    const s = setup();
+    const origin = "https://karera.example.test";
+    const post = createAssistantPost({
+      provider: () => s.provider, getUserId: async () => "owner",
+      trustedOrigins: () => [origin], hasSavedProfile: async () => false,
+    });
+    const turn = async (...turns: string[]) => {
+      const result = await post(new Request(origin + "/api/assistant", {
+        method: "POST", headers: { origin, "content-type": "application/json" },
+        body: JSON.stringify({ turns }),
+      }));
+      expect(result.status).toBe(200);
+      return result.json();
+    };
+
+    expect((await turn(...turns)).text).toMatch(prompt);
+    expect(s.searchJobs).not.toHaveBeenCalled();
+
+    expect((await turn(...turns, followUp)).text).toMatch(/Data Engineer at GitLab/);
+    expect(s.searchJobs).toHaveBeenCalledExactlyOnceWith({ keyword: expect.stringMatching(/^data engineer$/i), location: "remote" });
+    expect(s.inspectApplication).not.toHaveBeenCalled();
+  });
+
   it("uses different outcomes for no match, partial data and total outage", async () => {
     const s = setup();
     s.searchJobs.mockResolvedValueOnce({ jobs: [], sources: [source, { ...source, status: "unavailable" }], checkedAt: "" });

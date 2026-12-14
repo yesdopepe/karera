@@ -27,6 +27,7 @@ export function CampaignClient({ initial }: { initial: CampaignView | null }) {
   const [second, setSecond] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [reloadRequired, setReloadRequired] = useState(false);
 
   function openForm(mode: "new" | "edit") {
     const preview = mode === "edit" ? review?.preview : null;
@@ -49,7 +50,11 @@ export function CampaignClient({ initial }: { initial: CampaignView | null }) {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
       });
       const result: { review?: CampaignView; error?: string } = await response.json();
-      if (!response.ok || !result.review) throw new Error(result.error ?? "The campaign couldn’t be loaded.");
+      if (!response.ok || !result.review) {
+        if (review && (response.status === 409 || response.status === 412)) setReloadRequired(true);
+        throw new Error(result.error ?? "The campaign couldn’t be loaded.");
+      }
+      setReloadRequired(false);
       setReview(result.review);
       setFormMode(null);
     } catch (cause) {
@@ -61,6 +66,7 @@ export function CampaignClient({ initial }: { initial: CampaignView | null }) {
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy || (formMode === "edit" && reloadRequired)) return;
     const input = { recipients, tone, topic, followUpDays: [first, second].filter(Boolean).map(Number) };
     if (formMode === "edit" && review) {
       void send({
@@ -75,7 +81,7 @@ export function CampaignClient({ initial }: { initial: CampaignView | null }) {
   }
 
   function decide(type: "approve" | "reject" | "cancel") {
-    if (!review) return;
+    if (!review || busy || reloadRequired) return;
     void send({
       operation: "decide", id: review.id,
       command: { type, reviewId: review.reviewId, expectedPayloadHash: review.payloadHash },
@@ -120,8 +126,10 @@ export function CampaignClient({ initial }: { initial: CampaignView | null }) {
             </div>
           </fieldset>
           <div className={base.actions}>
-            <button type="submit" disabled={busy || recipients.length === 0}>{formMode === "edit" ? "Save new review" : "Prepare drafts"}</button>
-            {review && <button type="button" disabled={busy} onClick={() => { setFormMode(null); setError(""); }}>Back to review</button>}
+            <button type="submit" disabled={busy || recipients.length === 0 || (formMode === "edit" && reloadRequired)}>{formMode === "edit" ? "Save new review" : "Prepare drafts"}</button>
+            {formMode === "edit" && reloadRequired ?
+              <button type="button" disabled={busy} onClick={() => void send()}>Discard edits and reload</button> :
+              review && <button type="button" disabled={busy} onClick={() => { setFormMode(null); setError(""); }}>Back to review</button>}
           </div>
         </form>
       </section>}
@@ -157,12 +165,12 @@ export function CampaignClient({ initial }: { initial: CampaignView | null }) {
         </aside>}
         <div className={base.actions}>
           {review.status === "pending" ? <>
-            <button type="button" disabled={busy} onClick={() => decide("approve")}>Approve dry run</button>
-            <button type="button" disabled={busy} onClick={() => openForm("edit")}>Edit plan</button>
-            <button type="button" disabled={busy} onClick={() => decide("reject")}>Reject review</button>
-            <button type="button" disabled={busy} onClick={() => decide("cancel")}>Cancel campaign</button>
+            <button type="button" disabled={busy || reloadRequired} onClick={() => decide("approve")}>Approve dry run</button>
+            <button type="button" disabled={busy || reloadRequired} onClick={() => openForm("edit")}>Edit plan</button>
+            <button type="button" disabled={busy || reloadRequired} onClick={() => decide("reject")}>Reject review</button>
+            <button type="button" disabled={busy || reloadRequired} onClick={() => decide("cancel")}>Cancel campaign</button>
           </> : <button type="button" disabled={busy} onClick={() => openForm("new")}>Prepare another campaign</button>}
-          {error && <button type="button" disabled={busy} onClick={() => void send()}>Reload review</button>}
+          {(error || reloadRequired) && <button type="button" disabled={busy} onClick={() => void send()}>Reload review</button>}
         </div>
       </section>}
     </>

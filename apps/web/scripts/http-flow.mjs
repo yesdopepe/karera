@@ -385,6 +385,20 @@ try {
     if (key !== "residenceCountry") assert.ok(ownReview.html.includes(value), "owner’s review includes approved " + key);
     assert.ok(!JSON.stringify(prepared.data).includes(value), "chat excludes approved " + key);
   }
+  const supplementalPath = "/account/application-preview/greenhouse/6543219873";
+  const supplemental = await ask(["Prepare application for Greenhouse job 6543219873"]);
+  assert.equal(supplemental.status, 200);
+  assert.equal(supplemental.data.handoff?.href, supplementalPath);
+  assert.match(supplemental.data.text, /2 confirmed required questions still need review/);
+  assert.match(supplemental.data.text, /didn’t provide the main question list/);
+  assert.match(supplemental.data.text, /Nothing was submitted/);
+  const supplementalReview = await browserPage(supplementalPath, owner.cookie);
+  assert.equal(supplementalReview.status, 200);
+  assert.match(supplementalReview.html.replaceAll("<!-- -->", ""),
+    /0 auto-filled · 2 required questions need attention/);
+  assert.match(supplementalReview.html, /Privacy and consent/);
+  assert.match(supplementalReview.html, /didn’t provide the main question list/);
+  assert.doesNotMatch(supplementalReview.html, /Private fixture label|<form\b|<input[^>]*type="file"/i);
   const changingPath = "/account/application-preview/greenhouse/6543219871";
   const firstView = await browserPage(changingPath, owner.cookie);
   assert.match(firstView.html.replaceAll("<!-- -->", ""), /1 auto-filled · 0 required questions need attention/);

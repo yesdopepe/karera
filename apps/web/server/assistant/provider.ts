@@ -4,6 +4,7 @@ import {
   type AssistantReply,
 } from "./contract";
 import { roleAlternatives } from "./openai-intent";
+import { controlTurn } from "./control-turn";
 
 type Topic = "leads" | "application" | "outreach" | "campaign" | "profile";
 type WorkMode = "remote" | "hybrid" | "on-site";
@@ -150,6 +151,9 @@ export async function replyFromLocalRules(
   const search: SearchState = { role: "", location: null, workModeQuestion: null, clarifyPlace: false };
 
   for (const [index, text] of turns.entries()) {
+    // The agent answered these turns without interpreting them. On replay,
+    // keep their original indices for lead hints but don't make them filters.
+    if (controlTurn(text)) continue;
     const explicit = detectTopic(text);
     const hint = canInterpretLeadMessage(text) ? leadHints.get(index) : undefined;
     const wasWaitingForRole = topic === "leads" && !search.role;
