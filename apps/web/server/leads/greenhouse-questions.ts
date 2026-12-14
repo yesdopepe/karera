@@ -20,7 +20,7 @@ function projectDraftKind(rawLabel: unknown, field: Record<string, unknown>): Ap
 }
 
 export type GreenhouseApplicationResult =
-  | { status: "ready"; title: string; url: string; questions: ApplicationQuestion[] }
+  | { status: "ready"; title: string; url: string; questions: ApplicationQuestion[]; coreMetadataUnavailable?: true }
   | { status: "not_found" | "unavailable" | "no_questions" };
 
 const MAX_BODY_BYTES = 1024 * 1024;
@@ -285,13 +285,15 @@ export function makeGreenhouseQuestionReader(fetcher: typeof fetch) {
       const url = safePostingUrl(body.absolute_url, jobId);
       const title = plainText(body.title, 200);
       if (returnedId !== jobId || !url || !title) return { status: "unavailable" };
-      if (body.questions === undefined || body.questions === null) return { status: "no_questions" };
-      if (!Array.isArray(body.questions)) return { status: "unavailable" };
-      const questions = readCoreQuestions(body.questions);
+      const coreMissing = body.questions == null;
+      if (!coreMissing && !Array.isArray(body.questions)) return { status: "unavailable" };
+      const questions = readCoreQuestions(Array.isArray(body.questions) ? body.questions : []);
       if (!questions) return { status: "unavailable" };
-      if (!questions.length) return { status: "no_questions" };
       questions.push(...supplementalQuestions(body));
-      return { status: "ready", title, url, questions };
+      if (!questions.length) return { status: "no_questions" };
+      // Supplemental groups can be published independently. Keep them visible
+      // without claiming a complete inventory when the core array was omitted.
+      return { status: "ready", title, url, questions, ...(coreMissing ? { coreMetadataUnavailable: true } : {}) };
     } catch {
       return { status: "unavailable" };
     }

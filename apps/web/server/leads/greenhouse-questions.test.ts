@@ -213,6 +213,29 @@ describe("public Greenhouse application questions", () => {
     expect(result.questions.at(-1)).toMatchObject({ id: "manual-compliance-more", requirementUnverified: true, suggest: null });
   });
 
+  it.each([
+    [[], undefined],
+    [[question("Hidden location", [field("latitude", "input_hidden")])], undefined],
+    [null, true],
+    [undefined, true],
+  ] as const)("keeps published supplemental questions when core metadata is empty or missing: %j", async (core, expectedCoreUnavailable) => {
+    const result = await reader(body(core, {
+      questions: core,
+      location_questions: [question("Location", [field("location")])],
+      data_compliance: [{ requires_processing_consent: true }],
+      demographic_questions: { questions: [{ label: "Private choice", required: false }] },
+    }))(id);
+    if (result.status !== "ready") throw new Error("Expected supplemental questions");
+    expect(result.questions.map((q) => q.id)).toEqual([
+      "manual-location", "manual-consent", "manual-demographics",
+    ]);
+    const review = buildReview(result.questions, blankDraft);
+    expect(review).toMatchObject({ ready: 0, requiredOutstanding: 2 });
+    expect(result.coreMetadataUnavailable).toBe(expectedCoreUnavailable);
+    expect(review.answers.every((q) => q.state === "manual")).toBe(true);
+    expect(JSON.stringify(result)).not.toMatch(/Private choice|Hidden location/);
+  });
+
   it("rejects different posting IDs or disallowed destinations even on otherwise valid responses", async () => {
     for (const extra of [
       { id: 1 },
