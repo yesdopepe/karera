@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { scoreRealForms } from "./real-score.mjs";
+import { auditManualGaps } from "./manual-gap-audit.mjs";
 
 const load = (filename) => JSON.parse(readFileSync(new URL(filename, import.meta.url), "utf8"));
 const corpus = [load("real-corpus-greenhouse.json"), load("real-corpus-lever.json")];
@@ -76,4 +77,66 @@ test("a wrong prepared value on a correctly detected field is unsafe", () => {
   assert.equal(result.detectedRequired, 76);
   assert.equal(result.correctRequired, 29);
   assert.equal(result.unsafeSuggestions, 1);
+});
+
+test("the historical manual-gap audit reconciles source, replay and approved Gold denominators", () => {
+  const replay = load("real-replay-both.json");
+  const map = load("manual-topic-labels.v1.json");
+  const audit = auditManualGaps(corpus, replay, map);
+  assert.equal(audit.allSourceFormsReplayed, true);
+  assert.equal(audit.adapterRevision, replay.revision);
+  assert.equal(audit.rows.length, 75);
+  assert.ok(audit.rows.every((row) => row.replayResult === "left_blank" && !row.approvedGoldValue));
+  const { greenhouse, lever } = audit.providers;
+  assert.deepEqual(greenhouse.sourceForms, { listed: 8, observed: 8, replayed: 8 });
+  assert.deepEqual(lever.sourceForms, { listed: 7, observed: 7, replayed: 7 });
+  assert.deepEqual(greenhouse.requiredGroups, { source: 76, replayed: 76, approvedGoldValue: 30,
+    noApprovedGoldValue: 46, replayLeftBlank: 46 });
+  assert.deepEqual(lever.requiredGroups, { source: 54, replayed: 54, approvedGoldValue: 25,
+    noApprovedGoldValue: 29, replayLeftBlank: 29 });
+  assert.equal(lever.excludedConditionalOrUnknownSourceGroups, 6);
+  assert.deepEqual(Object.fromEntries(Object.keys(greenhouse.manualTopics).map((topic) => [
+    topic, greenhouse.manualTopics[topic] + lever.manualTopics[topic],
+  ])), { contract_or_sponsorship_declaration: 15, current_employer: 4, education: 16,
+    location_or_location_eligibility: 13, prior_employer_affiliation: 6, resume_document: 11,
+    skills_projects_or_applicant_choice: 10, unclassified: 0 });
+});
+
+test("missing groups, non-Gold suggestions and drifting sources never become manual handoffs", () => {
+  const replay = load("real-replay-both.json");
+  const map = load("manual-topic-labels.v1.json");
+  const form = replay.forms.find((f) => f.provider === "greenhouse");
+  const baseline = auditManualGaps(corpus, replay, map);
+  const candidates = baseline.rows.filter((r) => r.postingId === form.postingId);
+  assert.ok(candidates.length >= 2);
+  const [missing, wrong] = candidates;
+  form.groups = form.groups.filter((q) => q.id !== missing.groupId);
+  form.groups.find((q) => q.id === wrong.groupId).value = "not approved";
+  const audit = auditManualGaps(corpus, replay, map);
+  assert.equal(audit.rows.length, 75);
+  assert.equal(audit.providers.greenhouse.requiredGroups.replayLeftBlank, 44);
+  assert.equal(audit.rows.find((q) => q.postingId === form.postingId && q.groupId === missing.groupId).replayResult,
+    "not_detected_as_required");
+  assert.equal(audit.rows.find((q) => q.postingId === form.postingId && q.groupId === wrong.groupId).replayResult,
+    "non_gold_suggestion");
+
+  form.sourceSha256 = "a".repeat(64);
+  const drift = auditManualGaps(corpus, replay, map);
+  assert.equal(drift.allSourceFormsReplayed, false);
+  assert.equal(drift.providers.greenhouse.requiredGroups.source, 76);
+  assert.equal(drift.rows.length, 75 - candidates.length);
+  assert.equal(drift.rows.some((q) => q.postingId === form.postingId), false);
+});
+
+test("unknown manual topics stay unclassified and cannot change required Gold counts", () => {
+  const replay = load("real-replay-both.json");
+  const map = load("manual-topic-labels.v1.json");
+  delete map.resume_document;
+  const audit = auditManualGaps(corpus, replay, map);
+  assert.equal(audit.providers.greenhouse.manualTopics.unclassified, 7);
+  assert.equal(audit.providers.lever.manualTopics.unclassified, 4);
+  assert.equal(audit.providers.greenhouse.requiredGroups.approvedGoldValue, 30);
+  assert.equal(audit.providers.lever.requiredGroups.approvedGoldValue, 25);
+  map.duplicate = [map.education[0]];
+  assert.throws(() => auditManualGaps(corpus, replay, map), /more than one topic/u);
 });

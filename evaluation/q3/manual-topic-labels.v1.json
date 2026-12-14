@@ -1,0 +1,47 @@
+{
+  "contract_or_sponsorship_declaration": [
+    "Are you subject to any employment agreements and/or post-employment restrictions with your current employer or a past employer?",
+    "Will you now or in the future require sponsorship for a visa to remain in your current location?"
+  ],
+  "current_employer": [
+    "Current company"
+  ],
+  "education": [
+    "Bachelor’s Graduation Year",
+    "GPA",
+    "Graduation Year",
+    "Highest Degree Completed",
+    "Major",
+    "University"
+  ],
+  "location_or_location_eligibility": [
+    "Are you based in the United Kingdom?",
+    "Are you currently located in Poland?",
+    "Are you currently located in the UK?",
+    "Are you currently located in the United States of America?",
+    "Are you currently location in either Canada, UK or Poland?",
+    "Current location",
+    "Do you reside in the United States or Canada?",
+    "Location",
+    "This role is open to candidates in Poland. Are you currently located in this location?",
+    "This role requires candidate to be present in Bengaluru, what best describe your situation"
+  ],
+  "prior_employer_affiliation": [
+    "Have you previously worked at or consulted for GitLab?"
+  ],
+  "resume_document": [
+    "Resume/CV"
+  ],
+  "skills_projects_or_applicant_choice": [
+    "Area of Interest",
+    "Do you have practical fluency across the LLM ecosystem? hands-on experience with models from Anthropic, OpenAI, open-source alternatives, and the judgment to know which to reach for and when?",
+    "Do you have strong proficiency in at least one modern scripting language (Python, JavaScript/TypeScript, or similar) and a solid understanding of REST APIs, GraphQL, and integration patterns?",
+    "GitLab employs team members in Poland on permanent, full-time employment contracts. We are not able to engage team members on B2B or contractor arrangements for this role. Are you open to being employed on a permanent, full-time contract?",
+    "How many years of professional backend software engineering experience do you have?",
+    "How many years of professional, production experience do you have writing Go (Golang) or Ruby?",
+    "Please describe your experience building AI-assisted / Agentic code review and testing tools / workflows, either on a personal level or production-ready scale.",
+    "Please share links of any open source projects you own or have made contributions to.",
+    "Tell us about a release, deployment or CI/CD tool you built yourself, in Go or Ruby. What problem did it solve, what did you personally write, and what improved because of it?",
+    "What is your primary programming language and/or framework?"
+  ]
+}

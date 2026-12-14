@@ -11,6 +11,8 @@ This folder is the source of truth for the Karera project.
 - [mockups/](./mockups/) — Figma links, exports, flows, and design notes
 - [adr/](./adr/) — architecture decision records
 
+- [Ders raporu taslağı (Türkçe)](./CLASS_REPORT_TR.md) ve [10 dakikalık demo akışı](./CLASS_RECORDING_TR.md)
+
 ## Working rule
 
 Every substantial implementation issue should link back to one or more proposal requirements (R1-R8) and one measurable output (Q1-Q3 or a delivery milestone).
