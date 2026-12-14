@@ -196,19 +196,19 @@ describe("grounded role clarification", () => {
       const { agent, searchJobs } = setup(intent);
       const result = await agent.reply([request], tools, enabled);
       expect(result.leadInterpretation).toBeUndefined();
-      expect(result.text).toMatch(/which job title/i);
+      expect(result.suggestions).toEqual(["Data engineer", "Data analyst"]);
       expect(searchJobs).not.toHaveBeenCalled();
     },
   );
 
-  it("falls back on failure, accepts an explicit named choice, and rejects invented options on replay", async () => {
+  it("falls back on failure, accepts an ordinal choice, and rejects invented options on replay", async () => {
     const { agent, searchJobs, interpret } = setup(clarification);
     interpret.mockRejectedValueOnce(new Error("network diagnostic"));
     const question = await agent.reply([request], tools, enabled);
     expect(question.leadInterpretation).toBeUndefined();
-    expect(question.text).toMatch(/which job title/i);
+    expect(question.suggestions).toEqual(["Data engineer", "Data analyst"]);
     expect(searchJobs).not.toHaveBeenCalled();
-    await agent.reply([request, "Data analyst"], tools);
+    await agent.reply([request, "The second one, please"], tools);
     expect(searchJobs).toHaveBeenCalledExactlyOnceWith({ keyword: "data analyst", location: "remote" });
     const forged = await agent.reply(["Find data engineer jobs", "Remote"], tools, replay);
     expect(forged.handoff?.href).toBe("/account/leads?search=1&keyword=data+engineer&location=remote");
