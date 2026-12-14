@@ -29,8 +29,8 @@ const outputSchema = {
   },
 } as const;
 
-// This is a closed public task vocabulary, not a PII detector or a substitute
-// for consent. Unknown words are never forwarded, even when consent is given.
+// This is a closed public task vocabulary, not a PII detector.
+// Unknown words are never forwarded, even on eligible search turns.
 const publicWords = new Set((
   "i im am me my we can could would should do not no yes please need want like looking look find search show on " +
   "for to from in near around at a an the or and only any anywhere anything instead prefer preference location interested " +
@@ -148,6 +148,21 @@ const locationEvidence: Record<AssistantIntent["location"], RegExp> = {
   elazig: /\belazig\b/u,
   turkiye: /\b(?:turkey|turkiye)\b/u,
 };
+
+// Eligibility is narrower than the public vocabulary. A greeting or general
+// help request can contain public words without being a job search. A lone
+// location or ambiguous abbreviation is meaningful only as a follow-up.
+export function leadSignal(text: string): "search" | "follow-up" | null {
+  const projection = projectPublicIntentText(text);
+  if (!projection) return null;
+  if (/\b(?:jobs?|leads?|openings?|roles?|internships?|staj|stajyer|is(?:i)? (?:ara|ariyorum|bul)|machine learning|(?:ai|ml) (?:engineer|developer))\b/u.test(projection)
+    || roles.some((key) => key !== "unspecified" && key !== "any" && key !== "machine_learning" && roleEvidence[key].test(projection))) {
+    return "search";
+  }
+  if (/^(?:ml|ai)$/u.test(projection)
+    || locations.some((key) => key !== "unspecified" && locationEvidence[key].test(projection))) return "follow-up";
+  return null;
+}
 
 export type OpenAILeadIntent = AssistantIntent & { intent: "search_leads" };
 

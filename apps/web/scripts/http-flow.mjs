@@ -33,7 +33,11 @@ const server = spawn(process.execPath, [
     GOOGLE_CLIENT_ID: "",
     GOOGLE_CLIENT_SECRET: "",
     GMAIL_REFRESH_TOKEN: "",
-    KARERA_ASSISTANT_MODE: "deterministic",
+    KARERA_HTTP_TOGETHER_FIXTURE: "1",
+    KARERA_ASSISTANT_MODE: "openai",
+    KARERA_ASSISTANT_OPENAI_MODEL: "fixture/karera",
+    KARERA_ASSISTANT_ENDPOINT: "https://api.together.ai/v1/chat/completions",
+    KARERA_ASSISTANT_TOGETHER_API_KEY: "karera-http-fixture-key",
   },
   stdio: "inherit",
 });
@@ -296,6 +300,11 @@ try {
   console.log("PASS outreach cancellation and approval are mutually exclusive");
 
   assert.equal((await request("/api/assistant", { method: "POST", body: { turns: ["Find job leads"] } })).status, 401);
+  const assistantUi = await browserPage("/account/assistant", owner.cookie);
+  assert.equal(assistantUi.status, 200);
+  assert.match(assistantUi.html, /Together AI automatically interprets supported job filters/);
+  assert.doesNotMatch(assistantUi.html, /type="checkbox"|Use Together AI to interpret job filters/,
+    "the configured chat exposes AI by default without a checkbox");
   const ask = (turns) => request("/api/assistant", { method: "POST", body: { turns }, cookie: owner.cookie });
   const rolePrompt = await ask(["Find job leads"]);
   assert.equal(rolePrompt.status, 200);
@@ -311,13 +320,19 @@ try {
   assert.ok(leadHandoff.data.suggestions.includes(prepare));
   const politeSearch = await ask(["Could you help me find a remote data engineer job?"]);
   assert.equal(politeSearch.status, 200);
+  assert.deepEqual(politeSearch.data.leadInterpretation, { intent: "search_leads", role: "data_engineer", location: "remote" },
+    "authenticated chat uses the configured model without a request toggle");
   assert.equal(politeSearch.data.handoff?.href, "/account/leads?search=1&keyword=data+engineer&location=remote");
   assert.match(politeSearch.data.text, /Data Engineer \(HTTP fixture\) at GitLab/);
   assert.ok(politeSearch.data.suggestions.includes(prepare));
   const politeLeadsPage = await browserPage(politeSearch.data.handoff.href, owner.cookie);
   assert.equal(politeLeadsPage.status, 200);
   assert.ok(politeLeadsPage.html.includes("Data Engineer (HTTP fixture)"), "Job Leads page uses the same clean filters");
-  console.log("PASS polite search → matching job → signed-in Job Leads page with the model disabled");
+  const legacyLocal = await request("/api/assistant", { method: "POST", cookie: owner.cookie,
+    body: { turns: ["Could you help me find a remote data engineer job?"], allowExternalInterpretation: false } });
+  assert.equal(legacyLocal.data.leadInterpretation, undefined);
+  assert.equal(legacyLocal.data.handoff?.href, politeSearch.data.handoff.href, "legacy local callers retain the same clean search");
+  console.log("PASS default-on hosted-route model fixture and legacy local fallback, no network");
   const approvedEmail = "approved-flow@example.invalid";
   const approvedDetails = { portfolioUrl: "https://portfolio.example.invalid/karera-http",
     linkedinUrl: "https://www.linkedin.com/in/karera-http-example", earliestStartDate: "2031-04-15", residenceCountry: "Türkiye" };

@@ -8,7 +8,9 @@ const MAX_BODY_BYTES = 32768;
 const noStore = { "Cache-Control": "no-store" };
 const requestSchema = z.object({
   turns: z.array(z.string().trim().min(1).max(ASSISTANT_MAX_MESSAGE_LENGTH)).min(1).max(ASSISTANT_MAX_TURNS),
-  allowExternalInterpretation: z.boolean().optional(),
+  // Configured workspaces interpret eligible search turns automatically.
+  // Older clients may still explicitly request local-only handling.
+  allowExternalInterpretation: z.boolean().default(true),
   priorLeadInterpretations: z.array(z.object({
     turn: z.number().int().min(0).max(ASSISTANT_MAX_TURNS - 2),
     intent: z.unknown(),

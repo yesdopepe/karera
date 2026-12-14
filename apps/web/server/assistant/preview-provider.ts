@@ -1,5 +1,6 @@
 import {
   getOpenAIIntentInterpreter,
+  leadSignal,
   validateLeadInterpretation,
   type OpenAIIntentInterpreter,
   type OpenAILeadIntent,
@@ -27,6 +28,21 @@ function toLocalFilters(intent: OpenAILeadIntent): LeadFilterHint {
   return { role: roles[intent.role], location: locations[intent.location] };
 }
 
+// Evaluate the same gate for historical hints and fresh inference. History
+// can disambiguate a short answer locally; only the latest turn goes out.
+function eligibleTurn(turns: readonly string[], index: number): boolean {
+  for (let i = index; i >= 0; i--) {
+    const text = turns[i];
+    if (!canInterpretLeadMessage(text) ||
+      /\b(?:send|submit|schedule|cancel|pause|stop|e-?mail|draft|applications?|cover letter|başvuru|basvuru)\b/iu.test(text) ||
+      /\b(?:don['’]t|do not|never|no need to)\s+(?:search|look|find|use|share)\b/iu.test(text) ||
+      /\b(?:no|without) (?:external |using )?(?:ai|model)\b/iu.test(text)) return false;
+    const signal = leadSignal(text);
+    if (signal !== "follow-up") return signal === "search";
+  }
+  return false;
+}
+
 export function createPreviewAssistantProvider(
   getInterpreter: () => OpenAIIntentInterpreter | null = () => getOpenAIIntentInterpreter(),
 ): AssistantProvider {
@@ -43,13 +59,13 @@ export function createPreviewAssistantProvider(
       for (const entry of options?.priorLeadInterpretations ?? []) {
         if (!Number.isInteger(entry.turn) || entry.turn < 0 || entry.turn >= latestIndex || leadHints.has(entry.turn)) continue;
         const text = turns[entry.turn];
-        if (!canInterpretLeadMessage(text)) continue;
+        if (!eligibleTurn(turns, entry.turn)) continue;
         const hint = validateLeadInterpretation(text, entry.intent);
         if (hint) leadHints.set(entry.turn, toLocalFilters(hint));
       }
 
       let latestHint: OpenAILeadIntent | null = null;
-      if (latest && options?.allowExternalInterpretation === true && canInterpretLeadMessage(latest)) {
+      if (latest && options?.allowExternalInterpretation === true && eligibleTurn(turns, latestIndex)) {
         try {
           const result = await interpreter({ message: latest, allowExternalInterpretation: true });
           if (result.status === "interpreted") latestHint = validateLeadInterpretation(latest, result.intent);

@@ -18,13 +18,14 @@ MANAGED_PG = re.compile(
 )
 ENV_SECRET = re.compile(
     r"""^\s*(?:export\s+)?(BETTER_AUTH_SECRET|GOOGLE_CLIENT_SECRET|GMAIL_CLIENT_SECRET|"""
-    r"""GMAIL_REFRESH_TOKEN|KARERA_ASSISTANT_(?:OPENAI|ENDPOINT)_API_KEY)\s*[:=]\s*(["']?)([^\s"'#,]+)"""
+    r"""GMAIL_REFRESH_TOKEN|KARERA_ASSISTANT_(?:OPENAI|ENDPOINT|TOGETHER)_API_KEY)\s*[:=]\s*(["']?)([^\s"'#,]+)"""
 )
 LITERALS = {
     (".github/workflows/ci.yml", "BETTER_AUTH_SECRET", "ci-only-karera-auth-secret-0123456789abcdef"),
     ("apps/web/server/assistant/openai-intent.test.ts", "KARERA_ASSISTANT_OPENAI_API_KEY", "test-only-placeholder-key"),
     ("apps/web/server/assistant/openai-intent.test.ts", "KARERA_ASSISTANT_ENDPOINT_API_KEY", "openrouter-fixture-key"),
     ("apps/web/server/assistant/preview-provider.test.ts", "KARERA_ASSISTANT_OPENAI_API_KEY", "fake-key-for-tests-only"),
+    ("apps/web/scripts/http-flow.mjs", "KARERA_ASSISTANT_TOGETHER_API_KEY", "karera-http-fixture-key"),
 }
 
 

@@ -24,6 +24,21 @@ globalThis.fetch = async (input, init) => {
   if (["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)) return upstreamFetch(input, init);
   const method = init?.method ?? (input instanceof Request ? input.method : "GET");
   const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
+  if (value === "https://api.together.ai/v1/chat/completions" && process.env.KARERA_HTTP_TOGETHER_FIXTURE === "1") {
+    // Intercept the exact URL; this synthetic key never leaves the test process.
+    if (method !== "POST" || headers.get("authorization") !== "Bearer karera-http-fixture-key" || headers.has("cookie")) {
+      throw new Error("Unexpected inference fixture request");
+    }
+    const request = JSON.parse(String(init?.body));
+    if (request.model !== "fixture/karera" || request.messages?.length !== 2 || request.tools) {
+      throw new Error("Unexpected inference fixture payload");
+    }
+    if (request.messages[1]?.content !== "could help me find a remote data engineer job") {
+      return Response.json({}, { status: 503 });
+    }
+    return Response.json({ choices: [{ finish_reason: "stop", message: { role: "assistant",
+      content: JSON.stringify({ intent: "search_leads", role: "data_engineer", location: "remote" }) } }] });
+  }
   if (method !== "GET" || init?.body || headers.has("authorization") || headers.has("cookie")) {
     throw new Error("Provider fixture prohibits credentials and writes");
   }

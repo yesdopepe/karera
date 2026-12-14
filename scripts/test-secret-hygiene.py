@@ -27,6 +27,11 @@ class HygieneTest(unittest.TestCase):
         self.assertEqual(list(check("apps/web/script.mjs", "BETTER_AUTH_SECRET: createHash('sha256'),")), [])
         self.assertEqual(list(check("workflow.yml", "GMAIL_REFRESH_TOKEN: " + "${{ secrets.GMAIL_REFRESH_TOKEN }}")), [])
 
+    def test_together_key_restricted_to_explicit_test_fixture(self):
+        value = 'KARERA_ASSISTANT_TOGETHER_API_KEY: "karera-http-fixture-key",'
+        self.assertEqual(list(check("apps/web/scripts/http-flow.mjs", value)), [])
+        self.assertEqual(list(check("apps/web/script.mjs", value)), [(1, "literal-service-secret")])
+
 
 if __name__ == "__main__":
     unittest.main()

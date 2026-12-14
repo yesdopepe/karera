@@ -27,7 +27,7 @@ export default async function AssistantPage() {
       <div className={styles.frame}>
         <header className={styles.header}>
           <Link href="/account" className={styles.accountLink}><span aria-hidden="true">←</span> Your account</Link>
-          <span className={styles.pill}>{externalProvider ? "Optional " + externalProvider + " interpretation" : "No external AI provider"}</span>
+          <span className={styles.pill}>{externalProvider ? `Job filters · ${externalProvider}` : "AI job filters unavailable"}</span>
         </header>
         <div className={styles.hero}>
           <p className={styles.eyebrow}>Karera / Career workspace</p>
