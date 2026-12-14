@@ -101,7 +101,7 @@ describe("Lever public form discovery", () => {
   });
 
   it("uses only an exact prospective Midas year, never a highest completed degree", () => {
-    const year = String(new Date().getUTCFullYear() + 1);
+    const year = "2027";
     const card = "fcdd5f9a-cc55-43de-81da-ead2b56ce9e0";
     const option = `<option value="${year}">${year}</option>`;
     const graduation = group("Bachelor’s Graduation Year",
@@ -109,10 +109,10 @@ describe("Lever public form discovery", () => {
     const degree = group("Highest Degree Completed",
       `<select name="cards[${card}][field5]" required><option>High School / Lise</option><option>Bachelor’s Degree / Lisans</option></select>`);
     const profile = { firstName: "", lastName: "", email: "", phone: "", expectedBachelorGraduationYear: year };
-    function review(body: string, expected = year, source = url) {
+    function review(body: string, expected = year, source = url, at = "2026-12-31T23:59:59Z") {
       const parsed = parseLeverApplicationForm(doc(body, source), source);
       if (parsed.status !== "ready") throw new Error("Missing test form");
-      return buildLeverFormReview(parsed.questions, { ...profile, expectedBachelorGraduationYear: expected });
+      return buildLeverFormReview(parsed.questions, { ...profile, expectedBachelorGraduationYear: expected }, new Date(at));
     }
     const form = graduation + degree;
     expect(review(form)).toMatchObject({
@@ -120,6 +120,16 @@ describe("Lever public form discovery", () => {
       ready: 1, requiredOutstanding: 1,
     });
     expect(review(form.replace("Bachelor’s Graduation Year", 'Bachelor’s Graduation Year<span class="required">✱</span>')).ready).toBe(1);
+    for (const at of ["2027-01-01T00:00:00Z", "2027-06-15T12:00:00Z"]) {
+      expect(review(form, year, url, at)).toMatchObject({
+        answers: [{ value: year, expectedYear: true }, { value: null, expectedYear: false }],
+        ready: 1, requiredOutstanding: 1,
+      });
+    }
+    expect(review(form, year, url, "2028-01-01T00:00:00Z")).toMatchObject({
+      answers: [{ value: null, expectedYear: true }, { value: null, expectedYear: false }],
+      ready: 0, requiredOutstanding: 2,
+    });
     expect(review(form, "2020").ready).toBe(0);
     expect(review(form, "").ready).toBe(0);
     expect(review(form, year, url.replace("getmidas", "commencis")).ready).toBe(0);

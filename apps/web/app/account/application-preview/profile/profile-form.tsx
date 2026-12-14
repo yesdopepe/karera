@@ -23,7 +23,7 @@ export function ProfileForm({ approvedContact, allowExpectedYear }: { approvedCo
           <p id="profile-contact-help">Only enter the details you want Karera to suggest. Blank fields stay unanswered. Use public HTTPS links without tracking parameters. Keep your availability date and employer current. Leave the employer blank if you do not currently have one.</p>
         </div>
       </div>
-      {allowExpectedYear ? <p id="education-help">Still studying? Leave the three completed bachelor’s fields blank. You can approve an expected year instead. Karera only suggests it when a supported Midas form offers that future year. It never counts as a completed degree.</p>
+      {allowExpectedYear ? <p id="education-help">Still studying? Leave the three completed bachelor’s fields blank. You can approve an expected year instead. Karera only suggests it when a supported Midas form offers that exact year and the year has not passed. It never counts as a completed degree.</p>
         : <p>Only enter education for a completed bachelor’s degree.{approvedContact?.expectedBachelorGraduationYear
           ? " Saving here will clear your previous graduation forecast." : ""}</p>}
       <div className={styles.inputs}>
@@ -51,7 +51,7 @@ export function ProfileForm({ approvedContact, allowExpectedYear }: { approvedCo
           Expected bachelor’s graduation year (in progress)
           <input name="expectedBachelorGraduationYear" type="text" inputMode="numeric"
             autoComplete="off" maxLength={4} aria-describedby="education-help"
-            placeholder="Future year (YYYY)" value={draft.expectedBachelorGraduationYear ?? ""}
+            placeholder="Expected year (YYYY)" value={draft.expectedBachelorGraduationYear ?? ""}
             onChange={(event) => {
               const value = event.target.value;
               setDraft((current) => ({ ...current, expectedBachelorGraduationYear: value }));

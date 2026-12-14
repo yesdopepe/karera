@@ -9,9 +9,10 @@ const optionalContact = (key: ApplicationFieldKey) => z.string().trim().max(appl
 
 // Keep projections separate from completed degree keys. Do not expose this as
 // a general-purpose application field, or infer graduation as time passes.
-export function isFutureBachelorYear(value: string, at = new Date()) {
+// An explicitly approved in-progress year remains eligible throughout that year.
+export function isEligibleExpectedBachelorYear(value: string, at = new Date()) {
   const year = at.getUTCFullYear();
-  return /^\d{4}$/.test(value) && Number(value) > year && Number(value) <= year + 10;
+  return /^\d{4}$/.test(value) && Number(value) >= year && Number(value) <= year + 10;
 }
 
 const storedContact = z.object({
@@ -32,7 +33,7 @@ const storedContact = z.object({
   !(value.bachelorUniversity || value.bachelorMajor || value.bachelorGraduationYear));
 
 export const contactDraftSchema = storedContact.refine((value) =>
-  !value.expectedBachelorGraduationYear || isFutureBachelorYear(value.expectedBachelorGraduationYear));
+  !value.expectedBachelorGraduationYear || isEligibleExpectedBachelorYear(value.expectedBachelorGraduationYear));
 
 // Validate against approval time so a projection expiring does not make
 // unrelated contact details unusable. Review checks the current year again.
@@ -41,7 +42,7 @@ export const approvedContactSchema = z.object({
   approvedAt: z.iso.datetime(),
   contact: storedContact.refine((value) => Object.values(value).some(Boolean)),
 }).strict().refine(({ approvedAt, contact }) => !contact.expectedBachelorGraduationYear ||
-  isFutureBachelorYear(contact.expectedBachelorGraduationYear, new Date(approvedAt)));
+  isEligibleExpectedBachelorYear(contact.expectedBachelorGraduationYear, new Date(approvedAt)));
 
 export type ApprovedApplicationContact = z.infer<typeof approvedContactSchema>;
 
