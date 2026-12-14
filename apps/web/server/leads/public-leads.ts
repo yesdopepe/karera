@@ -174,11 +174,32 @@ function tokens(text: string) {
     .map((token) => token === "turkiye" ? "turkey" : token);
 }
 
-function matches(text: string, query: string) {
+const noExactTerms: ReadonlySet<string> = new Set();
+const exactDomainTerms: ReadonlySet<string> = new Set(["data"]);
+
+function matches(text: string, query: string, exactTerms: ReadonlySet<string> = noExactTerms) {
   const words = tokens(text);
   return tokens(query.slice(0, 100)).every((term) => words.some((word) =>
-    word === term || (term.length >= 4 && word.startsWith(term)),
+    word === term || (!exactTerms.has(term) && term.length >= 4 && word.startsWith(term)),
   ));
+}
+
+function keywordRank(lead: PublicLead, keyword: string) {
+  const role = tokens(keyword.slice(0, 100)).join(" ");
+  if (!/^(?:data engineer(?:s|ing)?|veri muhendis(?:i|ligi))$/u.test(role)) {
+    // A domain word isn't a stem: "data" must not turn into "database".
+    return matches(lead.title + " " + lead.company, keyword, exactDomainTerms) ? 1 : 0;
+  }
+
+  // For this supported role, use explicit titles and close title aliases only.
+  // A database-oriented engineering title or a management opening isn't a
+  // substitute. An empty result is preferable to silently widening the role.
+  const title = tokens(lead.title).join(" ");
+  if (/\b(?:director|manager|head|chief|vp|vice president)\b/u.test(title)) return 0;
+  if (/\b(?:data engineer(?:s|ing)?|veri muhendis(?:i|ligi))\b/u.test(title)) return 2;
+  const alias = /\b(?:data (?:platform|infrastructure|integration|pipelines?)|etl|elt|analytics) (?:software )?engineer(?:s|ing)?\b/u.test(title)
+    || /\b(?:software|backend) engineers? (?:data (?:platform|infrastructure|pipelines?)|etl)\b/u.test(title);
+  return alias ? 1 : 0;
 }
 
 // Lever exposes workplaceType separately from the city, but does not support
@@ -205,20 +226,24 @@ export function makePublicLeadFinder(fetcher: typeof fetch) {
       const source = { company: board.company, provider: board.provider, url: board.url };
       try {
         const rows = await fetchBoardRows(board, fetcher, false);
-        const jobs = rows.jobs.filter(({ lead, row }) =>
-          matches(`${lead.title} ${lead.company}`, query.keyword) && matchesLocation(lead, row.workplaceType, query.location),
-        ).map(({ lead }) => lead);
+        const jobs = rows.jobs.flatMap(({ lead, row }) => {
+          const rank = keywordRank(lead, query.keyword);
+          return rank && matchesLocation(lead, row.workplaceType, query.location) ? [{ lead, rank }] : [];
+        });
         return { jobs, source: { ...source, status: "ok" as const } };
       } catch {
         return { jobs: [], source: { ...source, status: "unavailable" as const } };
       }
     }));
-    const matchesByBoard = boardsChecked.map(({ jobs }) => jobs);
-    // Interleave boards so a long list from one company does not hide the other.
+    // Prefer direct titles to aliases while interleaving boards within each
+    // tier so a long list from one company does not hide another source.
     const jobs: PublicLead[] = [];
-    for (let index = 0; jobs.length < MAX_RESULTS && matchesByBoard.some((matches) => index < matches.length); index++) {
-      for (const matches of matchesByBoard) {
-        if (matches[index] && jobs.length < MAX_RESULTS) jobs.push(matches[index]);
+    for (const rank of [2, 1]) {
+      const matchesByBoard = boardsChecked.map((board) => board.jobs.filter((job) => job.rank === rank));
+      for (let index = 0; jobs.length < MAX_RESULTS && matchesByBoard.some((matches) => index < matches.length); index++) {
+        for (const matches of matchesByBoard) {
+          if (matches[index] && jobs.length < MAX_RESULTS) jobs.push(matches[index].lead);
+        }
       }
     }
     return { jobs, sources: boardsChecked.map(({ source }) => source), checkedAt };

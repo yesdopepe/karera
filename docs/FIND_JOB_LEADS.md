@@ -9,3 +9,9 @@ In a protected Karera account, open **Find job leads** at `/account/leads`. Ente
 This is a narrow job-discovery slice for [issue #6](https://github.com/yesdopepe/karera/issues/6). No Hunter, ATS submission, or email credentials needed.
 
 For operator-run job history and the frozen benchmark input, see [Public job ingestion and frozen corpus](JOB_INGESTION.md).
+
+For a general **Data Engineer** search, Karera matches the employer's role
+title, preferring direct matches over a small set of related titles such as
+ETL Engineer and Data Platform Engineer. It does not treat “database” as “data”
+or substitute management openings. If none of the supported boards has a
+match, widen the search explicitly rather than assuming an adjacent job qualifies.
