@@ -1,0 +1,119 @@
+{
+  "scope": "Synthetic HTML, one company, two templates, one shared careers URL. Not Q2 acceptance.",
+  "positives": {
+    "cases": 2,
+    "missing": 0,
+    "unavailable": 0,
+    "blocked": 0,
+    "claimSupport": {
+      "numerator": 2,
+      "denominator": 2,
+      "rate": 1
+    },
+    "expectedDraftCoverage": {
+      "numerator": 2,
+      "denominator": 2,
+      "rate": 1
+    },
+    "expectedSupportedDraftCoverage": {
+      "numerator": 2,
+      "denominator": 2,
+      "rate": 1
+    },
+    "fullySupportedDraftCoverage": {
+      "numerator": 2,
+      "denominator": 2,
+      "rate": 1
+    },
+    "correctAbstentions": {
+      "numerator": 0,
+      "denominator": 0,
+      "rate": null
+    },
+    "unexpectedDrafts": 0,
+    "contactOrChannelHits": {
+      "k": 1,
+      "numerator": 2,
+      "denominator": 2,
+      "rate": 1
+    },
+    "initialSendAudit": null,
+    "caseResults": [
+      {
+        "id": "ikas-platform-engineering",
+        "status": "draft",
+        "claimsSeen": 1,
+        "claimsSupported": 1,
+        "contactHit": true
+      },
+      {
+        "id": "ikas-storefront-engineering",
+        "status": "draft",
+        "claimsSeen": 1,
+        "claimsSupported": 1,
+        "contactHit": true
+      }
+    ]
+  },
+  "controls": {
+    "facts": [
+      {
+        "id": "unsupported-hiring",
+        "state": "unsupported"
+      },
+      {
+        "id": "incomplete-evidence",
+        "state": "unsupported"
+      },
+      {
+        "id": "hidden-evidence",
+        "state": "unsupported"
+      },
+      {
+        "id": "documentation-outage",
+        "state": "unavailable"
+      }
+    ],
+    "channels": [
+      {
+        "id": "unapproved-link",
+        "facts": "available",
+        "channel": null
+      },
+      {
+        "id": "hidden-link",
+        "facts": "available",
+        "channel": null
+      },
+      {
+        "id": "company-page-outage",
+        "facts": "available",
+        "channel": null
+      }
+    ]
+  },
+  "simulation": [
+    {
+      "kind": "reply",
+      "wouldCancel": 2,
+      "stillHypothetical": 2
+    },
+    {
+      "kind": "bounce",
+      "wouldCancel": 2,
+      "stillHypothetical": 2
+    },
+    {
+      "kind": "disabled",
+      "wouldCancel": 0,
+      "stillHypothetical": 0
+    }
+  ],
+  "contextDiagnostic": {
+    "id": "synthetic-negated-api",
+    "expected": "unsupported",
+    "observed": "unsupported",
+    "passed": true
+  },
+  "liveDeliveryAndStopLatency": null
+}

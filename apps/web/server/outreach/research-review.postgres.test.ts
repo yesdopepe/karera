@@ -4,6 +4,7 @@ import { Pool } from "pg";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import * as schema from "../db/schema";
+import { hashPayload } from "../security/payload-hash";
 import type { TRPCContext } from "../trpc/context";
 import { outreachRouter, type PilotView } from "../trpc/routers/outreach";
 import { prepareSourceBackedResearch } from "./research-store";
@@ -41,7 +42,7 @@ describe.skipIf(!enabled)("official research to persisted dry-run review", () =>
     });
     const input = { claim: "documented-theme", tone: "concise" } as const;
     const get = vi.fn(async () => new Response(
-      "<article>building block of ikas storefronts; only for early access and beta testers</article>",
+      "<article><p>Themes are the building block of ikas storefronts.</p><p>This version of the docs is only for early access and beta testers.</p></article>",
       { headers: { "content-type": "text/html" } },
     ));
     try {
@@ -90,6 +91,24 @@ describe.skipIf(!enabled)("official research to persisted dry-run review", () =>
 
       // The persisted evidence must still match on decision, not only creation.
       const other = await api.createFromResearch(request);
+      expect(other.requiresResearch).toBe(false);
+      expect(other.review.capture?.extraction).toBe("reviewed-fragments/v2");
+      // A valid persisted hash is insufficient under an old/unknown extraction policy.
+      const setPolicy = (policy: string) => pool.query(
+        "update source_snapshots set metadata=jsonb_set(metadata,'{extraction}',to_jsonb($1::text)) where id=$2",
+        [policy, request.snapshotId],
+      );
+      try {
+        for (const policy of ["reviewed-fragments/v1", "unknown"]) {
+          await setPolicy(policy);
+          await expect(api.createFromResearch(request)).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
+          await expect(api.approve(command(other))).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
+          await expect(api.edit({ ...command(other), draft: input })).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
+          expect(await api.approve(command(fresh))).toEqual(approved[0]);
+        }
+      } finally {
+        await setPolicy("reviewed-fragments/v2");
+      }
       const chunk = result.evidence.chunks[0];
       try {
         await pool.query("update evidence_chunks set text='not the cited fragment' where id=$1", [chunk.id]);
@@ -99,6 +118,15 @@ describe.skipIf(!enabled)("official research to persisted dry-run review", () =>
       } finally {
         await pool.query("update evidence_chunks set text=$1 where id=$2", [chunk.text, chunk.id]);
       }
+      // Older pending payloads have no extraction field. Even a matching
+      // payload hash and current snapshot cannot make that old draft eligible.
+      const legacy = { ...other.review, capture: { ...other.review.capture, extraction: undefined } };
+      await pool.query("update approvals set payload=$1, payload_hash=$2 where id=$3",
+        [legacy, hashPayload(legacy), other.approvalId]);
+      const old = await api.get({ workflowId: other.workflowId });
+      expect(old.requiresResearch).toBe(true);
+      await expect(api.approve(command(old))).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
+      await expect(api.edit({ ...command(old), draft: input })).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
       // Neither a downgraded nor a mixed pointer can reclassify a captured
       // approval as a sample, even with the correct owner, ID and hash.
       for (const badState of [

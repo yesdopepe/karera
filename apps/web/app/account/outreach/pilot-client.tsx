@@ -136,6 +136,9 @@ export function OutreachPilot({ initialId }: { initialId: string | null }) {
             )}
             <p><strong>Not verified:</strong> current openings and who to contact. The address is synthetic.</p>
           </div>
+          {current.requiresResearch && (
+            <p role="status">This draft used an older evidence check. <a href="#official-research">Check official sources again</a> to create a new review.</p>
+          )}
           {current.receipt && (
             <section aria-labelledby="receipt-heading" className={styles.evidence}>
               <h3 id="receipt-heading">Dry-run receipt</h3>
@@ -145,8 +148,8 @@ export function OutreachPilot({ initialId }: { initialId: string | null }) {
           )}
           {current.status === "waiting_approval" && !editing && (
             <div className={styles.actions}>
-              <button type="button" disabled={pending} onClick={() => void perform("approve")}>Approve dry run</button>
-              <button type="button" disabled={pending} onClick={() => {
+              <button type="button" disabled={pending || current.requiresResearch} onClick={() => void perform("approve")}>Approve dry run</button>
+              <button type="button" disabled={pending || current.requiresResearch} onClick={() => {
                 setTone(current.review.input.tone);
                 setClaim(current.review.input.claim);
                 setEditing(true);

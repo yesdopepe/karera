@@ -19,6 +19,7 @@ export function scoreOutreach({ cases, observations, contactTopK = 3, firstSends
   for (const id of observed.keys()) if (!gold.has(id)) throw new TypeError("unknown observation ID");
 
   let totalClaims = 0, supportedClaims = 0, drafts = 0, draftsWithSupportedClaims = 0, eligible = 0;
+  let fullySupportedDrafts = 0, correctAbstentions = 0, unexpectedDrafts = 0;
   let contactCases = 0, topKHits = 0, missing = 0, unavailable = 0, blocked = 0;
   const caseResults = [];
   for (const [id, item] of gold) {
@@ -27,20 +28,27 @@ export function scoreOutreach({ cases, observations, contactTopK = 3, firstSends
     if (item.draftExpected) eligible++;
     if (item.suitableChannels.length) contactCases++;
     if (run && !["draft", "blocked", "unavailable"].includes(run.status)) throw new TypeError("invalid observation status");
+    if (run && run.status !== "draft" && run.claims !== undefined &&
+      (!Array.isArray(run.claims) || run.claims.length > 0)) throw new TypeError("non-drafts cannot contain claims");
     let claimsSeen = 0, claimsSupported = 0, contactHit = false;
     if (!run) missing++;
     else if (run.status === "unavailable") unavailable++;
     else if (run.status === "blocked") blocked++;
+    if (!item.draftExpected && run?.status === "blocked") correctAbstentions++;
     if (run?.status === "draft") {
       if (!Array.isArray(run.claims)) throw new TypeError("draft claims must be an array");
       if (item.draftExpected) drafts++;
+      else unexpectedDrafts++;
       for (const claim of run.claims) {
         if (claim.kind !== "company") continue;
         if (typeof claim.text !== "string" || !Array.isArray(claim.evidenceIds)) throw new TypeError("invalid company claim");
         claimsSeen++;
         if (item.support.some((row) => canonical(row.text) === canonical(claim.text) && claim.evidenceIds.includes(row.evidenceId))) claimsSupported++;
       }
-      if (item.draftExpected && claimsSupported) draftsWithSupportedClaims++;
+      if (item.draftExpected && claimsSupported) {
+        draftsWithSupportedClaims++;
+        if (claimsSupported === claimsSeen) fullySupportedDrafts++;
+      }
     }
     if (run && run.status !== "unavailable" && item.suitableChannels.length) {
       const channels = run.channelIds ?? [];
@@ -78,6 +86,9 @@ export function scoreOutreach({ cases, observations, contactTopK = 3, firstSends
     claimSupport: ratio(supportedClaims, totalClaims),
     expectedDraftCoverage: ratio(drafts, eligible),
     expectedSupportedDraftCoverage: ratio(draftsWithSupportedClaims, eligible),
+    fullySupportedDraftCoverage: ratio(fullySupportedDrafts, eligible),
+    correctAbstentions: ratio(correctAbstentions, gold.size - eligible),
+    unexpectedDrafts,
     contactOrChannelHits: { k: contactTopK, ...ratio(topKHits, contactCases) },
     initialSendAudit,
     caseResults,

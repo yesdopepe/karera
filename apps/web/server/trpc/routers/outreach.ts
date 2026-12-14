@@ -7,7 +7,7 @@ import { protectedProcedure, router } from "../init";
 import { approvals, auditEvents, workflows } from "../../db/schema";
 import { makePilotReview, pilotAction, pilotInput, type PilotInput } from "../../outreach/pilot";
 import { researchInput } from "../../outreach/research";
-import { prepareSourceBackedResearch, researchReview } from "../../outreach/research-store";
+import { prepareSourceBackedResearch, researchExtraction, researchReview } from "../../outreach/research-store";
 import { hashPayload } from "../../security/payload-hash";
 
 const workflowInput = z.object({ workflowId: z.uuid() }).strict();
@@ -76,13 +76,16 @@ async function loadCurrent(db: Transaction, workflowId: string, userId: string) 
 
 function view(workflow: Workflow, approval: Approval) {
   const saved = savedReceipt.safeParse(approval.decisionPayload);
+  const review = approval.payload as Review;
   return {
     workflowId: workflow.id,
     version: workflow.version,
     status: workflow.status,
     approvalId: approval.id,
     payloadHash: approval.payloadHash,
-    review: approval.payload as Review,
+    review,
+    requiresResearch: workflow.status === "waiting_approval" && Boolean(review.capture) &&
+      review.capture?.extraction !== researchExtraction,
     receipt: workflow.status === "completed" && approval.status === "approved" && saved.success ? saved.data.receipt : null,
   };
 }

@@ -7,12 +7,17 @@ import { gatherIkasResearch, reviewedTopic, type OfficialChannel, type ResearchI
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
+export const researchExtraction = "reviewed-fragments/v2";
+
 async function saveCapture(tx: Transaction, capture: SourceCapture, channel: OfficialChannel | null = null) {
+  // The careers channel extraction is unchanged. For documentation, persist
+  // the complete reviewed context: v1 URL/hash pairs remain immutable.
+  const extraction = capture.id === "company-about" ? "reviewed-fragments/v1" : researchExtraction;
   await tx.insert(sourceSnapshots).values({
     type: "company_official", url: capture.url, title: capture.label, content: capture.content,
     contentHash: capture.contentHash, fetchedAt: new Date(capture.capturedAt),
     metadata: {
-      extraction: "reviewed-fragments/v1", sourceId: capture.id, responseSha256: capture.responseHash,
+      extraction, sourceId: capture.id, responseSha256: capture.responseHash,
       ...(channel ? { contactCandidate: channel } : {}),
     },
   }).onConflictDoNothing({ target: [sourceSnapshots.url, sourceSnapshots.contentHash] });
@@ -20,7 +25,8 @@ async function saveCapture(tx: Transaction, capture: SourceCapture, channel: Off
   const [snapshot] = await tx.select().from(sourceSnapshots).where(and(
     eq(sourceSnapshots.url, capture.url), eq(sourceSnapshots.contentHash, capture.contentHash),
   ));
-  if (!snapshot || snapshot.type !== "company_official" || snapshot.content !== capture.content) {
+  if (!snapshot || snapshot.type !== "company_official" || snapshot.content !== capture.content ||
+      snapshot.metadata.sourceId !== capture.id || snapshot.metadata.extraction !== extraction) {
     throw new Error("Official snapshot does not match captured evidence");
   }
   await tx.insert(evidenceChunks).values(capture.chunks.map((chunk, ordinal) => ({
@@ -82,7 +88,7 @@ export async function researchReview(tx: Transaction, input: ResearchInput, snap
     eq(sourceSnapshots.url, topic.url), eq(sourceSnapshots.contentHash, topic.hash),
   )).for("share");
   if (!snapshot || snapshot.content !== topic.content || snapshot.metadata.sourceId !== topic.id ||
-      snapshot.metadata.extraction !== "reviewed-fragments/v1") return null;
+      snapshot.metadata.extraction !== researchExtraction) return null;
   const chunks = await tx.select({
     id: evidenceChunks.id, ordinal: evidenceChunks.ordinal, hash: evidenceChunks.contentHash, text: evidenceChunks.text,
   }).from(evidenceChunks).where(eq(evidenceChunks.sourceSnapshotId, snapshotId))
@@ -94,6 +100,6 @@ export async function researchReview(tx: Transaction, input: ResearchInput, snap
     draft: { ...review.draft, claims: review.draft.claims.map((claim) => ({
       ...claim, evidenceIds: chunks.map(({ id }) => id),
     })) },
-    capture: { snapshotId: snapshot.id, capturedAt: snapshot.fetchedAt.toISOString(), hash: snapshot.contentHash, chunks },
+    capture: { extraction: researchExtraction, snapshotId: snapshot.id, capturedAt: snapshot.fetchedAt.toISOString(), hash: snapshot.contentHash, chunks },
   };
 }

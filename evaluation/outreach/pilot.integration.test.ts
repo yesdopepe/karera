@@ -1,3 +1,4 @@
+import { offlinePreflight } from "./preflight";
 import { describe, expect, it, vi } from "vitest";
 import { createCampaign, transitionCampaign } from "../../apps/web/server/outreach/campaign";
 import { makePilotReview, type PilotInput } from "../../apps/web/server/outreach/pilot";
@@ -33,6 +34,8 @@ describe("offline outreach evaluation", () => {
         const report = scoreOutreach({ cases: ikasGold, observations });
         expect(report.claimSupport).toMatchObject({ numerator: 2, denominator: 2 });
         expect(report.expectedSupportedDraftCoverage).toMatchObject({ numerator: 2, denominator: 2 });
+        expect(report.correctAbstentions).toMatchObject({ numerator: 1, denominator: 1 });
+        expect(report.unexpectedDrafts).toBe(0);
         expect(report.caseResults[2]).toMatchObject({ id: ikasGold[2].id, status: "blocked" });
         expect(report.contactOrChannelHits.rate).toBeNull();
         expect(report.initialSendAudit).toBeNull();
@@ -55,4 +58,15 @@ describe("offline outreach evaluation", () => {
     expect(cancelled.record.review.receipt).toBeNull();
     expect(() => transitionCampaign(cancelled.record, owner, { type: "approve", ...ref }, at)).toThrow();
   });
+});
+
+it("replays the synthetic evidence and stop matrix without network or delivery", async () => {
+  const blocked = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("No network in offline evaluation"));
+  try {
+    const report = await offlinePreflight();
+    expect(blocked).not.toHaveBeenCalled();
+    await expect(JSON.stringify(report, null, 2) + "\n").toMatchFileSnapshot("./offline-preflight.json");
+  } finally {
+    blocked.mockRestore();
+  }
 });

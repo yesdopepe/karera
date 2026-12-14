@@ -16,7 +16,7 @@ describe.skipIf(!enabled)("research evidence persistence", () => {
     const input = { claim: "documented-api", tone: "concise" } as const;
     const get = vi.fn(async (source: unknown) => new Response(source === "https://ikas.com/tr/hakkimizda"
       ? '<footer><a href="https://ikas.hrpanda.co/tr">Kariyer</a></footer>'
-      : "<article><p>custom integrations with Private Apps</p><code>/api/v1/admin/graphql</code></article>",
+      : "<article><p>ikas provides API's to make it possible for customers to create their custom integrations with Private Apps.</p><code>curl --request POST 'https://api.myikas.com/api/v1/admin/graphql'</code></article>",
     { headers: { "content-type": "text/html" } }));
     try {
       const [a, b] = await Promise.all([

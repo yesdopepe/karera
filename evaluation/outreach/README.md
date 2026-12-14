@@ -7,14 +7,14 @@ node --test evaluation/outreach/score.test.mjs
 pnpm --dir apps/web exec vitest run --root ../.. evaluation/outreach/pilot.integration.test.ts
 ```
 
-The tests cover two independently checked ikas company-role draft scenarios and a
+The original template checks cover two independently checked ikas company-role draft scenarios and a
 negative hiring-claim control against the actual built-in pilot. Supported
 company claims must match a reviewed statement and the independently indexed
 source ID. Both tones are repetitions of the same cases, not extra companies
 or cases. The [Admin API documentation](https://ikas.dev/docs/api/getting-started/authentication)
 and [early-access theme documentation](https://ikas.dev/docs/theme/getting-started/introduction)
 are the only source material for these checks. Neither source establishes
-vacancies or a contact. There are **no channel or real first-send results**.
+vacancies or a contact. There are **no live channel or real first-send results**.
 This is not the 12-case Q2 evaluation.
 
 The scorer reports claim support among emitted company claims alongside expected
@@ -41,6 +41,35 @@ expected suitable contact or official channel and support for each **verifiable
 claim** outside the generator, and capture source/version/timestamp. For novel
 wording a human adjudicator must map claims to these independent labels; the
 scorer only normalizes whitespace/Unicode and does not infer entailment.
+
+## Offline matrix and results
+
+The Vitest command above also reproduces [offline-preflight.json](./offline-preflight.json).
+These are **12 regression scenarios, not 12 company-role cases**, plus one separate
+semantic diagnostic. All source responses are synthetic HTML passed to the actual
+`gatherIkasResearch` extractor; global fetch is blocked. The template checks use
+`makePilotReview`, not a model or the persisted review path. They compare the
+source URL, SHA-256 digests of the synthetic response and reviewed fragments,
+template evidence ID, exact company claim and body against fixed expectations.
+
+| Group | Offline result | Scope |
+| --- | --- | --- |
+| Positive templates (2) | 2/2 claims supported; 2/2 fully supported drafts; 2/2 top-1 link matches | Two ikas topics, **one shared synthetic careers link**. Not contact discovery or confirmation of a vacancy. |
+| Fact controls (4) | Hiring, incomplete and hidden evidence unsupported; HTTP 503 unavailable | An outage is not a correct abstention. |
+| Channel controls (3) | No channel for a wrong destination, hidden link or HTTP 503 | The independently available technical facts remain usable. |
+| Simulation (3) | Reply and bounce each mark two follow-ups for cancellation, leaving two for another recipient; disabled produces none | In-memory, before either due date. No queue, dispatch, inbox or timing measurement. |
+
+**Separate diagnostic:** a synthetic statement retracts both API fragments
+while keeping their exact text. The test requires `unsupported` independently
+of the snapshot. Rejecting this example is not proof of general semantic
+entailment. After intentional behavior changes, rerun the Vitest command with
+`-u`, review the diff and rerun without `-u`.
+
+`expectedSupportedDraftCoverage` requires at least one supported company claim;
+`fullySupportedDraftCoverage` requires a nonempty set with **all** company claims
+supported. `correctAbstentions` counts only explicit blocks among cases labeled
+not to draft, and `unexpectedDrafts` counts emitted drafts in those cases. The
+positive-only report has no such denominator; its control results are separate.
 
 ## Final 12-case annotation format (not populated)
 

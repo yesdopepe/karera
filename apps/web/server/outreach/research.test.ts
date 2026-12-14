@@ -4,7 +4,7 @@ import { gatherIkasResearch, readOfficialSource, researchInput } from "./researc
 
 const apiUrl = "https://ikas.dev/docs/api/getting-started/authentication";
 const aboutUrl = "https://ikas.com/tr/hakkimizda";
-export const htmlApi = "<main><article><p>custom integrations with <b>Private Apps</b></p><code>/api/v1/admin/graphql</code></article></main>";
+export const htmlApi = "<main><article><p>ikas provides API's to make it possible for customers to create their custom integrations with <b>Private Apps</b>.</p><code>curl --request POST 'https://api.myikas.com/api/v1/admin/graphql'</code></article></main>";
 export const htmlAbout = '<footer><a href="https://ikas.hrpanda.co/tr">Kariyer</a></footer>';
 const html = (body: string, init: ResponseInit = {}) => new Response(body, { headers: { "content-type": "text/html; charset=utf-8" }, ...init });
 
@@ -14,7 +14,7 @@ describe("official company research uses static sources and never emits a sendab
     const result = await gatherIkasResearch({ claim: "documented-api", tone: "concise" }, get as typeof fetch);
     expect(result).toMatchObject({
       state: "available",
-      factCapture: { url: apiUrl, content: "custom integrations with Private Apps\n/api/v1/admin/graphql" },
+      factCapture: { url: apiUrl, content: "ikas provides API's to make it possible for customers to create their custom integrations with Private Apps.\n--request POST 'https://api.myikas.com/api/v1/admin/graphql'" },
       channel: {
         verification: "linked-from-official-site", confidence: "high", sourceUrl: aboutUrl,
         url: "https://ikas.hrpanda.co/tr", email: null, canSend: false,
@@ -43,6 +43,24 @@ describe("official company research uses static sources and never emits a sendab
     expect(await gatherIkasResearch({ claim: "documented-api", tone: "concise" }, get as typeof fetch)).toMatchObject({
       state: "available", channel: null, channelCapture: null,
     });
+  });
+
+  it.each([
+    ["api-docs", "<p>We no longer support custom integrations with Private Apps.</p><p>The /api/v1/admin/graphql endpoint has been retired.</p>"],
+    ["api-docs", htmlApi.replace("create their", "stop using")],
+    ["api-docs", htmlApi.replace("api.myikas.com", "outside.example.invalid")],
+    ["api-docs", htmlApi.replace("graphql'", "graphql-retired'")],
+    ["api-docs", htmlApi.replace("</article>", "<p>We no longer support custom integrations with Private Apps.</p></article>")],
+    ["api-docs", htmlApi.replace("</article>", "<p>The /api/v1/admin/graphql endpoint has been retired.</p></article>")],
+    ["api-docs", htmlApi.replace("</p>", " This feature is no longer available.</p>")],
+    ["api-docs", htmlApi.replace("</article>", "<p>Do not use /api/v1/admin/graphql.</p></article>")],
+    ["api-docs", htmlApi.replace("graphql'", "graphql'foo")],
+    ["api-docs", htmlApi.replace("curl", "# curl")],
+    ["api-docs", htmlApi.replace("<code>", "<del><code>").replace("</code>", "</code></del>")],
+    ["theme-docs", "<p>Themes are the building block of ikas storefronts.</p><p>This version of the docs is not only for early access and beta testers.</p>"],
+  ] as const)("rejects unsupported context around %s anchors (%#)", async (id, body) => {
+    const get = async () => html(body.startsWith("<main>") ? body : "<article>" + body + "</article>");
+    expect(await readOfficialSource(id, get)).toEqual({ state: "unsupported" });
   });
 
   it("fails closed on status, media type, byte limit and transport failures", async () => {

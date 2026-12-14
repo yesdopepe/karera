@@ -55,3 +55,29 @@ test("unknown or repeated observation IDs fail closed", () => {
   assert.throws(() => scoreOutreach({ cases: ikasGold, observations: result({ id: "outside-fixture" }) }), /unknown/);
   assert.throws(() => scoreOutreach({ cases: ikasGold, observations: [...result(), ...result()] }), /duplicate/);
 });
+
+test("partial support is not full support; empty drafts never qualify", () => {
+  const cases = [first];
+  const mixed = scoreOutreach({ cases, observations: result({ claims: [valid, { ...valid, evidenceIds: [] }] }) });
+  assert.equal(mixed.expectedSupportedDraftCoverage.rate, 1);
+  assert.equal(mixed.fullySupportedDraftCoverage.rate, 0);
+  assert.equal(mixed.correctAbstentions.rate, null);
+  assert.equal(scoreOutreach({ cases, observations: result({ claims: [] }) }).fullySupportedDraftCoverage.rate, 0);
+  assert.equal(scoreOutreach({ cases, observations: result() }).fullySupportedDraftCoverage.rate, 1);
+});
+
+test("only explicit blocks count as correct abstentions, not outages or missing observations", () => {
+  const cases = ["block", "outage", "missing", "draft"].map((id) => ({ ...ikasGold[2], id }));
+  const out = scoreOutreach({ cases, observations: [
+    { id: "block", status: "blocked" },
+    { id: "outage", status: "unavailable" },
+    { id: "draft", status: "draft", claims: [valid] },
+  ] });
+  assert.deepEqual(out.correctAbstentions, { numerator: 1, denominator: 4, rate: 0.25 });
+  assert.equal(out.unexpectedDrafts, 1);
+  assert.throws(() => scoreOutreach({ cases, observations: [
+    { id: "block", status: "blocked", claims: [valid] },
+  ] }), /non-drafts/);
+  assert.equal(out.claimSupport.rate, 0);
+  assert.equal(out.fullySupportedDraftCoverage.rate, null);
+});
