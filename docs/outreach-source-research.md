@@ -42,6 +42,14 @@ saved snapshot, not to the current contents of the live website.
    evidence is missing or changed before approval, the pending review cannot be
    approved. A previously completed receipt remains readable.
 
+On a shared Preview database, source-backed reviews use a versioned workflow
+pointer (`pilot: "research-v1"`, `researchApprovalId`). Older sample-only
+builds cannot open, edit or approve these through the outreach pilot. Both
+formats retain the same protected action so the generic decision endpoint
+also rejects them. Existing sample drafts keep their original format. Mixed
+or unknown pointers are rejected; recreate any pre-version research fixtures
+from the source check rather than downgrading their evidence.
+
 Exercise this path with public HTML fixtures and migrated, disposable loopback PostgreSQL
 (`karera` or `karera_test`): `KARERA_DISPOSABLE_TEST_DB=1 pnpm --filter @karera/web test server/outreach/research-review.postgres.test.ts`.
 
