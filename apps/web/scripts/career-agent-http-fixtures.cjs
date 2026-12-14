@@ -6,6 +6,8 @@ const upstreamFetch = globalThis.fetch;
 const board = "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs";
 const posting = { id: 6543219870, title: "Data Engineer (HTTP fixture)", location: { name: "Remote" },
   absolute_url: "https://job-boards.greenhouse.io/gitlab/jobs/6543219870" };
+const releasePosting = { id: 6543219872, title: "Release Engineer (HTTP fixture)", location: { name: "Remote" },
+  absolute_url: "https://job-boards.greenhouse.io/gitlab/jobs/6543219872" };
 
 const changingPostingId = 6543219871;
 let changingReads = 0;
@@ -26,7 +28,17 @@ globalThis.fetch = async (input, init) => {
     throw new Error("Provider fixture prohibits credentials and writes");
   }
 
-  if (value === board) return Response.json({ jobs: [posting], meta: { total: 1 } });
+  if (value === board) return Response.json({ jobs: [posting, releasePosting], meta: { total: 2 } });
+  if (value === board + "/" + releasePosting.id + "?questions=true") return Response.json({
+    ...releasePosting,
+    questions: [
+      { label: "Tell us about a release, deployment or CI/CD tool you built yourself, in Go or Ruby. What problem did it solve, what did you personally write, and what improved because of it?",
+        required: true, fields: [{ type: "textarea", name: "question_71" }] },
+      { label: "Please describe your experience building AI-assisted / Agentic code review and testing tools / workflows, either on a personal level or production-ready scale.",
+        required: true, fields: [{ type: "textarea", name: "question_72" }] },
+      { label: "Describe your work authorization.", required: true, fields: [{ type: "textarea", name: "question_73" }] },
+    ],
+  });
   if (value === board + "/" + posting.id + "?questions=true") return Response.json({
     ...posting,
     questions: [

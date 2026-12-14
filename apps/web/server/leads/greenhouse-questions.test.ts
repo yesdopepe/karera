@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { blankDraft, buildReview } from "../../app/account/application-preview/greenhouse/answers";
-import { makeGreenhouseQuestionReader } from "./greenhouse-questions";
+import { aiReviewToolQuestionLabel, makeGreenhouseQuestionReader, releaseToolQuestionLabel } from "./greenhouse-questions";
 
 const id = "8916232002";
 const field = (name: string, type = "input_text") => ({ name, type });
@@ -82,6 +82,30 @@ describe("public Greenhouse application questions", () => {
     if (result.status === "ready") expect(result.questions.map((q) => q.suggest)).toEqual([
       "portfolioUrl", "earliestStartDate", "linkedinUrl", null, null, null, null, null,
     ]);
+  });
+
+  it.each([
+    [aiReviewToolQuestionLabel, "question_39446330002", "ai_review_tool"],
+    [releaseToolQuestionLabel, "question_39053070002", "release_tool"],
+  ])("recognises exact standalone project prompts but never marks them filled: %s", async (label, name, kind) => {
+    const text = field(name, "textarea");
+    const result = await reader(body([
+      question(label, [text]),
+      question(label, [text], false),
+      { label, fields: [text] },
+      question(label, [field(name)]),
+      question(label, [field("resume_text", "textarea")]),
+      question(label, [text, field("metadata", "input_hidden")]),
+      question(label + " Include your legal status.", [text]),
+      question("<b>" + label + "</b>", [text]),
+    ], { compliance: [question(label, [text])], location_questions: [question(label, [text])] }))(id);
+    if (result.status !== "ready") throw new Error("Expected parsed questions");
+    expect(result.questions.filter(q => q.draftKind).map(q => [q.id, q.draftKind])).toEqual([
+      ["question-1", kind], ["question-2", kind],
+    ]);
+    const review = buildReview(result.questions.slice(0, 2), blankDraft);
+    expect(review.ready).toBe(0);
+    expect(review.requiredOutstanding).toBe(1);
   });
 
   it("prepares an exact published residence option from an approved fact only", async () => {

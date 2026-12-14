@@ -3,7 +3,7 @@ import type { BaseCheckpointSaver } from "@langchain/langgraph";
 import { z } from "zod";
 import { blankDraft, buildReview } from "../../../app/account/application-preview/greenhouse/answers";
 import { applicationPreviewHref } from "../../../app/account/leads/search-state";
-import type { CareerReadTools } from "../agent";
+import { readProjectDraftCount, type CareerReadTools } from "../agent";
 import { leverBoards } from "../../leads/lever-boards";
 
 const filter = z.string().trim().max(80).refine((value) => !/[\p{Cc}\p{Cf}]/u.test(value));
@@ -22,6 +22,8 @@ export type ReviewArtifact = {
   title: string;
   source: string;
   preparedCount: number;
+  // Historical only; absent in old checkpoints and when the optional read failed.
+  projectDraftCountAtPreparation?: number;
   outstandingRequired: string[];
 };
 type SelectedPosting = { jobId: string; source: string };
@@ -95,7 +97,10 @@ export function createApplicationGraph(tools: CareerReadTools, checkpointer: Bas
       const { jobId, source } = state.selection;
       const job = await safeRead(() => tools.inspectApplication(jobId), "Application questions read interrupted");
       if (job.status !== "ready" || !job.questions.length) return { prepareOutcome: "posting_unavailable" as const };
-      const contact = await safeRead(() => tools.approvedContact(), "Approved profile read interrupted");
+      const [contact, draftCount] = await Promise.all([
+        safeRead(() => tools.approvedContact(), "Approved profile read interrupted"),
+        readProjectDraftCount(job.questions, tools),
+      ]);
       const fields = buildReview(job.questions, contact ?? blankDraft);
       const id = z.uuid().parse(config.configurable?.thread_id);
       // Only public source metadata and the result of mapping are checkpointed.
@@ -105,6 +110,7 @@ export function createApplicationGraph(tools: CareerReadTools, checkpointer: Bas
         review: {
           id, jobId, title: job.title, source,
           preparedCount: fields.ready,
+          ...(draftCount === undefined ? {} : { projectDraftCountAtPreparation: draftCount }),
           outstandingRequired: fields.answers.filter((a) => a.required && a.state !== "ready").map((a) => a.label),
         },
       };

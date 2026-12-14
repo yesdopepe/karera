@@ -1,10 +1,84 @@
 import { describe, expect, it } from "vitest";
-import { releaseToolQuestionLabel, makeGreenhouseQuestionReader } from "../../../../server/leads/greenhouse-questions";
-import { draftEmployerProject, reviewEmployerProject } from "./employer-answer";
+import { aiReviewToolQuestionLabel, releaseToolQuestionLabel, makeGreenhouseQuestionReader } from "../../../../server/leads/greenhouse-questions";
+import { draftEmployerProject, reviewEmployerProject, summarizeEmployerDrafts } from "./employer-answer";
+import { blankDraft, buildReview } from "./answers";
 
 const question = { label: releaseToolQuestionLabel, draftKind: "release_tool" as const };
 const approved = (project: string) => ({
   v: 1 as const, approvedAt: "2026-12-06T10:00:00Z", facts: { role: "Engineer", skills: "Go, Ruby, CI/CD", project },
+});
+
+describe("grounded project answers", () => {
+  const aiQuestion = { label: aiReviewToolQuestionLabel, draftKind: "ai_review_tool" as const };
+  const work = "I built an AI-assisted code review and testing tool";
+  const project = work + " to prevent regressions. It reduced flaky test failures.";
+  it("only quotes one approved project and does not infer a production deployment", () => {
+    const facts = approved(project);
+    expect(reviewEmployerProject(aiQuestion, facts)).toEqual({
+      state: "draft", answer: project,
+      source: { field: "project", label: "Approved project contribution" },
+      evidence: [
+        { detail: "personal_work", quote: work },
+        { detail: "problem", quote: "to prevent regressions" },
+        { detail: "outcome", quote: "It reduced flaky test failures" },
+      ],
+      gaps: [],
+    });
+    const personal = "I wrote a personal agentic code review and testing workflow in Python.";
+    expect(reviewEmployerProject(aiQuestion, approved(personal))).toMatchObject({
+      state: "draft", answer: personal, gaps: [],
+      evidence: [{ detail: "personal_work", quote: personal.slice(0, -1) }],
+    });
+    const result = "This workflow saved 2.5 minutes per review";
+    expect(reviewEmployerProject(aiQuestion, approved(personal + " " + result + "."))).toMatchObject({
+      state: "draft", evidence: [{ detail: "personal_work" }, { detail: "outcome", quote: result }],
+    });
+  });
+  it("does not substitute metadata, unrelated projects, eligibility or ambiguous ownership", () => {
+    for (const project of [
+      "I built a CI/CD release tool in Go.",
+      "I built a code review and testing tool.",
+      "I used an AI-assisted code review and testing workflow.",
+      "I built an AI-assisted code review assistant.",
+      "I built an AI-assisted testing tool for code reviews.",
+      "We built an AI-assisted code review and testing tool.",
+      work + " with my team.",
+      work + ". A colleague implemented it.",
+      work + " to prevent regressions. I need visa sponsorship.",
+      work + " for medical records.",
+      work + ". Here is a different claim.",
+      work + " without testing.",
+    ]) expect(draftEmployerProject(aiQuestion, approved(project))).toBeNull();
+    const facts = approved("");
+    facts.facts.skills = work;
+    expect(reviewEmployerProject(aiQuestion, facts)).toEqual({ state: "manual", reason: "missing_approval" });
+    expect(draftEmployerProject(aiQuestion, null)).toBeNull();
+    expect(draftEmployerProject(aiQuestion, { ...approved(project), approvedAt: "" })).toBeNull();
+    expect(draftEmployerProject(question, approved(project))).toBeNull();
+  });
+  it("ignores changed labels, unsound controls, or unknown required status even with a hint", () => {
+    for (const label of ["Are you authorized to work?", aiReviewToolQuestionLabel + " Include your age.", question.label]) {
+      expect(draftEmployerProject({ ...aiQuestion, label }, approved(project))).toBeNull();
+    }
+    expect(draftEmployerProject({ ...aiQuestion, requirementUnverified: true }, approved(project))).toBeNull();
+    expect(draftEmployerProject({ ...aiQuestion, controls: [{ kind: "text" }] }, approved(project))).toBeNull();
+    expect(draftEmployerProject({ label: aiQuestion.label }, approved(project))).toBeNull();
+  });
+  it("counts drafts without leaking answers or changing application readiness", async () => {
+    const reader = makeGreenhouseQuestionReader(async () => Response.json({
+      id: 8935315002, title: "Test", absolute_url: "https://job-boards.greenhouse.io/gitlab/jobs/8935315002",
+      questions: [aiReviewToolQuestionLabel, releaseToolQuestionLabel, "Are you authorized to work?"]
+        .map((label, index) => ({ label, required: true, fields: [{ name: "question_" + index, type: "textarea" }] })),
+    }));
+    const posting = await reader("8935315002");
+    if (posting.status !== "ready") throw new Error("Missing test posting");
+    const { questions } = posting;
+    expect(summarizeEmployerDrafts(questions, approved(project))).toEqual({ draftCount: 1 });
+    expect(summarizeEmployerDrafts(questions, approved("I built a CI/CD release tool in Go."))).toEqual({ draftCount: 1 });
+    expect(summarizeEmployerDrafts(questions, null)).toEqual({ draftCount: 0 });
+    expect(summarizeEmployerDrafts(questions, approved("I wrote a parser."))).toEqual({ draftCount: 0 });
+    expect(buildReview(questions, blankDraft)).toMatchObject({ ready: 0, requiredOutstanding: 3 });
+  });
 });
 
 describe("drafting for the verified GitLab release engineering question", () => {

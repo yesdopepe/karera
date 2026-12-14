@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 
 import { getApprovedApplicationContact } from "@/app/account/application-preview/profile/persistence";
+import { getApprovedCvFacts } from "@/app/account/application-preview/profile/cv/persistence";
 import { createCareerAgent } from "@/server/assistant/agent";
 import { findPublicLeads } from "@/server/leads/public-leads";
 import { getGreenhouseQuestions } from "@/server/leads/greenhouse-questions";
@@ -23,6 +24,7 @@ export const POST = createAssistantPost({
   provider: (userId) => createCareerAgent(createPreviewAssistantProvider(), {
     searchJobs: findPublicLeads,
     inspectApplication: getGreenhouseQuestions,
+    approvedCvFacts: () => getApprovedCvFacts(userId),
     async approvedContact() {
       return (await getApprovedApplicationContact(userId))?.contact ?? null;
     },

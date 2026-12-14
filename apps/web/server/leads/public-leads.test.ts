@@ -64,6 +64,17 @@ describe("public job discovery", () => {
     expect((await find({ keyword: "", location: `Ankara ${workplaceType}` })).jobs).toEqual([]);
   });
 
+  it("recognizes the onsite spelling captured from Midas without inferring it from a city", async () => {
+    const posting = { ...lever, workplaceType: "onsite", categories: { location: "İstanbul, Turkey; Turkey" } };
+    const find = makePublicLeadFinder(fake({ jobs: [] }, [posting]));
+    for (const location of ["on-site", "onsite", "on site", "Istanbul on-site"]) {
+      expect((await find({ keyword: "", location })).jobs).toHaveLength(1);
+    }
+    for (const location of ["remote", "hybrid", "Ankara on-site"]) {
+      expect((await find({ keyword: "", location })).jobs).toEqual([]);
+    }
+  });
+
   it("prefers an explicit Lever workplace type over conflicting free text, never on Greenhouse", async () => {
     const find = makePublicLeadFinder(fake(
       { jobs: [{ ...greenhouse(), workplaceType: "hybrid" }] }, [{ ...lever, workplaceType: "on-site" }],

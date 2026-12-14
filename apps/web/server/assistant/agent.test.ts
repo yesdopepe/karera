@@ -3,6 +3,7 @@ import { createCareerAgent, type CareerReadTools } from "./agent";
 import { deterministicAssistantProvider } from "./provider";
 import { parseSavedExchanges } from "./saved-contract";
 import { createAssistantPost } from "./http";
+import { releaseToolQuestionLabel } from "../leads/greenhouse-questions";
 
 const gitlab = { id: "greenhouse:gitlab:123", title: "Data Engineer", company: "GitLab",
   location: "Remote", provider: "Greenhouse" as const, url: "https://job-boards.greenhouse.io/gitlab/jobs/123" };
@@ -12,6 +13,12 @@ const questions = [
   { id: "q1", label: "Email", required: true, suggest: "email" as const },
   { id: "q2", label: "Requires visa sponsorship?", required: true, suggest: null },
 ];
+const projectQuestion = { id: "q3", label: releaseToolQuestionLabel, required: true,
+  suggest: null, draftKind: "release_tool" as const, controls: [{ kind: "long text" as const }] };
+const contribution = "I built a CI/CD release tool in Go to reduce private deployment delays. It cut rollout time by 12 minutes.";
+const approved = { v: 1 as const, approvedAt: "2026-12-06T10:00:00Z", facts: {
+  role: "Private test role", skills: "Private test skills", project: contribution,
+} };
 
 function setup() {
   const searchJobs = vi.fn<CareerReadTools["searchJobs"]>().mockResolvedValue({
@@ -22,9 +29,10 @@ function setup() {
   });
   const approvedContact = vi.fn<CareerReadTools["approvedContact"]>().mockResolvedValue(profile);
   const hasSavedProfile = vi.fn().mockResolvedValue(false);
-  const provider = createCareerAgent(deterministicAssistantProvider, { searchJobs, inspectApplication, approvedContact });
+  const approvedCvFacts = vi.fn<NonNullable<CareerReadTools["approvedCvFacts"]>>().mockResolvedValue(approved);
+  const provider = createCareerAgent(deterministicAssistantProvider, { searchJobs, inspectApplication, approvedContact, approvedCvFacts });
   return { provider, reply: (...turns: string[]) => provider.reply(turns, { hasSavedProfile }),
-    searchJobs, inspectApplication, approvedContact };
+    searchJobs, inspectApplication, approvedContact, approvedCvFacts };
 }
 
 describe("bounded Karera agent loop", () => {
@@ -47,6 +55,7 @@ describe("bounded Karera agent loop", () => {
     expect(s.searchJobs).not.toHaveBeenCalled();
     expect(s.inspectApplication).toHaveBeenCalledExactlyOnceWith("123");
     expect(s.approvedContact).toHaveBeenCalledTimes(1);
+    expect(s.approvedCvFacts).not.toHaveBeenCalled();
     expect(assistant.text).toContain("1 of 2 answers ready");
     expect(assistant.text).toContain("1 confirmed required question");
     expect(assistant.text).toContain("Nothing was submitted");
@@ -55,6 +64,39 @@ describe("bounded Karera agent loop", () => {
     expect(parseSavedExchanges([{ user, assistant: { ...assistant, handoff: {
       ...assistant.handoff, href: "/account/application-preview/greenhouse/123?user=peer",
     } } }])).toBeNull();
+  });
+
+  it.each(["Prepare application for Greenhouse job 123",
+    "Find remote data engineer jobs and prepare the first supported application."])(
+    "reports draft availability without counting it as ready or saving evidence: %s", async (user) => {
+      const s = setup();
+      s.inspectApplication.mockResolvedValueOnce({
+        status: "ready", title: gitlab.title, url: gitlab.url, questions: [...questions, projectQuestion],
+      });
+      const assistant = await s.reply(user);
+      expect(s.approvedCvFacts).toHaveBeenCalledTimes(1);
+      expect(assistant.text).toContain("I prepared 1 project draft from approved work facts for your review.");
+      expect(assistant.text).toContain("1 of 3 answers ready; 2 confirmed required questions still need review.");
+      expect(assistant.handoff?.href).toBe("/account/application-preview/greenhouse/123");
+      const saved = parseSavedExchanges([{ user, assistant }]);
+      expect(saved).toEqual([{ user, assistant }]);
+      expect(JSON.stringify(saved)).not.toMatch(/private|CI\/CD|12 minutes|approvedAt|evidence/i);
+    },
+  );
+
+  it("keeps the contact review usable with no approval, mismatched facts, or a failed optional read", async () => {
+    const s = setup();
+    s.inspectApplication.mockResolvedValue({
+      status: "ready", title: gitlab.title, url: gitlab.url, questions: [...questions, projectQuestion],
+    });
+    s.approvedCvFacts.mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ ...approved, facts: { ...approved.facts, project: "I designed a dashboard." } })
+      .mockRejectedValueOnce(new Error(contribution));
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const reply = await s.reply("Prepare application for Greenhouse job 123");
+      expect(reply.text).toContain("1 of 3 answers ready; 2 confirmed required questions still need review.");
+      expect(JSON.stringify(reply)).not.toMatch(/project draft|private|CI\/CD/i);
+    }
   });
 
   it("separates unverified requirements from confirmed required answers", async () => {

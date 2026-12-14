@@ -1,5 +1,7 @@
 import type { ApplicationDraft } from "../../app/account/application-preview/greenhouse/answers";
 import { blankDraft, buildReview } from "../../app/account/application-preview/greenhouse/answers";
+import { summarizeEmployerDrafts } from "../../app/account/application-preview/greenhouse/employer-answer";
+import type { ApprovedCvFacts } from "../../app/account/application-preview/profile/cv/facts";
 import { applicationPreviewHref } from "../../app/account/leads/search-state";
 import type { findPublicLeads } from "../leads/public-leads";
 import type { GreenhouseApplicationResult } from "../leads/greenhouse-questions";
@@ -10,7 +12,26 @@ export type CareerReadTools = {
   searchJobs: typeof findPublicLeads;
   inspectApplication: (jobId: string) => Promise<GreenhouseApplicationResult>;
   approvedContact: () => Promise<ApplicationDraft | null>;
+  approvedCvFacts?: () => Promise<ApprovedCvFacts | null>;
 };
+
+// Keep the evidence on the live owner-only review page. Neither the conversation
+// nor the resumable graph should carry the project, quotes, or a proposed answer.
+export async function readProjectDraftCount(
+  questions: Extract<GreenhouseApplicationResult, { status: "ready" }>["questions"],
+  tools: CareerReadTools,
+): Promise<number | undefined> {
+  if (!questions.some((question) => question.draftKind)) return 0;
+  if (!tools.approvedCvFacts) return undefined;
+  try {
+    const approved = await tools.approvedCvFacts();
+    return summarizeEmployerDrafts(questions, approved).draftCount;
+  } catch {
+    // An optional work-facts read must not discard an otherwise usable preview
+    // or propagate private adapter errors into a LangGraph checkpoint.
+    return undefined;
+  }
+}
 
 type SearchArgs = Parameters<CareerReadTools["searchJobs"]>[0];
 type CareerPlan =
@@ -90,14 +111,18 @@ async function runPlan(plan: CareerPlan, reply: AssistantReply, tools: CareerRea
         if (posting.status === "not_found") return response("That GitLab posting isn’t available. It may have closed.", ["Find job leads"]);
         if (posting.status === "unavailable") return response("I couldn’t load the public questions from Greenhouse. No preview was prepared.", retry);
         if (posting.status !== "ready" || !posting.questions.length) return response("Greenhouse didn’t provide public questions for that posting. No preview was prepared.", ["Find job leads"]);
-        const contact = await tools.approvedContact();
+        const [contact, draftCount] = await Promise.all([
+          tools.approvedContact(), readProjectDraftCount(posting.questions, tools),
+        ]);
         const review = buildReview(posting.questions, contact ?? blankDraft);
         const unverified = review.answers.filter((answer) => answer.requirementUnverified).length;
         return {
-          ...response("I checked " + clear(posting.title) + " and prepared a preview using approved contact facts only. "
+          ...response("I checked " + clear(posting.title) + " and prepared a preview. "
             + review.ready + " of " + posting.questions.length + " answers ready; "
             + review.requiredOutstanding + " confirmed required " + (review.requiredOutstanding === 1 ? "question still needs" : "questions still need")
             + " review. "
+            + (draftCount ? "I prepared " + draftCount + " project " + (draftCount === 1 ? "draft" : "drafts")
+              + " from approved work facts for your review. " : "")
             + (unverified ? unverified + (unverified === 1 ? " requirement needs" : " requirements need")
               + " verification on the employer’s form. " : "")
             + "Nothing was submitted."),

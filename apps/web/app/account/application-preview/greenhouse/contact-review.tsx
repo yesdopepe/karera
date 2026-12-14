@@ -1,7 +1,10 @@
 import Link from "next/link";
 
 import { CopyAnswer } from "../copy-answer";
+import type { ApprovedCvFacts } from "../profile/cv/facts";
 import { blankDraft, buildReview, applicationFields, type Answer, type ApplicationQuestion, type ApplicationDraft } from "./answers";
+import { reviewEmployerProject, type EmployerAnswerQuestion } from "./employer-answer";
+import { EmployerAnswerReview } from "./employer-answer-review";
 import styles from "./greenhouse.module.css";
 import { RecheckQuestions } from "./recheck-questions";
 
@@ -26,13 +29,19 @@ function FilledValue({ answer, labelId }: { answer: Extract<Answer, { state: "re
     value={value} readOnly autoComplete="off" />;
 }
 
-export function ContactReview({ questions, approvedContact }: {
-  questions: ApplicationQuestion[];
+export function ContactReview({ questions, approvedContact, approvedWork }: {
+  questions: Array<ApplicationQuestion & EmployerAnswerQuestion>;
   approvedContact: ApplicationDraft | null;
+  approvedWork: ApprovedCvFacts | null;
 }) {
   const { answers, ready, requiredOutstanding } = buildReview(questions, approvedContact ?? blankDraft);
 
   const unverified = answers.filter((answer) => answer.requirementUnverified).length;
+  // Keep drafts distinct from confirmed field matches. Evidence is derived on
+  // the server from the current owner's facts whenever the review is opened.
+  const projects = new Map(questions.filter(q => q.draftKind)
+    .map(q => [q.id, reviewEmployerProject(q, approvedWork)] as const));
+  const drafts = [...projects].filter(([, review]) => review.state === "draft");
 
   return (
     <>
@@ -53,29 +62,38 @@ export function ContactReview({ questions, approvedContact }: {
         <div className={styles.questionsHeader}>
           <h2 id="live-questions-heading">Application questions</h2>
           <p>{ready} auto-filled · {requiredOutstanding} required {requiredOutstanding === 1 ? "question needs" : "questions need"} attention{unverified ? ` · ${unverified} requirements to verify on Greenhouse` : ""}</p>
+          {drafts.length > 0 && <p>
+            <a href={`#greenhouse-review-${drafts[0][0]}`}>{drafts.length === 1 ? "Review 1 project draft" : `Review ${drafts.length} project drafts`}</a>
+            {" "}· Drafts don’t count as auto-filled answers.
+          </p>}
           <p>Only published questions are shown. Conditional requirements on the employer’s form may differ.</p>
           <RecheckQuestions />
         </div>
         <ol className={styles.questions}>
-          {answers.map((answer) => (
-            <li className={styles.question} key={answer.id}>
-              <div className={styles.questionHeader}>
-                <h3 id={`greenhouse-review-${answer.id}`}>{answer.label}</h3>
-                <span className={styles[answer.state]}>{states[answer.state]}</span>
-              </div>
-              <p className={styles.requirement}>
-                {answer.requirementUnverified ? "Requirement not verified" : answer.required ? "Required" : "Optional"}
-                {answer.controls?.length ? ` · ${answer.controls.map(({ kind, choiceCount }) =>
-                  choiceCount === undefined ? kind : `${kind} (${choiceCount} options)`).join(" / ")}` : ""}
-              </p>
-              {answer.state === "ready" ? (
-                <div className={styles.answer}>
-                  <FilledValue answer={answer} labelId={`greenhouse-review-${answer.id}`} />
-                  <CopyAnswer key={answer.value} label={answer.label} value={answer.value} />
+          {answers.map((answer) => {
+            const project = projects.get(answer.id);
+            return (
+              <li className={styles.question} key={answer.id}>
+                <div className={styles.questionHeader}>
+                  <h3 id={`greenhouse-review-${answer.id}`}>{answer.label}</h3>
+                  {project?.state === "draft"
+                    ? <span className={styles.projectBadge}>Draft for review</span>
+                    : <span className={styles[answer.state]}>{states[answer.state]}</span>}
                 </div>
-              ) : <p>{answer.note}</p>}
-            </li>
-          ))}
+                <p className={styles.requirement}>
+                  {answer.requirementUnverified ? "Requirement not verified" : answer.required ? "Required" : "Optional"}
+                  {answer.controls?.length ? ` · ${answer.controls.map(({ kind, choiceCount }) =>
+                    choiceCount === undefined ? kind : `${kind} (${choiceCount} options)`).join(" / ")}` : ""}
+                </p>
+                {answer.state === "ready" ? (
+                  <div className={styles.answer}>
+                    <FilledValue answer={answer} labelId={`greenhouse-review-${answer.id}`} />
+                    <CopyAnswer key={answer.value} label={answer.label} value={answer.value} />
+                  </div>
+                ) : project ? <EmployerAnswerReview review={project} /> : <p>{answer.note}</p>}
+              </li>
+            );
+          })}
         </ol>
       </section>
     </>

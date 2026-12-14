@@ -9,7 +9,6 @@ import { experienceDryRun } from "../../profile/cv/facts";
 import { getApprovedCvFacts } from "../../profile/cv/persistence";
 import { getApprovedApplicationContact } from "../../profile/persistence";
 import { ContactReview } from "../contact-review";
-import { EmployerAnswerReview } from "../employer-answer-review";
 import { ExperienceReview } from "../experience-review";
 import styles from "../greenhouse.module.css";
 
@@ -51,7 +50,6 @@ export default async function GreenhouseReviewPage({ params }: { params: Promise
         getApprovedCvFacts(session.user.id),
       ])
     : [null, null];
-  const experience = experienceDryRun(cvFacts);
 
   return (
     <main className={styles.page} aria-labelledby="greenhouse-review-title">
@@ -70,10 +68,9 @@ export default async function GreenhouseReviewPage({ params }: { params: Promise
                 Open official Greenhouse posting <span aria-hidden="true">↗</span><span className={styles.srOnly}> (new tab)</span>
               </a>
             </header>
-            {result.questions.some((question) => question.draftKind === "release_tool")
-              ? <EmployerAnswerReview questions={result.questions} approved={cvFacts} />
-              : <ExperienceReview draft={experience} />}
-            <ContactReview questions={result.questions} approvedContact={approved?.contact ?? null} />
+            {!result.questions.some((question) => question.draftKind) &&
+              <ExperienceReview draft={experienceDryRun(cvFacts)} />}
+            <ContactReview questions={result.questions} approvedContact={approved?.contact ?? null} approvedWork={cvFacts} />
           </>
         ) : (
           <header className={styles.hero}>

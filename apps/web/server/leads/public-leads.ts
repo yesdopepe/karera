@@ -183,8 +183,10 @@ function matches(text: string, query: string) {
 
 // Lever exposes workplaceType separately from the city, but does not support
 // filtering by it on the board API. Keep the employer's display text intact.
-function matchesLocation(lead: PublicLead, workplaceType: unknown, query: string) {
+function matchesLocation(lead: PublicLead, rawWorkplaceType: unknown, query: string) {
   const place = lead.location ?? "";
+  // The frozen Midas feed spells the on-site enum without a hyphen.
+  const workplaceType = rawWorkplaceType === "onsite" ? "on-site" : rawWorkplaceType;
   if (lead.provider !== "Lever" || (workplaceType !== "remote" && workplaceType !== "hybrid" && workplaceType !== "on-site")) {
     return matches(place, query);
   }

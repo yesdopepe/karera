@@ -4,6 +4,7 @@ import { PostgresSaver } from "@langchain/langgraph-checkpoint-postgres";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { CareerReadTools } from "../agent";
+import { releaseToolQuestionLabel } from "../../leads/greenhouse-questions";
 import { agentCheckpointSchema, ApplicationRunNotFound, createApplicationRunService } from "./application-run-service";
 
 const testUrl = process.env.DATABASE_URL ?? "";
@@ -13,6 +14,7 @@ const source = "https://job-boards.greenhouse.io/gitlab/jobs/" + postingId;
 const title = "Data Engineer";
 const board = "https://job-boards.greenhouse.io/gitlab";
 const canary = "private-checkpoint-canary@example.invalid";
+const projectCanary = "private rollback delays";
 const verify = (url: string) => {
   const address = new URL(url);
   if (!["127.0.0.1", "localhost", "[::1]"].includes(address.hostname) ||
@@ -36,9 +38,16 @@ describe.skipIf(!enabled)("resumable application graph with real PostgreSQL", ()
     status: "ready", title, url: source, questions: [
       { id: "email", label: "Email", suggest: "email", required: true },
       { id: "visa", label: "Do you require work authorization?", suggest: null, required: true },
+      { id: "project", label: releaseToolQuestionLabel, suggest: null, required: true,
+        draftKind: "release_tool", controls: [{ kind: "long text" }] },
     ],
   });
   const toolsForOwner = vi.fn((ownerId: string): CareerReadTools => ({
+    approvedCvFacts: async () => ownerId === alice ? {
+      v: 1, approvedAt: "2026-12-06T10:00:00Z", facts: {
+        role: "", skills: "", project: "I built a CI/CD release tool in Go to reduce " + projectCanary + ". It cut rollout time by 12 minutes.",
+      },
+    } : null,
     searchJobs: search, inspectApplication: inspect, approvedContact: async () =>
       ownerId === alice ? { firstName: "", lastName: "", email: canary, phone: "" } : null,
   }));
@@ -82,7 +91,7 @@ describe.skipIf(!enabled)("resumable application graph with real PostgreSQL", ()
     const [a, b] = await Promise.all([fresh.advance(alice, runId, "Remote"), fresh.advance(alice, runId, "Istanbul")]);
     expect(a).toEqual(b);
     expect(a).toMatchObject({ state: "review_ready", review: { id: runId, jobId: postingId, source, preparedCount: 1,
-      outstandingRequired: ["Do you require work authorization?"] },
+      projectDraftCountAtPreparation: 1, outstandingRequired: ["Do you require work authorization?", releaseToolQuestionLabel] },
       trace: [
         { tool: "job_search", status: "match", sources: [{ ...available, url: board }] },
         { tool: "application_questions", status: "review_ready", source },
@@ -91,9 +100,13 @@ describe.skipIf(!enabled)("resumable application graph with real PostgreSQL", ()
     expect(search).toHaveBeenCalledExactlyOnceWith({ keyword: "data engineer", location: expect.stringMatching(/^(Remote|Istanbul)$/) });
     expect(inspect).toHaveBeenCalledExactlyOnceWith(postingId);
     expect(JSON.stringify(a)).not.toContain(canary);
-    const dump = (await pool.query("select encode(blob, 'escape') as bytes from karera_agent.checkpoint_blobs where thread_id = $1", [runId])).rows;
-    expect(dump.length).toBeGreaterThan(0);
-    expect(JSON.stringify(dump)).not.toContain(canary);
+    expect(JSON.stringify(a)).not.toContain(projectCanary);
+    for (const table of ["checkpoint_blobs", "checkpoint_writes"]) {
+      const dump = (await pool.query("select encode(blob, 'escape') as bytes from karera_agent." + table + " where thread_id = $1", [runId])).rows;
+      expect(dump.length).toBeGreaterThan(0);
+      expect(JSON.stringify(dump)).not.toContain(canary);
+      expect(JSON.stringify(dump)).not.toContain(projectCanary);
+    }
     expect(await fresh.start(alice, runId, { role: "data engineer", location: null })).toEqual(a);
     await pool.query('delete from "user" where id = $1', [alice]);
     await expect(fresh.get(alice, runId)).rejects.toBeInstanceOf(ApplicationRunNotFound);
@@ -129,7 +142,7 @@ describe.skipIf(!enabled)("resumable application graph with real PostgreSQL", ()
     expect(JSON.stringify(writes.rows)).not.toContain(canary);
 
     const resumed = await fresh.advance(bob, runId);
-    expect(resumed).toMatchObject({ state: "review_ready", review: { id: runId, jobId: postingId },
+    expect(resumed).toMatchObject({ state: "review_ready", review: { id: runId, jobId: postingId, projectDraftCountAtPreparation: 0 },
       trace: [interrupted?.trace[0], { tool: "application_questions", status: "review_ready", source }] });
     expect(search).toHaveBeenCalledExactlyOnceWith({ keyword: "data engineer", location: "Remote" });
     expect(inspect).toHaveBeenCalledTimes(2);

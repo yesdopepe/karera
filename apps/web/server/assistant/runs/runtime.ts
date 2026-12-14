@@ -1,5 +1,6 @@
 import { Pool } from "pg";
 import { getApprovedApplicationContact } from "@/app/account/application-preview/profile/persistence";
+import { getApprovedCvFacts } from "@/app/account/application-preview/profile/cv/persistence";
 import { pool } from "@/server/db/client";
 import { parseDatabaseConnection } from "@/server/db/connection";
 import { getGreenhouseQuestions } from "@/server/leads/greenhouse-questions";
@@ -35,6 +36,7 @@ export function applicationRunRuntime() {
     toolsForOwner(ownerId) {
       return {
         searchJobs: findPublicLeads, inspectApplication: getGreenhouseQuestions,
+        approvedCvFacts: () => getApprovedCvFacts(ownerId),
         async approvedContact() {
           return (await getApprovedApplicationContact(ownerId))?.contact ?? null;
         },
