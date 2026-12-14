@@ -1,0 +1,70 @@
+App revision: 55d6b0219291d9df9f41d81e93a3edcede64e7db
+v24.24.0
+Next.js 16.5.0
+initdb (PostgreSQL) 17.12
+k6 v2.4.0 (commit/dd9395906d, go1.26.11, linux/amd64)
+
+  █ THRESHOLDS
+
+    checks
+    ✓ 'rate==1' rate=100.00%
+
+    http_req_duration{route:account}
+    ✓ 'p(95)<500' p(95)=86.65ms
+
+    http_req_duration{route:health}
+    ✓ 'p(95)<500' p(95)=304.44ms
+
+    http_req_duration{route:ready}
+    ✓ 'p(95)<500' p(95)=236.94ms
+
+    http_req_failed
+    ✓ 'rate==0' rate=0.00%
+
+    http_reqs
+    ✓ 'count==45' count=45
+
+      {route:account}
+      ✓ 'count==15' count=15
+
+      {route:health}
+      ✓ 'count==15' count=15
+
+      {route:ready}
+      ✓ 'count==15' count=15
+
+    iterations
+    ✓ 'count==15' count=15
+
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 45      7.574091/s
+    checks_succeeded...: 100.00% 45 out of 45
+    checks_failed......: 0.00%   0 out of 45
+
+    ✓ Karera is healthy
+    ✓ database is ready
+    ✓ signed out redirects to sign-in
+
+    HTTP
+    http_req_duration..............: avg=57.60ms   min=3.06ms    med=19.73ms   max=386.32ms  p(90)=178.80ms  p(95)=255.51ms
+      { expected_response:true }...: avg=57.60ms   min=3.06ms    med=19.73ms   max=386.32ms  p(90)=178.80ms  p(95)=255.51ms
+      { route:account }............: avg=35.53ms   min=6.61ms    med=26.38ms   max=188.99ms  p(90)=42.68ms   p(95)=86.65ms
+      { route:health }.............: avg=77.14ms   min=3.06ms    med=13.32ms   max=386.32ms  p(90)=211.06ms  p(95)=304.44ms
+      { route:ready }..............: avg=60.12ms   min=3.19ms    med=20.03ms   max=322.75ms  p(90)=185.51ms  p(95)=236.94ms
+    http_req_failed................: 0.00%  0 out of 45
+    http_reqs......................: 45     7.574091/s
+      { route:account }............: 15     2.524697/s
+      { route:health }.............: 15     2.524697/s
+      { route:ready }..............: 15     2.524697/s
+
+    EXECUTION
+    iteration_duration.............: avg=1185.27ms min=1022.32ms med=1182.35ms max=1450.75ms p(90)=1447.62ms p(95)=1448.78ms
+    iterations.....................: 15     2.524697/s
+    vus............................: 3      min=3       max=3
+    vus_max........................: 3      min=3       max=3
+
+    NETWORK
+    data_received..................: 103 kB 17 kB/s
+    data_sent......................: 3.6 kB 603 B/s
