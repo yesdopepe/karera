@@ -24,7 +24,7 @@ export type AssistantProvider = {
   reply: (turns: readonly string[], tools: AssistantReadTools, options?: AssistantReplyOptions) => Promise<AssistantReply>;
 };
 
-export type LeadFilterHint = { role?: string; location?: string; clarifyRoles?: boolean };
+export type LeadFilterHint = { role?: string; location?: string };
 
 const suggestedStarts = ["Find job leads", "Prepare an application", "Draft outreach"];
 
@@ -146,7 +146,7 @@ export async function replyFromLocalRules(
 ): Promise<AssistantReply> {
   let topic: Topic | null = null;
   let requestedLocation = false;
-  let pendingRoles: { choices: [string, string]; showChoices: boolean } | null = null;
+  let pendingRoles: [string, string] | null = null;
   const search: SearchState = { role: "", location: null, workModeQuestion: null, clarifyPlace: false };
 
   for (const [index, text] of turns.entries()) {
@@ -165,16 +165,15 @@ export async function replyFromLocalRules(
       const place = locationIn(text);
       const explicitLocation = workMode.excluded.length > 0 ? workMode.mode : place ?? workMode.mode ?? hint?.location ?? null;
       if (alternatives) {
-        // A failed classifier must not turn a disjunction into a literal
-        // search or reuse a previous title. Only a verified clarification
-        // yields suggestions and makes positional answers meaningful.
-        pendingRoles = { choices: alternatives, showChoices: hint?.clarifyRoles === true };
+        // Both labels come from the user's words, so model failure cannot
+        // hide them, choose a winner, or trigger a search.
+        pendingRoles = alternatives;
         search.role = "";
       } else if (pendingRoles) {
         const ordinal = /^(?:the )?(first|second)(?: one)?(?:,? please)?[.!]?$/iu.exec(text)?.[1]?.toLowerCase();
-        const choice = pendingRoles.choices.find((label) => label === cleanFilter(text).toLowerCase());
-        const selected = ordinal && pendingRoles.showChoices
-          ? pendingRoles.choices[ordinal === "first" ? 0 : 1] : choice || explicitRole;
+        const choice = pendingRoles.find((label) => label === cleanFilter(text).toLowerCase());
+        const selected = ordinal
+          ? pendingRoles[ordinal === "first" ? 0 : 1] : choice || explicitRole;
         if (selected && !/\b(?:not|no|neither|except|never|exclude|avoid|don['’]t)\b/iu.test(text)) {
           search.role = selected;
           pendingRoles = null;
@@ -200,11 +199,10 @@ export async function replyFromLocalRules(
   switch (topic) {
     case "leads": {
       if (pendingRoles) {
-        if (!pendingRoles.showChoices) return reply("I can check one role at a time. Which job title should I search for first?");
-        const [first, second] = pendingRoles.choices;
+        const [first, second] = pendingRoles;
         const keep = search.location ? " I’ll keep the location filter: " + search.location + "." : "";
         return reply("Which should I check first: " + first + " or " + second + "?" + keep,
-          pendingRoles.choices.map((role) => role[0].toUpperCase() + role.slice(1)));
+          pendingRoles.map((role) => role[0].toUpperCase() + role.slice(1)));
       }
       if (!search.role) {
         return reply("What kind of role are you after? You can give me a title, a field, or say you’re open to anything.",

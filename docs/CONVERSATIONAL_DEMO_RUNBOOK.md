@@ -9,7 +9,7 @@ Start with the [four-minute signed-in application demo](CLASS_DEMO_RUNBOOK.md). 
 
 ## Optional provider preview
 
-The classroom walkthrough can run without a provider configured. On a [provider-configured Preview](../apps/web/server/assistant/openai-intent.md), Karera uses AI by default for eligible job-search messages and shows the scope beside Send. Try `Find remote data engineer or data analyst jobs`. A supported model can prompt you to choose one of the two roles. Select the role and check that the next search keeps the remote filter. If the provider is unavailable or its response is unsupported, Karera asks which job title to search for without model-assisted choices. Only recognized job-search words from the latest message go to the provider. This is not open-ended LLM chat and does not enable employer submissions or email delivery.
+The classroom walkthrough can run without a provider configured. On a [provider-configured Preview](../apps/web/server/assistant/openai-intent.md), Karera uses AI by default for eligible job-search messages and shows the scope beside Send. Try `Find remote data engineer or data analyst jobs`. A supported model can prompt you to choose one of the two roles. Select the role and check that the next search keeps the remote filter. If the provider is unavailable or its response is unsupported, Karera still offers the same two choices from the words you typed, without crediting the model. Only recognized job-search words from the latest message go to the provider. This is not open-ended LLM chat and does not enable employer submissions or email delivery.
 
 ## Not exercised by this demo
 

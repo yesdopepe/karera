@@ -25,7 +25,7 @@ const locations: Record<OpenAILeadIntent["location"], string | undefined> = {
 };
 
 function toLocalFilters(intent: OpenAILeadIntent): LeadFilterHint {
-  return { role: roles[intent.role], location: locations[intent.location], clarifyRoles: intent.intent === "clarify_roles" };
+  return { role: roles[intent.role], location: locations[intent.location] };
 }
 
 // Evaluate the same gate for historical hints and fresh inference. History
