@@ -1,6 +1,6 @@
-# Q1: Synthetic preference fixture (v2)
+# Q1: Synthetic preferences and partial public-job labels
 
-This starts [issue #7](https://github.com/yesdopepe/karera/issues/7). It contains 50 invented preference profiles, no applicant/CV data, and no job listings. This is a reproducible input fixture, not a benchmark run or evidence about real users.
+The [issue #7](https://github.com/yesdopepe/karera/issues/7) profile fixture contains 50 invented preference profiles and no applicant/CV data. A separate, partially labeled public capture exercises the offline pipeline. Neither is evidence about real users or a complete benchmark.
 
 ## Verify or regenerate
 
@@ -29,9 +29,30 @@ The [v1 fixture](https://github.com/yesdopepe/karera/blob/6e41ee038e60fbd112f59e
 
 **Keep the oracle private to the evaluator.** Keep latent values, weights, held-out labels, profile IDs and archetypes out of policy inputs. The runner should expose only permitted observations and answers to questions asked. Candidate and held-out pairs must be disjoint even when order is reversed.
 
+## Public metadata rehearsal (not final Q1)
+
+[public-labels.v1.json](public-labels.v1.json) encodes the [Dec. 9 frozen capture](public-job-corpus.v1.json) without fetching live listings, consulting the search engine or reading any synthetic preference answers. The [capture procedure](../../docs/JOB_INGESTION.md) samples eight rows per board. Of 24 rows, 22 are retained. The excluded list records Cloud Camp (training, despite the Intern tag) and a generic Join Midas intake (no specific role in the title). Both decisions are based on the frozen metadata, not on checking current openings.
+
+The [codebook](public_labels.py) pins the raw file SHA-256. Each non-null feature points to its own job's metadata field using a JSON Pointer fragment. Any new capture requires a new review. Labels are derived by rules, not independently certified human judgments.
+
+| Dimension | Known / 22 | Rule or reason to abstain |
+| --- | ---: | --- |
+| Work mode | 21 | Explicit Lever mode (including `onsite` → `on_site`) or all listed places prefixed Remote. A city alone is not evidence of on-site work. |
+| Market | 16 | All listed places in Türkiye (14) or the listed European countries (2). US, Canada, India and Australia are outside the current vocabulary. Remote does not imply worldwide eligibility. |
+| Seniority | 11 | Explicit Internship Program, New Grad, Intermediate, or Senior title. No Director, Principal, Senior Staff or unspecified-level mapping. |
+| Task | 2 | Only explicit Backend Engineer titles; Analytics Engineering and Data Platform do not uniquely identify a supported task family. |
+| Company type | 0 | Neither brand names nor a sales department called Enterprise establish the organization category. |
+
+```sh
+python evaluation/q1/public_labels.py --check
+python evaluation/q1/rehearsal.py --profiles evaluation/q1/profiles.v2.json --corpus evaluation/q1/public-labels.v1.json --pair-seed 401
+```
+
+The first command verifies byte-for-byte regeneration, schema and coverage; use `--stdout` to emit the snapshot. The second runs the existing three key-free rehearsal policies. With profile and pair seeds both 401, 1,405 of 3,000 profile-pair comparisons tie and are excluded. All 50 profiles retain at least one non-tied comparison. **No row has all five features.** Because unknowns cannot contribute oracle matches, uneven missingness can favor better-documented postings. Do not cite this pilot as policy superiority, applicant eligibility, or proof of the proposal's targets.
+
 ## Next for issue #7
 
-1. Freeze a real, licensed job snapshot and encode the five features with documented missing-value rules. Separate geographic eligibility from remote/hybrid/on-site arrangement; a remote label alone does not establish where someone can work.
+1. Verify licensing and freeze a broader, independently reviewed sample covering all five dimensions, especially task families and company type. Public access alone is not a license. Keep geographic eligibility separate from work arrangement.
 2. Build the preference oracle and fixed held-out pairs. Pin tie handling, random seeds, and robustness/noise scenarios before comparing policies.
 3. Compare static/CV, fixed-form, LLM selection, and expected-information-gain policies on the same profiles, held-out pairs, seeds, inputs and question budget. When comparing question choosers, hold candidate construction and updates constant.
 4. Record rounds 1–10, paired profile-level accuracy and learning-curve area; estimate uncertainty across profiles and emit JSON/CSV and a figure.

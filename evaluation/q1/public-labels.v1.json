@@ -1,0 +1,358 @@
+{
+  "schema": "karera-q1-labeled-job-snapshot/v1",
+  "scope": "external_labeled",
+  "reference": "public-job-corpus.v1.json sha256:bf12db6b9b22fb731b6b475e2277a86244eb4ef1bd67f27e3e871a071a2d18f9; metadata codebook v1",
+  "limitations": "Partial offline rehearsal only. No rights certification, applicant eligibility or independent human gold.",
+  "excluded": [
+    {
+      "id": "lever:commencis:a034ff92-231b-4f01-9154-57614a7804e9",
+      "source": "https://jobs.lever.co/commencis/a034ff92-231b-4f01-9154-57614a7804e9",
+      "reason": "training program; internship status unclear despite Intern tag",
+      "evidence": "public-job-corpus.v1.json#/jobs/12/metadata/title"
+    },
+    {
+      "id": "lever:getmidas:933701c2-dfe7-4f46-b026-8e7d9131d3eb",
+      "source": "https://jobs.lever.co/getmidas/933701c2-dfe7-4f46-b026-8e7d9131d3eb",
+      "reason": "general intake; no specific position in title",
+      "evidence": "public-job-corpus.v1.json#/jobs/21/metadata/title"
+    }
+  ],
+  "jobs": [
+    {
+      "id": "greenhouse:gitlab:8858197002",
+      "source": "https://job-boards.greenhouse.io/gitlab/jobs/8858197002",
+      "features": {
+        "work_mode": "remote",
+        "task_family": null,
+        "seniority": null,
+        "location_market": null,
+        "company_type": null
+      },
+      "evidence": {
+        "work_mode": "public-job-corpus.v1.json#/jobs/0/metadata/location"
+      }
+    },
+    {
+      "id": "greenhouse:gitlab:8883003002",
+      "source": "https://job-boards.greenhouse.io/gitlab/jobs/8883003002",
+      "features": {
+        "work_mode": "remote",
+        "task_family": null,
+        "seniority": null,
+        "location_market": null,
+        "company_type": null
+      },
+      "evidence": {
+        "work_mode": "public-job-corpus.v1.json#/jobs/1/metadata/location"
+      }
+    },
+    {
+      "id": "greenhouse:gitlab:8890971002",
+      "source": "https://job-boards.greenhouse.io/gitlab/jobs/8890971002",
+      "features": {
+        "work_mode": null,
+        "task_family": "backend",
+        "seniority": "mid",
+        "location_market": null,
+        "company_type": null
+      },
+      "evidence": {
+        "task_family": "public-job-corpus.v1.json#/jobs/2/metadata/title",
+        "seniority": "public-job-corpus.v1.json#/jobs/2/metadata/title"
+      }
+    },
+    {
+      "id": "greenhouse:gitlab:8937862002",
+      "source": "https://job-boards.greenhouse.io/gitlab/jobs/8937862002",
+      "features": {
+        "work_mode": "remote",
+        "task_family": null,
+        "seniority": "senior",
+        "location_market": "europe",
+        "company_type": null
+      },
+      "evidence": {
+        "work_mode": "public-job-corpus.v1.json#/jobs/3/metadata/location",
+        "location_market": "public-job-corpus.v1.json#/jobs/3/metadata/location",
+        "seniority": "public-job-corpus.v1.json#/jobs/3/metadata/title"
+      }
+    },
+    {
+      "id": "greenhouse:gitlab:8948002002",
+      "source": "https://job-boards.greenhouse.io/gitlab/jobs/8948002002",
+      "features": {
+        "work_mode": "remote",
+        "task_family": null,
+        "seniority": null,
+        "location_market": null,
+        "company_type": null
+      },
+      "evidence": {
+        "work_mode": "public-job-corpus.v1.json#/jobs/4/metadata/location"
+      }
+    },
+    {
+      "id": "greenhouse:gitlab:8957104002",
+      "source": "https://job-boards.greenhouse.io/gitlab/jobs/8957104002",
+      "features": {
+        "work_mode": "remote",
+        "task_family": null,
+        "seniority": null,
+        "location_market": null,
+        "company_type": null
+      },
+      "evidence": {
+        "work_mode": "public-job-corpus.v1.json#/jobs/5/metadata/location"
+      }
+    },
+    {
+      "id": "greenhouse:gitlab:8965167002",
+      "source": "https://job-boards.greenhouse.io/gitlab/jobs/8965167002",
+      "features": {
+        "work_mode": "remote",
+        "task_family": null,
+        "seniority": null,
+        "location_market": null,
+        "company_type": null
+      },
+      "evidence": {
+        "work_mode": "public-job-corpus.v1.json#/jobs/6/metadata/location"
+      }
+    },
+    {
+      "id": "greenhouse:gitlab:8973239002",
+      "source": "https://job-boards.greenhouse.io/gitlab/jobs/8973239002",
+      "features": {
+        "work_mode": "remote",
+        "task_family": null,
+        "seniority": null,
+        "location_market": "europe",
+        "company_type": null
+      },
+      "evidence": {
+        "work_mode": "public-job-corpus.v1.json#/jobs/7/metadata/location",
+        "location_market": "public-job-corpus.v1.json#/jobs/7/metadata/location"
+      }
+    },
+    {
+      "id": "lever:commencis:138e71e4-2c35-451b-9c7e-967a609e100d",
+      "source": "https://jobs.lever.co/commencis/138e71e4-2c35-451b-9c7e-967a609e100d",
+      "features": {
+        "work_mode": "remote",
+        "task_family": "backend",
+        "seniority": "senior",
+        "location_market": "turkiye",
+        "company_type": null
+      },
+      "evidence": {
+        "work_mode": "public-job-corpus.v1.json#/jobs/8/metadata/workplaceType",
+        "location_market": "public-job-corpus.v1.json#/jobs/8/metadata/location",
+        "task_family": "public-job-corpus.v1.json#/jobs/8/metadata/title",
+        "seniority": "public-job-corpus.v1.json#/jobs/8/metadata/title"
+      }
+    },
+    {
+      "id": "lever:commencis:4a703e9b-e553-4d55-8b55-2dc767e75389",
+      "source": "https://jobs.lever.co/commencis/4a703e9b-e553-4d55-8b55-2dc767e75389",
+      "features": {
+        "work_mode": "hybrid",
+        "task_family": null,
+        "seniority": "intern",
+        "location_market": "turkiye",
+        "company_type": null
+      },
+      "evidence": {
+        "work_mode": "public-job-corpus.v1.json#/jobs/9/metadata/workplaceType",
+        "location_market": "public-job-corpus.v1.json#/jobs/9/metadata/location",
+        "seniority": "public-job-corpus.v1.json#/jobs/9/metadata/title"
+      }
+    },
+    {
+      "id": "lever:commencis:75a9979f-78cc-4a64-9818-a20b602cbcdb",
+      "source": "https://jobs.lever.co/commencis/75a9979f-78cc-4a64-9818-a20b602cbcdb",
+      "features": {
+        "work_mode": "remote",
+        "task_family": null,
+        "seniority": "senior",
+        "location_market": "turkiye",
+        "company_type": null
+      },
+      "evidence": {
+        "work_mode": "public-job-corpus.v1.json#/jobs/10/metadata/workplaceType",
+        "location_market": "public-job-corpus.v1.json#/jobs/10/metadata/location",
+        "seniority": "public-job-corpus.v1.json#/jobs/10/metadata/title"
+      }
+    },
+    {
+      "id": "lever:commencis:884ce1d1-b239-48ce-999b-4b1344c91c23",
+      "source": "https://jobs.lever.co/commencis/884ce1d1-b239-48ce-999b-4b1344c91c23",
+      "features": {
+        "work_mode": "remote",
+        "task_family": null,
+        "seniority": "senior",
+        "location_market": "turkiye",
+        "company_type": null
+      },
+      "evidence": {
+        "work_mode": "public-job-corpus.v1.json#/jobs/11/metadata/workplaceType",
+        "location_market": "public-job-corpus.v1.json#/jobs/11/metadata/location",
+        "seniority": "public-job-corpus.v1.json#/jobs/11/metadata/title"
+      }
+    },
+    {
+      "id": "lever:commencis:cd11e67d-ccce-427e-98c5-9e5f5e83d17a",
+      "source": "https://jobs.lever.co/commencis/cd11e67d-ccce-427e-98c5-9e5f5e83d17a",
+      "features": {
+        "work_mode": "remote",
+        "task_family": null,
+        "seniority": "senior",
+        "location_market": "turkiye",
+        "company_type": null
+      },
+      "evidence": {
+        "work_mode": "public-job-corpus.v1.json#/jobs/13/metadata/workplaceType",
+        "location_market": "public-job-corpus.v1.json#/jobs/13/metadata/location",
+        "seniority": "public-job-corpus.v1.json#/jobs/13/metadata/title"
+      }
+    },
+    {
+      "id": "lever:commencis:e41d30bb-82aa-46eb-9c55-a0cce30a5fe0",
+      "source": "https://jobs.lever.co/commencis/e41d30bb-82aa-46eb-9c55-a0cce30a5fe0",
+      "features": {
+        "work_mode": "hybrid",
+        "task_family": null,
+        "seniority": "intern",
+        "location_market": "turkiye",
+        "company_type": null
+      },
+      "evidence": {
+        "work_mode": "public-job-corpus.v1.json#/jobs/14/metadata/workplaceType",
+        "location_market": "public-job-corpus.v1.json#/jobs/14/metadata/location",
+        "seniority": "public-job-corpus.v1.json#/jobs/14/metadata/title"
+      }
+    },
+    {
+      "id": "lever:commencis:fea47ffe-c625-4043-9360-b2a18d75b39a",
+      "source": "https://jobs.lever.co/commencis/fea47ffe-c625-4043-9360-b2a18d75b39a",
+      "features": {
+        "work_mode": "hybrid",
+        "task_family": null,
+        "seniority": "senior",
+        "location_market": "turkiye",
+        "company_type": null
+      },
+      "evidence": {
+        "work_mode": "public-job-corpus.v1.json#/jobs/15/metadata/workplaceType",
+        "location_market": "public-job-corpus.v1.json#/jobs/15/metadata/location",
+        "seniority": "public-job-corpus.v1.json#/jobs/15/metadata/title"
+      }
+    },
+    {
+      "id": "lever:getmidas:06b3a906-b139-41b7-b3a2-b794992af3f2",
+      "source": "https://jobs.lever.co/getmidas/06b3a906-b139-41b7-b3a2-b794992af3f2",
+      "features": {
+        "work_mode": "remote",
+        "task_family": null,
+        "seniority": null,
+        "location_market": "turkiye",
+        "company_type": null
+      },
+      "evidence": {
+        "work_mode": "public-job-corpus.v1.json#/jobs/16/metadata/workplaceType",
+        "location_market": "public-job-corpus.v1.json#/jobs/16/metadata/location"
+      }
+    },
+    {
+      "id": "lever:getmidas:0cc957ea-ceef-4609-88b1-024e301279fc",
+      "source": "https://jobs.lever.co/getmidas/0cc957ea-ceef-4609-88b1-024e301279fc",
+      "features": {
+        "work_mode": "hybrid",
+        "task_family": null,
+        "seniority": null,
+        "location_market": "turkiye",
+        "company_type": null
+      },
+      "evidence": {
+        "work_mode": "public-job-corpus.v1.json#/jobs/17/metadata/workplaceType",
+        "location_market": "public-job-corpus.v1.json#/jobs/17/metadata/location"
+      }
+    },
+    {
+      "id": "lever:getmidas:33b1ecaa-2c38-4cea-83d2-38b372cc6328",
+      "source": "https://jobs.lever.co/getmidas/33b1ecaa-2c38-4cea-83d2-38b372cc6328",
+      "features": {
+        "work_mode": "hybrid",
+        "task_family": null,
+        "seniority": null,
+        "location_market": "turkiye",
+        "company_type": null
+      },
+      "evidence": {
+        "work_mode": "public-job-corpus.v1.json#/jobs/18/metadata/workplaceType",
+        "location_market": "public-job-corpus.v1.json#/jobs/18/metadata/location"
+      }
+    },
+    {
+      "id": "lever:getmidas:356a88af-cf73-4137-b843-e7b66c6929d0",
+      "source": "https://jobs.lever.co/getmidas/356a88af-cf73-4137-b843-e7b66c6929d0",
+      "features": {
+        "work_mode": "remote",
+        "task_family": null,
+        "seniority": null,
+        "location_market": "turkiye",
+        "company_type": null
+      },
+      "evidence": {
+        "work_mode": "public-job-corpus.v1.json#/jobs/19/metadata/workplaceType",
+        "location_market": "public-job-corpus.v1.json#/jobs/19/metadata/location"
+      }
+    },
+    {
+      "id": "lever:getmidas:5934d4a2-14d7-4056-a336-b470b60df581",
+      "source": "https://jobs.lever.co/getmidas/5934d4a2-14d7-4056-a336-b470b60df581",
+      "features": {
+        "work_mode": "hybrid",
+        "task_family": null,
+        "seniority": "entry",
+        "location_market": "turkiye",
+        "company_type": null
+      },
+      "evidence": {
+        "work_mode": "public-job-corpus.v1.json#/jobs/20/metadata/workplaceType",
+        "location_market": "public-job-corpus.v1.json#/jobs/20/metadata/location",
+        "seniority": "public-job-corpus.v1.json#/jobs/20/metadata/title"
+      }
+    },
+    {
+      "id": "lever:getmidas:ac1e3001-4fe5-401f-8d13-793591c1e21c",
+      "source": "https://jobs.lever.co/getmidas/ac1e3001-4fe5-401f-8d13-793591c1e21c",
+      "features": {
+        "work_mode": "on_site",
+        "task_family": null,
+        "seniority": "senior",
+        "location_market": "turkiye",
+        "company_type": null
+      },
+      "evidence": {
+        "work_mode": "public-job-corpus.v1.json#/jobs/22/metadata/workplaceType",
+        "location_market": "public-job-corpus.v1.json#/jobs/22/metadata/location",
+        "seniority": "public-job-corpus.v1.json#/jobs/22/metadata/title"
+      }
+    },
+    {
+      "id": "lever:getmidas:d18b92b4-1c03-4903-9c5d-f4604164a733",
+      "source": "https://jobs.lever.co/getmidas/d18b92b4-1c03-4903-9c5d-f4604164a733",
+      "features": {
+        "work_mode": "hybrid",
+        "task_family": null,
+        "seniority": null,
+        "location_market": "turkiye",
+        "company_type": null
+      },
+      "evidence": {
+        "work_mode": "public-job-corpus.v1.json#/jobs/23/metadata/workplaceType",
+        "location_market": "public-job-corpus.v1.json#/jobs/23/metadata/location"
+      }
+    }
+  ]
+}
