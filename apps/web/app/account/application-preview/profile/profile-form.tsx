@@ -2,15 +2,17 @@
 
 import { useActionState, useState } from "react";
 
-import { blankDraft, applicationFields, type ApplicationDraft, type ApplicationFieldKey } from "../greenhouse/answers";
+import { blankDraft, applicationFields, type ApplicationFieldKey } from "../greenhouse/answers";
+import type { ApprovedApplicationContact } from "./contact-schema";
 import styles from "../greenhouse/greenhouse.module.css";
 import { saveApplicationContact, type ProfileActionState } from "./actions";
 
+type ProfileDraft = ApprovedApplicationContact["contact"];
 const initial: ProfileActionState = { status: "idle", message: "" };
 const keys = Object.keys(applicationFields) as ApplicationFieldKey[];
 
-export function ProfileForm({ approvedContact }: { approvedContact: ApplicationDraft | null }) {
-  const [draft, setDraft] = useState<ApplicationDraft>(approvedContact ?? blankDraft);
+export function ProfileForm({ approvedContact, allowExpectedYear }: { approvedContact: ProfileDraft | null; allowExpectedYear: boolean }) {
+  const [draft, setDraft] = useState<ProfileDraft>(approvedContact ?? blankDraft);
   const [state, action, pending] = useActionState(saveApplicationContact, initial);
 
   return (
@@ -18,9 +20,12 @@ export function ProfileForm({ approvedContact }: { approvedContact: ApplicationD
       <div className={styles.sectionHeader}>
         <div>
           <h2 id="profile-contact-fields">Reusable application details</h2>
-          <p id="profile-contact-help">Only enter the details you want Karera to suggest. Blank fields stay unanswered. Use public HTTPS links without tracking parameters. Keep your availability date and employer current. For education, use the institution and major for one completed bachelor’s degree, not a degree in progress. Leave the employer blank if you do not currently have one.</p>
+          <p id="profile-contact-help">Only enter the details you want Karera to suggest. Blank fields stay unanswered. Use public HTTPS links without tracking parameters. Keep your availability date and employer current. Leave the employer blank if you do not currently have one.</p>
         </div>
       </div>
+      {allowExpectedYear ? <p id="education-help">Still studying? Leave the three completed bachelor’s fields blank. You can approve an expected year instead. Karera only suggests it when a supported Midas form offers that future year. It never counts as a completed degree.</p>
+        : <p>Only enter education for a completed bachelor’s degree.{approvedContact?.expectedBachelorGraduationYear
+          ? " Saving here will clear your previous graduation forecast." : ""}</p>}
       <div className={styles.inputs}>
         {keys.map((key) => {
           const field = applicationFields[key];
@@ -42,6 +47,16 @@ export function ProfileForm({ approvedContact }: { approvedContact: ApplicationD
             </label>
           );
         })}
+        {allowExpectedYear && <label>
+          Expected bachelor’s graduation year (in progress)
+          <input name="expectedBachelorGraduationYear" type="text" inputMode="numeric"
+            autoComplete="off" maxLength={4} aria-describedby="education-help"
+            placeholder="Future year (YYYY)" value={draft.expectedBachelorGraduationYear ?? ""}
+            onChange={(event) => {
+              const value = event.target.value;
+              setDraft((current) => ({ ...current, expectedBachelorGraduationYear: value }));
+            }} />
+        </label>}
       </div>
       <p>
         <label><input name="consent" type="checkbox" value="approve-contact-reuse" /> Allow Karera to reuse these details inside my application previews.</label>

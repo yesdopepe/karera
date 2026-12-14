@@ -1,5 +1,8 @@
 import type { LeverFormQuestion } from "@/server/leads/lever-form";
-import { isValidApplicationField, type ApplicationDraft, type ApplicationFieldKey } from "../greenhouse/answers";
+import { isValidApplicationField, type ApplicationFieldKey } from "../greenhouse/answers";
+import { isFutureBachelorYear, type ApprovedApplicationContact } from "../profile/contact-schema";
+
+type ApplicationDraft = ApprovedApplicationContact["contact"];
 
 function valueOf(contact: ApplicationDraft | null, key: ApplicationFieldKey): string | null {
   const value = contact?.[key]?.trim();
@@ -8,6 +11,13 @@ function valueOf(contact: ApplicationDraft | null, key: ApplicationFieldKey): st
 
 function approvedValue(question: LeverFormQuestion, contact: ApplicationDraft | null): string | null {
   if (question.requiredness === "unverified" || !question.mapping) return null;
+  if (question.mapping === "bachelorGraduationYear" && contact?.expectedBachelorGraduationYear) {
+    const year = contact.expectedBachelorGraduationYear;
+    if (!question.acceptsExpectedBachelorYear || question.kind !== "single choice" ||
+        question.requiredness !== "required" || !isFutureBachelorYear(year) ||
+        contact.bachelorGraduationYear || contact.bachelorUniversity || contact.bachelorMajor) return null;
+    return question.choiceLabels?.filter((label) => label === year).length === 1 ? year : null;
+  }
   if (question.kind === "single choice" && question.choiceLabels &&
       (question.mapping === "bachelorUniversity" || question.mapping === "bachelorMajor" ||
        question.mapping === "bachelorGraduationYear")) {
@@ -28,7 +38,11 @@ function approvedValue(question: LeverFormQuestion, contact: ApplicationDraft | 
 
 // Only prepares copyable text, never a browser action or a submission payload.
 export function buildLeverFormReview(questions: readonly LeverFormQuestion[], contact: ApplicationDraft | null) {
-  const answers = questions.map((question) => ({ ...question, value: approvedValue(question, contact) }));
+  const answers = questions.map((question) => {
+    const value = approvedValue(question, contact);
+    const expectedYear = question.mapping === "bachelorGraduationYear" && !!contact?.expectedBachelorGraduationYear;
+    return { ...question, value, expectedYear };
+  });
   return {
     answers,
     ready: answers.filter((answer) => answer.value !== null).length,

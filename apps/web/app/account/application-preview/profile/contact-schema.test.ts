@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { blankDraft } from "../greenhouse/answers";
-import { approvedContactSchema, contactDraftSchema } from "./contact-schema";
+import { approvedContactSchema, contactDraftSchema, contactForStorage } from "./contact-schema";
 
 describe("application contact approval", () => {
   it("accepts trimmed opted-in contact data and leaves unknown fields blank", () => {
@@ -47,6 +47,48 @@ describe("application contact approval", () => {
       { currentEmployer: "Example\nLab" }]) {
       expect(contactDraftSchema.safeParse({ ...blankDraft, ...education, ...invalid }).success).toBe(false);
     }
+  });
+
+  it("approves a separate future bachelor year without claiming completion", () => {
+    const year = new Date().getUTCFullYear();
+    const expected = { ...blankDraft, expectedBachelorGraduationYear: String(year + 1) };
+    expect(contactDraftSchema.parse(expected)).toEqual(expected);
+    expect(approvedContactSchema.parse({ v: 1, approvedAt: new Date().toISOString(), contact: expected }).contact)
+      .toEqual(expected);
+    for (const bad of [String(year), String(year - 1), String(year + 11), "202A", "2027/28", "N/A"]) {
+      expect(contactDraftSchema.safeParse({ ...expected, expectedBachelorGraduationYear: bad }).success).toBe(false);
+    }
+    for (const overlap of [{ bachelorUniversity: "Sample College" }, { bachelorMajor: "Engineering" },
+      { bachelorGraduationYear: String(year - 1) }]) {
+      const mixed = { ...expected, ...overlap };
+      expect(contactDraftSchema.safeParse(mixed).success).toBe(false);
+      expect(approvedContactSchema.safeParse({ v: 1, approvedAt: new Date().toISOString(), contact: mixed }).success).toBe(false);
+    }
+  });
+
+  it("keeps legacy strict approvals until reader rollout, and does not serialize blank forecasts", () => {
+    const legacy = { v: 1 as const, approvedAt: new Date().toISOString(), contact: { ...blankDraft, firstName: "Sample" } };
+    const withYear = (year: string) => ({ ...legacy, contact: { ...legacy.contact, expectedBachelorGraduationYear: year } });
+    const future = withYear(String(new Date().getUTCFullYear() + 1));
+    try {
+      vi.stubEnv("KARERA_EXPECTED_YEAR_WRITES", undefined);
+      expect(contactForStorage(legacy)).toStrictEqual(legacy);
+      for (const empty of ["", "  ", "\t"]) expect(contactForStorage(withYear(empty))).toStrictEqual(legacy);
+      expect(() => contactForStorage(future)).toThrow(/not enabled/);
+      expect(approvedContactSchema.parse(future)).toEqual(future); // reader is already expanded
+      vi.stubEnv("KARERA_EXPECTED_YEAR_WRITES", "1");
+      expect(contactForStorage(withYear("  "))).toStrictEqual(legacy);
+      expect(contactForStorage(future)).toStrictEqual(future);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it("keeps other approved details readable after an expected year expires", () => {
+    const expected = { ...blankDraft, email: "sample@example.invalid", expectedBachelorGraduationYear: "2020" };
+    const previous = { v: 1, approvedAt: "2019-10-10T12:00:00.000Z", contact: expected };
+    expect(approvedContactSchema.parse(previous).contact).toEqual(expected);
+    expect(approvedContactSchema.safeParse({ ...previous, approvedAt: "2020-01-01T00:00:00.000Z" }).success).toBe(false);
   });
 
   it("rejects incorrect contact formats instead of publishing them to a draft", () => {

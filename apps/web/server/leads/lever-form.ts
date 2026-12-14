@@ -15,6 +15,7 @@ export type LeverFormQuestion = {
   choiceCount?: number;
   mapping: LeverMapping | null;
   choiceLabels?: readonly string[];
+  acceptsExpectedBachelorYear?: true;
 };
 export type LeverFormResult =
   | { status: "ready"; questions: LeverFormQuestion[]; url: string }
@@ -175,6 +176,39 @@ function educationMapping(input: Element, label: string, source: URL, controls: 
   return null;
 }
 
+// cleanLabel intentionally drops small print for ordinary questions. For a
+// forecast, however, an additional "completed only" instruction must not be lost.
+function plainYearPrompt(group: Element, select: Element) {
+  const segments: string[] = [];
+  for (const node of walk(group)) {
+    if (node.nodeName !== "#text" || !("value" in node)) continue;
+    let parent = node.parentNode;
+    while (parent && isElement(parent) && parent !== select && parent !== group) parent = parent.parentNode;
+    if (parent === group) segments.push(node.value);
+  }
+  const prompt = segments.join(" ").replace(/\s+/gu, " ").trim();
+  return /^bachelor[’']s graduation year(?: ?[✱*])?$/i.test(prompt) &&
+    attr(select, "aria-describedby") === undefined && attr(select, "aria-label") === undefined;
+}
+
+// A graduation-year prompt alone is ambiguous. Only a verified Midas year
+// select with a distinct required completed-degree question can use a forecast.
+// The completed-degree select itself is never assigned an answer.
+function separateDegreeQuestion(year: Element, controls: readonly Element[], form: Element) {
+  const name = attr(year, "name");
+  if (!name || attr(year, "required") === undefined) return false;
+  const degree = controls.filter((node) => attr(node, "name") === name.replace(/\[field4\]$/, "[field5]"));
+  if (degree.length !== 1) return false;
+  const field = degree[0], group = section(field, form);
+  if (!group || controls.filter((node) => section(node, form) === group).length !== 1 ||
+      field.tagName !== "select" || attr(field, "multiple") !== undefined ||
+      attr(field, "required") === undefined || attr(field, "aria-required") === "false" ||
+      attr(field, "readonly") !== undefined || !enabledOptions(field).length) return false;
+  const labels = walk(group).filter(isElement).filter((node) => hasClass(node, "application-label"));
+  return labels.length === 1 && cleanLabel(labels[0]) === "Highest Degree Completed" &&
+    !explicitlyConditional(cleanLabel(labels[0]), [field, group, container(field, group)]);
+}
+
 function approvedMapping(input: Element, label: string, known: boolean, source: URL, controls: readonly Element[], form: Element): LeverMapping | null {
   if (!known || attr(input, "readonly") !== undefined || attr(input, "aria-disabled") === "true") return null;
   if (input.tagName === "select") return educationMapping(input, label, source, controls, form);
@@ -256,11 +290,15 @@ export function parseLeverApplicationForm(html: string, expectedUrl: string): Le
         const provisionalMapping = !grouped && !consent ? approvedMapping(first, label, known, source, controls, form) : null;
         const choiceLabels = provisionalMapping && description.kind === "single choice" ? reviewedChoiceLabels(first) : undefined;
         const mapping = description.kind === "single choice" && !choiceLabels ? null : provisionalMapping;
+        const acceptsExpected = mapping === "bachelorGraduationYear" && choiceLabels &&
+          plainYearPrompt(group, first) && separateDegreeQuestion(first, controls, form) &&
+          enabledOptions(first).every((option, i) => (attr(option, "value") ?? choiceLabels[i]) === choiceLabels[i]);
         if (mapping) groupedMappings.set(mapping, 1 + (groupedMappings.get(mapping) ?? 0));
         questions.push({
           id: "lever-" + (questions.length + 1), label: label || "Unlabeled form field", ...description,
           requiredness: !known ? "unverified" : required ? "required" : "optional", mapping,
           ...(choiceLabels ? { choiceLabels } : {}),
+          ...(acceptsExpected ? { acceptsExpectedBachelorYear: true as const } : {}),
         });
       }
     }
