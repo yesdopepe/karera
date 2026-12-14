@@ -25,9 +25,69 @@ An unchanged fragment set reuses its earliest snapshot and IDs. A confirmed care
 channel stores its source, verification basis and confidence against its snapshot; the
 linked page itself is not called by the app. Company claims link by exact persisted chunk IDs.
 
-The live source check is separate from the authorizing sample dry run; its preview has no
-recipient and cannot be sent. No third-party contact provider is connected, no mailbox is
-verified, and no campaign send is enabled. Future contact discovery providers can return
+## From checked evidence to a review
+
+On a supported result choose **Review as dry run**. This creates a separate, signed-in
+review using only the fixed synthetic pilot address. The original source preview still
+has no recipient. The server takes only a topic, tone and public snapshot ID and reloads
+the official URL, approved fragments, hashes and ordered chunk IDs from the database.
+The approval hash covers the rendered draft and captured evidence. It attests to the
+saved snapshot, not to the current contents of the live website.
+
+1. Check that the source date, exact fragments and company claim are shown in the saved
+   review. A failed request can be checked by reopening the latest draft before retrying.
+2. **Edit draft** can change the tone. It replaces the pending approval without
+   extending its deadline. Changing the topic requires another source check.
+3. **Approve dry run** and reload. The same receipt reports zero emails sent. If the
+   evidence is missing or changed before approval, the pending review cannot be
+   approved. A previously completed receipt remains readable.
+
+On a shared Preview database, source-backed reviews use a versioned workflow
+pointer (`pilot: "research-v1"`, `researchApprovalId`). Older sample-only
+builds cannot open, edit or approve these through the outreach pilot. Both
+formats retain the same protected action so the generic decision endpoint
+also rejects them. Existing sample drafts keep their original format. Mixed
+or unknown pointers are rejected; recreate any pre-version research fixtures
+from the source check rather than downgrading their evidence.
+
+Current documentation snapshots use `reviewed-fragments/v2`: the full reviewed
+sentences and POST target have distinct content hashes from earlier substring
+captures. The workflow pointer and the separate careers link check are unchanged.
+Old pending reviews cannot be edited or approved here. Use **Check official sources
+again**, then **Review as dry run** for a new review. Completed receipts remain
+readable. Existing rows are not rewritten.
+
+Exercise this path with public HTML fixtures and migrated, disposable loopback PostgreSQL
+(`karera` or `karera_test`): `KARERA_DISPOSABLE_TEST_DB=1 pnpm --filter @karera/web test server/outreach/research-review.postgres.test.ts`.
+
+No third-party contact provider is connected, no mailbox is verified, and no campaign
+send is enabled. Future contact discovery providers can return
 candidates through the read-only interface, but provider confidence must not authorize sends.
 The [Q2 gold checklist schema](../evaluation/outreach/q2-gold.schema.json) defines the final
 12-case format, not the completed evaluation.
+
+## Opt-in live source smoke
+
+With a **fresh, migrated, disposable** PostgreSQL database named `karera_test`
+and `DATABASE_URL` pointing to its literal loopback address (`127.0.0.1` or
+`[::1]`, no query options), run from the repo root:
+
+```sh
+KARERA_DISPOSABLE_TEST_DB=1 pnpm --filter @karera/web exec node --import tsx scripts/outreach-live-smoke.ts
+```
+
+This manual check uses a synthetic session directly against the tRPC router,
+not browser login. It uses the real bounded GET reader, not the HTML fixtures.
+For each supported topic it verifies evidence → synthetic draft → tone edit →
+stale approval rejected → dry-run receipt → replay and reload, with one audit
+record and zero emails. The optional official careers link is reported separately.
+Discard the database afterward; it retains public snapshots. No Gmail, contact
+vendor, AI provider, or production credentials are required.
+
+An unavailable or unsupported documentation page makes the command exit nonzero;
+it never switches to a sample draft. Slow cold TLS connections count against
+the same 4 s budget as the app. A successful warm run does not establish cold
+availability. The reader now expects the reviewed affirmative sentences and,
+for the API, a matching POST example in code. Changed wording, duplicate support
+or explicit withdrawal markers can block a draft pending review. These checks
+are deliberately narrow, not proof of arbitrary text's meaning.

@@ -12,15 +12,30 @@ const sourceCatalog = {
   "api-docs": {
     url: pilotSource.url,
     label: pilotSource.label,
-    anchors: ["custom integrations with Private Apps", "/api/v1/admin/graphql"],
+    anchors: [
+      "ikas provides API's to make it possible for customers to create their custom integrations with Private Apps.",
+      "--request POST 'https://api.myikas.com/api/v1/admin/graphql'",
+    ],
   },
   "theme-docs": {
     url: themeSource.url,
     label: themeSource.label,
-    anchors: ["building block of ikas storefronts", "only for early access and beta testers"],
+    anchors: [
+      "Themes are the building block of ikas storefronts.",
+      "This version of the docs is only for early access and beta testers.",
+    ],
   },
   "company-about": { url: aboutUrl, label: "ikas official company website", anchors: [] },
 } as const;
+
+export function reviewedTopic(claim: ResearchInput["claim"]) {
+  const id = claim === "documented-api" ? "api-docs" : claim === "documented-theme" ? "theme-docs" : null;
+  if (!id) return null;
+  const source = sourceCatalog[id];
+  const content = source.anchors.join("\n");
+  return { id, url: source.url, content, hash: sha256(content),
+    chunks: source.anchors.map((text) => ({ text, hash: sha256(text) })) };
+}
 
 export const researchInput = z.object({ claim: claimSchema, tone: toneSchema }).strict();
 export type ResearchInput = z.infer<typeof researchInput>;
@@ -67,14 +82,14 @@ export interface ContactDiscoveryProvider<T extends ContactCandidate = ContactCa
   discover(input: { company: "ikas"; evidence: SourceCapture | null }): Promise<readonly T[]>;
 }
 
-const noExecutable = new Set(["script", "style", "template", "noscript", "svg", "iframe", "object"]);
+const excluded = new Set(["del", "s", "strike", "script", "style", "template", "noscript", "svg", "iframe", "object"]);
 
 function childNodes(node: Node): readonly Node[] {
   return "childNodes" in node ? node.childNodes : [];
 }
 
 function ignored(node: Node) {
-  return "tagName" in node && (noExecutable.has(node.tagName) ||
+  return "tagName" in node && (excluded.has(node.tagName) ||
     node.attrs.some((attr) => attr.name === "hidden" || (attr.name === "aria-hidden" && attr.value === "true")));
 }
 
@@ -114,11 +129,35 @@ function collectFragments(id: SourceId, data: Uint8Array): string[] {
   }
   const article = [...elements(document)].find(({ tagName }) => tagName === "article");
   if (!article) return [];
-  const content = sourceText(article);
+  // Persist only the short reviewed fragments, but first require the affirmative
+  // sentences that support them. An isolated substring can also occur in a
+  // withdrawal notice. A wording change needs review, not a guessed paraphrase.
   const pieces = sourceCatalog[id].anchors;
-  // Only these narrow reviewed text fragments enter the persisted evidence.
-  // A webpage never becomes a system prompt, template, or tool target.
-  return pieces.every((piece) => content.includes(piece)) ? [...pieces] : [];
+  const paragraphs = [...elements(article)].filter((node) => node.tagName === "p")
+    .map((node) => sourceText(node).trim().replace(/ +\./g, "."));
+  const content = sourceText(article);
+  // If an older sample is still present alongside a withdrawal notice,
+  // fail closed. These explicit markers are not a general entailment check.
+  if (/\b(?:no longer|retired|deprecated|discontinued|withdrawn|unsupported|not supported|not available)\b/i.test(content)) return [];
+  function supportedSentence(sentence: string, anchor: string) {
+    return content.split(anchor).length === 2 && paragraphs.some((text) =>
+      text === sentence || text.startsWith(sentence + " ") || text.endsWith(". " + sentence) ||
+      text.includes(". " + sentence + " "));
+  }
+  if (id === "api-docs") {
+    if (!supportedSentence(pieces[0], "custom integrations with Private Apps") ||
+        paragraphs.some((text) => text.includes("/api/v1/admin/graphql"))) return [];
+    const post = pieces[1] + " ";
+    if (![...elements(article)].some((node) => {
+      if (node.tagName !== "code") return false;
+      const code = sourceText(node).trim() + " ";
+      return code.startsWith("curl " + post) || code.startsWith("curl --location " + post);
+    })) return [];
+  } else {
+    if (!supportedSentence(pieces[0], "building block of ikas storefronts") ||
+        !supportedSentence(pieces[1], "only for early access and beta testers")) return [];
+  }
+  return [...pieces];
 }
 
 async function boundedBytes(response: Response): Promise<Uint8Array | null> {

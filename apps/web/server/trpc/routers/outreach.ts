@@ -4,15 +4,23 @@ import { z } from "zod";
 
 import type { TRPCContext } from "../context";
 import { protectedProcedure, router } from "../init";
-import { approvals, auditEvents, workflows } from "@/server/db/schema";
-import { makePilotReview, pilotAction, pilotInput, type PilotInput } from "@/server/outreach/pilot";
-import { researchInput } from "@/server/outreach/research";
-import { prepareSourceBackedResearch } from "@/server/outreach/research-store";
-import { hashPayload } from "@/server/security/payload-hash";
+import { approvals, auditEvents, workflows } from "../../db/schema";
+import { makePilotReview, pilotAction, pilotInput, type PilotInput } from "../../outreach/pilot";
+import { researchInput } from "../../outreach/research";
+import { prepareSourceBackedResearch, researchExtraction, researchReview } from "../../outreach/research-store";
+import { hashPayload } from "../../security/payload-hash";
 
 const workflowInput = z.object({ workflowId: z.uuid() }).strict();
 const reviewInput = workflowInput.extend({ approvalId: z.uuid(), expectedPayloadHash: z.string().regex(/^[0-9a-f]{64}$/) });
-const stateSchema = z.object({ pilot: z.literal(true), approvalId: z.uuid() });
+// Keep pilotAction: even older generic approval endpoints must reject these
+// decisions. Their outreach reader joins on approvalId and their mutation
+// decoder checks pilot: true, so change both for evidence-bound reviews.
+const researchPilot = "research-v1";
+function reviewState(approval: Approval) {
+  return approval.payload.capture
+    ? { pilot: researchPilot, researchApprovalId: approval.id }
+    : { pilot: true, approvalId: approval.id };
+}
 const receiptSchema = z.object({
   id: z.uuid(),
   kind: z.literal("dry-run"),
@@ -23,7 +31,24 @@ const savedReceipt = z.object({ receipt: receiptSchema });
 type Transaction = Parameters<Parameters<TRPCContext["db"]["transaction"]>[0]>[0];
 type Workflow = typeof workflows.$inferSelect;
 type Approval = typeof approvals.$inferSelect;
-type Review = NonNullable<ReturnType<typeof makePilotReview>>;
+type Review = NonNullable<ReturnType<typeof makePilotReview>> & {
+  capture?: NonNullable<Awaited<ReturnType<typeof researchReview>>>["capture"];
+};
+
+async function checkedCapture(tx: Transaction, input: PilotInput, snapshotId: string) {
+  const review = await researchReview(tx, input, snapshotId);
+  if (!review) throw new TRPCError({ code: "PRECONDITION_FAILED",
+    message: "The saved evidence does not support this draft. Check official sources again." });
+  return review;
+}
+
+async function revalidateCapture(tx: Transaction, review: Review, payloadHash: string) {
+  if (!review.capture) return;
+  const restored = await checkedCapture(tx, review.input, review.capture.snapshotId);
+  if (hashPayload(restored) !== payloadHash) {
+    throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The cited evidence changed. Check official sources again." });
+  }
+}
 
 function checkedReview(input: PilotInput): Review {
   const review = makePilotReview(input);
@@ -44,25 +69,23 @@ async function loadCurrent(db: Transaction, workflowId: string, userId: string) 
   ));
   const [workflow] = await selectWorkflow.for("update");
   if (!workflow) return notFound();
-  const state = stateSchema.safeParse(workflow.state);
-  if (!state.success) return notFound();
-  const [approval] = await db.select().from(approvals).where(and(
-    eq(approvals.id, state.data.approvalId), eq(approvals.workflowId, workflow.id),
-    eq(approvals.userId, userId), eq(approvals.actionType, pilotAction),
-  ));
-  if (!approval) return notFound();
-  return { workflow, approval };
+  // Read the current pointer after acquiring the lock: a concurrent edit may
+  // have replaced the approval while this transaction was waiting.
+  return (await currentRow(db, userId, workflowId)) ?? notFound();
 }
 
 function view(workflow: Workflow, approval: Approval) {
   const saved = savedReceipt.safeParse(approval.decisionPayload);
+  const review = approval.payload as Review;
   return {
     workflowId: workflow.id,
     version: workflow.version,
     status: workflow.status,
     approvalId: approval.id,
     payloadHash: approval.payloadHash,
-    review: approval.payload as Review,
+    review,
+    requiresResearch: workflow.status === "waiting_approval" && Boolean(review.capture) &&
+      review.capture?.extraction !== researchExtraction,
     receipt: workflow.status === "completed" && approval.status === "approved" && saved.success ? saved.data.receipt : null,
   };
 }
@@ -83,25 +106,51 @@ function requirePending(workflow: Workflow, approval: Approval) {
   }
 }
 
-async function insertReview(tx: Transaction, workflow: Workflow, review: Review) {
+async function insertReview(tx: Transaction, workflow: Workflow, review: Review, expiresAt?: Date | null) {
   const [approval] = await tx.insert(approvals).values({
     workflowId: workflow.id, userId: workflow.userId, actionType: pilotAction,
     status: "pending", payload: review, payloadHash: hashPayload(review),
-    expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+    expiresAt: expiresAt ?? new Date(Date.now() + 24 * 60 * 60 * 1000),
   }).returning();
   if (!approval) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
   return approval;
 }
 
-async function readCurrent(db: TRPCContext["db"], userId: string, workflowId?: string) {
+async function currentRow(db: TRPCContext["db"] | Transaction, userId: string, workflowId?: string) {
+  // Match the exact pointer shape to the payload, not just either ID.
+  // Mixed or unknown versions must not be interpreted as sample drafts.
+  const pointer = sql`${workflows.state} = case
+    when jsonb_typeof(${approvals.payload}->'capture') = 'object'
+      then jsonb_build_object('pilot', ${researchPilot}::text, 'researchApprovalId', ${approvals.id})
+    when not (${approvals.payload} ? 'capture')
+      then jsonb_build_object('pilot', true, 'approvalId', ${approvals.id})
+    end`;
   const [current] = await db.select({ workflow: workflows, approval: approvals }).from(workflows)
     .innerJoin(approvals, and(
       eq(approvals.workflowId, workflows.id), eq(approvals.userId, userId),
-      eq(approvals.actionType, pilotAction), sql`${workflows.state}->>'approvalId' = ${approvals.id}::text`,
+      eq(approvals.actionType, pilotAction), pointer,
     )).where(and(eq(workflows.userId, userId), eq(workflows.type, "outreach"),
       workflowId ? eq(workflows.id, workflowId) : undefined,
     )).orderBy(desc(workflows.createdAt), desc(workflows.id)).limit(1);
+  return current;
+}
+
+async function readCurrent(db: TRPCContext["db"], userId: string, workflowId?: string) {
+  const current = await currentRow(db, userId, workflowId);
   return current ? view(current.workflow, current.approval) : null;
+}
+
+async function createReview(tx: Transaction, userId: string, requestId: string, review: Review) {
+  const [workflow] = await tx.insert(workflows).values({ userId, type: "outreach", status: "waiting_approval" }).returning();
+  if (!workflow) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+  const approval = await insertReview(tx, workflow, review);
+  const state = reviewState(approval);
+  await tx.update(workflows).set({ state }).where(eq(workflows.id, workflow.id));
+  await tx.insert(auditEvents).values({
+    userId, workflowId: workflow.id, requestId, eventType: "outreach.review.created",
+    outcome: "success", metadata: { approvalId: approval.id },
+  });
+  return view({ ...workflow, state }, approval);
 }
 
 export const outreachRouter = router({
@@ -109,19 +158,14 @@ export const outreachRouter = router({
     prepareSourceBackedResearch(ctx.db, input),
   ),
 
-  create: protectedProcedure.mutation(({ ctx }) => ctx.db.transaction(async (tx) => {
-    const userId = ctx.session.user.id;
-    const [workflow] = await tx.insert(workflows).values({ userId, type: "outreach", status: "waiting_approval" }).returning();
-    if (!workflow) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
-    const approval = await insertReview(tx, workflow, checkedReview({ tone: "concise", claim: "documented-api" }));
-    const state = { pilot: true, approvalId: approval.id };
-    await tx.update(workflows).set({ state }).where(eq(workflows.id, workflow.id));
-    await tx.insert(auditEvents).values({
-      userId, workflowId: workflow.id, requestId: ctx.requestId, eventType: "outreach.review.created",
-      outcome: "success", metadata: { approvalId: approval.id },
-    });
-    return view({ ...workflow, state }, approval);
-  })),
+  create: protectedProcedure.mutation(({ ctx }) => ctx.db.transaction((tx) =>
+    createReview(tx, ctx.session.user.id, ctx.requestId, checkedReview({ tone: "concise", claim: "documented-api" })),
+  )),
+
+  createFromResearch: protectedProcedure.input(researchInput.extend({ snapshotId: z.uuid() }))
+    .mutation(({ ctx, input: { snapshotId, ...topic } }) => ctx.db.transaction(async (tx) =>
+      createReview(tx, ctx.session.user.id, ctx.requestId, await checkedCapture(tx, topic, snapshotId)),
+    )),
 
   get: protectedProcedure.input(workflowInput).query(async ({ ctx, input }) => {
     const current = await readCurrent(ctx.db, ctx.session.user.id, input.workflowId);
@@ -136,13 +180,22 @@ export const outreachRouter = router({
       const { workflow, approval } = await loadCurrent(tx, input.workflowId, userId);
       checkVersion(approval, input);
       requirePending(workflow, approval);
-      const replacement = await insertReview(tx, workflow, checkedReview(input.draft));
+      const current = view(workflow, approval).review;
+      await revalidateCapture(tx, current, approval.payloadHash);
+      if (current.capture && current.input.claim !== input.draft.claim) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Check official sources again before changing topics." });
+      }
+      const updatedReview = checkedReview(input.draft);
+      const replacement = await insertReview(tx, workflow, current.capture ? {
+        ...updatedReview, capture: current.capture,
+        draft: { ...updatedReview.draft, claims: current.draft.claims },
+      } : updatedReview, approval.expiresAt);
       const now = new Date();
       await tx.update(approvals).set({
         status: "edited", decidedAt: now, updatedAt: now,
         decisionPayload: { decision: "edit", replacementApprovalId: replacement.id },
       }).where(eq(approvals.id, approval.id));
-      const state = { pilot: true, approvalId: replacement.id };
+      const state = reviewState(replacement);
       const [updated] = await tx.update(workflows).set({
         state, version: sql`${workflows.version} + 1`, updatedAt: now,
       }).where(eq(workflows.id, workflow.id)).returning();
@@ -162,6 +215,7 @@ export const outreachRouter = router({
       const previous = view(workflow, approval);
       if (previous.receipt) return previous;
       requirePending(workflow, approval);
+      await revalidateCapture(tx, previous.review, approval.payloadHash);
       const now = new Date();
       // One immutable approval row holds one receipt. The workflow lock serializes
       // edits, duplicates and cancellation. No mail transport runs here.

@@ -3,16 +3,21 @@ import { and, asc, eq } from "drizzle-orm";
 import type { Database } from "../db/client";
 import { evidenceChunks, sourceSnapshots } from "../db/schema";
 import { makePilotReview } from "./pilot";
-import { gatherIkasResearch, type OfficialChannel, type ResearchInput, type SourceCapture } from "./research";
+import { gatherIkasResearch, reviewedTopic, type OfficialChannel, type ResearchInput, type SourceCapture } from "./research";
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
+export const researchExtraction = "reviewed-fragments/v2";
+
 async function saveCapture(tx: Transaction, capture: SourceCapture, channel: OfficialChannel | null = null) {
+  // The careers channel extraction is unchanged. For documentation, persist
+  // the complete reviewed context: v1 URL/hash pairs remain immutable.
+  const extraction = capture.id === "company-about" ? "reviewed-fragments/v1" : researchExtraction;
   await tx.insert(sourceSnapshots).values({
     type: "company_official", url: capture.url, title: capture.label, content: capture.content,
     contentHash: capture.contentHash, fetchedAt: new Date(capture.capturedAt),
     metadata: {
-      extraction: "reviewed-fragments/v1", sourceId: capture.id, responseSha256: capture.responseHash,
+      extraction, sourceId: capture.id, responseSha256: capture.responseHash,
       ...(channel ? { contactCandidate: channel } : {}),
     },
   }).onConflictDoNothing({ target: [sourceSnapshots.url, sourceSnapshots.contentHash] });
@@ -20,7 +25,8 @@ async function saveCapture(tx: Transaction, capture: SourceCapture, channel: Off
   const [snapshot] = await tx.select().from(sourceSnapshots).where(and(
     eq(sourceSnapshots.url, capture.url), eq(sourceSnapshots.contentHash, capture.contentHash),
   ));
-  if (!snapshot || snapshot.type !== "company_official" || snapshot.content !== capture.content) {
+  if (!snapshot || snapshot.type !== "company_official" || snapshot.content !== capture.content ||
+      snapshot.metadata.sourceId !== capture.id || snapshot.metadata.extraction !== extraction) {
     throw new Error("Official snapshot does not match captured evidence");
   }
   await tx.insert(evidenceChunks).values(capture.chunks.map((chunk, ordinal) => ({
@@ -69,3 +75,31 @@ export async function prepareSourceBackedResearch(database: Database, input: Res
 }
 
 export type ResearchView = Awaited<ReturnType<typeof prepareSourceBackedResearch>>;
+
+// Reconstruct the approved claim from server-owned templates and public
+// evidence, not from a draft, URL, recipient or fragment sent by a browser.
+// Lock the snapshot and chunks through the review/decision transaction.
+export async function researchReview(tx: Transaction, input: ResearchInput, snapshotId: string) {
+  const topic = reviewedTopic(input.claim);
+  const review = makePilotReview(input);
+  if (!topic || !review) return null;
+  const [snapshot] = await tx.select().from(sourceSnapshots).where(and(
+    eq(sourceSnapshots.id, snapshotId), eq(sourceSnapshots.type, "company_official"),
+    eq(sourceSnapshots.url, topic.url), eq(sourceSnapshots.contentHash, topic.hash),
+  )).for("share");
+  if (!snapshot || snapshot.content !== topic.content || snapshot.metadata.sourceId !== topic.id ||
+      snapshot.metadata.extraction !== researchExtraction) return null;
+  const chunks = await tx.select({
+    id: evidenceChunks.id, ordinal: evidenceChunks.ordinal, hash: evidenceChunks.contentHash, text: evidenceChunks.text,
+  }).from(evidenceChunks).where(eq(evidenceChunks.sourceSnapshotId, snapshotId))
+    .orderBy(asc(evidenceChunks.ordinal)).limit(topic.chunks.length + 1).for("share");
+  if (chunks.length !== topic.chunks.length || chunks.some((chunk, index) =>
+    chunk.ordinal !== index || chunk.text !== topic.chunks[index].text || chunk.hash !== topic.chunks[index].hash)) return null;
+  return {
+    ...review,
+    draft: { ...review.draft, claims: review.draft.claims.map((claim) => ({
+      ...claim, evidenceIds: chunks.map(({ id }) => id),
+    })) },
+    capture: { extraction: researchExtraction, snapshotId: snapshot.id, capturedAt: snapshot.fetchedAt.toISOString(), hash: snapshot.contentHash, chunks },
+  };
+}
