@@ -81,6 +81,16 @@ The first result motivated a separate offline diagnostic. For each held-out empl
 
 Coverage first improved early ranking area over pure information gain on these three folds but lost to fixed questions at Commencis. It cannot change round-10 scores versus information gain: only the order of the first five questions changes. All-tied profiles are excluded within each fold. **Not independent validation:** the aggregate pilot informed this hypothesis, and only three employers are available. Freeze this rule before testing a new corpus; do not promote it to a production default on this evidence.
 
+### Can documentation alone predict the oracle?
+
+The [exploratory audit](label-audit.v1.json) checks the profile, snapshot and pair digests against the unchanged nine-run replay. Reproduce with `python evaluation/q1/label_audit.py --check` or inspect with `--stdout`.
+
+A negative control that always ranks the job with **more non-null fields** first, without learning any preferences, scored **67.67%**. Equal counts get half credit and original oracle ties are excluded. As in the replay, average within each draw, across scorable draws for that profile, then over 150 profiles. Pooling instead gives 67.56%: 8,825 wins, 3,218 losses and 3,920 prediction ties.
+
+As a sensitivity check, keep the same exact-match weights but ignore a dimension for a pair unless **both** jobs have labels. Of 15,963 originally decisive comparisons, 10,062 kept their winner, 5,251 became ties and 650 reversed. Of 11,037 original ties, 18 became decisive. Counts include repeated observations across draws.
+
+Across the 138 distinct pairs, the number with two **known and different** values was 66 for work mode, 21 for seniority, 19 for market and zero for task family or company type. These counts can overlap. The original oracle can reward one-sided documentation, so accuracy alone cannot establish preference learning. Neither the negative control nor the common-label diagnostic replaces a proposal method or establishes ground truth. Freeze a better-balanced reviewed sample before drawing conclusions.
+
 ## Offline selection exchange
 
 [selector_replay.py](selector_replay.py) adds one imported question chooser to the three crossed-seed policies. The evaluator alone generates answers, updates beliefs, ranks jobs and computes scores. **This is a selector ablation, not the four methods in the proposal.** The script has no network or credential access requirements.

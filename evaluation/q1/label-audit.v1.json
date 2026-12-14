@@ -1,0 +1,262 @@
+{
+  "schema": "karera-q1-label-audit/v1",
+  "scope": "Post-hoc sensitivity only. Not a ranking policy, new gold standard or human validation.",
+  "baseline_sha256": "389f07d465db5af3e851d260cd65de8f48f3c16c5cfbb03e7f0096877e673e9f",
+  "held_out_sha256": {
+    "701": "59c03e96cbdcc36b49031bc2ef8e6852aba95662353357b912a386827d4f7680",
+    "702": "1d04956d5cc3d7a71ad12495a344c4dadf973be969758f96e6e7e8557e820216",
+    "703": "61ea5a0dc06755f0f2a2ef1745cc8a790d2171c28c3c13e1cc9ca0012d63e98c"
+  },
+  "profile_fixture_sha256": {
+    "401": "85c3c71da66feb42025ed4b38e12e971f5ebeb8bfbe2c72b0606573fa6178e53",
+    "402": "3fbccac3f2ea0aee6c151dbeab6af76522fa498f2d08f315cca7cbec3d7b983c",
+    "403": "cae640e03d7ebd3a87009e69d647be2876cc11386f3e729c08e53b155d2f15df"
+  },
+  "draw_coverage": {
+    "701": {
+      "work_mode": {
+        "both_different": 27,
+        "both_same": 28,
+        "one_known": 5,
+        "neither_known": 0
+      },
+      "task_family": {
+        "both_different": 0,
+        "both_same": 0,
+        "one_known": 11,
+        "neither_known": 49
+      },
+      "seniority": {
+        "both_different": 9,
+        "both_same": 4,
+        "one_known": 31,
+        "neither_known": 16
+      },
+      "location_market": {
+        "both_different": 11,
+        "both_same": 16,
+        "one_known": 29,
+        "neither_known": 4
+      },
+      "company_type": {
+        "both_different": 0,
+        "both_same": 0,
+        "one_known": 0,
+        "neither_known": 60
+      }
+    },
+    "702": {
+      "work_mode": {
+        "both_different": 27,
+        "both_same": 28,
+        "one_known": 5,
+        "neither_known": 0
+      },
+      "task_family": {
+        "both_different": 0,
+        "both_same": 0,
+        "one_known": 10,
+        "neither_known": 50
+      },
+      "seniority": {
+        "both_different": 11,
+        "both_same": 6,
+        "one_known": 29,
+        "neither_known": 14
+      },
+      "location_market": {
+        "both_different": 4,
+        "both_same": 28,
+        "one_known": 24,
+        "neither_known": 4
+      },
+      "company_type": {
+        "both_different": 0,
+        "both_same": 0,
+        "one_known": 0,
+        "neither_known": 60
+      }
+    },
+    "703": {
+      "work_mode": {
+        "both_different": 26,
+        "both_same": 29,
+        "one_known": 5,
+        "neither_known": 0
+      },
+      "task_family": {
+        "both_different": 0,
+        "both_same": 0,
+        "one_known": 10,
+        "neither_known": 50
+      },
+      "seniority": {
+        "both_different": 6,
+        "both_same": 6,
+        "one_known": 32,
+        "neither_known": 16
+      },
+      "location_market": {
+        "both_different": 8,
+        "both_same": 19,
+        "one_known": 28,
+        "neither_known": 5
+      },
+      "company_type": {
+        "both_different": 0,
+        "both_same": 0,
+        "one_known": 0,
+        "neither_known": 60
+      }
+    }
+  },
+  "distinct_pairs": 138,
+  "distinct_pair_coverage": {
+    "work_mode": {
+      "both_different": 66,
+      "both_same": 60,
+      "one_known": 12,
+      "neither_known": 0
+    },
+    "task_family": {
+      "both_different": 0,
+      "both_same": 0,
+      "one_known": 24,
+      "neither_known": 114
+    },
+    "seniority": {
+      "both_different": 21,
+      "both_same": 13,
+      "one_known": 69,
+      "neither_known": 35
+    },
+    "location_market": {
+      "both_different": 19,
+      "both_same": 51,
+      "one_known": 59,
+      "neither_known": 9
+    },
+    "company_type": {
+      "both_different": 0,
+      "both_same": 0,
+      "one_known": 0,
+      "neither_known": 138
+    }
+  },
+  "documentation_control": {
+    "profiles_scored": 150,
+    "original_non_ties": 15963,
+    "higher_count_won": 8825,
+    "lower_count_won": 3218,
+    "equal_counts": 3920,
+    "macro_accuracy": 0.6767178955240927,
+    "pooled_accuracy": 0.6756248825408758
+  },
+  "original_to_common_known": {
+    "became_tie": 5251,
+    "reversed": 650,
+    "same_winner": 10062,
+    "still_tied": 11019,
+    "tie_resolved": 18
+  },
+  "runs": [
+    {
+      "profile_seed": 401,
+      "pair_seed": 701,
+      "outcomes": {
+        "became_tie": 595,
+        "reversed": 82,
+        "same_winner": 1155,
+        "still_tied": 1163,
+        "tie_resolved": 5
+      }
+    },
+    {
+      "profile_seed": 401,
+      "pair_seed": 702,
+      "outcomes": {
+        "became_tie": 574,
+        "reversed": 59,
+        "same_winner": 1059,
+        "still_tied": 1305,
+        "tie_resolved": 3
+      }
+    },
+    {
+      "profile_seed": 401,
+      "pair_seed": 703,
+      "outcomes": {
+        "became_tie": 587,
+        "reversed": 83,
+        "same_winner": 1055,
+        "still_tied": 1273,
+        "tie_resolved": 2
+      }
+    },
+    {
+      "profile_seed": 402,
+      "pair_seed": 701,
+      "outcomes": {
+        "became_tie": 591,
+        "reversed": 78,
+        "same_winner": 1219,
+        "still_tied": 1112
+      }
+    },
+    {
+      "profile_seed": 402,
+      "pair_seed": 702,
+      "outcomes": {
+        "became_tie": 567,
+        "reversed": 51,
+        "same_winner": 1105,
+        "still_tied": 1276,
+        "tie_resolved": 1
+      }
+    },
+    {
+      "profile_seed": 402,
+      "pair_seed": 703,
+      "outcomes": {
+        "became_tie": 597,
+        "reversed": 73,
+        "same_winner": 1110,
+        "still_tied": 1219,
+        "tie_resolved": 1
+      }
+    },
+    {
+      "profile_seed": 403,
+      "pair_seed": 701,
+      "outcomes": {
+        "became_tie": 587,
+        "reversed": 81,
+        "same_winner": 1190,
+        "still_tied": 1139,
+        "tie_resolved": 3
+      }
+    },
+    {
+      "profile_seed": 403,
+      "pair_seed": 702,
+      "outcomes": {
+        "became_tie": 561,
+        "reversed": 63,
+        "same_winner": 1083,
+        "still_tied": 1292,
+        "tie_resolved": 1
+      }
+    },
+    {
+      "profile_seed": 403,
+      "pair_seed": 703,
+      "outcomes": {
+        "became_tie": 592,
+        "reversed": 80,
+        "same_winner": 1086,
+        "still_tied": 1240,
+        "tie_resolved": 2
+      }
+    }
+  ]
+}
