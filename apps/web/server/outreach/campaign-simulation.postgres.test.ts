@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 const enabled = process.env.KARERA_RUN_CAMPAIGN_SIMULATION_TEST === "1";
 
@@ -66,6 +66,53 @@ describe.skipIf(!enabled)("persistent, inert campaign cancellation simulation", 
         'outreach.campaign.synthetic-follow-ups-cancelled') as audits,
       (select count(*)::int from campaigns where workflow_id = $1) as campaigns`, [pending.id]);
     expect(counts.rows).toEqual([{ audits: 2, campaigns: 0 }]);
+  });
+
+  it("recovers a committed bounce after a lost response and fresh store without repeating cancellation", async () => {
+    const initial = await store.saveNewCampaign(owner, input, randomUUID());
+    const approved = await store.updateCampaign(owner, initial.id, decide(initial), randomUUID());
+    if (!approved.receipt) throw new Error("Expected an inert receipt.");
+    const signal = { eventId: randomUUID(), receiptId: approved.receipt.id, recipientId: "sample-3", kind: "bounce" };
+    // Observe durable state through a separate connection, not the writer's return value.
+    const snapshot = async () => (await database.pool.query(`select version, state->'simulationSignals' as signals,
+      (select count(*)::int from audit_events where workflow_id = $1 and event_type =
+        'outreach.campaign.synthetic-follow-ups-cancelled') as audits,
+      (select count(*)::int from campaigns where workflow_id = $1) as campaigns
+      from workflows where id = $1 and user_id = $2`, [initial.id, owner])).rows[0];
+    const before = await snapshot();
+    expect(before).toMatchObject({ signals: null, audits: 0, campaigns: 0 });
+
+    const freshAttempt = async () => {
+      vi.resetModules();
+      const worker = await import("../db/client");
+      expect(worker.pool).not.toBe(database.pool);
+      try {
+        const freshStore = await import("./campaign-store");
+        return await freshStore.recordCampaignSimulationSignal(owner, initial.id, signal);
+      } finally {
+        await worker.pool.end();
+      }
+    };
+    // Inject loss *after* COMMIT: discard the first response and close its pool.
+    // The next instance gets only the original event, not an in-memory receipt.
+    await freshAttempt();
+    const committed = await snapshot();
+    expect(committed).toEqual({
+      version: before.version + 1, audits: 1, campaigns: 0,
+      signals: [{ ...signal, recordedAt: expect.any(String) }],
+    });
+
+    const replay = await freshAttempt();
+    expect(replay).toMatchObject({ receiptId: signal.receiptId, emailsSent: 0, scheduledJobs: 0 });
+    expect(replay.followUps.map(({ recipientId, daysAfterInitial, status, reason, recordedAt }) =>
+      [recipientId, daysAfterInitial, status, reason, recordedAt])).toEqual([
+      ["sample-1", 4, "hypothetical", undefined, undefined],
+      ["sample-1", 9, "hypothetical", undefined, undefined],
+      ["sample-3", 4, "would-cancel", "bounce", committed.signals[0].recordedAt],
+      ["sample-3", 9, "would-cancel", "bounce", committed.signals[0].recordedAt],
+    ]);
+    expect(await snapshot()).toEqual(committed);
+    expect(await store.readCampaign(owner, initial.id)).toEqual(approved);
   });
 
   it("keeps follow-ups disabled and does not write an empty cancellation", async () => {
