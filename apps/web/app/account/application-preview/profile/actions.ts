@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "@/server/auth/session";
 import { db } from "@/server/db/client";
 
-import { approvedContactSchema, contactDraftSchema } from "./contact-schema";
+import { approvedContactSchema, contactDraftSchema, expectedYearWritesEnabled } from "./contact-schema";
 import { removeApprovedApplicationContact, writeApprovedApplicationContact } from "./persistence";
 
 export type ProfileActionState = { status: "idle" | "error" | "saved" | "withdrawn"; message: string };
@@ -21,7 +21,12 @@ export async function saveApplicationContact(_previous: ProfileActionState, form
     return { status: "error", message: "Check the approval box to save these details for future application previews." };
   }
 
+  const expectedYear = formData.get("expectedBachelorGraduationYear");
+  if (typeof expectedYear === "string" && expectedYear.trim() && !expectedYearWritesEnabled()) {
+    return { status: "error", message: "Expected graduation years cannot be saved on this deployment." };
+  }
   const contact = contactDraftSchema.safeParse({
+    ...(expectedYear ? { expectedBachelorGraduationYear: expectedYear } : {}),
     firstName: formData.get("firstName"), lastName: formData.get("lastName"),
     email: formData.get("email"), phone: formData.get("phone"),
     portfolioUrl: formData.get("portfolioUrl") ?? "",
@@ -34,7 +39,9 @@ export async function saveApplicationContact(_previous: ProfileActionState, form
     bachelorGraduationYear: formData.get("bachelorGraduationYear") ?? "",
   });
   if (!contact.success) {
-    return { status: "error", message: "Check your details, or leave those fields blank. Graduation year must be the year you completed your bachelor’s degree." };
+    return { status: "error", message: expectedYearWritesEnabled()
+      ? "Check your details. Use either completed bachelor’s details or a four-digit expected year within the next ten years, not both."
+      : "Check your details. Only enter education for a completed bachelor’s degree." };
   }
 
   const approved = approvedContactSchema.safeParse({ v: 1, approvedAt: new Date().toISOString(), contact: contact.data });

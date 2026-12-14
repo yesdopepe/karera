@@ -100,6 +100,46 @@ describe("Lever public form discovery", () => {
     expect(answers(body.replaceAll(card, "6b7d0c76-ca5e-4946-9c37-b27384675765")).ready).toBe(1);
   });
 
+  it("uses only an exact prospective Midas year, never a highest completed degree", () => {
+    const year = String(new Date().getUTCFullYear() + 1);
+    const card = "fcdd5f9a-cc55-43de-81da-ead2b56ce9e0";
+    const option = `<option value="${year}">${year}</option>`;
+    const graduation = group("Bachelor’s Graduation Year",
+      `<select name="cards[${card}][field4]" required><option value="">Select…</option>${option}<option>2020</option><option>Other</option></select>`);
+    const degree = group("Highest Degree Completed",
+      `<select name="cards[${card}][field5]" required><option>High School / Lise</option><option>Bachelor’s Degree / Lisans</option></select>`);
+    const profile = { firstName: "", lastName: "", email: "", phone: "", expectedBachelorGraduationYear: year };
+    function review(body: string, expected = year, source = url) {
+      const parsed = parseLeverApplicationForm(doc(body, source), source);
+      if (parsed.status !== "ready") throw new Error("Missing test form");
+      return buildLeverFormReview(parsed.questions, { ...profile, expectedBachelorGraduationYear: expected });
+    }
+    const form = graduation + degree;
+    expect(review(form)).toMatchObject({
+      answers: [{ value: year, expectedYear: true }, { value: null, mapping: null, expectedYear: false }],
+      ready: 1, requiredOutstanding: 1,
+    });
+    expect(review(form.replace("Bachelor’s Graduation Year", 'Bachelor’s Graduation Year<span class="required">✱</span>')).ready).toBe(1);
+    expect(review(form, "2020").ready).toBe(0);
+    expect(review(form, "").ready).toBe(0);
+    expect(review(form, year, url.replace("getmidas", "commencis")).ready).toBe(0);
+    for (const invalid of [
+      graduation, form.replace("Highest Degree Completed", "Highest Degree In Progress"),
+      form.replace("field5", "field6"), form.replace("Bachelor’s Graduation Year", "Graduation Year"),
+      form.replace("Bachelor’s Graduation Year", "Bachelor’s Graduation Year (completed only)"),
+      form.replace("Bachelor’s Graduation Year", "Bachelor’s Graduation Year<small>Completed only</small>"),
+      form.replace("</select>", "</select><p>Completed only</p>"),
+      form.replace("required", 'required aria-label="Completed graduation year"'),
+      form.replace(option, option + option), form.replace(option, ""), form + degree,
+      form.replace(option, option.replace("<option", "<option disabled")),
+      form.replace(option, option.replace("<option", "<option hidden")),
+      form.replace(option, option.replace(year, "2020")),
+      form.replace("required", 'required aria-required="false"'), graduation + degree.replace("required", "multiple required"),
+      graduation + degree.replace("required", 'required data-show-if="other"'),
+      graduation + degree.replace("required", "hidden required"),
+    ]) expect(review(invalid).ready).toBe(0);
+  });
+
   it("keeps absent or mismatched form pages unverified rather than empty", () => {
     const question = group("Full name", '<input name="name" data-qa="name-input">');
     expect(parseLeverApplicationForm(doc(question, "https://jobs.lever.co/commencis/" + id + "/apply"), url)).toEqual({ status: "unverified" });

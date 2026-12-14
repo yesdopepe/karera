@@ -3,7 +3,7 @@ import { eq, sql } from "drizzle-orm";
 import { db, type Database } from "@/server/db/client";
 import { candidateProfiles } from "@/server/db/schema";
 
-import { applicationContactKey, approvedContactSchema, type ApprovedApplicationContact } from "./contact-schema";
+import { applicationContactKey, approvedContactSchema, contactForStorage, type ApprovedApplicationContact } from "./contact-schema";
 
 export async function getApprovedApplicationContact(userId: string): Promise<ApprovedApplicationContact | null> {
   const [record] = await db.select({
@@ -18,7 +18,7 @@ export function writeApprovedApplicationContact(
   userId: string,
   approved: ApprovedApplicationContact,
 ) {
-  const namespace = { [applicationContactKey]: approved };
+  const namespace = { [applicationContactKey]: contactForStorage(approved) };
   return client.insert(candidateProfiles).values({ userId, profileData: namespace })
     .onConflictDoUpdate({
       target: candidateProfiles.userId,

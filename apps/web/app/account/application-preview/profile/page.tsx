@@ -6,6 +6,7 @@ import { getServerSession } from "@/server/auth/session";
 
 import styles from "../greenhouse/greenhouse.module.css";
 import { withdrawApplicationContact } from "./actions";
+import { expectedYearWritesEnabled } from "./contact-schema";
 import { getApprovedApplicationContact } from "./persistence";
 import { ProfileForm } from "./profile-form";
 
@@ -35,7 +36,7 @@ export default async function ApplicationProfilePage() {
         </header>
         {approved && <p role="status">Application details are approved for reuse.</p>}
         <p><Link href="/account/application-preview/profile/cv" prefetch={false}>Review work facts from a CV</Link></p>
-        <ProfileForm key={approved?.approvedAt ?? "empty"} approvedContact={approved?.contact ?? null} />
+        <ProfileForm key={approved?.approvedAt ?? "empty"} approvedContact={approved?.contact ?? null} allowExpectedYear={expectedYearWritesEnabled()} />
         {approved && (
           <section className={styles.details} aria-labelledby="withdraw-details">
             <h2 id="withdraw-details">Stop reuse</h2>

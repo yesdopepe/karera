@@ -7,7 +7,14 @@ export { applicationContactKey } from "./private-keys";
 const optionalContact = (key: ApplicationFieldKey) => z.string().trim().max(applicationFields[key].maxLength)
   .refine((value) => !value || isValidApplicationField(key, value), "Enter a valid application profile value.");
 
-export const contactDraftSchema = z.object({
+// Keep projections separate from completed degree keys. Do not expose this as
+// a general-purpose application field, or infer graduation as time passes.
+export function isFutureBachelorYear(value: string, at = new Date()) {
+  const year = at.getUTCFullYear();
+  return /^\d{4}$/.test(value) && Number(value) > year && Number(value) <= year + 10;
+}
+
+const storedContact = z.object({
   firstName: optionalContact("firstName"),
   lastName: optionalContact("lastName"),
   email: optionalContact("email"),
@@ -20,12 +27,34 @@ export const contactDraftSchema = z.object({
   bachelorUniversity: optionalContact("bachelorUniversity").optional(),
   bachelorMajor: optionalContact("bachelorMajor").optional(),
   bachelorGraduationYear: optionalContact("bachelorGraduationYear").optional(),
-}).strict();
+  expectedBachelorGraduationYear: z.string().trim().max(4).optional(),
+}).strict().refine((value) => !value.expectedBachelorGraduationYear ||
+  !(value.bachelorUniversity || value.bachelorMajor || value.bachelorGraduationYear));
 
+export const contactDraftSchema = storedContact.refine((value) =>
+  !value.expectedBachelorGraduationYear || isFutureBachelorYear(value.expectedBachelorGraduationYear));
+
+// Validate against approval time so a projection expiring does not make
+// unrelated contact details unusable. Review checks the current year again.
 export const approvedContactSchema = z.object({
   v: z.literal(1),
   approvedAt: z.iso.datetime(),
-  contact: contactDraftSchema.refine((value) => Object.values(value).some(Boolean)),
-}).strict();
+  contact: storedContact.refine((value) => Object.values(value).some(Boolean)),
+}).strict().refine(({ approvedAt, contact }) => !contact.expectedBachelorGraduationYear ||
+  isFutureBachelorYear(contact.expectedBachelorGraduationYear, new Date(approvedAt)));
 
 export type ApprovedApplicationContact = z.infer<typeof approvedContactSchema>;
+
+// Expand readers before enabling writes. Older builds use strict V1 parsing;
+// a new sibling key would be exposed by their general profile endpoint and
+// would survive withdrawal. Enable only after retiring all old DB readers.
+export function expectedYearWritesEnabled() {
+  return process.env.KARERA_EXPECTED_YEAR_WRITES === "1";
+}
+
+export function contactForStorage(approved: ApprovedApplicationContact): ApprovedApplicationContact {
+  const { expectedBachelorGraduationYear: expected, ...legacy } = approved.contact;
+  if (!expected?.trim()) return { ...approved, contact: legacy };
+  if (!expectedYearWritesEnabled()) throw new Error("Expected year approval is not enabled");
+  return approvedContactSchema.parse(approved);
+}

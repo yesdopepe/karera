@@ -73,6 +73,9 @@ export default async function LeverReviewPage({ params }: { params: Promise<{ bo
                         {answer.requiredness === "required" ? "Required" : answer.requiredness === "optional" ? "Optional" : "Requirement unverified"}
                         {" · "}{answer.kind}{answer.choiceCount === undefined ? null : ` (${answer.choiceCount} options)`}
                       </p>
+                      {answer.expectedYear && <p>{answer.value
+                        ? "Expected graduation only. This does not indicate a completed degree."
+                        : "Your expected graduation year could not be matched safely. Check the current options on Lever."}</p>}
                       {answer.value && <div className={styles.answer}>
                         <p>{answer.value}</p>
                         <CopyAnswer key={answer.value} label={answer.label} value={answer.value} />
