@@ -25,9 +25,28 @@ An unchanged fragment set reuses its earliest snapshot and IDs. A confirmed care
 channel stores its source, verification basis and confidence against its snapshot; the
 linked page itself is not called by the app. Company claims link by exact persisted chunk IDs.
 
-The live source check is separate from the authorizing sample dry run; its preview has no
-recipient and cannot be sent. No third-party contact provider is connected, no mailbox is
-verified, and no campaign send is enabled. Future contact discovery providers can return
+## From checked evidence to a review
+
+On a supported result choose **Review as dry run**. This creates a separate, signed-in
+review using only the fixed synthetic pilot address. The original source preview still
+has no recipient. The server takes only a topic, tone and public snapshot ID and reloads
+the official URL, approved fragments, hashes and ordered chunk IDs from the database.
+The approval hash covers the rendered draft and captured evidence. It attests to the
+saved snapshot, not to the current contents of the live website.
+
+1. Check that the source date, exact fragments and company claim are shown in the saved
+   review. A failed request can be checked by reopening the latest draft before retrying.
+2. **Edit draft** can change the tone. It replaces the pending approval without
+   extending its deadline. Changing the topic requires another source check.
+3. **Approve dry run** and reload. The same receipt reports zero emails sent. If the
+   evidence is missing or changed before approval, the pending review cannot be
+   approved. A previously completed receipt remains readable.
+
+Exercise this path with public HTML fixtures and migrated, disposable loopback PostgreSQL
+(`karera` or `karera_test`): `KARERA_DISPOSABLE_TEST_DB=1 pnpm --filter @karera/web test server/outreach/research-review.postgres.test.ts`.
+
+No third-party contact provider is connected, no mailbox is verified, and no campaign
+send is enabled. Future contact discovery providers can return
 candidates through the read-only interface, but provider confidence must not authorize sends.
 The [Q2 gold checklist schema](../evaluation/outreach/q2-gold.schema.json) defines the final
 12-case format, not the completed evaluation.

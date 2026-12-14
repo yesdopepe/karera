@@ -100,7 +100,7 @@ export function OutreachPilot({ initialId }: { initialId: string | null }) {
 
   return (
     <section className={styles.card} aria-busy={pending} aria-labelledby="draft-heading">
-      <h2 id="draft-heading">Your sample draft</h2>
+      <h2 id="draft-heading">{current?.review.capture ? "Your source-backed dry run" : "Your sample draft"}</h2>
       {error && <p role="alert" className={styles.error}>{error}</p>}
       {pending && <p role="status">Working…</p>}
       {!current && !pending && (
@@ -126,6 +126,14 @@ export function OutreachPilot({ initialId }: { initialId: string | null }) {
             <ul>
               {current.review.draft.claims.map((item) => <li key={item.text}>{item.text}</li>)}
             </ul>
+            {current.review.capture && (
+              <>
+                <p>Evidence captured <time dateTime={current.review.capture.capturedAt}>
+                  {current.review.capture.capturedAt.slice(0, 10)} (UTC)
+                </time>. These exact fragments are part of this review.</p>
+                <ul>{current.review.capture.chunks.map((chunk) => <li key={chunk.id}>{chunk.text}</li>)}</ul>
+              </>
+            )}
             <p><strong>Not verified:</strong> current openings and who to contact. The address is synthetic.</p>
           </div>
           {current.receipt && (
@@ -152,11 +160,13 @@ export function OutreachPilot({ initialId }: { initialId: string | null }) {
               <label>Wording<select value={tone} disabled={pending} onChange={(e) => setTone(e.target.value as typeof tone)}>
                 <option value="concise">Concise</option><option value="warm">Warm</option>
               </select></label>
-              <label>Company claim<select value={claim} disabled={pending} onChange={(e) => setClaim(e.target.value as typeof claim)}>
+              {current.review.capture ? (
+                <p>This review keeps the same evidence. To change topics, <a href="#official-research">check sources again</a>.</p>
+              ) : <label>Company claim<select value={claim} disabled={pending} onChange={(e) => setClaim(e.target.value as typeof claim)}>
                 <option value="documented-api">ikas documents an Admin API</option>
                 <option value="documented-theme">ikas documents an early-access storefront theme toolkit</option>
                 <option value="hiring-claim">Test an unsupported hiring claim</option>
-              </select></label>
+              </select></label>}
               <div className={styles.actions}>
                 <button type="submit" disabled={pending}>Save new version</button>
                 <button type="button" disabled={pending} onClick={() => { setEditing(false); setError(""); }}>Discard edit</button>
@@ -179,20 +189,39 @@ export function OutreachResearch() {
   const [result, setResult] = useState<ResearchView | null>(null);
   const [claim, setClaim] = useState<PilotInput["claim"]>("documented-api");
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState("");
+  const [creating, setCreating] = useState(false);
   const busy = useRef(false);
+
+  async function saveReview() {
+    if (busy.current || result?.state !== "available") return;
+    busy.current = true;
+    setCreating(true);
+    setError("");
+    try {
+      const review = await rpc<PilotView>("outreach.createFromResearch", {
+        claim, tone: "concise", snapshotId: result.evidence.snapshotId,
+      }, true);
+      // Load the owner-bound review, not the ephemeral preview held in this tab.
+      window.location.assign(`/account/outreach?draft=${encodeURIComponent(review.workflowId)}`);
+    } catch {
+      setError("Could not confirm a saved review. Check your latest draft or refresh the sources.");
+      busy.current = false;
+      setCreating(false);
+    }
+  }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy.current) return;
     busy.current = true;
     setPending(true);
-    setError(false);
+    setError("");
     setResult(null);
     try {
       setResult(await rpc<ResearchView>("outreach.research", { claim, tone: "concise" }, true));
     } catch {
-      setError(true);
+      setError("The source check could not be saved. Try again.");
     } finally {
       busy.current = false;
       setPending(false);
@@ -205,20 +234,20 @@ export function OutreachResearch() {
       <p>Read approved public ikas pages and prepare a preview linked to the captured evidence. This does not check for open jobs or send email.</p>
       <form className={styles.edit} onSubmit={submit}>
         <label>Claim to check
-          <select value={claim} disabled={pending} onChange={(event) => {
+          <select value={claim} disabled={pending || creating} onChange={(event) => {
             setClaim(event.target.value as typeof claim);
             setResult(null);
-            setError(false);
+            setError("");
           }}>
             <option value="documented-api">ikas documents an Admin API</option>
             <option value="documented-theme">ikas documents an early-access storefront theme toolkit</option>
             <option value="hiring-claim">Test an unsupported hiring claim</option>
           </select>
         </label>
-        <div className={styles.actions}><button type="submit" disabled={pending}>{pending ? "Checking…" : "Check sources"}</button></div>
+        <div className={styles.actions}><button type="submit" disabled={pending || creating}>{pending ? "Checking…" : "Check sources"}</button></div>
       </form>
       <div role="status">
-        {error && <p>The source check could not be saved. Try again.</p>}
+        {error && <p className={styles.error}>{error} <a href="/account/outreach">Open latest draft</a></p>}
         {result?.state === "unsupported" && <p>The source does not support this claim. No draft was prepared.</p>}
         {result?.state === "unavailable" && <p>The source could not be checked. No draft was prepared.</p>}
         {result?.state === "available" && (
@@ -245,6 +274,12 @@ export function OutreachResearch() {
                 {" Browse only; no email recipient verified."}
               </p>
             ) : <p>No official careers link was confirmed.</p>}
+            <p>Save a separate review with this evidence and a test address. Approval records a receipt only.</p>
+            <div className={styles.actions}>
+              <button type="button" disabled={creating || pending} onClick={() => void saveReview()}>
+                {creating ? "Saving review…" : "Review as dry run"}
+              </button>
+            </div>
           </>
         )}
       </div>

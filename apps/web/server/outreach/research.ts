@@ -22,6 +22,15 @@ const sourceCatalog = {
   "company-about": { url: aboutUrl, label: "ikas official company website", anchors: [] },
 } as const;
 
+export function reviewedTopic(claim: ResearchInput["claim"]) {
+  const id = claim === "documented-api" ? "api-docs" : claim === "documented-theme" ? "theme-docs" : null;
+  if (!id) return null;
+  const source = sourceCatalog[id];
+  const content = source.anchors.join("\n");
+  return { id, url: source.url, content, hash: sha256(content),
+    chunks: source.anchors.map((text) => ({ text, hash: sha256(text) })) };
+}
+
 export const researchInput = z.object({ claim: claimSchema, tone: toneSchema }).strict();
 export type ResearchInput = z.infer<typeof researchInput>;
 type SourceId = keyof typeof sourceCatalog;
