@@ -25,3 +25,15 @@ The signed-in page and same-origin JSON endpoint use the existing workflow and a
 ## Trusted cancellation simulation
 
 In a migrated disposable loopback PostgreSQL database, set `KARERA_RUN_CAMPAIGN_SIMULATION_TEST=1` and run `pnpm --filter @karera/web exec vitest run server/outreach/campaign-simulation.postgres.test.ts`. This internal test-only path persists owner- and receipt-bound synthetic reply/bounce decisions, deduplicates replay and records one audit event per affected synthetic recipient. Empty follow-up plans remain empty. All displayed due dates and cancellations are hypothetical; this path does not ingest provider events, enqueue jobs, send email or establish a cancellation latency target.
+
+### Failure boundary: response lost after commit
+
+The same PostgreSQL test discards the first synthetic bounce result, closes
+its connection pool, reloads the store and replays the original event. A
+separate connection checks that the first attempt committed one signal, one
+workflow version increment and one cancellation audit. Replaying must retain
+the original timestamp and receipt, leave the other recipient's plan unchanged
+and create no campaign row. This is a cold module/pool replay, **not** an OS
+crash or a provider retry. The operations worker observes state only. There
+is no connected inbox, provider-event correlation or dispatch queue here, so
+this test does not measure live cancellation latency or delivery deduplication.
