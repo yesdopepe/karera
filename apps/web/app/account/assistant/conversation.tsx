@@ -15,12 +15,14 @@ import type { ProviderName } from "@/server/assistant/openai-intent";
 import styles from "./assistant.module.css";
 import { ApplicationTask } from "./application-task";
 import { describeReview } from "./review-action";
+import { exampleSearch, searchActions } from "./search-actions";
 
-const starters = ["Find job leads", "Prepare an application", "Draft outreach", "Plan a campaign", "Check my profile"];
+const starters = ["Find job leads", exampleSearch, "Prepare an application", "Draft outreach", "Plan a campaign", "Check my profile"];
 
 const starterNotes: Record<string, string> = {
-  "Find job leads": "Search public listings",
-  "Prepare an application": "Review employer questions",
+  "Find job leads": "Pick a role and location",
+  [exampleSearch]: "Try a one-step search",
+  "Prepare an application": "Open the review workspace",
   "Draft outreach": "Review or edit a draft",
 };
 
@@ -37,6 +39,8 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
   const input = useRef<HTMLTextAreaElement>(null);
   const messages = useRef<HTMLDivElement>(null);
   const lastReply = exchanges.at(-1)?.assistant;
+  const search = searchActions(lastReply);
+  const suggestions = search?.other ?? lastReply?.suggestions ?? starters;
   const reachedLimit = exchanges.length >= ASSISTANT_MAX_TURNS;
   const activity = exchanges.flatMap(({ assistant }, index) => {
     if (!assistant.handoff) return [];
@@ -86,6 +90,16 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
       setPending("");
       input.current?.focus();
     }
+  }
+
+  function suggestionButton(message: string, label = message) {
+    return (
+      <button type="button" key={message} aria-label={label} aria-describedby="career-provider-disclosure"
+        disabled={Boolean(pending) || storageBusy || Boolean(draft.trim())} onClick={() => void submit(message)}>
+        <span>{label}</span>
+        {!lastReply && starterNotes[message] && <span className={styles.starterNote}>{starterNotes[message]}</span>}
+      </button>
+    );
   }
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -191,7 +205,7 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
               <span className={styles.welcomeIcon} aria-hidden="true">K</span>
               <div>
                 <h3>What are you working on today?</h3>
-                <p>Tell Karera what you’re looking for, or pick a place to start.</p>
+                <p>Tell me the role and where you want to work. I’ll search public listings, then you can pick a supported job for an application preview.</p>
               </div>
             </article>
           )}
@@ -230,17 +244,29 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
           )}
         </div>
 
-        {canRunTasks && <ApplicationTask />}
-        {!reachedLimit && (lastReply?.suggestions ?? starters).length > 0 && (
+        {!reachedLimit && search && (
+          <section className={styles.searchActions} aria-label="Job search actions">
+            {search.previews.length > 0 && (
+              <>
+                <p className={styles.cardKicker}>Choose a Greenhouse job</p>
+                <div className={`${styles.suggestions} ${styles.previewChoices}`}>
+                  {search.previews.map(({ id, message }) => suggestionButton(message, `Prepare preview · Job ${id}`))}
+                </div>
+                <p className={styles.disclosure}>Choose the matching job number above. Karera prepares answers for review without submitting them.</p>
+              </>
+            )}
+            <details key={exchanges.length} open={!search.previews.length}>
+              <summary>Refine search · {search.role} · {search.location}</summary>
+              <p>Choose one change to search again, or type a new request like “Find design jobs in Berlin”.</p>
+              <div className={styles.suggestions}>{search.refinements.map((message) => suggestionButton(message))}</div>
+            </details>
+          </section>
+        )}
+        {!reachedLimit && suggestions.length > 0 && (
           <div className={styles.suggestionBlock}>
             <p className={styles.cardKicker}>{lastReply ? "Suggested replies" : "Quick start"}</p>
             <div className={`${styles.suggestions} ${!lastReply ? styles.starters : ""}`} aria-label="Suggested messages">
-              {(lastReply?.suggestions ?? starters).map((suggestion) => (
-                <button type="button" key={suggestion} aria-label={suggestion} aria-describedby="career-provider-disclosure" disabled={Boolean(pending) || storageBusy} onClick={() => void submit(suggestion)}>
-                  <span>{suggestion}</span>
-                  {!lastReply && starterNotes[suggestion] && <span className={styles.starterNote}>{starterNotes[suggestion]}</span>}
-                </button>
-              ))}
+              {suggestions.map((message) => suggestionButton(message))}
             </div>
           </div>
         )}
@@ -259,7 +285,7 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
                 ref={input}
                 rows={2}
                 maxLength={ASSISTANT_MAX_MESSAGE_LENGTH}
-                placeholder="For example: I’m looking for data engineer roles…"
+                placeholder="For example: Find remote data engineer jobs"
                 aria-describedby="career-provider-disclosure chat-privacy"
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
@@ -277,6 +303,7 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
             </p>
           </form>
         )}
+        {canRunTasks && <ApplicationTask />}
       </section>
       <aside className={styles.rail} aria-label="Conversation activity and review">
         <section className={styles.railCard} aria-labelledby="career-activity-heading">

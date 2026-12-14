@@ -3,6 +3,7 @@ import {
   type AssistantHandoff,
   type AssistantReply,
 } from "./contract";
+import { roleAlternatives } from "./openai-intent";
 
 type Topic = "leads" | "application" | "outreach" | "campaign" | "profile";
 type WorkMode = "remote" | "hybrid" | "on-site";
@@ -23,7 +24,7 @@ export type AssistantProvider = {
   reply: (turns: readonly string[], tools: AssistantReadTools, options?: AssistantReplyOptions) => Promise<AssistantReply>;
 };
 
-export type LeadFilterHint = { role?: string; location?: string };
+export type LeadFilterHint = { role?: string; location?: string; clarifyRoles?: boolean };
 
 const suggestedStarts = ["Find job leads", "Prepare an application", "Draft outreach"];
 
@@ -145,6 +146,7 @@ export async function replyFromLocalRules(
 ): Promise<AssistantReply> {
   let topic: Topic | null = null;
   let requestedLocation = false;
+  let pendingRoles: { choices: [string, string]; showChoices: boolean } | null = null;
   const search: SearchState = { role: "", location: null, workModeQuestion: null, clarifyPlace: false };
 
   for (const [index, text] of turns.entries()) {
@@ -152,15 +154,32 @@ export async function replyFromLocalRules(
     const hint = canInterpretLeadMessage(text) ? leadHints.get(index) : undefined;
     const wasWaitingForRole = topic === "leads" && !search.role;
     const wasWaitingForLocation = topic === "leads" && Boolean(search.role) && search.location === null;
+    const alternatives = roleAlternatives(text);
     const explicitRole = roleIn(text) || hint?.role || "";
     if (explicit) topic = explicit;
-    else if (hint || (!topic && explicitRole)) topic = "leads";
+    else if (hint || (!topic && (explicitRole || alternatives))) topic = "leads";
+    if (topic !== "leads") pendingRoles = null;
 
     if (topic === "leads") {
       const workMode = workModePreference(text);
       const place = locationIn(text);
       const explicitLocation = workMode.excluded.length > 0 ? workMode.mode : place ?? workMode.mode ?? hint?.location ?? null;
-      if (explicitRole) search.role = explicitRole;
+      if (alternatives) {
+        // A failed classifier must not turn a disjunction into a literal
+        // search or reuse a previous title. Only a verified clarification
+        // yields suggestions and makes positional answers meaningful.
+        pendingRoles = { choices: alternatives, showChoices: hint?.clarifyRoles === true };
+        search.role = "";
+      } else if (pendingRoles) {
+        const ordinal = /^(?:the )?(first|second)(?: one)?(?:,? please)?[.!]?$/iu.exec(text)?.[1]?.toLowerCase();
+        const choice = pendingRoles.choices.find((label) => label === cleanFilter(text).toLowerCase());
+        const selected = ordinal && pendingRoles.showChoices
+          ? pendingRoles.choices[ordinal === "first" ? 0 : 1] : choice || explicitRole;
+        if (selected && !/\b(?:not|no|neither|except|never|exclude|avoid|don['’]t)\b/iu.test(text)) {
+          search.role = selected;
+          pendingRoles = null;
+        }
+      } else if (explicitRole) search.role = explicitRole;
       else if (wasWaitingForRole && !explicit && explicitLocation === null && !workMode.clarify) search.role = roleReply(text);
       if (workMode.clarify) {
         search.location = null;
@@ -180,6 +199,13 @@ export async function replyFromLocalRules(
 
   switch (topic) {
     case "leads": {
+      if (pendingRoles) {
+        if (!pendingRoles.showChoices) return reply("I can check one role at a time. Which job title should I search for first?");
+        const [first, second] = pendingRoles.choices;
+        const keep = search.location ? " I’ll keep the location filter: " + search.location + "." : "";
+        return reply("Which should I check first: " + first + " or " + second + "?" + keep,
+          pendingRoles.choices.map((role) => role[0].toUpperCase() + role.slice(1)));
+      }
       if (!search.role) {
         return reply("What kind of role are you after? You can give me a title, a field, or say you’re open to anything.",
           ["Data engineer", "Software engineering", "Any role"]);

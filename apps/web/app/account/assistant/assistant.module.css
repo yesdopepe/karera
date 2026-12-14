@@ -166,3 +166,10 @@
   .suggestions button, .subtleButton { min-height: 39px; overflow-wrap: anywhere; }
   .compose button { padding-inline: 13px; align-self: stretch; }
 }
+
+.searchActions { margin: 12px 0; overflow-wrap: anywhere; }
+.searchActions details { margin-top: 9px; border-block: 1px solid var(--line); padding: 9px 0; }
+.searchActions summary { cursor: pointer; color: var(--green); font-size: .88rem; font-weight: 720; }
+.searchActions details p { margin: 6px 0 9px; color: var(--muted); line-height: 1.45; font-size: .84rem; }
+.previewChoices button { background: var(--green); border-color: var(--green); color: #fff; }
+.previewChoices button:enabled:hover { background: #173a24; border-color: #173a24; }

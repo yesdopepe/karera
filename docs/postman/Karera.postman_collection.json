@@ -184,6 +184,52 @@
             ],
             "url": "{{safeBaseUrl}}/api/trpc/account.me"
           }
+        },
+        {
+          "name": "Anonymous assistant blocked",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401 without a session\", () => { pm.expect(pm.response.code).to.eql(401); });",
+                  "pm.test(\"No workflow or handoff returned\", () => { const body = pm.response.json(); pm.expect(body.error).to.be.a(\"string\"); pm.expect(body).not.to.have.property(\"handoff\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{safeBaseUrl}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/assistant",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"turns\": [\n    \"Plan a campaign\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
         }
       ]
     },
@@ -386,6 +432,65 @@
               }
             ],
             "url": "{{safeBaseUrl}}/api/trpc/account.me"
+          }
+        },
+        {
+          "name": "Assistant hands off to campaign review",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"ownerCookie\",\"verifiedOwner\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200 with a session\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"Review only, no send receipt\", () => { const body = pm.response.json(); pm.expect(body.handoff.href).to.eql(\"/account/outreach/campaign\"); pm.expect(body).not.to.have.property(\"receipt\"); pm.expect(body).not.to.have.property(\"leadInterpretation\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{safeBaseUrl}}"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{ownerCookie}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/assistant",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"turns\": [\n    \"Plan a campaign\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           }
         },
         {
