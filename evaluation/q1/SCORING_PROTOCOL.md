@@ -104,10 +104,37 @@ before comparing methods, and preregister pair seeds.
 This is a rehearsal of three **key-free policies**, not evidence about the
 four signed-proposal policy arms, real applicants, or the production
 agent. The uniform arm is not a CV model, and deterministic information gain
-is not the EIG+LLM arm. No model metrics or real-corpus scores are shipped.
+is not the EIG+LLM arm. The public metadata replay below contains no live model metrics.
 
 The simulator shares its pure-Python Bayesian posterior, EIG selection, and
 job-scoring core with the [preference service](../../services/preference-service).
 The simulator still budgets all ten rounds equally; it does not apply the
 interactive service's optional early-stop suggestion. The candidate-schema
 endpoint enables an LLM arm without turning a key-free simulation into one.
+
+## Crossed-seed public metadata replay
+
+Run `python evaluation/q1/multiseed.py --check` from the repository root.
+This verifies exact regeneration of [the offline report](multiseed.v1.json),
+including the label snapshot against the frozen capture. Use `--stdout`
+to inspect a fresh run. The report is **not** a four-policy trace and is
+not input to the proposal scorer.
+
+- Cross v2 fixture seeds 401, 402, 403 with separate pair seeds 701, 702,
+  703. For each pair seed, sample 60 unordered pairs without replacement
+  from combinations of ID-sorted jobs with Python's seeded random sampler.
+  Each draw is shared across profiles and policies. Pair hashes cover the
+  ordered list of two-ID arrays serialized by `public_labels.serialize`.
+  Overlap across draws is allowed; counts of observations include repeats.
+- Score each profile on its untied pairs in each draw. Prediction ties
+  count half; their counts are pooled per round over scorable observations.
+  Average round accuracy equally across scorable draws for the same
+  (fixture seed, profile ID), then equally across profiles. Report the
+  distribution of scorable draw counts, excluding zero-draw profiles
+  from all arms together. Use the same normalized trapezoidal area as above.
+- For each baseline, subtract its area within each profile. Resample whole
+  profiles within fixture seed × archetype, preserving paired scores:
+  2,000 replicates, seed 901, percentile endpoints. The 450 profile-draw
+  records are **not** 450 independent subjects. These intervals describe
+  synthetic profile variation conditional on these jobs and pair samples;
+  they omit uncertainty from corpus sampling, missing labels and human behavior.

@@ -50,9 +50,40 @@ python evaluation/q1/rehearsal.py --profiles evaluation/q1/profiles.v2.json --co
 
 The first command verifies byte-for-byte regeneration, schema and coverage; use `--stdout` to emit the snapshot. The second runs the existing three key-free rehearsal policies. With profile and pair seeds both 401, 1,405 of 3,000 profile-pair comparisons tie and are excluded. All 50 profiles retain at least one non-tied comparison. **No row has all five features.** Because unknowns cannot contribute oracle matches, uneven missingness can favor better-documented postings. Do not cite this pilot as policy superiority, applicant eligibility, or proof of the proposal's targets.
 
+## Crossed-seed rehearsal
+
+```sh
+python evaluation/q1/multiseed.py --check
+python evaluation/q1/multiseed.py --stdout > /tmp/karera-q1-replay.json
+```
+
+[Replay report](multiseed.v1.json) · [Scoring and sampling details](SCORING_PROTOCOL.md#crossed-seed-public-metadata-replay)
+
+**Fixed questions led deterministic information gain in learning-curve area in all nine runs.** These are synthetic preferences on partial metadata, not an LLM comparison. In this snapshot the fixed order starts with work mode (known for 21/22 jobs). Information gain starts with task (2/22), asks about company type (0/22) third and reaches work mode fourth. It optimizes uncertainty about preferences, not usefulness for ranking this sparse catalog. Both asking policies reach the same accuracy after five questions.
+
+| Offline policy | Round 1 accuracy | Round 5 | Round 10 | Normalized area, rounds 1–10 |
+| --- | ---: | ---: | ---: | ---: |
+| Static prior (ties only) | 50.00% | 50.00% | 50.00% | 0.5000 |
+| Fixed questions | 72.12% | 94.80% | 94.28% | 0.8957 |
+| Deterministic information gain | 53.03% | 94.80% | 93.67% | 0.8398 |
+
+The paired area difference (information gain minus fixed) was **−0.0559** (conditional 95% bootstrap interval −0.0633 to −0.0483). All 150 generated profiles scored on all three draws. Across repeated draws, 11,037 of 27,000 observations tied under the oracle and were excluded. The draws covered 138 of 231 possible unordered pairs and all 22 jobs. This does not establish a general ranking.
+
+### Post-hoc probe: does asking about well-covered fields first help?
+
+The first result motivated a separate offline diagnostic. For each held-out employer, order the five categories by how many jobs **at the other two employers** have known values. Break ties in bank order, then use the same deterministic information-gain priority questions. Use all within-employer pairs and the same three profile seeds. Each row compares normalized area on the same scorable profiles within that row. The static prior scores 0.5000 throughout.
+
+| Held out | Pairs/profile | Profiles scored / 150 | Fixed | Information gain | Coverage first |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Commencis | 21 | 132 | 0.9484 | 0.8984 | 0.9414 |
+| Midas | 21 | 150 | 0.9708 | 0.8629 | 0.9766 |
+| GitLab | 28 | 124 | 0.8810 | 0.8701 | 0.9128 |
+
+Coverage first improved early ranking area over pure information gain on these three folds but lost to fixed questions at Commencis. It cannot change round-10 scores versus information gain: only the order of the first five questions changes. All-tied profiles are excluded within each fold. **Not independent validation:** the aggregate pilot informed this hypothesis, and only three employers are available. Freeze this rule before testing a new corpus; do not promote it to a production default on this evidence.
+
 ## Next for issue #7
 
 1. Verify licensing and freeze a broader, independently reviewed sample covering all five dimensions, especially task families and company type. Public access alone is not a license. Keep geographic eligibility separate from work arrangement.
-2. Build the preference oracle and fixed held-out pairs. Pin tie handling, random seeds, and robustness/noise scenarios before comparing policies.
+2. Freeze the final held-out pairs and oracle protocol on that broader sample. Preregister tie handling, seeds and robustness/noise scenarios separately from this rehearsal.
 3. Compare static/CV, fixed-form, LLM selection, and expected-information-gain policies on the same profiles, held-out pairs, seeds, inputs and question budget. When comparing question choosers, hold candidate construction and updates constant.
 4. Record rounds 1–10, paired profile-level accuracy and learning-curve area; estimate uncertainty across profiles and emit JSON/CSV and a figure.

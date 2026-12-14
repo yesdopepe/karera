@@ -61,11 +61,11 @@ def profile_scores(profile):
     return curves, len(eligible), len(gold) - len(eligible), pred_ties
 
 
-def paired_ci(rows, baseline, samples=2000, seed=401):
+def paired_ci(rows, baseline, samples=2000, seed=401, *, comparator="eig_llm"):
     """Resample whole profiles within seed/archetype, retaining paired variants."""
     strata = defaultdict(list)
     for row in rows:
-        strata[(row["seed"], row["archetype"])].append(row["auc"]["eig_llm"] - row["auc"][baseline])
+        strata[(row["seed"], row["archetype"])].append(row["auc"][comparator] - row["auc"][baseline])
     rng = random.Random(seed)
     distribution = sorted(fmean(x for group in strata.values() for x in rng.choices(group, k=len(group)))
                           for _ in range(samples))

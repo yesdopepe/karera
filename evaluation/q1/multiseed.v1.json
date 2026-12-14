@@ -1,0 +1,419 @@
+{
+  "schema": "karera-q1-key-free-grid/v1",
+  "evidence": "Offline rehearsal only. No CV, LLM or human feedback; not the four-arm proposal benchmark.",
+  "limitations": [
+    "Partial offline rehearsal only. No rights certification, applicant eligibility or independent human gold.",
+    "Missing metadata cannot match the oracle. Better-documented jobs may be favored.",
+    "Pair draws can overlap. Intervals condition on this corpus and these draws, not new jobs or people."
+  ],
+  "corpus_reference": "public-job-corpus.v1.json sha256:bf12db6b9b22fb731b6b475e2277a86244eb4ef1bd67f27e3e871a071a2d18f9; metadata codebook v1",
+  "coverage": {
+    "included": 22,
+    "excluded": 2,
+    "counts": {
+      "work_mode": {
+        "remote": 13,
+        "hybrid": 7,
+        "on_site": 1,
+        "unknown": 1
+      },
+      "task_family": {
+        "data_engineering": 0,
+        "applied_ml": 0,
+        "backend": 2,
+        "analytics": 0,
+        "research": 0,
+        "unknown": 20
+      },
+      "seniority": {
+        "intern": 2,
+        "entry": 1,
+        "mid": 1,
+        "senior": 7,
+        "unknown": 11
+      },
+      "location_market": {
+        "turkiye": 14,
+        "europe": 2,
+        "global_remote": 0,
+        "unknown": 6
+      },
+      "company_type": {
+        "startup": 0,
+        "scaleup": 0,
+        "enterprise": 0,
+        "public_research": 0,
+        "unknown": 22
+      }
+    },
+    "fully_labeled": 0,
+    "snapshot_sha256": "51e3a5b185c40b3ae0955c250f40e71ebd590ba67617635b29e3c9d17e9afcaa"
+  },
+  "profile_fixture_sha256": {
+    "401": "85c3c71da66feb42025ed4b38e12e971f5ebeb8bfbe2c72b0606573fa6178e53",
+    "402": "3fbccac3f2ea0aee6c151dbeab6af76522fa498f2d08f315cca7cbec3d7b983c",
+    "403": "cae640e03d7ebd3a87009e69d647be2876cc11386f3e729c08e53b155d2f15df"
+  },
+  "held_out_sha256": {
+    "701": "59c03e96cbdcc36b49031bc2ef8e6852aba95662353357b912a386827d4f7680",
+    "702": "1d04956d5cc3d7a71ad12495a344c4dadf973be969758f96e6e7e8557e820216",
+    "703": "61ea5a0dc06755f0f2a2ef1745cc8a790d2171c28c3c13e1cc9ca0012d63e98c"
+  },
+  "distinct_pairs_sampled": 138,
+  "possible_pairs": 231,
+  "distinct_jobs_sampled": 22,
+  "profiles_by_scorable_draw_count": {
+    "3": 150
+  },
+  "profiles_scored": 150,
+  "profile_pair_observations": 27000,
+  "oracle_ties_excluded": 11037,
+  "scored_observations_per_round": 15963,
+  "policies": {
+    "static_prior": {
+      "questions_per_draw": [
+        0
+      ],
+      "first_five_question_sequences": [],
+      "rounds": [
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ],
+      "auc": 0.5,
+      "prediction_ties_by_round": [
+        15963,
+        15963,
+        15963,
+        15963,
+        15963,
+        15963,
+        15963,
+        15963,
+        15963,
+        15963
+      ]
+    },
+    "fixed_questions": {
+      "questions_per_draw": [
+        10
+      ],
+      "first_five_question_sequences": [
+        [
+          "category:work_mode",
+          "category:task_family",
+          "category:seniority",
+          "category:location_market",
+          "category:company_type"
+        ]
+      ],
+      "rounds": [
+        0.7211836813622882,
+        0.7239354220826894,
+        0.808609955574287,
+        0.948014667364854,
+        0.948014667364854,
+        0.9577743748875601,
+        0.95145804811214,
+        0.9427929480252583,
+        0.9484031603605438,
+        0.9428439340991465
+      ],
+      "auc": 0.8956685612781004,
+      "prediction_ties_by_round": [
+        6308,
+        5257,
+        1657,
+        316,
+        316,
+        166,
+        153,
+        79,
+        31,
+        11
+      ]
+    },
+    "deterministic_information_gain": {
+      "questions_per_draw": [
+        10
+      ],
+      "first_five_question_sequences": [
+        [
+          "category:task_family",
+          "category:seniority",
+          "category:company_type",
+          "category:work_mode",
+          "category:location_market"
+        ]
+      ],
+      "rounds": [
+        0.5303167425039778,
+        0.6291113268369547,
+        0.6291113268369547,
+        0.808609955574287,
+        0.948014667364854,
+        0.9577743748875601,
+        0.9585176475627878,
+        0.946532840728682,
+        0.9466869382885729,
+        0.9367010351995543
+      ],
+      "auc": 0.8397631074369355,
+      "prediction_ties_by_round": [
+        12747,
+        4351,
+        4351,
+        1657,
+        316,
+        166,
+        169,
+        27,
+        12,
+        38
+      ]
+    }
+  },
+  "bootstrap": {
+    "seed": 901,
+    "draws": 2000,
+    "strata": [
+      "profile_seed",
+      "archetype"
+    ]
+  },
+  "deterministic_information_gain_minus_baseline_auc": {
+    "fixed_questions": {
+      "delta": -0.05590545384116492,
+      "ci95": [
+        -0.06328146120242546,
+        -0.048341609767716696
+      ]
+    },
+    "static_prior": {
+      "delta": 0.3397631074369355,
+      "ci95": [
+        0.3303737774327355,
+        0.3486966019446007
+      ]
+    }
+  },
+  "exploratory_leave_one_employer_out": {
+    "evidence": "Exploratory post-hoc hypothesis from this same pilot; not independent validation.",
+    "method": "Order categories by known counts on other employers, bank order for ties, then deterministic EIG.",
+    "folds": [
+      {
+        "held_out_employer": "commencis",
+        "held_out_jobs": 7,
+        "pairs_per_profile": 21,
+        "training_jobs": 15,
+        "training_known_counts": {
+          "work_mode": 14,
+          "task_family": 1,
+          "seniority": 4,
+          "location_market": 9,
+          "company_type": 0
+        },
+        "category_order": [
+          "work_mode",
+          "location_market",
+          "seniority",
+          "task_family",
+          "company_type"
+        ],
+        "profiles_scored": 132,
+        "profiles_all_tied": 18,
+        "oracle_ties_excluded": 1492,
+        "auc": {
+          "static_prior": 0.5,
+          "fixed_questions": 0.9483603542427073,
+          "deterministic_information_gain": 0.8983683119712531,
+          "coverage_first": 0.9413886766827942
+        }
+      },
+      {
+        "held_out_employer": "getmidas",
+        "held_out_jobs": 7,
+        "pairs_per_profile": 21,
+        "training_jobs": 15,
+        "training_known_counts": {
+          "work_mode": 14,
+          "task_family": 2,
+          "seniority": 9,
+          "location_market": 9,
+          "company_type": 0
+        },
+        "category_order": [
+          "work_mode",
+          "seniority",
+          "location_market",
+          "task_family",
+          "company_type"
+        ],
+        "profiles_scored": 150,
+        "profiles_all_tied": 0,
+        "oracle_ties_excluded": 1527,
+        "auc": {
+          "static_prior": 0.5,
+          "fixed_questions": 0.9708376623376623,
+          "deterministic_information_gain": 0.8629496552829886,
+          "coverage_first": 0.9766416546416546
+        }
+      },
+      {
+        "held_out_employer": "gitlab",
+        "held_out_jobs": 8,
+        "pairs_per_profile": 28,
+        "training_jobs": 14,
+        "training_known_counts": {
+          "work_mode": 14,
+          "task_family": 1,
+          "seniority": 9,
+          "location_market": 14,
+          "company_type": 0
+        },
+        "category_order": [
+          "work_mode",
+          "location_market",
+          "seniority",
+          "task_family",
+          "company_type"
+        ],
+        "profiles_scored": 124,
+        "profiles_all_tied": 26,
+        "oracle_ties_excluded": 2870,
+        "auc": {
+          "static_prior": 0.5,
+          "fixed_questions": 0.8810087586178668,
+          "deterministic_information_gain": 0.8700962532793652,
+          "coverage_first": 0.9127806542615208
+        }
+      }
+    ]
+  },
+  "runs": [
+    {
+      "profile_seed": 401,
+      "pair_seed": 701,
+      "profiles": 50,
+      "pairs_per_profile": 60,
+      "profiles_unscored": 0,
+      "oracle_ties": 1168,
+      "auc": {
+        "static_prior": 0.5,
+        "fixed_questions": 0.8913794484900635,
+        "deterministic_information_gain": 0.8403506737760233
+      }
+    },
+    {
+      "profile_seed": 401,
+      "pair_seed": 702,
+      "profiles": 50,
+      "pairs_per_profile": 60,
+      "profiles_unscored": 0,
+      "oracle_ties": 1308,
+      "auc": {
+        "static_prior": 0.5,
+        "fixed_questions": 0.9087631041639332,
+        "deterministic_information_gain": 0.8556330849266185
+      }
+    },
+    {
+      "profile_seed": 401,
+      "pair_seed": 703,
+      "profiles": 50,
+      "pairs_per_profile": 60,
+      "profiles_unscored": 0,
+      "oracle_ties": 1275,
+      "auc": {
+        "static_prior": 0.5,
+        "fixed_questions": 0.8940974333263527,
+        "deterministic_information_gain": 0.8397532192695814
+      }
+    },
+    {
+      "profile_seed": 402,
+      "pair_seed": 701,
+      "profiles": 50,
+      "pairs_per_profile": 60,
+      "profiles_unscored": 0,
+      "oracle_ties": 1112,
+      "auc": {
+        "static_prior": 0.5,
+        "fixed_questions": 0.884075447975074,
+        "deterministic_information_gain": 0.8296921770180734
+      }
+    },
+    {
+      "profile_seed": 402,
+      "pair_seed": 702,
+      "profiles": 50,
+      "pairs_per_profile": 60,
+      "profiles_unscored": 0,
+      "oracle_ties": 1277,
+      "auc": {
+        "static_prior": 0.5,
+        "fixed_questions": 0.9051215165058875,
+        "deterministic_information_gain": 0.844775886312869
+      }
+    },
+    {
+      "profile_seed": 402,
+      "pair_seed": 703,
+      "profiles": 50,
+      "pairs_per_profile": 60,
+      "profiles_unscored": 0,
+      "oracle_ties": 1220,
+      "auc": {
+        "static_prior": 0.5,
+        "fixed_questions": 0.8941343398720362,
+        "deterministic_information_gain": 0.8366525735258789
+      }
+    },
+    {
+      "profile_seed": 403,
+      "pair_seed": 701,
+      "profiles": 50,
+      "pairs_per_profile": 60,
+      "profiles_unscored": 0,
+      "oracle_ties": 1142,
+      "auc": {
+        "static_prior": 0.5,
+        "fixed_questions": 0.8867837242850672,
+        "deterministic_information_gain": 0.8332960436362359
+      }
+    },
+    {
+      "profile_seed": 403,
+      "pair_seed": 702,
+      "profiles": 50,
+      "pairs_per_profile": 60,
+      "profiles_unscored": 0,
+      "oracle_ties": 1293,
+      "auc": {
+        "static_prior": 0.5,
+        "fixed_questions": 0.9011582083188407,
+        "deterministic_information_gain": 0.8396412579003308
+      }
+    },
+    {
+      "profile_seed": 403,
+      "pair_seed": 703,
+      "profiles": 50,
+      "pairs_per_profile": 60,
+      "profiles_unscored": 0,
+      "oracle_ties": 1242,
+      "auc": {
+        "static_prior": 0.5,
+        "fixed_questions": 0.8955038285656484,
+        "deterministic_information_gain": 0.8380730505668085
+      }
+    }
+  ]
+}
