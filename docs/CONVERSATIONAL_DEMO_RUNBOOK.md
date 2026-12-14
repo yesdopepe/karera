@@ -9,7 +9,7 @@ Start with the [four-minute signed-in application demo](CLASS_DEMO_RUNBOOK.md). 
 
 ## Optional provider preview
 
-The default walkthrough uses no external model. See [Preview-only model setup](../apps/web/server/assistant/openai-intent.md) to opt into limited model interpretation of job-search words. This is not open-ended LLM chat and does not enable tools or side effects.
+The classroom walkthrough can run without a provider configured. On a [provider-configured Preview](../apps/web/server/assistant/openai-intent.md), Karera uses AI by default for eligible job-search messages and shows the scope beside Send. It shares only recognized job-search words from the latest message. This is not open-ended LLM chat and does not enable employer submissions or email delivery.
 
 ## Not exercised by this demo
 

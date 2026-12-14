@@ -25,7 +25,6 @@ const starterNotes: Record<string, string> = {
 };
 
 export function Conversation({ externalProvider, canSaveChat, canRunTasks = false }: { externalProvider: ProviderName | null; canSaveChat: boolean; canRunTasks?: boolean }) {
-  const externalInterpretationAvailable = externalProvider !== null;
   const [exchanges, setExchanges] = useState<AssistantExchange[]>([]);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState("");
@@ -34,7 +33,6 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
   const [storageBusy, setStorageBusy] = useState(false);
   const [saveNotice, setSaveNotice] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [allowNextExternalInterpretation, setAllowNextExternalInterpretation] = useState(false);
   const inFlight = useRef(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const messages = useRef<HTMLDivElement>(null);
@@ -51,14 +49,13 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
     if (list && (exchanges.length || pending)) list.scrollTop = list.scrollHeight;
   }, [exchanges.length, pending]);
 
-  async function submit(value: string, allowExternalInterpretation = false) {
+  async function submit(value: string) {
     const text = value.trim();
     if (!text || text.length > ASSISTANT_MAX_MESSAGE_LENGTH || inFlight.current || reachedLimit) return;
     inFlight.current = true;
     setError("");
     setSaveNotice("");
     setConfirmDelete(false);
-    setAllowNextExternalInterpretation(false);
     setPending(text);
     setDraft(text);
     try {
@@ -68,8 +65,7 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
         credentials: "same-origin",
         body: JSON.stringify({
           turns: [...exchanges.map((turn) => turn.user), text],
-          ...(externalInterpretationAvailable ? {
-            allowExternalInterpretation,
+          ...(externalProvider ? {
             priorLeadInterpretations: exchanges.flatMap((turn, index) =>
               turn.assistant.leadInterpretation ? [{ turn: index, intent: turn.assistant.leadInterpretation }] : []),
           } : {}),
@@ -94,7 +90,7 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void submit(draft, externalInterpretationAvailable && allowNextExternalInterpretation);
+    void submit(draft);
   }
 
   function clear() {
@@ -102,7 +98,6 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
     setExchanges([]);
     setDraft("");
     setError("");
-    setAllowNextExternalInterpretation(false);
     setConfirmDelete(false);
     setSaveNotice(savedRevision ? "This tab was cleared. The saved copy is unchanged." : "");
     input.current?.focus();
@@ -148,7 +143,6 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
         setSaveNotice("Saved to your account. Later messages won’t be saved unless you update the copy.");
       } else if (conversation) {
         setExchanges(conversation.exchanges);
-        setAllowNextExternalInterpretation(false);
         setSaveNotice("Resumed your saved chat.");
       } else {
         setSaveNotice("There’s no saved chat for this account.");
@@ -242,7 +236,7 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
             <p className={styles.cardKicker}>{lastReply ? "Suggested replies" : "Quick start"}</p>
             <div className={`${styles.suggestions} ${!lastReply ? styles.starters : ""}`} aria-label="Suggested messages">
               {(lastReply?.suggestions ?? starters).map((suggestion) => (
-                <button type="button" key={suggestion} aria-label={suggestion} disabled={Boolean(pending) || storageBusy} onClick={() => void submit(suggestion)}>
+                <button type="button" key={suggestion} aria-label={suggestion} aria-describedby="career-provider-disclosure" disabled={Boolean(pending) || storageBusy} onClick={() => void submit(suggestion)}>
                   <span>{suggestion}</span>
                   {!lastReply && starterNotes[suggestion] && <span className={styles.starterNote}>{starterNotes[suggestion]}</span>}
                 </button>
@@ -266,33 +260,21 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
                 rows={2}
                 maxLength={ASSISTANT_MAX_MESSAGE_LENGTH}
                 placeholder="For example: I’m looking for data engineer roles…"
-                aria-describedby="chat-privacy"
+                aria-describedby="career-provider-disclosure chat-privacy"
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 readOnly={Boolean(pending) || storageBusy}
               />
-              <button type="submit" disabled={Boolean(pending) || storageBusy || !draft.trim()}>Send</button>
+              <button type="submit" aria-describedby="career-provider-disclosure" disabled={Boolean(pending) || storageBusy || !draft.trim()}>Send</button>
             </div>
-            <p id="chat-privacy" className={styles.disclosure}>
-              {canSaveChat ? "This chat stays in your tab unless you save a copy." : "This chat stays in your tab; saving is not enabled here."}
+            <p id="career-provider-disclosure" className={styles.disclosure}>
+              {externalProvider
+                ? `${externalProvider} automatically interprets supported job filters. It receives only recognized search words from this message, not the raw message, chat history, profile or CV. Keep sensitive details out of chat.`
+                : "AI job filters are unavailable. Karera uses built-in rules and sends nothing to an AI provider."}
             </p>
-            {externalInterpretationAvailable && (
-              <label className={styles.optIn}>
-                <input
-                  type="checkbox"
-                  checked={allowNextExternalInterpretation}
-                  onChange={(event) => setAllowNextExternalInterpretation(event.target.checked)}
-                  disabled={Boolean(pending) || storageBusy}
-                  aria-describedby="career-provider-disclosure"
-                />
-                Use {externalProvider} to interpret job filters for this message
-              </label>
-            )}
-            {externalInterpretationAvailable && (
-              <p id="career-provider-disclosure" className={styles.disclosure}>
-                Karera sends {externalProvider} only recognized job-search words from this message (such as role or city), not the raw message, earlier chat, or saved profile. Don’t include sensitive information. This option resets after sending.
-              </p>
-            )}
+            <p id="chat-privacy" className={styles.disclosure}>
+              {canSaveChat ? "Karera saves this chat to your account only if you choose to." : "Saving this chat to your account is disabled."}
+            </p>
           </form>
         )}
       </section>

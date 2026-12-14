@@ -2,7 +2,7 @@
 
 ## Four minutes: when should Karera leave an answer blank?
 
-Use the [protected #57 assistant](https://karera-auth-staging-g6ekxzcnm-phishbusts-projects.vercel.app/account/assistant) with an authorized, disposable account that has **no saved contact or work facts**. Sign in off-screen. Never clear another person's profile. Leave external model consent off. Use the synthetic sentence below, not a real CV. This is a read of a public form and a private Karera review, not a submission.
+Use the protected Preview with an authorized, disposable account that has **no saved contact or work facts**. Sign in off-screen. Never clear another person's profile. Use the synthetic sentence below, not a real CV. The task is a read of a public form and a private review, not a submission. The direct application-review command is handled locally even when job-search AI is enabled.
 
 1. **Start without evidence.** In **Your message**, send `Prepare application for Greenhouse job 8935315002`. Select **Review the Greenhouse application**. Look for GitLab's question about building AI-assisted code review and testing tools. Expect “No matching approved project fact. Karera left this answer blank.” An expired posting or missing question is **not** evidence of abstention. Use the fallback below.
 2. **Approve one fact.** Choose **Review approved work facts**. In **Project contribution** only, paste:
