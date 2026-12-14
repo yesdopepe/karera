@@ -49,13 +49,15 @@ describe("application contact approval", () => {
     }
   });
 
-  it("approves a separate future bachelor year without claiming completion", () => {
+  it("approves a separate expected bachelor year without claiming completion", () => {
     const year = new Date().getUTCFullYear();
     const expected = { ...blankDraft, expectedBachelorGraduationYear: String(year + 1) };
     expect(contactDraftSchema.parse(expected)).toEqual(expected);
+    expect(contactDraftSchema.parse({ ...expected, expectedBachelorGraduationYear: String(year) }))
+      .toMatchObject({ expectedBachelorGraduationYear: String(year) });
     expect(approvedContactSchema.parse({ v: 1, approvedAt: new Date().toISOString(), contact: expected }).contact)
       .toEqual(expected);
-    for (const bad of [String(year), String(year - 1), String(year + 11), "202A", "2027/28", "N/A"]) {
+    for (const bad of [String(year - 1), String(year + 11), "202A", "2027/28", "N/A"]) {
       expect(contactDraftSchema.safeParse({ ...expected, expectedBachelorGraduationYear: bad }).success).toBe(false);
     }
     for (const overlap of [{ bachelorUniversity: "Sample College" }, { bachelorMajor: "Engineering" },
@@ -88,7 +90,7 @@ describe("application contact approval", () => {
     const expected = { ...blankDraft, email: "sample@example.invalid", expectedBachelorGraduationYear: "2020" };
     const previous = { v: 1, approvedAt: "2019-10-10T12:00:00.000Z", contact: expected };
     expect(approvedContactSchema.parse(previous).contact).toEqual(expected);
-    expect(approvedContactSchema.safeParse({ ...previous, approvedAt: "2020-01-01T00:00:00.000Z" }).success).toBe(false);
+    expect(approvedContactSchema.safeParse({ ...previous, approvedAt: "2021-01-01T00:00:00.000Z" }).success).toBe(false);
   });
 
   it("rejects incorrect contact formats instead of publishing them to a draft", () => {

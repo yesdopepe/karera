@@ -1,6 +1,6 @@
 import type { LeverFormQuestion } from "@/server/leads/lever-form";
 import { isValidApplicationField, type ApplicationFieldKey } from "../greenhouse/answers";
-import { isFutureBachelorYear, type ApprovedApplicationContact } from "../profile/contact-schema";
+import { isEligibleExpectedBachelorYear, type ApprovedApplicationContact } from "../profile/contact-schema";
 
 type ApplicationDraft = ApprovedApplicationContact["contact"];
 
@@ -9,12 +9,12 @@ function valueOf(contact: ApplicationDraft | null, key: ApplicationFieldKey): st
   return value && isValidApplicationField(key, value) ? value : null;
 }
 
-function approvedValue(question: LeverFormQuestion, contact: ApplicationDraft | null): string | null {
+function approvedValue(question: LeverFormQuestion, contact: ApplicationDraft | null, at: Date): string | null {
   if (question.requiredness === "unverified" || !question.mapping) return null;
   if (question.mapping === "bachelorGraduationYear" && contact?.expectedBachelorGraduationYear) {
     const year = contact.expectedBachelorGraduationYear;
     if (!question.acceptsExpectedBachelorYear || question.kind !== "single choice" ||
-        question.requiredness !== "required" || !isFutureBachelorYear(year) ||
+        question.requiredness !== "required" || !isEligibleExpectedBachelorYear(year, at) ||
         contact.bachelorGraduationYear || contact.bachelorUniversity || contact.bachelorMajor) return null;
     return question.choiceLabels?.filter((label) => label === year).length === 1 ? year : null;
   }
@@ -37,9 +37,9 @@ function approvedValue(question: LeverFormQuestion, contact: ApplicationDraft | 
 }
 
 // Only prepares copyable text, never a browser action or a submission payload.
-export function buildLeverFormReview(questions: readonly LeverFormQuestion[], contact: ApplicationDraft | null) {
+export function buildLeverFormReview(questions: readonly LeverFormQuestion[], contact: ApplicationDraft | null, at = new Date()) {
   const answers = questions.map((question) => {
-    const value = approvedValue(question, contact);
+    const value = approvedValue(question, contact, at);
     const expectedYear = question.mapping === "bachelorGraduationYear" && !!contact?.expectedBachelorGraduationYear;
     return { ...question, value, expectedYear };
   });

@@ -40,7 +40,7 @@ export async function saveApplicationContact(_previous: ProfileActionState, form
   });
   if (!contact.success) {
     return { status: "error", message: expectedYearWritesEnabled()
-      ? "Check your details. Use either completed bachelor’s details or a four-digit expected year within the next ten years, not both."
+      ? "Check your details. Use either completed bachelor’s details or a four-digit expected year from this year through ten years ahead, not both."
       : "Check your details. Only enter education for a completed bachelor’s degree." };
   }
 
