@@ -36,6 +36,36 @@ The same approved synthetic facts were used for both providers. Seven Lever resp
 
 For an adapter rerun, keep the matching raw response files outside Git and name them `greenhouse-ID.json` and `lever-ID.html`. Use `KARERA_Q3_REPLAY_DIR=/path/to/raw KARERA_Q3_ADAPTER_REVISION=<40-character-sha> KARERA_Q3_REPLAY_OUTPUT=/path/to/output.json pnpm --dir apps/web exec vitest run --root ../.. evaluation/q3/real-adapter-replay.test.ts`. It supplies the bytes to the real readers without a network call. Missing and drifted files remain unscored. The independent capture utility accepts raw files named `ID.json` or `ID.html` in its input folder, needs Python with lxml, and emits group metadata only. Keep positive-fill and detection results separate; this is not an employer-browser autofill test.
 
+## Why the required groups stayed manual
+
+Run `node evaluation/q3/manual-gap-audit.mjs > q3-manual-gap-audit.json`.
+This reproduces topic counts from the frozen identified groups; the JSON includes
+input SHA-256 digests, the recorded adapter revision, provider denominators, and
+the provider/posting/group IDs behind each row. The separately maintained exact
+label map describes what the question asks, not what the candidate should
+answer. Unmapped labels remain unclassified.
+
+| Question topic | Greenhouse | Lever | Total |
+| --- | ---: | ---: | ---: |
+| Résumé or CV artifact | 7 | 4 | 11 |
+| Employment agreements or visa sponsorship declaration | 15 | 0 | 15 |
+| Prior employer affiliation | 6 | 0 | 6 |
+| Location or location-based eligibility | 9 | 4 | 13 |
+| Current employer | 0 | 4 | 4 |
+| Education | 0 | 16 | 16 |
+| Skills, projects or applicant choice | 9 | 1 | 10 |
+| **Required groups left blank** | **46** | **29** | **75** |
+
+Of 130 initially confirmed required groups on 15 replayed forms, 55 had
+approved Gold values for the original synthetic profile; 75 did not and stayed
+blank in the read-only replay. The six conditional or unknown Lever groups are
+outside these totals. Missing observations, source drift, an unrecognized
+required group and non-Gold suggestions are never counted as a handoff. This
+is a descriptive explanation of the existing denominator, not a new accuracy
+estimate, a ranking of safety, or a recommendation to automate every category.
+Four education groups ask for a graduation year; only two are the Midas-style
+selects, not two scored additional answers.
+
 ## Capture and scoring protocol
 
 - The candidate list was selected before the replay and includes the original eight GitLab roles, four Midas roles and three Commencis postings. **Commencis Cloud Camp is training**, not a guaranteed role; it is retained for this initial ATS schema convenience sample. Decide any narrower inclusion criteria and replacements before scoring a later corpus. This convenience sample is not representative of all employers.

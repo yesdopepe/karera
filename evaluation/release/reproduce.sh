@@ -32,6 +32,7 @@ run_web_test evaluation/outreach/pilot.integration.test.ts > "$out/q2-pilot-test
 node --test evaluation/q3/run.test.mjs evaluation/q3/real-score.test.mjs > "$out/q3-tests.txt"
 node evaluation/q3/real-score.mjs evaluation/q3/real-corpus-greenhouse.json evaluation/q3/real-corpus-lever.json -- evaluation/q3/real-replay-both.json > "$out/q3-static-replay.json"
 run_web_test evaluation/q3/draft-replay.test.ts > "$out/q3-draft-replay-tests.txt"
+node evaluation/q3/manual-gap-audit.mjs > "$out/q3-manual-gap-audit.json"
 git rev-parse HEAD > "$out/checkout-revision.txt"
 # A revision by itself cannot identify a run made with uncommitted changes.
 if [[ -n "$(git status --porcelain --untracked-files=no)" ]]; then
