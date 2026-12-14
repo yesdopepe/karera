@@ -36,6 +36,41 @@ describe("public job discovery", () => {
     expect(new Date(result.checkedAt).toISOString()).toBe(result.checkedAt);
   });
 
+  it("rejects the hosted remote database title false matches, even without a better result", async () => {
+    const observed = [
+      greenhouse(8853843002, "Remote, Canada; Remote, United States", "Director of Engineering, Database Excellence"),
+      greenhouse(8770702002, "Remote, Canada; Remote, United States", "Staff Backend Engineer, Database Automation (Go)"),
+      greenhouse(21, "Remote", "Director of Data Engineering"),
+    ];
+    const find = makePublicLeadFinder(fake({ jobs: observed }, []));
+    expect((await find({ keyword: "data engineer", location: "remote" })).jobs).toEqual([]);
+    expect((await find({ keyword: "senior data engineer", location: "remote" })).jobs).toEqual([]);
+    // Database openings remain available to somebody looking for them.
+    expect((await find({ keyword: "database automation", location: "remote" })).jobs.map(({ id }) => id))
+      .toEqual(["greenhouse:gitlab:8770702002"]);
+  });
+
+  it("keeps direct data titles and explicit aliases without relaxing the requested location", async () => {
+    const find = makePublicLeadFinder(fake({ jobs: [
+      greenhouse(21, "Remote", "Senior Data Engineer"),
+      greenhouse(22, "Remote", "ETL Engineer"),
+      greenhouse(23, "Remote", "Staff Software Engineer, Data Infrastructure"),
+      greenhouse(24, "Remote", "Analytics Engineer"),
+      greenhouse(25, "Remote", "Data Engineering Intern"),
+      greenhouse(26, "Remote", "Data Platform Engineer"),
+      greenhouse(27, "Remote", "Veri Mühendisi"),
+      greenhouse(28, "Istanbul", "Data Engineer"),
+      greenhouse(29, "Remote", "Data Analyst"),
+      greenhouse(30, "Remote", "Data Engineer Manager"),
+    ] }, [lever]));
+    const result = await find({ keyword: "  DATA engineer ", location: "remote" });
+    expect(result.jobs.map(({ title }) => title)).toEqual([
+      "Senior Data Engineer", "Data Engineer", "Data Engineering Intern", "Veri Mühendisi",
+      "ETL Engineer", "Staff Software Engineer, Data Infrastructure", "Analytics Engineer", "Data Platform Engineer",
+    ]);
+    expect((await find({ keyword: "veri mühendisi", location: "remote" })).jobs).toEqual(result.jobs);
+  });
+
   it("filters posted location only and sends none of the user's search terms to providers", async () => {
     const fetcher = fake({ jobs: [greenhouse(), greenhouse(18, "Remote"), greenhouse(19, null)] }, [lever]);
     const result = await makePublicLeadFinder(fetcher)({ keyword: "Data", location: "Turkey" });
