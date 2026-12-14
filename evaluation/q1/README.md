@@ -1,6 +1,6 @@
-# Q1: Synthetic preference fixture (v2)
+# Q1: Synthetic preferences and partial public-job labels
 
-This starts [issue #7](https://github.com/yesdopepe/karera/issues/7). It contains 50 invented preference profiles, no applicant/CV data, and no job listings. This is a reproducible input fixture, not a benchmark run or evidence about real users.
+The [issue #7](https://github.com/yesdopepe/karera/issues/7) profile fixture contains 50 invented preference profiles and no applicant/CV data. A separate, partially labeled public capture exercises the offline pipeline. Neither is evidence about real users or a complete benchmark.
 
 ## Verify or regenerate
 
@@ -29,9 +29,87 @@ The [v1 fixture](https://github.com/yesdopepe/karera/blob/6e41ee038e60fbd112f59e
 
 **Keep the oracle private to the evaluator.** Keep latent values, weights, held-out labels, profile IDs and archetypes out of policy inputs. The runner should expose only permitted observations and answers to questions asked. Candidate and held-out pairs must be disjoint even when order is reversed.
 
+## Public metadata rehearsal (not final Q1)
+
+[public-labels.v1.json](public-labels.v1.json) encodes the [Dec. 9 frozen capture](public-job-corpus.v1.json) without fetching live listings, consulting the search engine or reading any synthetic preference answers. The [capture procedure](../../docs/JOB_INGESTION.md) samples eight rows per board. Of 24 rows, 22 are retained. The excluded list records Cloud Camp (training, despite the Intern tag) and a generic Join Midas intake (no specific role in the title). Both decisions are based on the frozen metadata, not on checking current openings.
+
+The [codebook](public_labels.py) pins the raw file SHA-256. Each non-null feature points to its own job's metadata field using a JSON Pointer fragment. Any new capture requires a new review. Labels are derived by rules, not independently certified human judgments.
+
+| Dimension | Known / 22 | Rule or reason to abstain |
+| --- | ---: | --- |
+| Work mode | 21 | Explicit Lever mode (including `onsite` → `on_site`) or all listed places prefixed Remote. A city alone is not evidence of on-site work. |
+| Market | 16 | All listed places in Türkiye (14) or the listed European countries (2). US, Canada, India and Australia are outside the current vocabulary. Remote does not imply worldwide eligibility. |
+| Seniority | 11 | Explicit Internship Program, New Grad, Intermediate, or Senior title. No Director, Principal, Senior Staff or unspecified-level mapping. |
+| Task | 2 | Only explicit Backend Engineer titles; Analytics Engineering and Data Platform do not uniquely identify a supported task family. |
+| Company type | 0 | Neither brand names nor a sales department called Enterprise establish the organization category. |
+
+```sh
+python evaluation/q1/public_labels.py --check
+python evaluation/q1/rehearsal.py --profiles evaluation/q1/profiles.v2.json --corpus evaluation/q1/public-labels.v1.json --pair-seed 401
+```
+
+The first command verifies byte-for-byte regeneration, schema and coverage; use `--stdout` to emit the snapshot. The second runs the existing three key-free rehearsal policies. With profile and pair seeds both 401, 1,405 of 3,000 profile-pair comparisons tie and are excluded. All 50 profiles retain at least one non-tied comparison. **No row has all five features.** Because unknowns cannot contribute oracle matches, uneven missingness can favor better-documented postings. Do not cite this pilot as policy superiority, applicant eligibility, or proof of the proposal's targets.
+
+## Crossed-seed rehearsal
+
+```sh
+python evaluation/q1/multiseed.py --check
+python evaluation/q1/multiseed.py --stdout > /tmp/karera-q1-replay.json
+```
+
+[Replay report](multiseed.v1.json) · [Scoring and sampling details](SCORING_PROTOCOL.md#crossed-seed-public-metadata-replay)
+
+**Fixed questions led deterministic information gain in learning-curve area in all nine runs.** These are synthetic preferences on partial metadata, not an LLM comparison. In this snapshot the fixed order starts with work mode (known for 21/22 jobs). Information gain starts with task (2/22), asks about company type (0/22) third and reaches work mode fourth. It optimizes uncertainty about preferences, not usefulness for ranking this sparse catalog. Both asking policies reach the same accuracy after five questions.
+
+| Offline policy | Round 1 accuracy | Round 5 | Round 10 | Normalized area, rounds 1–10 |
+| --- | ---: | ---: | ---: | ---: |
+| Static prior (ties only) | 50.00% | 50.00% | 50.00% | 0.5000 |
+| Fixed questions | 72.12% | 94.80% | 94.28% | 0.8957 |
+| Deterministic information gain | 53.03% | 94.80% | 93.67% | 0.8398 |
+
+The paired area difference (information gain minus fixed) was **−0.0559** (conditional 95% bootstrap interval −0.0633 to −0.0483). All 150 generated profiles scored on all three draws. Across repeated draws, 11,037 of 27,000 observations tied under the oracle and were excluded. The draws covered 138 of 231 possible unordered pairs and all 22 jobs. This does not establish a general ranking.
+
+### Post-hoc probe: does asking about well-covered fields first help?
+
+The first result motivated a separate offline diagnostic. For each held-out employer, order the five categories by how many jobs **at the other two employers** have known values. Break ties in bank order, then use the same deterministic information-gain priority questions. Use all within-employer pairs and the same three profile seeds. Each row compares normalized area on the same scorable profiles within that row. The static prior scores 0.5000 throughout.
+
+| Held out | Pairs/profile | Profiles scored / 150 | Fixed | Information gain | Coverage first |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Commencis | 21 | 132 | 0.9484 | 0.8984 | 0.9414 |
+| Midas | 21 | 150 | 0.9708 | 0.8629 | 0.9766 |
+| GitLab | 28 | 124 | 0.8810 | 0.8701 | 0.9128 |
+
+Coverage first improved early ranking area over pure information gain on these three folds but lost to fixed questions at Commencis. It cannot change round-10 scores versus information gain: only the order of the first five questions changes. All-tied profiles are excluded within each fold. **Not independent validation:** the aggregate pilot informed this hypothesis, and only three employers are available. Freeze this rule before testing a new corpus; do not promote it to a production default on this evidence.
+
+## Offline selection exchange
+
+[selector_replay.py](selector_replay.py) adds one imported question chooser to the three crossed-seed policies. The evaluator alone generates answers, updates beliefs, ranks jobs and computes scores. **This is a selector ablation, not the four methods in the proposal.** The script has no network or credential access requirements.
+
+Run this positive control from the repository root:
+
+```sh
+python evaluation/q1/selector_replay.py --scripted-control > /tmp/q1-fixed.json
+python evaluation/q1/selector_replay.py --score /tmp/q1-fixed.json > /tmp/q1-control.json
+python -m unittest discover -s evaluation/q1 -p test_selector_replay.py
+```
+
+The scripted choices must reproduce the fixed policy exactly, including all ten rounds and the paired area difference of zero. They are **not** model performance.
+
+To use an external selector:
+
+1. Create a private JSON trace with this shape. For actual model choices set `origin` to `model` **before the first request**, replacing `null` with the lowercase SHA-256 of a frozen manifest recording provider, model revision, prompt, decoding settings and retry policy. Keep credentials out. Archive call logs (failures, latency and tokens) separately. The digest binds requests to the declaration but cannot verify what ran.
+
+   ```json
+   {"schema":"karera-q1-selections/v1","origin":"scripted","manifest_sha256":null,"selections":[]}
+   ```
+
+2. Run `python evaluation/q1/selector_replay.py --next /tmp/q1-trace.json > /tmp/q1-requests.json`. Give the chooser **only each individual request's input**, in isolation. It contains the remaining question IDs, total ten-turn budget and ordered answers to earlier choices. A category answer is a vocabulary value. For priority questions +1 means left, −1 right, 0 equal. Ask for exactly one remaining ID. Do not expose evaluator files, other histories, or scores.
+3. Append one object per request to `selections`, e.g. `{"request_sha256":"<copy from request>","question_id":"category:work_mode"}`. The ID must be offered. Never supply answers, predictions or free text. Repeat step 2 until `requests` is empty. Identical observations share one decision across profiles and pair draws; this tests a cached policy, not sampling variance. Duplicates, stale entries and repeated questions fail rather than falling back.
+4. Run `python evaluation/q1/selector_replay.py --score /tmp/q1-trace.json > /tmp/q1-result.json`. Incomplete traces cannot score. The result includes the trace hash, all nine paired draws, curves, tie counts and paired intervals against each baseline. It is intentionally incompatible with the proposal scorer.
+
 ## Next for issue #7
 
-1. Freeze a real, licensed job snapshot and encode the five features with documented missing-value rules. Separate geographic eligibility from remote/hybrid/on-site arrangement; a remote label alone does not establish where someone can work.
-2. Build the preference oracle and fixed held-out pairs. Pin tie handling, random seeds, and robustness/noise scenarios before comparing policies.
+1. Verify licensing and freeze a broader, independently reviewed sample covering all five dimensions, especially task families and company type. Public access alone is not a license. Keep geographic eligibility separate from work arrangement.
+2. Freeze the final held-out pairs and oracle protocol on that broader sample. Preregister tie handling, seeds and robustness/noise scenarios separately from this rehearsal.
 3. Compare static/CV, fixed-form, LLM selection, and expected-information-gain policies on the same profiles, held-out pairs, seeds, inputs and question budget. When comparing question choosers, hold candidate construction and updates constant.
 4. Record rounds 1–10, paired profile-level accuracy and learning-curve area; estimate uncertainty across profiles and emit JSON/CSV and a figure.

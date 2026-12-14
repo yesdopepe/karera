@@ -21,6 +21,7 @@ from karera_preference.core import (
 )
 
 ARMS = ("static_prior", "fixed_questions", "deterministic_information_gain")
+REPLAY_ARM = "imported_selector"
 PAIR_LIMIT = 60
 CORPUS_SCHEMA = "karera-q1-labeled-job-snapshot/v1"
 FIXED = BANK[:len(DIMENSIONS)] + tuple(
@@ -118,15 +119,26 @@ def validate_corpus(corpus, domains):
     return sorted(jobs, key=lambda x: x["id"])
 
 
-def rehearse(raw_fixture, raw_corpus=None, *, pair_seed=401):
+def sample_pairs(jobs, pair_seed):
+    """Sample unordered evaluator-only pairs from the ID-sorted corpus."""
+    candidates = list(combinations(range(len(jobs)), 2))
+    return random.Random(pair_seed).sample(candidates, min(PAIR_LIMIT, len(candidates)))
+
+
+def rehearse(raw_fixture, raw_corpus=None, *, pair_seed=401, coverage_order=None, selector=None):
     seed, domains, profiles = validate_profiles(raw_fixture)
+    policies = ARMS
+    if coverage_order is not None:
+        need(len(coverage_order) == len(DIMENSIONS) and set(coverage_order) == set(DIMENSIONS),
+             "coverage order must be a permutation of the dimensions")
+        policies = ARMS + ("coverage_first",)
+    if selector is not None:
+        policies += (REPLAY_ARM,)
     if raw_corpus is None:
         raw_corpus = json.dumps(synthetic_corpus(domains, pair_seed), sort_keys=True).encode()
     corpus = json.loads(raw_corpus)
     jobs = validate_corpus(corpus, domains)
-    candidates = list(combinations(range(len(jobs)), 2))
-    rng = random.Random(pair_seed)
-    pairs = rng.sample(candidates, min(PAIR_LIMIT, len(candidates)))
+    pairs = sample_pairs(jobs, pair_seed)
     # This pair list, the feature catalog and the oracle are evaluator-only.
     # Policies choose structured feature questions, never job pair questions.
     rows = []
@@ -136,29 +148,41 @@ def rehearse(raw_fixture, raw_corpus=None, *, pair_seed=401):
         truth_signs = [(a, b, sign(gold_scores[a], gold_scores[b])) for a, b in pairs]
         eligible = [(a, b, label) for a, b, label in truth_signs if label != 0]
         arms = {}
-        for arm in ARMS:
+        for arm in policies:
             belief = Belief(domains, {})
-            curve, asked, trace = [], [], []
+            curve, asked, trace, prediction_ties = [], [], [], []
+            history = []
             for turn in range(ROUNDS):
-                question = select_question(arm, turn, tuple(asked), belief)
+                # Optional probe: only a feature order from disjoint training jobs
+                # is supplied. After the category questions, use the same EIG rule.
+                if arm == REPLAY_ARM:
+                    question = selector(tuple(history))
+                    need(question in BANK and question not in asked, "invalid or repeated selector choice")
+                elif arm == "coverage_first" and turn < len(DIMENSIONS):
+                    question = Question(CATEGORY, coverage_order[turn])
+                else:
+                    question = select_question(arm, turn, tuple(asked), belief)
                 if question is not None:
                     asked.append(question)
                     reply = answer(oracle, question)
                     belief.update(question, reply)
+                    if arm == REPLAY_ARM:
+                        history.append((question.code(), reply))
                     trace.append(question.code())  # No synthetic answers in the question log.
                 state = belief.snapshot()
                 scores = [estimate(state, job, domains) for job in jobs]
-                accuracy = fmean(
-                    .5 if abs(scores[a] - scores[b]) < 1e-9 else sign(scores[a], scores[b]) == label
-                    for a, b, label in eligible
-                ) if eligible else None
+                credits = [.5 if abs(scores[a] - scores[b]) < 1e-9 else float(sign(scores[a], scores[b]) == label)
+                           for a, b, label in eligible]
+                prediction_ties.append(credits.count(.5))
+                accuracy = fmean(credits) if credits else None
                 curve.append(accuracy)
-            arms[arm] = {"accuracy": curve, "questions": trace}
-        rows.append({"profile_id": profile["profile_id"], "oracle_ties": len(pairs) - len(eligible), "arms": arms})
+            arms[arm] = {"accuracy": curve, "questions": trace, "prediction_ties": prediction_ties}
+        rows.append({"profile_id": profile["profile_id"], "archetype": profile["archetype"],
+                     "oracle_ties": len(pairs) - len(eligible), "arms": arms})
     scorable = [row for row in rows if row["oracle_ties"] < len(pairs)]
     need(bool(scorable), "corpus has no scorable non-tied comparisons")
     summary = {}
-    for arm in ARMS:
+    for arm in policies:
         curves = [p["arms"][arm]["accuracy"] for p in scorable]
         summary[arm] = {
             "rounds": [fmean(c[i] for c in curves) for i in range(ROUNDS)],
