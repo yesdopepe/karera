@@ -7,6 +7,9 @@ const board = "https://boards-api.greenhouse.io/v1/boards/gitlab/jobs";
 const posting = { id: 6543219870, title: "Data Engineer (HTTP fixture)", location: { name: "Remote" },
   absolute_url: "https://job-boards.greenhouse.io/gitlab/jobs/6543219870" };
 
+const changingPostingId = 6543219871;
+let changingReads = 0;
+
 const lever = "https://api.lever.co/v0/postings/getmidas";
 const leverId = "5934d4a2-14d7-4056-a336-b470b60df581";
 const leverPosting = { id: leverId, text: "Product Analyst (Lever HTTP fixture)",
@@ -37,6 +40,17 @@ globalThis.fetch = async (input, init) => {
       { label: "Work authorization", required: true, fields: [{ type: "input_text", name: "question_42" }] },
     ],
   });
+  if (value === board + "/" + changingPostingId + "?questions=true") {
+    const changed = ++changingReads > 1;
+    return Response.json({
+      id: changingPostingId, title: "Greenhouse recheck fixture",
+      absolute_url: `https://job-boards.greenhouse.io/gitlab/jobs/${changingPostingId}`,
+      questions: changed
+        ? [{ label: "Preferred contact address", required: true,
+            fields: [{ type: "input_text", name: "email" }] }]
+        : [{ label: "Email", required: false, fields: [{ type: "input_text", name: "email" }] }],
+    });
+  }
   if (value === lever + "?mode=json&limit=501") return Response.json([leverPosting]);
   if (value === lever + "/" + leverId + "?mode=json") return Response.json(leverPosting);
   if (value === leverPosting.hostedUrl + "/apply") {

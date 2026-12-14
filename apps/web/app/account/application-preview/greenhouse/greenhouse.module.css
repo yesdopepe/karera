@@ -39,3 +39,6 @@
 .cvInputs { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: .8rem; }
 .details :is(a, button, textarea, input, summary):focus-visible { outline: 3px solid #8470e4; outline-offset: 2px; }
 .details details { margin-block: .5rem; color: #393250; overflow-wrap: anywhere; }
+
+.answer :is(input, select) { flex: 1 1 14rem; min-width: 0; max-width: 100%; padding: .5rem .65rem; border: 1px solid #8b80aa; border-radius: .35rem; background: #f6f5fb; color: #24203c; font: inherit; }
+.answer select:disabled { opacity: 1; }

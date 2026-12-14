@@ -336,11 +336,25 @@ try {
   assert.equal(ownReview.status, 200);
   assert.ok(ownReview.html.includes(approvedEmail), "owner’s review can include the approved email");
   assert.match(ownReview.html, /single choice \(2 options\)/);
+  assert.match(ownReview.html.replaceAll("<!-- -->", ""), /5 auto-filled · 1 required question needs attention/);
+  assert.match(ownReview.html, /<input[^>]*type="email"[^>]*readOnly=""[^>]*value="[^"]+"/i);
+  assert.match(ownReview.html, /<select[^>]*disabled=""[^>]*><option[^>]*selected=""[^>]*>Turkey<\/option>/i);
+  assert.match(ownReview.html, /Recheck published questions/);
+  assert.doesNotMatch(ownReview.html, /<form\b|<input[^>]*type="file"|<button[^>]*type="submit"/i);
   assert.match(ownReview.html, />Turkey</, "the review uses the exact published option label");
   for (const [key, value] of Object.entries(approvedDetails)) {
     if (key !== "residenceCountry") assert.ok(ownReview.html.includes(value), "owner’s review includes approved " + key);
     assert.ok(!JSON.stringify(prepared.data).includes(value), "chat excludes approved " + key);
   }
+  const changingPath = "/account/application-preview/greenhouse/6543219871";
+  const firstView = await browserPage(changingPath, owner.cookie);
+  assert.match(firstView.html.replaceAll("<!-- -->", ""), /1 auto-filled · 0 required questions need attention/);
+  assert.ok(firstView.html.includes(approvedEmail));
+  const recheckedView = await browserPage(changingPath, owner.cookie);
+  assert.equal(recheckedView.status, 200);
+  assert.match(recheckedView.html.replaceAll("<!-- -->", ""), /0 auto-filled · 1 required question needs attention/);
+  assert.match(recheckedView.html, /Preferred contact address/);
+  assert.ok(!recheckedView.html.includes(approvedEmail), "changed metadata must discard the prior suggestion");
   const peerReview = await browserPage(previewPath, other.cookie);
   assert.equal(peerReview.status, 200);
   assert.doesNotMatch(peerReview.html, />Turkey</, "the peer has no suggested residence");
