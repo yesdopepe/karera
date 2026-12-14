@@ -1,6 +1,16 @@
 # Mockups
 
-Place Figma design work here as it becomes available.
+## Clickable classroom walkthrough
+
+Download the raw [prototype.html](./prototype.html) and open it in a browser with JavaScript enabled. No server, sign-in or network is needed. [View all eight mobile screens](./prototype-overview.png).
+
+1. Allow the sample profile facts. Choose remote work or mentorship, then compare the order and open **Why this match?**
+2. Pick a company, inspect the source and review the draft. Approve it, edit the subject, and check that simulation is locked until you approve the new version. Rejecting also locks it until a revision.
+3. Preview a follow-up interval and simulate once. The receipt is fictional. Nothing is scheduled or sent.
+4. Review the prepared application fields or abstain. A required answer remains unknown, even after approval. Try each interruption in History, then return to the saved preview.
+5. Use **Start over** to clear the in-memory walkthrough. Use only fictional input.
+
+This is a design prototype, not proof of working AI, external integrations or a native Figma delivery. The original [three-screen SVG starter](./FIGMA_STARTER.md) is a separate Figma handoff.
 
 ## Required minimum screen set
 
@@ -18,6 +28,5 @@ The course minimum is six clickable screens; Karera should target at least eight
 ## Files to add later
 
 - `figma-link.md`
-- exported flow overview(s)
-- screenshots for demo/report
+- native Figma exports for the report
 - notes for components and interaction states

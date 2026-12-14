@@ -1,29 +1,11 @@
 # Karera conversational demo
 
-This slice connects three parts of the [submitted proposal](./proposal/230291603_YamenKASHKASH.docx):
-the conversational agent ([#9](https://github.com/yesdopepe/karera/issues/9)),
-application review ([#12](https://github.com/yesdopepe/karera/issues/12)), and
-campaign approvals ([#11](https://github.com/yesdopepe/karera/issues/11)).
-Use a synthetic account on the protected Preview. Do not use the public classroom
-fixture to demonstrate authenticated workflows.
+Start with the [four-minute signed-in application demo](CLASS_DEMO_RUNBOOK.md). These **additional rehearsal checks** cover the [proposal](./proposal/230291603_YamenKASHKASH.docx) beyond that hosted test. Use only a disposable account, synthetic facts and fixed sample recipients.
 
-1. Sign in and open the assistant. Specify a role, then answer a follow-up about
-   location. Confirm the follow-up refers to the role and the lead link opens
-   the right search. The demo conversation uses a deterministic adapter, not an
-   external language model. If migration 0002 is applied, use **Save chat to account** and **Resume saved chat** after reload; otherwise history stays in this tab and these controls are hidden.
-2. Save synthetic application contact facts once with explicit approval. Open a
-   supported Greenhouse lead and confirm the application review fills known
-   fields without per-job typing. Leave unknown required fields, including
-   unsupported or sensitive answers, for manual review. Withdraw your approved
-   facts and confirm the next review no longer fills them. Use **Review work facts from a CV** to approve a synthetic project fact. If the posting shows one of the two supported questions, Karera copies the matching approved fact, shows its evidence, and keeps it marked for review. Try an unrelated project fact and confirm the answer stays blank. If the live posting no longer exposes the question, use the synthetic HTTP fixture rather than claiming a live match.
-3. Open the campaign dry run with synthetic recipients. Inspect the draft and
-   planned conditional follow-ups, then explicitly approve the simulation.
-   Confirm the receipt shows zero emails sent and zero jobs scheduled.
-
-Check that signed-out visitors cannot reach the authenticated screens, a second
-account cannot see the first account’s facts, and mobile screens are usable.
-Run unit and type checks first, then disposable PostgreSQL HTTP tests, then the
-browser walkthrough against a production build and the exact protected Preview.
+1. **Search and follow up ([#9](https://github.com/yesdopepe/karera/issues/9)).** In a new conversation, send `Find data engineer jobs`, then `Remote` when asked about location. Check that the search retains the role and applies the location. Results depend on the public feed. Do not promise a particular opening.
+2. **Optional recovery.** If the chat controls are available, choose **Save chat to account**, confirm the save, then **Start over** to clear the current tab. Reload and choose **Resume saved chat**. A [resumable application task](RESUMABLE_APPLICATION_AGENT.md) is a separate opt-in feature. Do not claim task recovery from a chat reload.
+3. **Compare approved fields and drafts ([#12](https://github.com/yesdopepe/karera/issues/12)).** After the blank-profile demo, approve synthetic contact details and reopen a supported Greenhouse review. Point to the fields filled from the profile. Contrast those with the [project draft](APPLICATION_CV_FACTS.md), which always needs review, and with questions whose required status is unknown. Remove only the test facts you added.
+4. **Campaign simulation ([#11](https://github.com/yesdopepe/karera/issues/11)).** Open `/account/outreach/campaign`, choose a sample recipient and **Prepare drafts**. Review the evidence and conditional follow-ups. Choose **Approve dry run** once. Reload and verify the same receipt, **0 emails sent** and **0 jobs scheduled**. The [campaign checks](OUTREACH_CAMPAIGN_DRY_RUN.md) test retries separately. A reload is not a second approval request.
 
 ## Optional provider preview
 

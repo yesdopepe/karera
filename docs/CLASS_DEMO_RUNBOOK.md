@@ -1,6 +1,32 @@
 # Karera classroom demo and staging runbook
 
-## Show the hosted classroom demo
+## Four minutes: when should Karera leave an answer blank?
+
+Use the [protected #57 assistant](https://karera-auth-staging-g6ekxzcnm-phishbusts-projects.vercel.app/account/assistant) with an authorized, disposable account that has **no saved contact or work facts**. Sign in off-screen. Never clear another person's profile. Leave external model consent off. Use the synthetic sentence below, not a real CV. This is a read of a public form and a private Karera review, not a submission.
+
+1. **Start without evidence.** In **Your message**, send `Prepare application for Greenhouse job 8935315002`. Select **Review the Greenhouse application**. Look for GitLab's question about building AI-assisted code review and testing tools. Expect “No matching approved project fact. Karera left this answer blank.” An expired posting or missing question is **not** evidence of abstention. Use the fallback below.
+2. **Approve one fact.** Choose **Review approved work facts**. In **Project contribution** only, paste:
+
+   > I built an AI-assisted code review and testing tool to prevent regressions. It reduced flaky test failures.
+
+   Check the reuse permission and choose **Approve and save work facts**. Wait for “Reviewed work facts are approved for reuse.”
+3. **Repeat the same command** in the assistant. Chat should report **1 project draft** without quoting the fact. Open the review again. Compare the draft with the exact sentence and expand **Show supporting evidence**. The project answer still needs human review. On the rehearsed form the count remained **0 auto-filled, 12 required questions needing attention**.
+4. **Withdraw and recheck.** From **Review approved work facts**, select **Remove approved work facts**. Reopen a fresh review for that job, not a cached tab. The question should be blank again. Sign out. If a fresh review still shows the fact, stop and record the discrepancy without saving any personal data.
+
+**What to say:** “Karera copies a matching, approved fact for review. It doesn't infer experience or mark a draft as complete.” The [rehearsal record](RELEASE_EVIDENCE.md) distinguishes hosted observations from tests. See [additional conversation and campaign checks](CONVERSATIONAL_DEMO_RUNBOOK.md) for a longer session.
+
+## If Preview or the posting is unavailable
+
+Before class, install dependencies from the repository root with Node 22 and pnpm 10.22.0: `pnpm install --frozen-lockfile`. Rehearse both commands below. After installation, they need no account, database, network or provider key.
+
+```sh
+pnpm --filter @karera/web exec vitest run server/assistant/agent.test.ts app/account/application-preview/greenhouse/employer-answer.test.ts
+pnpm --dir apps/web exec vitest run --root ../.. evaluation/q3/draft-replay.test.ts
+```
+
+Show the [matching and abstention examples](../apps/web/app/account/application-preview/greenhouse/employer-answer.test.ts) and the [frozen replay assertions](../evaluation/q3/draft-replay.test.ts) beside the test results. Label this **offline replay**, not a live form or browser test. The tests include an unrelated project and an unapproved profile. Neither supplies an answer.
+
+## Optional public UI tour (simulated)
 
 Open [Karera's class demo](https://karera-class-demo.vercel.app/demo), click **Demo sign-in**, and walk through **Overview → Job tracker → Outreach → Activity**. Change a sample job stage or approve and simulate the Vidco draft to add a timeline entry. Demo sign-in uses only a temporary browser session. No real account, database, generated outreach, or email provider is connected. The public Vercel site is a standalone snapshot, not an automatic release from `main`.
 
