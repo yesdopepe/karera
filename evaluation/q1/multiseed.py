@@ -10,7 +10,7 @@ import sys
 
 from generate_profiles import DIMENSIONS as DOMAINS, fixture_bytes
 from public_labels import CAPTURE, LABELS, coverage, serialize, snapshot
-from rehearsal import ARMS, DIMENSIONS, PAIR_LIMIT, rehearse, sample_pairs, validate_corpus
+from rehearsal import ARMS, REPLAY_ARM, DIMENSIONS, PAIR_LIMIT, rehearse, sample_pairs, validate_corpus
 from scoring import ROUNDS, auc, need, paired_ci
 
 PROFILE_SEEDS = (401, 402, 403)
@@ -20,7 +20,7 @@ DRAWS = 2000
 REPORT = Path(__file__).with_name("multiseed.v1.json")
 
 
-def profile_rows(runs):
+def profile_rows(runs, arms=ARMS):
     """Collapse repeat measurements within each synthetic profile before resampling."""
     groups = defaultdict(list)
     for run in runs:
@@ -34,7 +34,7 @@ def profile_rows(runs):
         if not valid:
             continue
         curves = {arm: [fmean(t["arms"][arm]["accuracy"][i] for t in valid) for i in range(ROUNDS)]
-                  for arm in ARMS}
+                  for arm in arms}
         rows.append({"seed": seed, "archetype": valid[0]["archetype"], "curves": curves,
                      "auc": {arm: auc(curve) for arm, curve in curves.items()}})
     return rows, {str(n): counts[n] for n in sorted(counts)}
@@ -79,7 +79,8 @@ def coverage_probe(corpus, fixtures):
     }
 
 
-def run_grid():
+def run_grid(selector=None):
+    arms = ARMS if selector is None else (*ARMS, REPLAY_ARM)
     corpus = snapshot(CAPTURE.read_bytes())
     raw = LABELS.read_bytes()
     need(raw == serialize(corpus), "labels differ from the frozen source and codebook")
@@ -87,12 +88,13 @@ def run_grid():
     pairs = {seed: sample_pairs(jobs, seed) for seed in PAIR_SEEDS}
     union = set().union(*pairs.values())
     fixtures = {seed: fixture_bytes(seed) for seed in PROFILE_SEEDS}
-    runs = [rehearse(fixture, raw, pair_seed=seed) for fixture in fixtures.values() for seed in PAIR_SEEDS]
-    rows, histogram = profile_rows(runs)
+    runs = [rehearse(fixture, raw, pair_seed=seed, selector=selector)
+            for fixture in fixtures.values() for seed in PAIR_SEEDS]
+    rows, histogram = profile_rows(runs, arms)
     total = sum(r["profile_count"] * r["held_out_pairs_per_profile"] for r in runs)
     ties = sum(r["oracle_ties_total"] for r in runs)
     policies = {}
-    for arm in ARMS:
+    for arm in arms:
         traces = [t["arms"][arm] for r in runs for t in r["profile_traces"]]
         policies[arm] = {
             "questions_per_draw": sorted({len(t["questions"]) for t in traces}),
@@ -103,7 +105,7 @@ def run_grid():
             "auc": fmean(row["auc"][arm] for row in rows),
             "prediction_ties_by_round": [sum(t["prediction_ties"][i] for t in traces) for i in range(ROUNDS)],
         }
-    return {
+    report = {
         "schema": "karera-q1-key-free-grid/v1",
         "evidence": "Offline rehearsal only. No CV, LLM or human feedback; not the four-arm proposal benchmark.",
         "limitations": [
@@ -135,9 +137,16 @@ def run_grid():
             "profile_seed": r["profile_seed"], "pair_seed": r["pair_seed"],
             "profiles": r["profile_count"], "pairs_per_profile": r["held_out_pairs_per_profile"],
             "profiles_unscored": r["profiles_without_non_tied_pairs"], "oracle_ties": r["oracle_ties_total"],
-            "auc": {arm: r["policies"][arm]["auc"] for arm in ARMS},
+            "auc": {arm: r["policies"][arm]["auc"] for arm in arms},
         } for r in runs],
     }
+    if selector is not None:
+        report["schema"] = "karera-q1-selector-grid/v1"
+        report["evidence"] = "Offline selector replay on partial labels. Not the four-arm proposal benchmark."
+        report["imported_selector_minus_baseline_auc"] = {
+            arm: paired_ci(rows, arm, DRAWS, BOOTSTRAP_SEED, comparator=REPLAY_ARM) for arm in ARMS
+        }
+    return report
 
 
 if __name__ == "__main__":

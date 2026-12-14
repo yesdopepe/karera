@@ -21,6 +21,7 @@ from karera_preference.core import (
 )
 
 ARMS = ("static_prior", "fixed_questions", "deterministic_information_gain")
+REPLAY_ARM = "imported_selector"
 PAIR_LIMIT = 60
 CORPUS_SCHEMA = "karera-q1-labeled-job-snapshot/v1"
 FIXED = BANK[:len(DIMENSIONS)] + tuple(
@@ -124,13 +125,15 @@ def sample_pairs(jobs, pair_seed):
     return random.Random(pair_seed).sample(candidates, min(PAIR_LIMIT, len(candidates)))
 
 
-def rehearse(raw_fixture, raw_corpus=None, *, pair_seed=401, coverage_order=None):
+def rehearse(raw_fixture, raw_corpus=None, *, pair_seed=401, coverage_order=None, selector=None):
     seed, domains, profiles = validate_profiles(raw_fixture)
     policies = ARMS
     if coverage_order is not None:
         need(len(coverage_order) == len(DIMENSIONS) and set(coverage_order) == set(DIMENSIONS),
              "coverage order must be a permutation of the dimensions")
         policies = ARMS + ("coverage_first",)
+    if selector is not None:
+        policies += (REPLAY_ARM,)
     if raw_corpus is None:
         raw_corpus = json.dumps(synthetic_corpus(domains, pair_seed), sort_keys=True).encode()
     corpus = json.loads(raw_corpus)
@@ -148,10 +151,14 @@ def rehearse(raw_fixture, raw_corpus=None, *, pair_seed=401, coverage_order=None
         for arm in policies:
             belief = Belief(domains, {})
             curve, asked, trace, prediction_ties = [], [], [], []
+            history = []
             for turn in range(ROUNDS):
                 # Optional probe: only a feature order from disjoint training jobs
                 # is supplied. After the category questions, use the same EIG rule.
-                if arm == "coverage_first" and turn < len(DIMENSIONS):
+                if arm == REPLAY_ARM:
+                    question = selector(tuple(history))
+                    need(question in BANK and question not in asked, "invalid or repeated selector choice")
+                elif arm == "coverage_first" and turn < len(DIMENSIONS):
                     question = Question(CATEGORY, coverage_order[turn])
                 else:
                     question = select_question(arm, turn, tuple(asked), belief)
@@ -159,6 +166,8 @@ def rehearse(raw_fixture, raw_corpus=None, *, pair_seed=401, coverage_order=None
                     asked.append(question)
                     reply = answer(oracle, question)
                     belief.update(question, reply)
+                    if arm == REPLAY_ARM:
+                        history.append((question.code(), reply))
                     trace.append(question.code())  # No synthetic answers in the question log.
                 state = belief.snapshot()
                 scores = [estimate(state, job, domains) for job in jobs]

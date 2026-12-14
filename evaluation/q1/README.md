@@ -81,6 +81,32 @@ The first result motivated a separate offline diagnostic. For each held-out empl
 
 Coverage first improved early ranking area over pure information gain on these three folds but lost to fixed questions at Commencis. It cannot change round-10 scores versus information gain: only the order of the first five questions changes. All-tied profiles are excluded within each fold. **Not independent validation:** the aggregate pilot informed this hypothesis, and only three employers are available. Freeze this rule before testing a new corpus; do not promote it to a production default on this evidence.
 
+## Offline selection exchange
+
+[selector_replay.py](selector_replay.py) adds one imported question chooser to the three crossed-seed policies. The evaluator alone generates answers, updates beliefs, ranks jobs and computes scores. **This is a selector ablation, not the four methods in the proposal.** The script has no network or credential access requirements.
+
+Run this positive control from the repository root:
+
+```sh
+python evaluation/q1/selector_replay.py --scripted-control > /tmp/q1-fixed.json
+python evaluation/q1/selector_replay.py --score /tmp/q1-fixed.json > /tmp/q1-control.json
+python -m unittest discover -s evaluation/q1 -p test_selector_replay.py
+```
+
+The scripted choices must reproduce the fixed policy exactly, including all ten rounds and the paired area difference of zero. They are **not** model performance.
+
+To use an external selector:
+
+1. Create a private JSON trace with this shape. For actual model choices set `origin` to `model` **before the first request**, replacing `null` with the lowercase SHA-256 of a frozen manifest recording provider, model revision, prompt, decoding settings and retry policy. Keep credentials out. Archive call logs (failures, latency and tokens) separately. The digest binds requests to the declaration but cannot verify what ran.
+
+   ```json
+   {"schema":"karera-q1-selections/v1","origin":"scripted","manifest_sha256":null,"selections":[]}
+   ```
+
+2. Run `python evaluation/q1/selector_replay.py --next /tmp/q1-trace.json > /tmp/q1-requests.json`. Give the chooser **only each individual request's input**, in isolation. It contains the remaining question IDs, total ten-turn budget and ordered answers to earlier choices. A category answer is a vocabulary value. For priority questions +1 means left, −1 right, 0 equal. Ask for exactly one remaining ID. Do not expose evaluator files, other histories, or scores.
+3. Append one object per request to `selections`, e.g. `{"request_sha256":"<copy from request>","question_id":"category:work_mode"}`. The ID must be offered. Never supply answers, predictions or free text. Repeat step 2 until `requests` is empty. Identical observations share one decision across profiles and pair draws; this tests a cached policy, not sampling variance. Duplicates, stale entries and repeated questions fail rather than falling back.
+4. Run `python evaluation/q1/selector_replay.py --score /tmp/q1-trace.json > /tmp/q1-result.json`. Incomplete traces cannot score. The result includes the trace hash, all nine paired draws, curves, tie counts and paired intervals against each baseline. It is intentionally incompatible with the proposal scorer.
+
 ## Next for issue #7
 
 1. Verify licensing and freeze a broader, independently reviewed sample covering all five dimensions, especially task families and company type. Public access alone is not a license. Keep geographic eligibility separate from work arrangement.
