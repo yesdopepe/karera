@@ -33,6 +33,13 @@ globalThis.fetch = async (input, init) => {
     if (request.model !== "fixture/karera" || request.messages?.length !== 2 || request.tools) {
       throw new Error("Unexpected inference fixture payload");
     }
+    if (request.messages[1]?.content === "find remote data engineer or data analyst jobs") {
+      const schema = request.response_format?.json_schema?.schema;
+      if (!schema?.properties?.intent?.enum?.includes("clarify_roles") ||
+          !request.messages[0]?.content?.includes("clarify_roles")) throw new Error("Missing role clarification contract");
+      return Response.json({ choices: [{ finish_reason: "stop", message: { role: "assistant",
+        content: JSON.stringify({ intent: "clarify_roles", role: "unspecified", location: "remote" }) } }] });
+    }
     if (request.messages[1]?.content !== "could help me find a remote data engineer job") {
       return Response.json({}, { status: 503 });
     }

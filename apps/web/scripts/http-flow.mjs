@@ -333,6 +333,21 @@ try {
   assert.equal(legacyLocal.data.leadInterpretation, undefined);
   assert.equal(legacyLocal.data.handoff?.href, politeSearch.data.handoff.href, "legacy local callers retain the same clean search");
   console.log("PASS default-on hosted-route model fixture and legacy local fallback, no network");
+  const roleChoice = "Find remote data engineer or data analyst jobs";
+  const clarification = await ask([roleChoice]);
+  assert.equal(clarification.status, 200);
+  assert.deepEqual(clarification.data.leadInterpretation, { intent: "clarify_roles", role: "unspecified", location: "remote" });
+  assert.equal(clarification.data.handoff, undefined);
+  assert.deepEqual(clarification.data.suggestions, ["Data engineer", "Data analyst"]);
+  const selectedRole = await request("/api/assistant", { method: "POST", cookie: owner.cookie, body: {
+    turns: [roleChoice, clarification.data.suggestions[0]],
+    priorLeadInterpretations: [{ turn: 0, intent: clarification.data.leadInterpretation }],
+  } });
+  assert.equal(selectedRole.status, 200);
+  assert.equal(selectedRole.data.handoff?.href, politeSearch.data.handoff.href);
+  assert.match(selectedRole.data.text, /Data Engineer \(HTTP fixture\) at GitLab/);
+  assert.ok(selectedRole.data.suggestions.includes(prepare));
+  console.log("PASS model-driven role clarification → selected role → matching board result");
   const approvedEmail = "approved-flow@example.invalid";
   const approvedDetails = { portfolioUrl: "https://portfolio.example.invalid/karera-http",
     linkedinUrl: "https://www.linkedin.com/in/karera-http-example", earliestStartDate: "2031-04-15", residenceCountry: "Türkiye" };

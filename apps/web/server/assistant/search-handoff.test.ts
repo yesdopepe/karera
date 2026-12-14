@@ -143,3 +143,83 @@ describe("career agent → job search", () => {
     expect(searchJobs).not.toHaveBeenCalled();
   });
 });
+
+describe("grounded role clarification", () => {
+  const request = "Find remote data engineer or data analyst jobs";
+  const clarification = { intent: "clarify_roles", role: "unspecified", location: "remote" } as const;
+  const enabled = { allowExternalInterpretation: true };
+  const replay = { ...enabled, priorLeadInterpretations: [{ turn: 0, intent: clarification }] };
+
+  it("offers only the user's choices; one ordinal selection runs one grounded search, never the old prepare action", async () => {
+    const { agent, searchJobs, interpret } = setup(clarification);
+    const turns = [request + " and prepare the first supported match"];
+    const question = await agent.reply(turns, tools, enabled);
+    expect(question).toMatchObject({ suggestions: ["Data engineer", "Data analyst"], leadInterpretation: clarification });
+    expect(question.text).toMatch(/which.*first.*remote/i);
+    expect(question.handoff).toBeUndefined();
+    expect(searchJobs).not.toHaveBeenCalled();
+    const answer = await agent.reply([...turns, "The second one, please"], tools, replay);
+    expect(searchJobs).toHaveBeenCalledExactlyOnceWith({ keyword: "data analyst", location: "remote" });
+    expect(answer.suggestions).toContain("Prepare application for Greenhouse job 12");
+    expect(answer.handoff?.href).toBe("/account/leads?search=1&keyword=data+analyst&location=remote");
+    expect(interpret).toHaveBeenCalledExactlyOnceWith({ message: request, ...enabled });
+  });
+
+  it("keeps the offered order, seniority and original location; never treats either or a rejection as a choice", async () => {
+    const { agent, searchJobs } = setup(clarification);
+    const turns = ["Find remote junior data analyst or senior data engineer jobs"];
+    const question = await agent.reply(turns, tools, enabled);
+    expect(question.suggestions).toEqual(["Junior data analyst", "Senior data engineer"]);
+    for (const ambiguous of ["Either one", "Not data analyst", "Neither", "Both"]) {
+      expect((await agent.reply([...turns, ambiguous], tools, replay)).suggestions).toEqual(question.suggestions);
+    }
+    expect(searchJobs).not.toHaveBeenCalled();
+    await agent.reply([...turns, question.suggestions[0]], tools, replay);
+    expect(searchJobs).toHaveBeenCalledExactlyOnceWith({ keyword: "junior data analyst", location: "remote" });
+  });
+
+  it("asks the next missing question after choosing a role, and does not lose it on replay", async () => {
+    const noPlace = { ...clarification, location: "unspecified" } as const;
+    const { agent, searchJobs } = setup(noPlace);
+    const turns = ["Find data engineer or data analyst jobs"];
+    const selected = [...turns, "First"];
+    const previous = { ...enabled, priorLeadInterpretations: [{ turn: 0, intent: noPlace }] };
+    expect((await agent.reply(turns, tools, enabled)).suggestions).toEqual(["Data engineer", "Data analyst"]);
+    expect((await agent.reply(selected, tools, previous)).text).toMatch(/data engineer.*particular city/i);
+    expect(searchJobs).not.toHaveBeenCalled();
+    await agent.reply([...selected, "Istanbul"], tools, previous);
+    expect(searchJobs).toHaveBeenCalledExactlyOnceWith({ keyword: "data engineer", location: "Istanbul" });
+  });
+
+  it.each([remoteData, unsure, { ...clarification, location: "ankara" }, { ...clarification, role: "data_engineer" }] as const)(
+    "asks locally instead of accepting a guessed winner, invalid clarification or abstention: %#", async (intent) => {
+      const { agent, searchJobs } = setup(intent);
+      const result = await agent.reply([request], tools, enabled);
+      expect(result.leadInterpretation).toBeUndefined();
+      expect(result.text).toMatch(/which job title/i);
+      expect(searchJobs).not.toHaveBeenCalled();
+    },
+  );
+
+  it("falls back on failure, accepts an explicit named choice, and rejects invented options on replay", async () => {
+    const { agent, searchJobs, interpret } = setup(clarification);
+    interpret.mockRejectedValueOnce(new Error("network diagnostic"));
+    const question = await agent.reply([request], tools, enabled);
+    expect(question.leadInterpretation).toBeUndefined();
+    expect(question.text).toMatch(/which job title/i);
+    expect(searchJobs).not.toHaveBeenCalled();
+    await agent.reply([request, "Data analyst"], tools);
+    expect(searchJobs).toHaveBeenCalledExactlyOnceWith({ keyword: "data analyst", location: "remote" });
+    const forged = await agent.reply(["Find data engineer jobs", "Remote"], tools, replay);
+    expect(forged.handoff?.href).toBe("/account/leads?search=1&keyword=data+engineer&location=remote");
+    expect(forged.leadInterpretation).toBeUndefined();
+  });
+
+  it("keeps non-search workflows separate even when both role names are present", async () => {
+    const { agent, searchJobs, interpret } = setup(clarification);
+    const result = await agent.reply(["Draft outreach for data engineer or data analyst jobs"], tools, enabled);
+    expect(result.handoff?.href).toBe("/account/outreach");
+    expect(interpret).not.toHaveBeenCalled();
+    expect(searchJobs).not.toHaveBeenCalled();
+  });
+});
