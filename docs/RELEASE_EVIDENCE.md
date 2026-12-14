@@ -16,6 +16,27 @@
 
 No employer submission or Gmail send took place. This was not an audit of the hosted migration ledger, an external model benchmark or a test of saved-task recovery. A live posting may change. Repeat the checks on the final integrated build before claiming release readiness.
 
+## Integrated classroom release gate
+
+**Signed-in rehearsal, 14 December 2026:** On the [combined protected Preview](https://karera-auth-staging-igi5hlpsn-phishbusts-projects.vercel.app/account/assistant), a reused synthetic account signed in and later signed out. The two-role prompt offered both choices without attributing the first turn to Together. Selecting Data Engineer kept the remote filter and returned no matches rather than the unrelated database jobs. Together interpretation was accepted on the selected-role turn. Separately opened one known live Greenhouse form for private review without writing to the employer. Approved a campaign for one fixed synthetic recipient; reload retained the same receipt with zero emails sent and zero jobs scheduled. The fact-withdrawal rehearsal above is still evidence from #57, not this integrated check. If the live posting changes, use the clearly labeled offline replay.
+
+The [integrated source snapshot](https://github.com/yesdopepe/karera/tree/7c0b4c5de645a8a74c5703f7440c2f193307bcba)
+was deployed to the [combined protected Preview](https://karera-auth-staging-igi5hlpsn-phishbusts-projects.vercel.app/account/assistant) and includes [role choices that survive provider fallback](https://github.com/yesdopepe/karera/pull/67)
+and the [Data Engineer title-filter regression](https://github.com/yesdopepe/karera/pull/68).
+The combined local build passed 294 web tests against disposable PostgreSQL,
+authenticated HTTP checks and a mobile-width browser run with upstream fixtures.
+The [#68 CI](https://github.com/yesdopepe/karera/actions/runs/49374399002)
+and [Compose smoke](https://github.com/yesdopepe/karera/actions/runs/49374399044)
+are separate checks, not a hosted rehearsal.
+
+On the earlier [#64 protected build](https://karera-auth-staging-cxysihz7b-phishbusts-projects.vercel.app/account/assistant),
+the two-role prompt used local fallback. A subsequent Data Engineer message
+showed an accepted Together interpretation and kept the remote filter; one live
+Greenhouse application review opened without submission. Some returned titles
+were too broad. This is why the integrated role-choice and search fixes need
+their own rehearsal. Neither the provider badge nor the rehearsal measures
+credit consumption. No live outreach delivery was tested.
+
 ## Ten-minute presentation
 
 | Time | Show |
@@ -49,7 +70,7 @@ bash evaluation/release/reproduce.sh "$out/results"
 cat "$out/results/SCOPE.txt" "$out/results/checkout-revision.txt"
 ```
 
-On #57 this runs the **earlier synthetic Q1 baseline** (50 profiles, 36 synthetic jobs and three pair seeds), Q2 pilot tests and the fixed Q3 replay. The recorded adapter revision is distinct from the checkout revision. Run the [two fallback commands](CLASS_DEMO_RUNBOOK.md) for the draft supplement. The #58 result requires its [pinned code and report](https://github.com/yesdopepe/karera/tree/0d33e8829896c85a39bc2e17d8ba85f2305ef879/evaluation/q1) and `python3 evaluation/q1/multiseed.py --check`. The [#59 database test](https://github.com/yesdopepe/karera/blob/ce94deac5280b7d0913c3155c5124c4c907f4058/docs/outreach-source-research.md) requires disposable local PostgreSQL, not the hosted Preview.
+The script replays the earlier synthetic Q1 baseline and verifies the newer pinned public-label and label-bias reports. It checks Q2 fixture/source scoring and Q3 static forms and draft replay separately. The output records the checkout revision and whether the tracked working tree is clean, with a SHA-256 manifest for the exported files. Verify it from the output directory with `sha256sum -c SHA256SUMS`. The script requires pinned dependencies installed in advance and does not call a model, hosted database, employer form or email provider.
 
 ## Requirement status
 
@@ -60,8 +81,23 @@ On #57 this runs the **earlier synthetic Q1 baseline** (50 profiles, 36 syntheti
 | R3 Preference learning | Three-policy synthetic preference replays | Final Q1 or a gain over baselines in real use |
 | R4 Job store | Public feed discovery | Complete ingestion/history and published Q1 gold corpus based on this evaluation |
 | R5 Contact/channel | Source-linked pilot claims and fail-closed unsupported claims | General validated contact discovery |
-| R6 Campaign | Idempotent dry-run receipt | Delivery, retry safety and reply/bounce cancellation |
+| R6 Campaign | Idempotent dry-run receipt and [synthetic lost-response recovery](OUTREACH_CAMPAIGN_DRY_RUN.md#failure-boundary-response-lost-after-commit): one audit, no queued jobs | Live dispatch, provider-event ingestion, delivery deduplication and the cancellation latency target |
 | R7 Applications | Static discovery and exact approved-value preparation | Full browser automation or 85% accuracy |
 | R8 Safety | Known local sign-in/ownership checks, review-only application and outreach paths | Completed production security assessment |
 
-Keep [#15](https://github.com/yesdopepe/karera/issues/15) open for the final integrated rehearsal, full Q1/Q2 evaluation, campaign fault injection and load results, and security review. Do not tag v1.0 based on this package.
+## Remaining proposal gates
+
+Treat the [DOCX proposal](proposal/230291603_YamenKASHKASH.docx) as the source of
+truth; an issue’s closed label is not acceptance evidence.
+
+| Area | Next evidence needed |
+|---|---|
+| [#15 Classroom package](https://github.com/yesdopepe/karera/issues/15) | Consolidate the dated rehearsal, benchmark results and scope limits into the final report and recording. The local load and fault checks are useful but do not establish production behavior. |
+| [#7 Q1](https://github.com/yesdopepe/karera/issues/7) | Freeze broader independent job labels and compare all four policies; report learning-curve area, round-10 pair accuracy against 0.75 and seed uncertainty. |
+| [#10 Q2](https://github.com/yesdopepe/karera/issues/10) and [#1](https://github.com/yesdopepe/karera/issues/1) | Independently annotate and freeze 12 company-role cases before scoring. The [Cloudflare candidate](../evaluation/outreach/public-cases/cloudflare-platform-engineering.json) is an annotation, not a scored draft or contact result. |
+| [#11 Campaign](https://github.com/yesdopepe/karera/issues/11) | Verify approval-bound controlled delivery and reply/bounce cancellation timing only when a test transport/account is authorized. Classroom demo stays simulated. |
+| [#12 ATS](https://github.com/yesdopepe/karera/issues/12) | Closed in GitHub with no closure comment, but the frozen replay is below 85% and no live form entry, controlled submission or dynamic validation was demonstrated. [#65](https://github.com/yesdopepe/karera/pull/65) adds an isolated expected-year suggestion with new writes disabled by default; it does not close the proposal gate. |
+| [#9 Agent](https://github.com/yesdopepe/karera/issues/9), [#13 security](https://github.com/yesdopepe/karera/issues/13), [#16 hosted parity](https://github.com/yesdopepe/karera/issues/16) | Keep review-only behavior, document outstanding dispatch approval gates, and verify authorized runtime configuration and migration provenance before claiming production readiness. |
+| [#5 Design](https://github.com/yesdopepe/karera/issues/5) | Use the [offline prototype](mockups/prototype.html) for the class walkthrough; do not present it as the proposal’s native Figma deliverable. |
+
+Keep #15 open. Do not tag v1.0 based on this prototype package.
