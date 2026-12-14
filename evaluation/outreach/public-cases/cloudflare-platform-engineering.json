@@ -1,0 +1,56 @@
+{
+  "id": "cloudflare-platform-engineering",
+  "annotation": {
+    "company": "Cloudflare",
+    "role": "Platform engineering",
+    "draftExpected": true,
+    "support": [
+      {
+        "text": "Cloudflare documents Workers as a serverless platform for deploying applications across its global network.",
+        "source": {
+          "url": "https://developers.cloudflare.com/workers/",
+          "capturedAt": "2026-12-14T19:19:44Z",
+          "snapshotSha256": "e0cc521380c4508e9c78bab51355760dd923d8838d3c826c6172ed4cbc4e4db3"
+        },
+        "evidenceSha256": [
+          "0ba728c7966f5a1bf58b5cb02d2a892a48e681ccfcb8c69d144b1af611f2265a",
+          "216bf9c6abf950139b07c3b87af2ff6b685b0ae189bc5e82ebc4e99170945316"
+        ]
+      }
+    ],
+    "suitableChannels": [
+      {
+        "id": "cloudflare-careers",
+        "url": "https://www.cloudflare.com/careers/",
+        "source": {
+          "url": "https://www.cloudflare.com/about-overview/",
+          "capturedAt": "2026-12-14T19:19:44Z",
+          "snapshotSha256": "e8962a724875ac989310bdca6e02d92900d9fa24bf6a94fbd0b3bfb40c16db86"
+        },
+        "verification": "linked-from-official-site",
+        "reason": "The company About page links to Cloudflare Careers, which directs visitors to open positions. This is a browse-only route, not a recipient."
+      }
+    ],
+    "rejectedClaims": [
+      "Cloudflare is hiring junior engineers for Workers in Türkiye.",
+      "The Workers team welcomes unsolicited email applications."
+    ]
+  },
+  "excerpts": {
+    "claim": [
+      "Cloudflare Workers",
+      "A serverless platform for building, deploying, and scaling apps across Cloudflare's global network"
+    ],
+    "channel": [
+      "Take a look at our open positions",
+      "https://www.cloudflare.com/careers/"
+    ]
+  },
+  "unknowns": [
+    "Current vacancy for the target role",
+    "Seniority and location eligibility",
+    "Recruiter or mailbox",
+    "Permission to contact"
+  ],
+  "observation": null
+}

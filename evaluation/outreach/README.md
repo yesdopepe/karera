@@ -71,6 +71,30 @@ supported. `correctAbstentions` counts only explicit blocks among cases labeled
 not to draft, and `unexpectedDrafts` counts emitted drafts in those cases. The
 positive-only report has no such denominator; its control results are separate.
 
+## One independent public annotation, not an app result
+
+[Cloudflare / platform engineering](./public-cases/cloudflare-platform-engineering.json)
+is a candidate for the future freeze. The nested `annotation` follows
+[`$defs.case`](./q2-gold.schema.json); the complete 12-case set is **not** populated.
+No generated draft, ranked channel, submission, contact details or send receipt
+was collected. `observation: null` is intentional. Do not feed the labels back
+as predictions or add this row to the ikas success counts.
+
+Manual review (2026-12-14): read the [Workers overview](https://developers.cloudflare.com/workers/)
+heading and opening description, then follow the open-positions link on
+[About](https://www.cloudflare.com/about-overview/) to [Careers](https://www.cloudflare.com/careers/).
+The destination is a general browse-only route. The rejected statements are
+unsupported by these sources, not assertions about whether a particular job exists.
+
+The capture time records review, not page publication. Digests cover **excerpt
+snapshots**, not raw responses: SHA-256 of exact UTF-8 fragments joined by a
+single LF without trailing LF. For the channel the two fragments are the visible
+link label and resolved destination. The Node test above replays the pinned
+excerpts offline and checks that altered, partial or absent captures are
+unavailable. The matcher checks identity, not entailment or present-day freshness.
+If a page changes, review the new wording and record a new dated annotation;
+do not silently regenerate hashes to match a run.
+
 ## Final 12-case annotation format (not populated)
 
 [`q2-gold.schema.json`](./q2-gold.schema.json) defines a frozen 12-case set. The reviewer should
