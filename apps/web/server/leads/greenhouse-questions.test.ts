@@ -108,6 +108,31 @@ describe("public Greenhouse application questions", () => {
     expect(review.requiredOutstanding).toBe(1);
   });
 
+  it("allows the trailing ASCII space on GitLab 8935315002 without trusting display normalization", async () => {
+    const jobId = "8935315002";
+    const text = field("question_39446330002", "textarea");
+    const label = aiReviewToolQuestionLabel + " ";
+    const result = await reader(body([
+      question(label, [text]),
+      question(" " + label, [text]),
+      question(label.replace("code review", "code  review"), [text]),
+      question("Extra: " + label, [text]),
+      question(label + "and your age", [text]),
+      question(label + "<br>", [text]),
+      question(label + "&nbsp;", [text]),
+      question(label + "\u200b", [text]),
+      question(label + "\u00a0", [text]),
+      question(label, [field(text.name)]),
+      { label, fields: [text] },
+    ], { id: Number(jobId), absolute_url: "https://job-boards.greenhouse.io/gitlab/jobs/" + jobId }))(jobId);
+    if (result.status !== "ready") throw new Error("Expected parsed questions");
+    expect(result.questions.filter(q => q.draftKind).map(q => q.id)).toEqual(["question-1", "question-2"]);
+    expect(result.questions[0]).toMatchObject({
+      label: aiReviewToolQuestionLabel, required: true, draftKind: "ai_review_tool", suggest: null,
+    });
+    expect(buildReview(result.questions.slice(0, 1), blankDraft)).toMatchObject({ ready: 0, requiredOutstanding: 1 });
+  });
+
   it("prepares an exact published residence option from an approved fact only", async () => {
     const option = (label: string) => ({ label, value: 1 });
     const single = (values: unknown[]) => [{ ...field("question_123", "multi_value_single_select"), values }];

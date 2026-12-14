@@ -26,6 +26,8 @@ The Greenhouse adapter detected all 76 observed required groups and prepared 30 
 
 Product revision `1947a401333f1bd43b9f31e122ab4cc155d00a20`: **15/15 forms replayed; 130/130 confirmed required groups detected; 55/130 (42.31%) approved answers prepared correctly**. Greenhouse: 30/76. Lever: 25/54. The other 75 required groups stayed manual, with zero unsafe suggestions and zero writes. Six conditional Lever groups remained outside the initially confirmed required denominator. Optional/generic groups can differ, including deliberately redacted Greenhouse compliance labels; do not read 130/130 as perfect coverage of every form control.
 
+**Why the score is capped:** the frozen profile has approved targets for just 55 required groups (30 Greenhouse, 25 Lever), all 55 matched. Meeting 85% on 130 groups would take at least 111 correct answers, 56 more than this profile can support. Keep the denominator intact. Evaluate a richer independently labelled profile as a separate arm; never infer sensitive declarations, count review drafts or relabel manual decisions to meet the target.
+
 The same approved synthetic facts were used for both providers. Seven Lever responses changed byte digests on repeat capture; the independent extractor confirmed the exact same normalized group metadata before the new digests were frozen and the actual adapter ran against those bytes. All eight Greenhouse byte digests were unchanged.
 
     node evaluation/q3/real-score.mjs \
@@ -42,3 +44,22 @@ For an adapter rerun, keep the matching raw response files outside Git and name 
 - The synthetic profile intentionally contains only approved name, contact, LinkedIn and residence facts. Exams, degree status, current employer, GPA, file uploads, location/eligibility widgets, consent and unsupported prose stay manual. Exact answers are recorded only on matching confirmed fields. Neither real personal data nor model credentials are needed.
 - Each observation must identify a matching form and the same capture digest, following an explicit bridge from provider adapter IDs to independent source group IDs. Group labels use NFC + whitespace normalization; answer values use exact string equality. A stale digest, duplicate ID, unmapped/unknown field, or missing replay is never treated as a passed score. A missing required group or manual handoff cannot count as filled; non-null values outside the approved target set are counted as unsafe suggestions.
 - For a Lever adapter replay, collect and freeze a new reviewed snapshot and its predictions from the **same** captured HTML instance, or use reviewed frozen sanitized replay inputs. Do not claim an old digest if a new page capture changed, even if only tracking content changed. Keep the older baseline available for comparison. Record separately whether the chooser verified exact option values and whether a local simulated browser can fill without submitting.
+
+## Project drafts are review-only (separate offline regression)
+
+Run from the repository root with the workspace dependencies installed:
+
+    pnpm --dir apps/web exec vitest run --root ../.. evaluation/q3/draft-replay.test.ts
+
+On revision `0b9a369`, the test reconstructed 123 Greenhouse core question groups from the frozen labels, control types, field names and required flags. An in-memory response feeds the production question reader. The test specifies the expected posting/question IDs separately, without taking them from the reader. It checks verbatim approved project text, evidence quotes, missing details, review counts and the absence of a ready answer for each draft.
+
+| Posting split | Core groups | Group × profile trials | Review drafts | Drafts counted ready |
+| --- | ---: | ---: | ---: | ---: |
+| Two postings with supported prompts | 32 | 256 | 3 | 0 |
+| Six disjoint control postings | 91 | 728 | 0 | 0 |
+
+Eight synthetic profiles were each tried against every group. The Ruby deployment example matched `8916232002:q14`; the Rust review/testing workflow matched `8935315002:q15`. A separate Go CLI example matched the same release question and explicitly lacked an outcome. No approval, skills without a project, unrelated work, ambiguous ownership and sensitive content produced no drafts. The other 981 pairs stayed manual **in the project-draft path**, not necessarily in contact preparation.
+
+These are two known exact prompts and three expected drafts across different profiles, not three additional filled fields. The control split tests unwanted drafting, not generalization to unseen positive prompts. Repeated questions and synthetic profiles are not independent applicants. The reconstruction lacks original bytes, choice lists, hidden fields and supplemental sections. It does not rerun the full adapter score, access employers, use a model, fill a browser or submit anything. The archived **55/130** is unchanged; neither measurement demonstrates the 85% no-manual-intervention target.
+
+**Raw-label caveat:** the frozen inventory normalizes whitespace. It did not expose a trailing ASCII space on the live `8935315002:q15` label that prevented recognition on `0b9a369`. The separate reader regression in `apps/web/server/leads/greenhouse-questions.test.ts` reproduces this raw spelling. Matching now permits outer ASCII spaces only; the display label, HTML stripping and internal whitespace normalization are not used to grant draft eligibility.

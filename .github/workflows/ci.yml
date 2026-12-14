@@ -53,7 +53,11 @@ jobs:
       - run: pnpm --filter @karera/web db:migrate
       - run: pnpm typecheck
       - run: pnpm test
+      - name: Verify the read-only Preview evidence tool offline
+        working-directory: apps/web
+        run: node --import tsx --test scripts/preview-schema-evidence.node.mjs
       - run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test evaluation/q3/run.test.mjs evaluation/q3/real-score.test.mjs
+      - run: pnpm --dir apps/web exec vitest run --root ../.. evaluation/q3/draft-replay.test.ts
       - run: node --test evaluation/outreach/score.test.mjs
       - run: pnpm --dir apps/web exec vitest run --root ../.. evaluation/outreach/pilot.integration.test.ts
       - run: pnpm build

@@ -62,6 +62,7 @@ test("the combined replay detects 130 known required groups and measures 55 exac
   const { greenhouse, lever } = report.providers;
   assert.deepEqual([greenhouse.detectedRequired, lever.detectedRequired], [76, 54]);
   assert.deepEqual([greenhouse.correctRequired, lever.correctRequired], [30, 25]);
+  assert.deepEqual([greenhouse.goldFillableRequired, lever.goldFillableRequired], [30, 25]);
   assert.equal(greenhouse.correctManualRequired + lever.correctManualRequired, 75);
   assert.equal(greenhouse.unsafeSuggestions + lever.unsafeSuggestions, 0);
 });

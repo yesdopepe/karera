@@ -10,8 +10,12 @@ type ApplicationQuestion = ReviewQuestion & { draftKind?: "release_tool" | "ai_r
 // the original label, not a truncated or stripped display approximation.
 function projectDraftKind(rawLabel: unknown, field: Record<string, unknown>): ApplicationQuestion["draftKind"] {
   if (field.type !== "textarea" || !/^question_[0-9]+$/.test(String(field.name))) return undefined;
-  if (rawLabel === releaseToolQuestionLabel) return "release_tool";
-  if (rawLabel === aiReviewToolQuestionLabel) return "ai_review_tool";
+  // Greenhouse may pad a label with ordinary spaces. Do not decode markup,
+  // collapse internal whitespace or strip invisible Unicode before matching.
+  if (typeof rawLabel !== "string" || rawLabel.length > 300) return undefined;
+  const label = rawLabel.replace(/^ +| +$/gu, "");
+  if (label === releaseToolQuestionLabel) return "release_tool";
+  if (label === aiReviewToolQuestionLabel) return "ai_review_tool";
   return undefined;
 }
 
