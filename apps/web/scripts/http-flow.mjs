@@ -309,6 +309,15 @@ try {
   assert.match(leadHandoff.data.text, /Some boards were unavailable/);
   const prepare = "Prepare application for Greenhouse job 6543219870";
   assert.ok(leadHandoff.data.suggestions.includes(prepare));
+  const politeSearch = await ask(["Could you help me find a remote data engineer job?"]);
+  assert.equal(politeSearch.status, 200);
+  assert.equal(politeSearch.data.handoff?.href, "/account/leads?search=1&keyword=data+engineer&location=remote");
+  assert.match(politeSearch.data.text, /Data Engineer \(HTTP fixture\) at GitLab/);
+  assert.ok(politeSearch.data.suggestions.includes(prepare));
+  const politeLeadsPage = await browserPage(politeSearch.data.handoff.href, owner.cookie);
+  assert.equal(politeLeadsPage.status, 200);
+  assert.ok(politeLeadsPage.html.includes("Data Engineer (HTTP fixture)"), "Job Leads page uses the same clean filters");
+  console.log("PASS polite search → matching job → signed-in Job Leads page with the model disabled");
   const approvedEmail = "approved-flow@example.invalid";
   const approvedDetails = { portfolioUrl: "https://portfolio.example.invalid/karera-http",
     linkedinUrl: "https://www.linkedin.com/in/karera-http-example", earliestStartDate: "2031-04-15", residenceCountry: "Türkiye" };
@@ -336,11 +345,25 @@ try {
   assert.equal(ownReview.status, 200);
   assert.ok(ownReview.html.includes(approvedEmail), "owner’s review can include the approved email");
   assert.match(ownReview.html, /single choice \(2 options\)/);
+  assert.match(ownReview.html.replaceAll("<!-- -->", ""), /5 auto-filled · 1 required question needs attention/);
+  assert.match(ownReview.html, /<input[^>]*type="email"[^>]*readOnly=""[^>]*value="[^"]+"/i);
+  assert.match(ownReview.html, /<select[^>]*disabled=""[^>]*><option[^>]*selected=""[^>]*>Turkey<\/option>/i);
+  assert.match(ownReview.html, /Recheck published questions/);
+  assert.doesNotMatch(ownReview.html, /<form\b|<input[^>]*type="file"|<button[^>]*type="submit"/i);
   assert.match(ownReview.html, />Turkey</, "the review uses the exact published option label");
   for (const [key, value] of Object.entries(approvedDetails)) {
     if (key !== "residenceCountry") assert.ok(ownReview.html.includes(value), "owner’s review includes approved " + key);
     assert.ok(!JSON.stringify(prepared.data).includes(value), "chat excludes approved " + key);
   }
+  const changingPath = "/account/application-preview/greenhouse/6543219871";
+  const firstView = await browserPage(changingPath, owner.cookie);
+  assert.match(firstView.html.replaceAll("<!-- -->", ""), /1 auto-filled · 0 required questions need attention/);
+  assert.ok(firstView.html.includes(approvedEmail));
+  const recheckedView = await browserPage(changingPath, owner.cookie);
+  assert.equal(recheckedView.status, 200);
+  assert.match(recheckedView.html.replaceAll("<!-- -->", ""), /0 auto-filled · 1 required question needs attention/);
+  assert.match(recheckedView.html, /Preferred contact address/);
+  assert.ok(!recheckedView.html.includes(approvedEmail), "changed metadata must discard the prior suggestion");
   const peerReview = await browserPage(previewPath, other.cookie);
   assert.equal(peerReview.status, 200);
   assert.doesNotMatch(peerReview.html, />Turkey</, "the peer has no suggested residence");
@@ -377,6 +400,56 @@ try {
     assert.ok(!leverPeer.html.includes(`<p>${notShown}</p>`), "peer cannot see owner’s matched values");
   }
   console.log("PASS authenticated Lever contact preview, provider limits and account isolation");
+
+  // Two real prompt shapes on one synthetic posting. An approval for one
+  // question must not fill the other, or an unrelated eligibility question.
+  const projectPath = "/account/application-preview/greenhouse/6543219872";
+  const projectCommand = "Prepare application for Greenhouse job 6543219872";
+  const aiProject = "I built an AI-assisted code review and testing tool to prevent regressions. It reduced flaky test failures.";
+  const releaseProject = "I built a CI/CD release tool in Go to reduce rollback delays. It cut rollback time from 20 to 8 minutes.";
+  const projectCanary = /flaky test failures|rollback delays|20 to 8 minutes|CI\/CD release tool in Go|I built an AI-assisted/i;
+  const seedProject = async (project) => {
+    const facts = { role: "", skills: "", project };
+    const patch = { kareraApplicationCvFactsV1: { v: 1, approvedAt: new Date().toISOString(), facts } };
+    const updated = await pool.query("update candidate_profiles set profile_data = profile_data || $2::jsonb where user_id = $1",
+      [owner.id, JSON.stringify(patch)]);
+    assert.equal(updated.rowCount, 1);
+  };
+  const copyDraft = /aria-label="Copy employer question draft"/g;
+  const checkNoProject = async (cookie) => {
+    const page = await browserPage(projectPath, cookie);
+    assert.equal(page.status, 200);
+    assert.match(page.html, /No matching approved project fact/);
+    assert.doesNotMatch(page.html, projectCanary);
+    assert.equal(page.html.match(copyDraft)?.length ?? 0, 0);
+  };
+  await checkNoProject(owner.cookie);
+  for (const project of [aiProject, releaseProject]) {
+    await seedProject(project);
+    const preparation = await ask([projectCommand]);
+    assert.equal(preparation.status, 200);
+    assert.equal(preparation.data.handoff?.href, projectPath);
+    assert.match(preparation.data.text, /1 project draft from approved work facts/);
+    assert.match(preparation.data.text, /0 of 3 answers ready; 3 confirmed required questions still need review/);
+    assert.doesNotMatch(JSON.stringify(preparation.data), projectCanary);
+    const page = await browserPage(projectPath, owner.cookie);
+    assert.equal(page.status, 200);
+    assert.ok(page.html.includes(project), "the owner's approved fact is available on the review page");
+    assert.ok(!page.html.includes(project === aiProject ? releaseProject : aiProject), "old approval is not reused");
+    const supportedIndex = project === aiProject ? 2 : 1;
+    assert.ok(page.html.includes(`href="#greenhouse-review-question-${supportedIndex}"`), "draft link targets the matching prompt");
+    assert.match(page.html, /Describe your work authorization\.<\/h3><span[^>]*>Answer on Greenhouse<\/span>/);
+    assert.match(page.html, /Show supporting evidence/);
+    assert.equal(page.html.match(copyDraft)?.length, 1, "only the supported question with matching evidence gets a draft");
+    assert.doesNotMatch(page.html, /<form\b|<input[^>]*type="file"|<button[^>]*type="submit"/i);
+  }
+  await checkNoProject(other.cookie);
+  const peerDraft = await request("/api/assistant", { method: "POST", body: { turns: [projectCommand] }, cookie: other.cookie });
+  assert.equal(peerDraft.status, 200);
+  assert.equal(peerDraft.data.handoff?.href, projectPath);
+  assert.doesNotMatch(peerDraft.data.text, /1 project draft/);
+  assert.doesNotMatch(JSON.stringify(peerDraft.data), projectCanary);
+  console.log("PASS project evidence is owner-only; unsupported prompts stay blank and drafts are not ready fields");
 
   if (process.env.KARERA_APPLICATION_RUNS === "1") {
     const path = "/api/assistant/application-task";
@@ -425,7 +498,30 @@ try {
     assert.equal((await request(path, { method: "POST", cookie: owner.cookie, body: { action: "remove", runId: id } })).data.task, null);
     assert.equal((await request(path, { cookie: owner.cookie })).data.task, null);
     console.log("PASS account-owned task discovery, duplicate start, location, review, and removal over HTTP");
+
+    const projectRunId = randomUUID();
+    const projectTask = await request(path, { method: "POST", cookie: owner.cookie, body: {
+      action: "start", runId: projectRunId, goal: { role: "release engineer", location: "Remote" },
+    } });
+    assert.equal(projectTask.status, 200);
+    const summary = projectTask.data.task.review;
+    assert.equal(summary.jobId, "6543219872");
+    assert.equal(summary.projectDraftCountAtPreparation, 1);
+    assert.equal(summary.preparedCount, 0);
+    assert.equal(summary.outstandingRequired.length, 3);
+    assert.ok(summary.outstandingRequired.includes("Describe your work authorization."));
+    assert.doesNotMatch(JSON.stringify(projectTask.data), projectCanary);
+    assert.equal((await request(path, { cookie: other.cookie })).data.task, null);
+    const blobs = await pool.query("select encode(blob, 'escape') as bytes from karera_agent.checkpoint_blobs where thread_id = $1",
+      [projectRunId]);
+    assert.ok(blobs.rowCount > 0);
+    assert.doesNotMatch(JSON.stringify(blobs.rows), projectCanary);
+    assert.equal((await request(path, { method: "POST", cookie: owner.cookie, body: { action: "remove", runId: projectRunId } })).data.task, null);
+    console.log("PASS application task reports draft count without persisting the project answer");
   }
+  await pool.query("update candidate_profiles set profile_data = profile_data - 'kareraApplicationCvFactsV1' where user_id = $1", [owner.id]);
+  await checkNoProject(owner.cookie);
+  assert.doesNotMatch((await ask([projectCommand])).data.text, /1 project draft/);
 
   const campaign = await ask(["Plan a campaign"]);
   assert.equal(campaign.data.handoff?.href, "/account/outreach/campaign");

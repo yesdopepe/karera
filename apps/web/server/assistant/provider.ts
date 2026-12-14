@@ -7,7 +7,7 @@ import {
 type Topic = "leads" | "application" | "outreach" | "campaign" | "profile";
 type WorkMode = "remote" | "hybrid" | "on-site";
 type WorkModePreference = { mode: WorkMode | null; excluded: WorkMode[]; clarify: boolean };
-type SearchState = { role: string; location: string | null; workModeQuestion: WorkModePreference | null };
+type SearchState = { role: string; location: string | null; workModeQuestion: WorkModePreference | null; clarifyPlace: boolean };
 export type AssistantReadTools = {
   hasSavedProfile: () => Promise<boolean>;
 };
@@ -57,20 +57,38 @@ function workModePreference(text: string): WorkModePreference {
     clarify: positive.size > 1 || (positive.size === 0 && excluded.size > 0) };
 }
 
+// The search tool has one positive location, not an exclusion list. A model
+// hint is grounded by word presence, so it cannot resolve "not in Ankara".
+// Keep these turns local and require a positive choice, including on replay.
+function needsPositiveLocation(text: string, workMode: WorkModePreference, place: string | null): boolean {
+  if (place && (/\b(?:or|and)\b/i.test(place) || (workMode.mode && place.toLowerCase() !== workMode.mode))) return true;
+  // Match a locative or a place supported by the interpreter, not arbitrary
+  // negatives such as "no experience required" or a "no-code developer".
+  const folded = text.normalize("NFKD").replace(/\p{M}/gu, "").replace(/ı/g, "i");
+  return /\b(?:not|no|never|except|excluding|exclude|avoid|rather than|instead of|anywhere but)\s+(?:in|near|around|istanbul|ankara|izmir|elazig|turkey|turkiye)\b/iu.test(folded)
+    || /\b(?:in|near|around)\s+[^,;]+[,;]?\s+(?:not|except|excluding|rather than|instead of)\s+/iu.test(text);
+}
+
 export function canInterpretLeadMessage(text: string): boolean {
   const topic = detectTopic(text);
   const workMode = workModePreference(text);
-  return (topic === null || topic === "leads") && !workMode.clarify && workMode.excluded.length === 0;
+  return (topic === null || topic === "leads") && !workMode.clarify &&
+    workMode.excluded.length === 0 && !needsPositiveLocation(text, workMode, locationIn(text));
 }
 
 function cleanFilter(value: string | undefined): string {
   return (value ?? "").trim().replace(/[.!?,;:]+$/u, "").trim().slice(0, 80);
 }
 
+function withoutTrailingPlease(text: string): string {
+  return text.replace(/,?\s+please[.!?]*$/iu, "").trim();
+}
+
 function locationIn(text: string): string | null {
+  text = withoutTrailingPlease(text);
   if (/\b(?:anywhere|any location|no preference|doesn.t matter)\b/i.test(text)) return "";
   const explicit = text.match(/(?:^|[,;]\s*)location:\s*([^,;]+)$/i)?.[1];
-  const named = text.match(/(?:^|\s)(?:in|near|around)\s+([\p{L}][\p{L} .'-]{1,48})[.!?]?$/iu)?.[1];
+  const named = text.match(/(?:^|\s)(?:in(?!\s+person\b)|near|around)\s+([\p{L}][\p{L} .'-]{1,48})[.!?]?$/iu)?.[1];
   if (explicit || named) return cleanFilter(explicit ?? named);
   return null;
 }
@@ -78,10 +96,16 @@ function locationIn(text: string): string | null {
 function roleIn(text: string): string {
   const labelled = text.match(/(?:^|[,;]\s*)role:\s*([^,;]+)/i)?.[1];
   if (labelled) return cleanFilter(labelled);
-  const phrase = text.match(/(?:^|\bfor\s+)(?:an?\s+)?([\p{L}\p{N}+#. &/-]{2,70}?)\s+(?:jobs?|openings?|roles?|internships?)(?:\s|[.!?,]|$)/iu)?.[1];
-  const clean = cleanFilter(
-    phrase?.replace(/^(?:(?:can|could) you\s+|please\s+|(?:find|show|get|search for|look for)(?: me)?\s+|i(?:'m| am) looking for\s+|i (?:want|need|would like)(?: to (?:find|see))?\s+|an?\s+|remote\s+|hybrid\s+)+/i, ""),
-  );
+  // Remove request framing before capturing the free-form title. Keep
+  // "help desk", seniority and other details the model's coarse role lacks.
+  const request = text.trim().replace(/\s+/gu, " ")
+    .replace(/^(?:(?:can|could|would) you |please |how about )+/i, "")
+    .replace(/^i(?:['’]m| am) (?:looking|searching) for |^i (?:want|need|would like)(?: to)? /i, "")
+    .replace(/^(?:(?:help|mind helping) me (?:to )?)?(?:find|show|get|see|search(?: for)?|look for)(?: me)? /i, "");
+  const phrase = request.match(/(?:^|\bfor\s+)([\p{L}\p{N}+#. &/-]{1,70}?)\s+(?:jobs?|openings?|roles?|internships?)(?:\s|[.!?,]|$)/iu)?.[1];
+  const clean = cleanFilter(phrase
+    ?.replace(/\b(?:(?:not|no|non|only|rather than|instead of)[ -])?(?:remote|hybrid|on[- ]?site|in[ -]person)(?:[- ]only)?\b/gi, "")
+    .trim().replace(/\s+/g, " ").replace(/^(?:an?|some) /i, ""));
   if (clean && !/^(?:find|look for|search for|show me|new|some|any|a|an|job|find job|target|the best|open)$/i.test(clean)) return clean;
   if (/\b(?:any role|any kind of job|anything is fine)\b/i.test(text)) return "any role";
   const known = text.match(/\b(?:data engineer(?:ing)?|data analyst|machine learning|software engineer(?:ing)?|(?:front|back)[- ]?end(?: engineer)?|product design(?:er)?|devops|qa engineer|mobile developer)\b/i)?.[0];
@@ -96,7 +120,9 @@ function roleReply(text: string): string {
 }
 
 function locationReply(text: string): string | null {
+  text = cleanFilter(withoutTrailingPlease(text));
   if (!/^[\p{L}][\p{L} .'-]{1,40}$/u.test(text)) return null;
+  if (/^(?:both|either|neither)(?:\s+(?:one|of them))?$/iu.test(text)) return null;
   if (/\b(?:hello|hey|help|how|where|what|find|search|okay|please|thanks|job leads)\b/i.test(text)) return null;
   return cleanFilter(text);
 }
@@ -119,7 +145,7 @@ export async function replyFromLocalRules(
 ): Promise<AssistantReply> {
   let topic: Topic | null = null;
   let requestedLocation = false;
-  const search: SearchState = { role: "", location: null, workModeQuestion: null };
+  const search: SearchState = { role: "", location: null, workModeQuestion: null, clarifyPlace: false };
 
   for (const [index, text] of turns.entries()) {
     const explicit = detectTopic(text);
@@ -139,6 +165,9 @@ export async function replyFromLocalRules(
       if (workMode.clarify) {
         search.location = null;
         search.workModeQuestion = workMode;
+      } else if (needsPositiveLocation(text, workMode, place)) {
+        search.location = null;
+        search.clarifyPlace = true;
       } else if (workMode.mode || place === "" || (explicitLocation !== null && !search.workModeQuestion)) {
         search.location = explicitLocation;
         search.workModeQuestion = null;
@@ -162,6 +191,9 @@ export async function replyFromLocalRules(
           [...remaining, "Any location"]);
       }
       if (search.location === null) {
+        if (search.clarifyPlace) {
+          return reply("I can filter by one city or work mode at a time. Which one should I use?", ["Any location"]);
+        }
         const role = search.role === "any role" ? "a broad search" : search.role;
         return reply("Got it: " + role + ". Do you want remote work, a particular city, or any location?",
           ["Remote", "Istanbul", "Any location"]);

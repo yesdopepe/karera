@@ -86,6 +86,8 @@ describe("optional OpenAI intent adapter", () => {
     });
     expect(parsed).not.toHaveProperty("tools");
     expect(parsed).not.toHaveProperty("previous_response_id");
+    expect(parsed).not.toHaveProperty("temperature");
+    expect(parsed.instructions).not.toContain(JSON.stringify(parsed.text.format.schema));
   });
 
   it("uses the isolated OpenRouter credential and validates a compatible chat reply", async () => {
@@ -110,6 +112,56 @@ describe("optional OpenAI intent adapter", () => {
       response_format: { type: "json_schema", json_schema: { strict: true } },
     });
     expect(payload.messages[1].content).toBe("could help me find remote data engineer jobs");
+    expect(payload).not.toHaveProperty("temperature");
+    expect(payload.messages[0].content).not.toContain(JSON.stringify(payload.response_format.json_schema.schema));
+    expect(payload).not.toHaveProperty("tools");
+  });
+
+  it("uses only the Together key and sends a consented, vocabulary-limited JSON Schema request", async () => {
+    const network = vi.fn<typeof fetch>().mockResolvedValue(Response.json({
+      choices: [{ finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(goodIntent) } }],
+    }));
+    const together = {
+      ...fakeConfig,
+      KARERA_ASSISTANT_ENDPOINT: "https://api.together.ai/v1/chat/completions",
+      KARERA_ASSISTANT_OPENAI_MODEL: "provider/model-fixture",
+      KARERA_ASSISTANT_ENDPOINT_API_KEY: "openrouter-fixture-key",
+    };
+    expect(getOpenAIIntentInterpreter(together, network)).toBeNull();
+    const env = { ...together, KARERA_ASSISTANT_TOGETHER_API_KEY: "together-fixture-key" };
+    expect(getOpenAIIntentInterpreter({ ...env,
+      KARERA_ASSISTANT_ENDPOINT: "https://api.together.ai.invalid/v1/chat/completions",
+    }, network)).toBeNull();
+    const adapter = getOpenAIIntentInterpreter(env, network)!;
+    expect(await adapter({ ...consented, allowExternalInterpretation: false })).toMatchObject({ status: "skipped" });
+    expect(network).not.toHaveBeenCalled();
+    expect(await adapter(consented)).toEqual({ status: "interpreted", intent: goodIntent });
+    expect(network).toHaveBeenCalledOnce();
+    const [target, init] = network.mock.calls[0];
+    expect(target).toBe("https://api.together.ai/v1/chat/completions");
+    expect(init).toMatchObject({ credentials: "omit", redirect: "error" });
+    expect(new Headers(init?.headers).get("authorization")).toBe("Bearer together-fixture-key");
+    const payload = JSON.parse(String(init?.body));
+    expect(payload.messages[1].content).toBe("could help me find remote data engineer jobs");
+    expect(payload).toMatchObject({
+      temperature: 0,
+      response_format: { type: "json_schema", json_schema: { strict: true } },
+    });
+    const schema = payload.response_format.json_schema.schema;
+    expect(schema).toMatchObject({
+      type: "object", additionalProperties: false, required: ["intent", "role", "location"],
+      properties: {
+        intent: { enum: expect.arrayContaining(["unsure", "search_leads"]) },
+        role: { enum: expect.arrayContaining(["unspecified", "data_engineer"]) },
+        location: { enum: expect.arrayContaining(["unspecified", "remote", "hybrid"]) },
+      },
+    });
+    expect(payload.messages).toHaveLength(2);
+    expect(payload.messages[0].role).toBe("system");
+    expect(payload.messages[0].content).toContain(JSON.stringify(schema));
+    expect(JSON.stringify(payload)).not.toContain("NotebookCanary");
+    expect(payload).not.toHaveProperty("provider");
+    expect(payload.reasoning).toEqual({ enabled: false });
     expect(payload).not.toHaveProperty("tools");
   });
 

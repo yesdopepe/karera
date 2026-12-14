@@ -2,6 +2,7 @@ import { z } from "zod";
 
 const openAIEndpoint = "https://api.openai.com/v1/responses";
 const openRouterEndpoint = "https://openrouter.ai/api/v1/chat/completions";
+const togetherEndpoint = "https://api.together.ai/v1/chat/completions";
 const timeoutMs = 3_500;
 const maxBodyBytes = 32_768;
 const maxMessageChars = 240;
@@ -57,7 +58,7 @@ export function projectPublicIntentText(message: string): string | null {
   return projected.join(" ");
 }
 
-type ProviderName = "OpenAI" | "OpenRouter";
+export type ProviderName = "OpenAI" | "OpenRouter" | "Together AI";
 type Config = Readonly<{ model: string; apiKey: string; endpoint: string; providerName: ProviderName }>;
 type RuntimeEnv = Readonly<Record<string, string | undefined>>;
 export type OpenAIIntentResult =
@@ -74,13 +75,13 @@ function validConfig(env: RuntimeEnv): Config | null {
   const endpoint = env.KARERA_ASSISTANT_ENDPOINT?.trim() || openAIEndpoint;
   // Exact server-admin allowlist protects provider credentials and blocks
   // arbitrary hosts, URL parameters and browser-supplied destinations.
-  if (endpoint !== openAIEndpoint && endpoint !== openRouterEndpoint) return null;
-  const providerName = endpoint === openAIEndpoint ? "OpenAI" : "OpenRouter";
+  if (endpoint !== openAIEndpoint && endpoint !== openRouterEndpoint && endpoint !== togetherEndpoint) return null;
+  const providerName = endpoint === openAIEndpoint ? "OpenAI" : endpoint === openRouterEndpoint ? "OpenRouter" : "Together AI";
   const model = env.KARERA_ASSISTANT_OPENAI_MODEL?.trim() ?? "";
   const apiKey = (providerName === "OpenAI"
     ? env.KARERA_ASSISTANT_OPENAI_API_KEY
-    : env.KARERA_ASSISTANT_ENDPOINT_API_KEY)?.trim() ?? "";
-  const modelPattern = providerName === "OpenRouter"
+    : providerName === "OpenRouter" ? env.KARERA_ASSISTANT_ENDPOINT_API_KEY : env.KARERA_ASSISTANT_TOGETHER_API_KEY)?.trim() ?? "";
+  const modelPattern = providerName !== "OpenAI"
     ? /^[a-z0-9][a-z0-9._-]{0,63}\/[a-z0-9][a-z0-9._:-]{0,127}$/i
     : /^[a-z0-9][a-z0-9._:-]{0,127}$/i;
   if (!modelPattern.test(model) || !/^[!-~]{8,512}$/.test(apiKey)) return null;
@@ -216,6 +217,13 @@ const instructions = "Classify a short career-workspace message. The supplied pu
   + "Use any only when the words express no preference. Choose unsure if the request is unclear or unsupported. "
   + "You cannot search, contact anyone, access a profile, submit an application, or send email.";
 
+// Together recommends including the same schema in the prompt and response_format.
+const togetherInstructions = instructions
+  + " The words may be incomplete or accent-stripped English or Turkish."
+  + " Label direct or polite requests to find openings and statements of job seeking as search_leads."
+  + " A request for help alone is unsure. Work modes (remote, hybrid, on-site) are location filters."
+  + " Respond only in JSON matching this schema: " + JSON.stringify(outputSchema);
+
 function createOpenAIIntentInterpreter(
   config: Config,
   transport: typeof fetch,
@@ -252,9 +260,14 @@ function createOpenAIIntentInterpreter(
             text: { format: { type: "json_schema", name: "career_intent", strict: true, schema: outputSchema } },
           } : {
             model: config.model,
-            messages: [{ role: "system", content: instructions }, { role: "user", content: projected }],
+            messages: [
+              { role: "system", content: config.providerName === "Together AI" ? togetherInstructions : instructions },
+              { role: "user", content: projected },
+            ],
             max_tokens: 256,
-            provider: { require_parameters: true, data_collection: "deny" },
+            ...(config.providerName === "OpenRouter"
+              ? { provider: { require_parameters: true, data_collection: "deny" } }
+              : { reasoning: { enabled: false }, temperature: 0 }),
             response_format: { type: "json_schema", json_schema: { name: "career_intent", strict: true, schema: outputSchema } },
           }),
         });

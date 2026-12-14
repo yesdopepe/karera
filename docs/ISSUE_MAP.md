@@ -17,6 +17,7 @@
 | Security baseline | #13 |
 | Deployment / observability | #14 |
 | Final evaluation / release | #15 |
+| Hosted Preview parity and signed-in verification | #16 |
 
 ## Requirement mapping
 

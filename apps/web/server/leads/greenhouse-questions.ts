@@ -3,7 +3,22 @@
 // https://docs.greenhouse.io/job-board.html#retrieve-a-job
 import type { ApplicationControl, ApplicationFieldKey, ApplicationQuestion as ReviewQuestion } from "../../app/account/application-preview/greenhouse/answers";
 export const releaseToolQuestionLabel = "Tell us about a release, deployment or CI/CD tool you built yourself, in Go or Ruby. What problem did it solve, what did you personally write, and what improved because of it?";
-type ApplicationQuestion = ReviewQuestion & { draftKind?: "release_tool" };
+export const aiReviewToolQuestionLabel = "Please describe your experience building AI-assisted / Agentic code review and testing tools / workflows, either on a personal level or production-ready scale.";
+type ApplicationQuestion = ReviewQuestion & { draftKind?: "release_tool" | "ai_review_tool" };
+
+// Only known, standalone custom questions can receive a project draft. Match
+// the original label, not a truncated or stripped display approximation.
+function projectDraftKind(rawLabel: unknown, field: Record<string, unknown>): ApplicationQuestion["draftKind"] {
+  if (field.type !== "textarea" || !/^question_[0-9]+$/.test(String(field.name))) return undefined;
+  // Greenhouse may pad a label with ordinary spaces. Do not decode markup,
+  // collapse internal whitespace or strip invisible Unicode before matching.
+  if (typeof rawLabel !== "string" || rawLabel.length > 300) return undefined;
+  const label = rawLabel.replace(/^ +| +$/gu, "");
+  if (label === releaseToolQuestionLabel) return "release_tool";
+  if (label === aiReviewToolQuestionLabel) return "ai_review_tool";
+  return undefined;
+}
+
 export type GreenhouseApplicationResult =
   | { status: "ready"; title: string; url: string; questions: ApplicationQuestion[] }
   | { status: "not_found" | "unavailable" | "no_questions" };
@@ -124,14 +139,14 @@ function readCoreQuestions(rows: unknown[]): ApplicationQuestion[] | null {
     if (!label) return null;
     const known = typeof question.required === "boolean";
     const residenceOptions = known && question.fields.length === 1 ? publishedResidenceOptions(visible[0], label) : undefined;
+    const draftKind = known && question.fields.length === 1 ? projectDraftKind(question.label, visible[0]) : undefined;
     questions.push({
       id: `question-${index + 1}`, label, required: question.required === true,
       ...(!known ? { requirementUnverified: true } : {}),
       suggest: !known ? null : residenceOptions ? "residenceCountry" : suggestField(question.fields, label),
       controls: visible.map(describeControl),
       ...(residenceOptions ? { residenceOptions } : {}),
-      ...(known && label === releaseToolQuestionLabel && question.fields.length === 1 && object(question.fields[0])?.type === "textarea"
-        ? { draftKind: "release_tool" as const } : {}),
+      ...(draftKind ? { draftKind } : {}),
     });
   }
   return questions;

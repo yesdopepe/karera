@@ -168,6 +168,10 @@ export function ApplicationTask() {
         <div className={styles.result}>
           <p><strong>{task.review.title}</strong></p>
           <p>{task.review.preparedCount} answer(s) prepared. {task.review.outstandingRequired.length} confirmed required question(s) still need review.</p>
+          {(task.review.projectDraftCountAtPreparation ?? 0) > 0 && <p>
+            At preparation, Karera also found {task.review.projectDraftCountAtPreparation} project {task.review.projectDraftCountAtPreparation === 1 ? "draft" : "drafts"} for review.
+            {" "}Open the application review to check your current facts.
+          </p>}
           <p>Check the full review and employer form for unverified or conditional requirements.</p>
           {task.review.outstandingRequired.length > 0 && <details>
             <summary>See confirmed required questions</summary>

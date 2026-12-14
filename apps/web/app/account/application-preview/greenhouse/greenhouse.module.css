@@ -25,6 +25,15 @@
 .requirement { font-size: .82rem; font-weight: 700; color: #5d5573; }
 .questionHeader span { padding: .16rem .48rem; font-size: .8rem; font-weight: 750; border-radius: .3rem; }
 .ready { color: #164f3c; background: #dcf2e7; }
+.projectBadge { color: #493384; background: #eee8ff; }
+.projectReview { display: grid; gap: .55rem; margin-top: .7rem; line-height: 1.5; overflow-wrap: anywhere; }
+.projectReview .answer { margin: 0; padding: .8rem; border-inline-start: .2rem solid #7562b2; background: #f6f5fb; }
+.projectReview .gaps { color: #694300; }
+.projectReview summary { width: fit-content; color: #493384; font-weight: 700; cursor: pointer; }
+.projectReview summary:focus-visible { outline: 3px solid #8470e4; outline-offset: 2px; }
+.projectReview ul { margin-block: .4rem; padding-inline-start: 1.25rem; }
+.projectReview a, .questionsHeader a { color: #4d388f; text-underline-offset: .15em; font-weight: 700; }
+.question h3:target { scroll-margin-block-start: 1.25rem; }
 .missing, .invalid, .manual { color: #694300; background: #fff0d5; }
 .optional { color: #565069; background: #eeebf5; }
 .answer { margin-top: .3rem; }
@@ -39,3 +48,6 @@
 .cvInputs { display: grid; grid-template-columns: minmax(0, 1fr); margin-top: .8rem; }
 .details :is(a, button, textarea, input, summary):focus-visible { outline: 3px solid #8470e4; outline-offset: 2px; }
 .details details { margin-block: .5rem; color: #393250; overflow-wrap: anywhere; }
+
+.answer :is(input, select) { flex: 1 1 14rem; min-width: 0; max-width: 100%; padding: .5rem .65rem; border: 1px solid #8b80aa; border-radius: .35rem; background: #f6f5fb; color: #24203c; font: inherit; }
+.answer select:disabled { opacity: 1; }

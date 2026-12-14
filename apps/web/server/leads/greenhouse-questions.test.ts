@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { blankDraft, buildReview } from "../../app/account/application-preview/greenhouse/answers";
-import { makeGreenhouseQuestionReader } from "./greenhouse-questions";
+import { aiReviewToolQuestionLabel, makeGreenhouseQuestionReader, releaseToolQuestionLabel } from "./greenhouse-questions";
 
 const id = "8916232002";
 const field = (name: string, type = "input_text") => ({ name, type });
@@ -82,6 +82,55 @@ describe("public Greenhouse application questions", () => {
     if (result.status === "ready") expect(result.questions.map((q) => q.suggest)).toEqual([
       "portfolioUrl", "earliestStartDate", "linkedinUrl", null, null, null, null, null,
     ]);
+  });
+
+  it.each([
+    [aiReviewToolQuestionLabel, "question_39446330002", "ai_review_tool"],
+    [releaseToolQuestionLabel, "question_39053070002", "release_tool"],
+  ])("recognises exact standalone project prompts but never marks them filled: %s", async (label, name, kind) => {
+    const text = field(name, "textarea");
+    const result = await reader(body([
+      question(label, [text]),
+      question(label, [text], false),
+      { label, fields: [text] },
+      question(label, [field(name)]),
+      question(label, [field("resume_text", "textarea")]),
+      question(label, [text, field("metadata", "input_hidden")]),
+      question(label + " Include your legal status.", [text]),
+      question("<b>" + label + "</b>", [text]),
+    ], { compliance: [question(label, [text])], location_questions: [question(label, [text])] }))(id);
+    if (result.status !== "ready") throw new Error("Expected parsed questions");
+    expect(result.questions.filter(q => q.draftKind).map(q => [q.id, q.draftKind])).toEqual([
+      ["question-1", kind], ["question-2", kind],
+    ]);
+    const review = buildReview(result.questions.slice(0, 2), blankDraft);
+    expect(review.ready).toBe(0);
+    expect(review.requiredOutstanding).toBe(1);
+  });
+
+  it("allows the trailing ASCII space on GitLab 8935315002 without trusting display normalization", async () => {
+    const jobId = "8935315002";
+    const text = field("question_39446330002", "textarea");
+    const label = aiReviewToolQuestionLabel + " ";
+    const result = await reader(body([
+      question(label, [text]),
+      question(" " + label, [text]),
+      question(label.replace("code review", "code  review"), [text]),
+      question("Extra: " + label, [text]),
+      question(label + "and your age", [text]),
+      question(label + "<br>", [text]),
+      question(label + "&nbsp;", [text]),
+      question(label + "\u200b", [text]),
+      question(label + "\u00a0", [text]),
+      question(label, [field(text.name)]),
+      { label, fields: [text] },
+    ], { id: Number(jobId), absolute_url: "https://job-boards.greenhouse.io/gitlab/jobs/" + jobId }))(jobId);
+    if (result.status !== "ready") throw new Error("Expected parsed questions");
+    expect(result.questions.filter(q => q.draftKind).map(q => q.id)).toEqual(["question-1", "question-2"]);
+    expect(result.questions[0]).toMatchObject({
+      label: aiReviewToolQuestionLabel, required: true, draftKind: "ai_review_tool", suggest: null,
+    });
+    expect(buildReview(result.questions.slice(0, 1), blankDraft)).toMatchObject({ ready: 0, requiredOutstanding: 1 });
   });
 
   it("prepares an exact published residence option from an approved fact only", async () => {
