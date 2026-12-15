@@ -156,6 +156,10 @@ const bachelorCards: Readonly<Record<string, string>> = {
   "bf57eb95-8942-47c7-aeb6-8ef2664a4308": "ec62d425-48cf-431d-a574-ca6d7f28eba4",
 };
 
+const bachelorYearLabel = /^bachelor[’']s graduation year(?: ?[✱*])?$/i;
+const universityLabel = /^university(?: ?[✱*])?$/i;
+const majorLabel = /^major(?: ?[✱*])?$/i;
+
 function educationMapping(input: Element, label: string, source: URL, controls: readonly Element[], form: Element): EducationKey | null {
   if (input.tagName !== "select" || attr(input, "multiple") !== undefined) return null;
   const [, board, posting] = source.pathname.split("/");
@@ -165,20 +169,23 @@ function educationMapping(input: Element, label: string, source: URL, controls: 
     attr(node, "name") === `cards[${card}][field4]`);
   if (yearInput.length !== 1) return null;
   const yearGroup = section(yearInput[0], form);
-  if (!yearGroup) return null;
+  if (!yearGroup || controls.filter((node) => section(node, form) === yearGroup).length !== 1) return null;
   const yearLabels = walk(yearGroup).filter(isElement).filter((node) => hasClass(node, "application-label"));
   if (yearLabels.length !== 1 || !/^bachelor[’']s graduation year$/i.test(cleanLabel(yearLabels[0])) ||
+      !plainEducationPrompt(yearGroup, yearInput[0], bachelorYearLabel) ||
       explicitlyConditional(cleanLabel(yearLabels[0]), [yearInput[0], yearGroup, container(yearInput[0], yearGroup)])) return null;
   const name = attr(input, "name"), key = label.toLowerCase();
-  if (name === `cards[${card}][field0]` && key === "university") return "bachelorUniversity";
-  if (name === `cards[${card}][field2]` && key === "major") return "bachelorMajor";
+  const inputGroup = section(input, form);
+  if (!inputGroup) return null;
+  if (name === `cards[${card}][field0]` && key === "university" && plainEducationPrompt(inputGroup, input, universityLabel)) return "bachelorUniversity";
+  if (name === `cards[${card}][field2]` && key === "major" && plainEducationPrompt(inputGroup, input, majorLabel)) return "bachelorMajor";
   if (name === `cards[${card}][field4]` && /^bachelor[’']s graduation year$/.test(key)) return "bachelorGraduationYear";
   return null;
 }
 
-// cleanLabel intentionally drops small print for ordinary questions. For a
-// forecast, however, an additional "completed only" instruction must not be lost.
-function plainYearPrompt(group: Element, select: Element) {
+// cleanLabel intentionally drops small print. Eligibility or scope qualifiers
+// must still block automatic reuse on education controls.
+function plainEducationPrompt(group: Element, select: Element, expected: RegExp) {
   const segments: string[] = [];
   for (const node of walk(group)) {
     if (node.nodeName !== "#text" || !("value" in node)) continue;
@@ -187,8 +194,7 @@ function plainYearPrompt(group: Element, select: Element) {
     if (parent === group) segments.push(node.value);
   }
   const prompt = segments.join(" ").replace(/\s+/gu, " ").trim();
-  return /^bachelor[’']s graduation year(?: ?[✱*])?$/i.test(prompt) &&
-    attr(select, "aria-describedby") === undefined && attr(select, "aria-label") === undefined;
+  return expected.test(prompt) && ["aria-describedby", "aria-label", "aria-labelledby"].every((key) => attr(select, key) === undefined);
 }
 
 // A graduation-year prompt alone is ambiguous. Only a verified Midas year
@@ -291,7 +297,7 @@ export function parseLeverApplicationForm(html: string, expectedUrl: string): Le
         const choiceLabels = provisionalMapping && description.kind === "single choice" ? reviewedChoiceLabels(first) : undefined;
         const mapping = description.kind === "single choice" && !choiceLabels ? null : provisionalMapping;
         const acceptsExpected = mapping === "bachelorGraduationYear" && choiceLabels &&
-          plainYearPrompt(group, first) && separateDegreeQuestion(first, controls, form) &&
+          plainEducationPrompt(group, first, bachelorYearLabel) && separateDegreeQuestion(first, controls, form) &&
           enabledOptions(first).every((option, i) => (attr(option, "value") ?? choiceLabels[i]) === choiceLabels[i]);
         if (mapping) groupedMappings.set(mapping, 1 + (groupedMappings.get(mapping) ?? 0));
         questions.push({
