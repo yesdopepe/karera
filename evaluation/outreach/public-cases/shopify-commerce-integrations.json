@@ -1,0 +1,56 @@
+{
+  "id": "shopify-commerce-integrations",
+  "annotation": {
+    "company": "Shopify",
+    "role": "Commerce integrations engineering",
+    "draftExpected": true,
+    "support": [
+      {
+        "text": "Shopify’s GraphQL Admin API documentation explains that the Admin API is for apps and integrations that extend Shopify admin.",
+        "source": {
+          "url": "https://shopify.dev/docs/api/admin-graphql/latest",
+          "capturedAt": "2026-12-15T23:11:02Z",
+          "snapshotSha256": "d1b513d15e3790a8cbb46d3fecadaeb65a62f0cc9bbaad4ba071bacfa2560294"
+        },
+        "evidenceSha256": [
+          "ab1b5d274a953a0ab6e655b64a4d23c51b3302498012ef636432da943f4df4b7",
+          "7406b7b75fe98363af2e67195fef4bcef28ef9a10c6f1e33297b7c166164b4e1"
+        ]
+      }
+    ],
+    "suitableChannels": [
+      {
+        "id": "shopify-commerce-integrations-channel",
+        "url": "https://www.shopify.com/careers#find-your-quest",
+        "source": {
+          "url": "https://www.shopify.com/careers",
+          "capturedAt": "2026-12-15T23:11:02Z",
+          "snapshotSha256": "80a06017975a4e7bee6dfa24a99dc817b0a718addbfbb5a825b16c7406d7b6be"
+        },
+        "verification": "linked-from-official-site",
+        "reason": "The official Careers navigation links directly to its Open roles section. Keep the fragment and treat it as browse-only."
+      }
+    ],
+    "rejectedClaims": [
+      "The GraphQL Admin API reference proves the company is hiring junior commerce integrations engineers.",
+      "The Careers link is a verified email address."
+    ]
+  },
+  "brief": "Prepare a draft about Shopify admin integrations, without inventing a vacancy. The Open roles section is a browsing handoff.",
+  "excerpts": {
+    "claim": [
+      "GraphQL Admin API reference",
+      "The Admin API lets you build apps and integrations that extend and enhance the Shopify admin."
+    ],
+    "channel": [
+      "Open roles",
+      "https://www.shopify.com/careers#find-your-quest"
+    ]
+  },
+  "unknowns": [
+    "Candidate eligibility and continued availability",
+    "Recruiter or mailbox",
+    "Permission to contact"
+  ],
+  "observation": null
+}

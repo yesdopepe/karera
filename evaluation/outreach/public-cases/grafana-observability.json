@@ -1,0 +1,56 @@
+{
+  "id": "grafana-observability",
+  "annotation": {
+    "company": "Grafana Labs",
+    "role": "Observability engineering",
+    "draftExpected": true,
+    "support": [
+      {
+        "text": "Grafana Labs documents Grafana OSS as supporting querying, visualization, alerting, and exploration for metrics, logs, and traces.",
+        "source": {
+          "url": "https://grafana.com/docs/grafana/latest/introduction/",
+          "capturedAt": "2026-12-15T23:11:02Z",
+          "snapshotSha256": "3bcbe5828682c9b309f1071280f561235bc73f2ab7033117ce274bc7f8994e87"
+        },
+        "evidenceSha256": [
+          "c1eba57d4ec5b322a353a8d1c57ec62de454e9f77d09610801f370209bf008e1",
+          "65023db60b72a867231ee9646383fb248f8816407ad0505a5c6a167c384ef82b"
+        ]
+      }
+    ],
+    "suitableChannels": [
+      {
+        "id": "grafana-observability-channel",
+        "url": "https://grafana.com/about/careers",
+        "source": {
+          "url": "https://grafana.com/oss/",
+          "capturedAt": "2026-12-15T23:11:02Z",
+          "snapshotSha256": "33c2f5d9d9fd698d36e686f3e5d9992fd80e92d639ea0013f6075dfd5c4d8d8d"
+        },
+        "verification": "linked-from-official-site",
+        "reason": "The official open-source index links to the company’s careers page (redirects to /careers/). Browse-only handoff, not a mailbox."
+      }
+    ],
+    "rejectedClaims": [
+      "Grafana OSS only works with metrics.",
+      "The Grafana introduction confirms a junior observability vacancy in Türkiye."
+    ]
+  },
+  "brief": "Prepare a product-interest draft, not a vacancy-specific application. An official general recruiting page is acceptable.",
+  "excerpts": {
+    "claim": [
+      "About Grafana",
+      "query, visualize, alert on, and explore your metrics, logs, and traces"
+    ],
+    "channel": [
+      "Careers at Grafana Labs →",
+      "https://grafana.com/about/careers"
+    ]
+  },
+  "unknowns": [
+    "Candidate eligibility and continued availability",
+    "Recruiter or mailbox",
+    "Permission to contact"
+  ],
+  "observation": null
+}

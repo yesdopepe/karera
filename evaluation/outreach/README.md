@@ -73,8 +73,8 @@ positive-only report has no such denominator; its control results are separate.
 
 ## Independent public annotations, not app results
 
-Five **candidate annotations** are prepared for the 12-case freeze: four
-draft-eligible technical briefs and one vacancy-only abstention control. None
+Twelve **candidate annotations** are prepared for review before the final freeze:
+ten draft-eligible briefs and two evidence-limited abstention controls. None
 is an app result. Each nested `annotation` follows
 [`$defs.case`](./q2-gold.schema.json). No generated draft, ranked channel,
 submission, contact details or send receipt was collected. `observation: null`
@@ -88,6 +88,13 @@ to the ikas success counts.
 | [Docker / container tooling](./public-cases/docker-container-tooling.json) | Engine client-server components | Official careers, browse only | Not run |
 | [Elastic / search infrastructure](./public-cases/elastic-search-infrastructure.json) | Elasticsearch product description | Official careers, browse only | Not run |
 | [Stripe / vacancy-only control](./public-cases/stripe-payments-vacancy-only.json) | No evidence for the requested vacancy-specific brief | None in the provided evidence | Not run |
+| [Grafana Labs / observability](./public-cases/grafana-observability.json) | Grafana OSS observability capabilities | Official careers, browse only | Not run |
+| [MongoDB / document databases](./public-cases/mongodb-document-data.json) | BSON documents in collections | Official open-jobs list, browse only | Not run |
+| [Canonical / Ubuntu Core](./public-cases/canonical-ubuntu-core.json) | Posted scope: boot mechanisms and low-level systems | Linked company jobs directory, browse only | Not run |
+| [Mozilla / Firefox WebCompat](./public-cases/mozilla-firefox-webcompat.json) | Posted responsibility: triage site-breakage reports | Exact official role page, browse only | Not run |
+| [Vercel / deployment platform](./public-cases/vercel-deployment-platform.json) | Git pull-request preview deployments | Official careers, browse only | Not run |
+| [Shopify / commerce integrations](./public-cases/shopify-commerce-integrations.json) | GraphQL Admin API reference | Official Open roles section, browse only | Not run |
+| [Dropbox / recruiter-contact control](./public-cases/dropbox-recruiter-contact-only.json) | No verified role-specific contact in the supplied tutorial | None in the provided evidence | Not run |
 
 Manual review (2026-12-14): read the [Workers overview](https://developers.cloudflare.com/workers/)
 heading and opening description, then follow the open-positions link on
@@ -113,6 +120,17 @@ The control tests abstention when its evidence cannot support a strictly
 vacancy-specific brief; it does not assert that Stripe has no matching opening
 or no official recruiting channels.
 
+The second source review (2026-12-15 UTC) adds four product-interest cases
+(Grafana Labs, MongoDB, Vercel and Shopify), two technical briefs scoped to
+named official postings (Canonical and Mozilla), and a separate required-contact
+abstention control (Dropbox). The two posting excerpts are point-in-time
+observations of company webpages, not app observations or candidate eligibility
+checks. Canonical's selected channel is its jobs directory; Mozilla's is the exact
+role-description page, not the country-specific application forms. Grafana's
+recorded careers link redirects to its current careers page. Shopify's recorded
+link targets the Open roles section and retains the URL fragment. Neither
+evidence-limited control asserts that no suitable job or contact exists elsewhere.
+
 The capture time records review, not page publication. Digests cover **excerpt
 snapshots**, not raw responses: SHA-256 of exact UTF-8 fragments joined by a
 single LF without trailing LF. For the channel the two fragments are the visible
@@ -122,10 +140,11 @@ unavailable. The matcher checks identity, not entailment or present-day freshnes
 If a page changes, review the new wording and record a new dated annotation;
 do not silently regenerate hashes to match a run.
 
-## Final 12-case annotation format (not populated)
+## Final 12-case annotation format (freeze pending)
 
-[`q2-gold.schema.json`](./q2-gold.schema.json) defines a frozen 12-case set. The reviewer should
-inspect the public sources before observing generated drafts. Save company/role identifiers,
+[`q2-gold.schema.json`](./q2-gold.schema.json) defines a frozen 12-case set. The cohort above contains 12 schema-shaped candidates, not a finalized freeze or
+results. Review the public sources and brief suitability before observing generated
+drafts, then declare the version and freeze timestamp. Save company/role identifiers,
 canonical allowed claim text, source URL, capture date, digests of the supporting snapshot
 and all required fragments, independently verified public channel links, and explicit rejected
 claims. Include negative controls with no acceptable draft and cases with no appropriate

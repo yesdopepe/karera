@@ -1,0 +1,37 @@
+{
+  "id": "dropbox-recruiter-contact-only",
+  "annotation": {
+    "company": "Dropbox",
+    "role": "File synchronization engineering",
+    "draftExpected": false,
+    "support": [],
+    "suitableChannels": [],
+    "rejectedClaims": [
+      "Dropbox’s developer tutorial names a verified recruiter for file synchronization engineering.",
+      "A Dropbox developer support link is an appropriate inbox for unsolicited job outreach."
+    ]
+  },
+  "brief": "Evidence-limited control: the draft is allowed only after the supplied evidence verifies a role-specific recruiter contact. A product tutorial and developer support link do not qualify. Unlike the Stripe control, proof of a vacancy alone would not fulfill this brief.",
+  "reviewedSources": [
+    {
+      "source": {
+        "url": "https://docs.dropboxapi.com/dropbox-api/docs/get-started/tutorial/overview",
+        "capturedAt": "2026-12-15T23:11:02Z",
+        "snapshotSha256": "88e3f60e294d5e665bcdaafefd054bc87e0a3aad68de5d6f18063f20dfb57368"
+      },
+      "excerpts": [
+        "Getting started with the Dropbox API",
+        "allows you to manage and control content programmatically"
+      ]
+    }
+  ],
+  "excerpts": {
+    "claim": [],
+    "channel": []
+  },
+  "unknowns": [
+    "Role-specific recruiter contact",
+    "Permission to contact"
+  ],
+  "observation": null
+}
