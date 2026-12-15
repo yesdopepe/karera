@@ -91,6 +91,25 @@ As a sensitivity check, keep the same exact-match weights but ignore a dimension
 
 Across the 138 distinct pairs, the number with two **known and different** values was 66 for work mode, 21 for seniority, 19 for market and zero for task family or company type. These counts can overlap. The original oracle can reward one-sided documentation, so accuracy alone cannot establish preference learning. Neither the negative control nor the common-label diagnostic replaces a proposal method or establishes ground truth. Freeze a better-balanced reviewed sample before drawing conclusions.
 
+## Does the policy result survive the shared-label oracle?
+
+This [post-hoc replay](shared-label-replay.v1.json) scores the **same questions and predictions** against two synthetic oracles. The shared-label oracle ignores a dimension for a pair unless both jobs have a recorded value. First score the identical intersection of observations where both oracles decide, then score all observations decided by the shared-label oracle. This separates the effect of changing 650 labels from the effect of changing which observations are eligible. Counts include repeated draws; they are not independent pairs. Every row includes the same 150 synthetic profiles.
+
+| Gold rule and scored set | Observations per round | Fixed area | Deterministic EIG area | Paired EIG minus fixed, 95% interval |
+| --- | ---: | ---: | ---: | ---: |
+| Original gold, both rules decide | 10,712 | 0.9075 | 0.8341 | −0.0734 [−0.0811, −0.0655] |
+| Shared labels, same observations | 10,712 | 0.9231 | 0.8342 | −0.0889 [−0.0950, −0.0825] |
+| Shared labels, including 18 previously tied observations | 10,730 | 0.9228 | 0.8340 | −0.0888 [−0.0949, −0.0825] |
+
+The fixed policy still leads in ten-round area on this snapshot. This is robustness to one scoring choice, **not** a reason to select the policy for production: the intervals condition on the same fixed corpus and synthetic profiles; there is still no meaningful usable task-family or company-type variation across both-labeled pairs. No CVs, LLM requests or human outcomes were used.
+
+```sh
+python evaluation/q1/shared_label_replay.py --check
+python evaluation/q1/shared_label_replay.py --stdout csv > /tmp/karera-q1-shared-curves.csv
+```
+
+The [CSV](shared-label-replay.v1.csv) contains every policy and round. The unchanged original replay remains the primary pilot; this check does not update its scores, replace its oracle, or close issue #7.
+
 ## Offline selection exchange
 
 [selector_replay.py](selector_replay.py) adds one imported question chooser to the three crossed-seed policies. The evaluator alone generates answers, updates beliefs, ranks jobs and computes scores. **This is a selector ablation, not the four methods in the proposal.** The script has no network or credential access requirements.

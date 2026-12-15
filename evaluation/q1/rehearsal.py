@@ -125,7 +125,7 @@ def sample_pairs(jobs, pair_seed):
     return random.Random(pair_seed).sample(candidates, min(PAIR_LIMIT, len(candidates)))
 
 
-def rehearse(raw_fixture, raw_corpus=None, *, pair_seed=401, coverage_order=None, selector=None):
+def rehearse(raw_fixture, raw_corpus=None, *, pair_seed=401, coverage_order=None, selector=None, audit_label=None):
     seed, domains, profiles = validate_profiles(raw_fixture)
     policies = ARMS
     if coverage_order is not None:
@@ -146,6 +146,11 @@ def rehearse(raw_fixture, raw_corpus=None, *, pair_seed=401, coverage_order=None
         oracle = read_oracle(profile)
         gold_scores = [truth(oracle, job) for job in jobs]
         truth_signs = [(a, b, sign(gold_scores[a], gold_scores[b])) for a, b in pairs]
+        # Optional scoring-only sensitivity label. It cannot reach the
+        # question chooser, answers, posterior, or job utility estimates.
+        if audit_label is not None:
+            truth_signs = [(a, b, audit_label(oracle, jobs[a], jobs[b], label))
+                           for a, b, label in truth_signs]
         eligible = [(a, b, label) for a, b, label in truth_signs if label != 0]
         arms = {}
         for arm in policies:
