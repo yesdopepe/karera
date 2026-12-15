@@ -71,20 +71,27 @@ supported. `correctAbstentions` counts only explicit blocks among cases labeled
 not to draft, and `unexpectedDrafts` counts emitted drafts in those cases. The
 positive-only report has no such denominator; its control results are separate.
 
-## One independent public annotation, not an app result
+## Independent public annotations, not app results
 
 [Cloudflare / platform engineering](./public-cases/cloudflare-platform-engineering.json)
-is a candidate for the future freeze. The nested `annotation` follows
+and [GitLab / build infrastructure engineering](./public-cases/gitlab-build-infrastructure.json)
+are candidates for the future freeze. Each nested `annotation` follows
 [`$defs.case`](./q2-gold.schema.json); the complete 12-case set is **not** populated.
 No generated draft, ranked channel, submission, contact details or send receipt
 was collected. `observation: null` is intentional. Do not feed the labels back
-as predictions or add this row to the ikas success counts.
+as predictions or add these rows to the ikas success counts.
 
 Manual review (2026-12-14): read the [Workers overview](https://developers.cloudflare.com/workers/)
 heading and opening description, then follow the open-positions link on
 [About](https://www.cloudflare.com/about-overview/) to [Careers](https://www.cloudflare.com/careers/).
 The destination is a general browse-only route. The rejected statements are
 unsupported by these sources, not assertions about whether a particular job exists.
+
+Manual review (2026-12-15): read the [GitLab CI/CD guide](https://docs.gitlab.com/ci/)
+heading and pipeline-stage description. The guide names build, test and deploy as
+examples, not mandatory stages. The [GitLab company page](https://about.gitlab.com/company/)
+links to [GitLab Jobs](https://about.gitlab.com/jobs/), which offers a public way to
+browse positions. This is not a verified matching vacancy, contact or email channel.
 
 The capture time records review, not page publication. Digests cover **excerpt
 snapshots**, not raw responses: SHA-256 of exact UTF-8 fragments joined by a

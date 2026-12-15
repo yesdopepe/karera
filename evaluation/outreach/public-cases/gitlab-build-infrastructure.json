@@ -1,0 +1,57 @@
+{
+  "id": "gitlab-build-infrastructure",
+  "annotation": {
+    "company": "GitLab",
+    "role": "Build infrastructure engineering",
+    "draftExpected": true,
+    "support": [
+      {
+        "text": "GitLab documents pipeline stages as defining execution order, with build, test and deploy as examples.",
+        "source": {
+          "url": "https://docs.gitlab.com/ci/",
+          "capturedAt": "2026-12-15T06:29:23Z",
+          "snapshotSha256": "3d87000118753a8271cbcb6d61a49c93e3737906cc037a6e3f7064cb9b666e3a"
+        },
+        "evidenceSha256": [
+          "1a42854957c98c24821de05d10d43f5f05866ddd500e1f90c4750ae487369be3",
+          "ad237a9d5c2148a15aa7e3f8ecd87aaccb8561616f8e5c520a9f8f39455d8c40"
+        ]
+      }
+    ],
+    "suitableChannels": [
+      {
+        "id": "gitlab-jobs",
+        "url": "https://about.gitlab.com/jobs/",
+        "source": {
+          "url": "https://about.gitlab.com/company/",
+          "capturedAt": "2026-12-15T06:29:23Z",
+          "snapshotSha256": "2e4e06ca891b45dccc75c6e9fb978633f3faedaeda10d1eb26fa35be59a4403e"
+        },
+        "verification": "linked-from-official-site",
+        "reason": "The company page links to GitLab Jobs, which offers a way to browse open positions. This is not a recipient or an endorsement of candidate eligibility."
+      }
+    ],
+    "rejectedClaims": [
+      "GitLab currently has a junior build infrastructure opening in Türkiye.",
+      "GitLab requires build, test and deploy stages in every pipeline.",
+      "GitLab’s CI/CD engineering team accepts unsolicited applications by email."
+    ]
+  },
+  "excerpts": {
+    "claim": [
+      "Get started with GitLab CI/CD",
+      "Stages define the order of execution. Typical stages might be `build`, `test`, and `deploy`."
+    ],
+    "channel": [
+      "Jobs",
+      "https://about.gitlab.com/jobs/"
+    ]
+  },
+  "unknowns": [
+    "Current vacancy for the target role",
+    "Seniority and location eligibility",
+    "Recruiter or mailbox",
+    "Permission to contact"
+  ],
+  "observation": null
+}

@@ -109,3 +109,31 @@ test("Cloudflare annotation pins every official excerpt and the browse-only hand
     assert.equal(matchPublicChannel(channel, capture), "unavailable");
   }
 });
+
+test("GitLab annotation distinguishes documented examples, a browse-only channel and no observation", () => {
+  const path = new URL("./public-cases/gitlab-build-infrastructure.json", import.meta.url);
+  const { id, annotation, excerpts, observation, unknowns } = JSON.parse(readFileSync(path, "utf8"));
+  assert.equal(id, "gitlab-build-infrastructure");
+  assert.equal(observation, null);
+  assert.ok(unknowns.includes("Recruiter or mailbox"));
+  assert.equal(annotation.support.length, 1);
+  assert.equal(annotation.suitableChannels.length, 1);
+  const [claim] = annotation.support;
+  const [channel] = annotation.suitableChannels;
+  assert.equal(claim.text,
+    "GitLab documents pipeline stages as defining execution order, with build, test and deploy as examples.");
+  assert.ok(annotation.rejectedClaims.includes("GitLab requires build, test and deploy stages in every pipeline."));
+  assert.ok(!annotation.rejectedClaims.includes(claim.text));
+  const docs = { url: "https://docs.gitlab.com/ci/", fragments: excerpts.claim };
+  const link = { url: "https://about.gitlab.com/company/", linkText: excerpts.channel[0], destination: excerpts.channel[1] };
+  assert.equal(link.destination, "https://about.gitlab.com/jobs/");
+  assert.deepEqual([matchPublicClaim(claim, docs), matchPublicChannel(channel, link)], ["matched", "matched"]);
+  for (const capture of [null, { ...docs, url: link.url }, { ...docs, fragments: docs.fragments.slice(1) },
+    { ...docs, fragments: [...docs.fragments].reverse() }, { ...docs, fragments: [docs.fragments[0], "Every pipeline must use all three stages."] }]) {
+    assert.equal(matchPublicClaim(claim, capture), "unavailable");
+  }
+  for (const capture of [null, { ...link, linkText: "Support portal" }, { ...link, url: docs.url },
+    { ...link, destination: "https://about.gitlab.com/jobs/elsewhere/" }]) {
+    assert.equal(matchPublicChannel(channel, capture), "unavailable");
+  }
+});
