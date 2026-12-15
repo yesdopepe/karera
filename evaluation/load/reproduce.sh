@@ -2,9 +2,16 @@
 set -euo pipefail
 
 # No configurable host, forwarded arguments, config profiles, or inherited app secrets.
-if (( $# )); then echo 'Usage: bash evaluation/load/reproduce.sh' >&2; exit 2; fi
+scenario=anonymous
+if [[ $# == 1 && $1 == --signed-in ]]; then
+  scenario=signed-in
+elif (( $# )); then
+  echo 'Usage: bash evaluation/load/reproduce.sh [--signed-in]' >&2
+  exit 2
+fi
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
-for tool in node git initdb pg_ctl k6; do command -v "$tool" >/dev/null; done
+for tool in node git initdb pg_ctl; do command -v "$tool" >/dev/null; done
+if [[ $scenario == anonymous ]]; then command -v k6 >/dev/null; fi
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 mkdir -p "$work/src" "$work/home"
@@ -13,9 +20,13 @@ git archive HEAD apps/web packages/contracts package.json pnpm-lock.yaml pnpm-wo
 for dir in . apps/web packages/contracts; do
   cp -a "$dir/node_modules" "$work/src/$dir/"
 done
-cp evaluation/load/smoke.js "$work/"
+if [[ $scenario == signed-in ]]; then
+  cp evaluation/load/signed-in.mjs "$work/"
+else
+  cp evaluation/load/smoke.js "$work/"
+fi
 cd "$work"
-env -i PATH="$PATH" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}" HOME="$work/home" bash <<'ISOLATED'
+env -i PATH="$PATH" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}" HOME="$work/home" SCENARIO="$scenario" bash <<'ISOLATED'
 set -euo pipefail
 work=$PWD
 cd src/apps/web
@@ -23,7 +34,7 @@ if compgen -G '.env*' >/dev/null; then echo 'Refusing app environment files' >&2
 node --version
 node -p '"Next.js " + require("next/package.json").version'
 initdb --version
-k6 version
+if [[ $SCENARIO == anonymous ]]; then k6 version; fi
 password=$(node -p 'crypto.randomBytes(32).toString("hex")')
 echo "$password" > "$work/pg-password"
 initdb -D "$work/db" -U postgres --auth=scram-sha-256 --pwfile="$work/pg-password" --no-locale --encoding=UTF8 >/dev/null
@@ -41,7 +52,11 @@ export BETTER_AUTH_URL=http://127.0.0.1:39176 NEXT_PUBLIC_APP_URL=http://127.0.0
 BETTER_AUTH_SECRET=$(node -p 'crypto.randomBytes(32).toString("hex")')
 export BETTER_AUTH_SECRET NEXT_TELEMETRY_DISABLED=1 KARERA_ASSISTANT_MODE=deterministic
 node node_modules/drizzle-kit/bin.cjs migrate
-node node_modules/next/dist/bin/next build
+if [[ $SCENARIO == signed-in ]]; then
+  node node_modules/next/dist/bin/next build --webpack
+else
+  node node_modules/next/dist/bin/next build
+fi
 node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 39176 > "$work/web.log" 2>&1 &
 web=$!
 # Only probe after our server reports it owns the port. Never fall back to another listener.
@@ -58,5 +73,9 @@ assert.equal((await (await get("/api/health")).json()).service, "karera-web");
 assert.equal((await (await get("/api/ready")).json()).database, "ready");
 JS
 kill -0 "$web"
-env -i HOME="$work/home" PATH="$PATH" KARERA_DISPOSABLE_LOAD=1 k6 run --quiet --no-usage-report --summary-time-unit=ms "$work/smoke.js"
+if [[ $SCENARIO == signed-in ]]; then
+  env -i HOME="$work/home" PATH="$PATH" KARERA_DISPOSABLE_LOAD=1 node "$work/signed-in.mjs"
+else
+  env -i HOME="$work/home" PATH="$PATH" KARERA_DISPOSABLE_LOAD=1 k6 run --quiet --no-usage-report --summary-time-unit=ms "$work/smoke.js"
+fi
 ISOLATED
