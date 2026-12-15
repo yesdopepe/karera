@@ -43,7 +43,7 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
         </div>;
 
   return (
-    <section id="career-review" className={styles.reviewPane} aria-label="Career review">
+    <section id="career-review" className={styles.reviewPane} tabIndex={-1} aria-label="Career review">
       <nav className={styles.reviewControls} aria-label="Review navigation">
         <Link className={styles.reviewBack} href="/account/assistant#career-conversation" prefetch={false}>Back to conversation</Link>
         {application && params.search === "1" &&

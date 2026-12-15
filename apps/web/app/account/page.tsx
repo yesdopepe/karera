@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "@/server/auth/session";
 
 import styles from "../auth-screen.module.css";
+import { ChatThemeButton } from "../chat-theme";
 import { SignOutButton } from "./sign-out-button";
 
 export const dynamic = "force-dynamic";
@@ -21,8 +22,11 @@ export default async function AccountPage() {
 
   return (
     <main className={styles.screen}>
-      <section className={styles.intro} aria-labelledby="account-heading">
+      <header className={styles.top}>
         <Link href="/" className={styles.brand}>Karera<span>.</span></Link>
+        <ChatThemeButton />
+      </header>
+      <section className={styles.intro} aria-labelledby="account-heading">
         <div>
           <p className={styles.eyebrow}>CAREER WORKSPACE</p>
           <h1 id="account-heading">Your account</h1>

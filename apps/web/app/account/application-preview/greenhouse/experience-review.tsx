@@ -5,6 +5,11 @@ import type { ExperienceDryRun } from "../profile/cv/facts";
 import styles from "./greenhouse.module.css";
 
 export function ExperienceReview({ draft, workspace = false }: { draft: ExperienceDryRun | null; workspace?: boolean }) {
+  if (workspace && !draft) return <p className={styles.optionalWork}>
+    No approved work facts. <ReviewProfileLink href="/account/application-preview/profile/cv" workspace={workspace}>
+      Review work facts from a CV
+    </ReviewProfileLink>.
+  </p>;
   return (
     <section className={styles.details} aria-labelledby="experience-preview-heading">
       <h2 id="experience-preview-heading">Optional experience answer</h2>

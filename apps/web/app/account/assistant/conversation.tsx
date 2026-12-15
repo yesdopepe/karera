@@ -15,6 +15,7 @@ import type { ProviderName } from "@/server/assistant/openai-intent";
 import styles from "./assistant.module.css";
 import { ActiveApplicationCard } from "./active-application-context";
 import { ApplicationTask } from "./application-task";
+import { KareraMark } from "./karera-mark";
 import { describeReview } from "./review-action";
 import { exampleSearch, searchActions } from "./search-actions";
 import { assistantWorkspaceHref } from "./workspace-href";
@@ -175,14 +176,12 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
     <div className={styles.workspace}>
       <section className={styles.card} aria-label="Career conversation">
         <div className={styles.toolbar}>
-          <div>
-            <p className={styles.cardKicker}>Workspace</p>
-            <h2>Conversation</h2>
-          </div>
+          <span className={styles.conversationLabel}>Conversation</span>
           <button type="button" className={styles.subtleButton} disabled={Boolean(pending) || storageBusy || (!exchanges.length && !draft)} onClick={clear}>Start over</button>
         </div>
         <ActiveApplicationCard />
-        {canSaveChat && <div className={styles.storage}>
+        {canSaveChat && <details className={styles.storage}>
+          <summary>Saved chat</summary>
           <div className={styles.storageControls} aria-label="Saved chat controls">
             <button type="button" className={styles.subtleButton} disabled={Boolean(pending) || storageBusy || !exchanges.length || Boolean(draft.trim())} onClick={() => void manageSavedCopy("save")}>
               {savedRevision ? "Update saved copy" : "Save chat to account"}
@@ -201,11 +200,11 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
           )}
           <p className={styles.disclosure}>Saving stores one copy of the completed messages and replies in your account. Start over clears only the current tab.</p>
           {saveNotice && <p className={styles.saveNotice} role="status">{saveNotice}</p>}
-        </div>}
+        </details>}
         <div className={styles.timeline} ref={messages} role="log" aria-label="Conversation messages" aria-relevant="additions text">
           {!exchanges.length && !pending && (
             <article className={styles.welcome}>
-              <span className={styles.welcomeIcon} aria-hidden="true">K</span>
+              <span className={styles.welcomeIcon} aria-hidden="true"><KareraMark /></span>
               <div>
                 <h3>What are you working on today?</h3>
                 <p>Tell me the role and where you want to work. I’ll search public listings, then you can pick a supported job for an application preview.</p>
@@ -221,7 +220,7 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
                 <p>{turn.user}</p>
               </article>
               <article className={styles.assistant}>
-                <p className={styles.speaker}>Karera</p>
+                <p className={styles.speaker}><span className={styles.srOnly}>Karera</span><KareraMark /></p>
                 <p>{turn.assistant.text}</p>
                 {turn.assistant.leadInterpretation && <p className={styles.interpreted}>{externalProvider ?? "The model provider"} helped interpret the job filters.</p>}
                 {handoff && action && (
@@ -245,8 +244,6 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
               <p className={styles.pending}><span aria-hidden="true" />Karera is preparing a reply…</p>
             </div>
           )}
-        </div>
-
         {!reachedLimit && search && (
           <section className={styles.searchActions} aria-label="Job search actions">
             {search.previews.length > 0 && (
@@ -273,6 +270,17 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
             </div>
           </div>
         )}
+          {activity.length > 0 && <details className={styles.activity} aria-label="Conversation activity">
+            <summary>Review activity</summary>
+            <ol className={styles.activityList}>
+              {activity.map(({ action, index }) => <li key={index}>
+                <a href={`#career-exchange-${index}`}>{action.title}</a>
+                <p>Suggested in message {index + 1}</p>
+              </li>)}
+            </ol>
+          </details>}
+          {canRunTasks && <details className={styles.taskDisclosure}><summary>Application task</summary><ApplicationTask /></details>}
+        </div>
         {error && <p className={styles.error} role="alert">{error} {error.includes("expired") && <Link href="/sign-in">Sign in</Link>}</p>}
         {reachedLimit ? (
           <p className={styles.limit}>You’ve reached the preview’s message limit. Start over to begin a fresh conversation.</p>
@@ -286,49 +294,37 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
               <textarea
                 id="career-message"
                 ref={input}
-                rows={2}
+                rows={1}
                 maxLength={ASSISTANT_MAX_MESSAGE_LENGTH}
-                placeholder="For example: Find remote data engineer jobs"
+                placeholder="Message Karera"
                 aria-describedby="career-provider-disclosure chat-privacy"
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    void submit(draft);
+                  }
+                }}
                 readOnly={Boolean(pending) || storageBusy}
               />
-              <button type="submit" aria-describedby="career-provider-disclosure" disabled={Boolean(pending) || storageBusy || !draft.trim()}>Send</button>
+              <button type="submit" aria-describedby="career-provider-disclosure" disabled={Boolean(pending) || storageBusy || !draft.trim()} aria-label="Send message">
+                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M12 19V5m-6 6 6-6 6 6" /></svg>
+              </button>
             </div>
-            <p id="career-provider-disclosure" className={styles.disclosure}>
-              {externalProvider
-                ? `${externalProvider} automatically interprets supported job filters. It receives only recognized search words from this message, not the raw message, chat history, profile or CV. Keep sensitive details out of chat.`
-                : "AI job filters are unavailable. Karera uses built-in rules and sends nothing to an AI provider."}
-            </p>
-            <p id="chat-privacy" className={styles.disclosure}>
-              {canSaveChat ? "Karera saves this chat to your account only if you choose to." : "Saving this chat to your account is disabled."}
-            </p>
+            <details className={styles.privacy}><summary>Message privacy</summary>
+              <p id="career-provider-disclosure" className={styles.disclosure}>
+                {externalProvider
+                  ? `${externalProvider} automatically interprets supported job filters. It receives only recognized search words from this message, not the raw message, chat history, profile or CV. Keep sensitive details out of chat.`
+                  : "AI job filters are unavailable. Karera uses built-in rules and sends nothing to an AI provider."}
+              </p>
+              <p id="chat-privacy" className={styles.disclosure}>
+                {canSaveChat ? "Karera saves this chat to your account only if you choose to." : "Saving this chat to your account is disabled."}
+              </p>
+            </details>
           </form>
         )}
-        {canRunTasks && <ApplicationTask />}
       </section>
-      <aside className={styles.rail} aria-label="Conversation activity and review">
-        <section className={styles.railCard} aria-labelledby="career-activity-heading">
-          <p className={styles.cardKicker}>This conversation</p>
-          <h2 id="career-activity-heading">Review activity</h2>
-          {activity.length ? (
-            <ol className={styles.activityList}>
-              {activity.map(({ action, index }) => (
-                <li key={index}>
-                  <a href={`#career-exchange-${index}`}>{action.title}<span aria-hidden="true"> ↗</span></a>
-                  <p>Suggested in message {index + 1}</p>
-                </li>
-              ))}
-            </ol>
-          ) : <p className={styles.activityEmpty}>Links to things you can review will appear here as you chat.</p>}
-        </section>
-        <section className={`${styles.railCard} ${styles.reviewPolicy}`} aria-labelledby="career-review-policy">
-          <p className={styles.cardKicker}>Review first</p>
-          <h2 id="career-review-policy">You stay in control</h2>
-          <p>Karera can prepare a preview, but it doesn’t submit applications or send emails from this workspace.</p>
-        </section>
-      </aside>
     </div>
   );
 }
