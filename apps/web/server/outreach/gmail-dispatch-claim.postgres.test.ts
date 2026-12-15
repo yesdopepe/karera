@@ -32,8 +32,11 @@ describe.skipIf(!enabled)("durable Gmail dispatch claim with a fake independent 
 
   beforeAll(async () => {
     const url = new URL(process.env.DATABASE_URL ?? "");
+    // CI provisions a disposable database named karera; require the more
+    // specific karera_test name for manual runs. Both opt-ins still apply.
+    const disposableName = url.pathname === "/karera_test" || (process.env.CI === "true" && url.pathname === "/karera");
     if (process.env.KARERA_DISPOSABLE_TEST_DB !== "1" ||
-      !["127.0.0.1", "localhost", "[::1]"].includes(url.hostname) || url.pathname !== "/karera_test") {
+      !["127.0.0.1", "localhost", "[::1]"].includes(url.hostname) || !disposableName) {
       throw new Error("Use a migrated disposable loopback database for the Gmail claim fixture.");
     }
     connectionString = url.href;
