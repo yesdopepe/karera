@@ -422,14 +422,15 @@ try {
   assert.equal(confirmation.status, 200);
   assert.match(confirmation.data.text, /Can you confirm the remaining supported answers/);
   assert.match(confirmation.data.text, /Nothing was submitted/);
-  assert.doesNotMatch(confirmation.data.text, /sponsorship for a visa|primary programming language/i);
+  assert.doesNotMatch(confirmation.data.text, /sponsorship for a visa|primary programming language|previously worked at or consulted for/i);
   assert.equal(confirmation.data.handoff?.href, confirmationPath);
   const confirmationReview = await browserPage(confirmationPath, owner.cookie);
   assert.equal(confirmationReview.status, 200);
   assert.match(confirmationReview.html, /id="greenhouse-required-guidance"/);
   assert.match(confirmationReview.html.replaceAll("<!-- -->", ""),
-    /0 auto-filled from your approved profile · 0 confirmed by you for this review · 3 required questions still need your answer/);
-  assert.equal((confirmationReview.html.match(/>See guided review above</g) ?? []).length, 2);
+    /0 auto-filled from your approved profile · 0 confirmed by you for this review · 4 required questions still need your answer/);
+  assert.equal((confirmationReview.html.match(/>See guided review above</g) ?? []).length, 3);
+  assert.match(confirmationReview.html, /Have you previously worked at or consulted for GitLab\?/);
   assert.match(confirmationReview.html, />Answer on Greenhouse</, "unhandled question retains the Greenhouse fallback");
   assert.doesNotMatch(confirmationReview.html, /<form\b|<input[^>]*type="file"|<button[^>]*type="submit"/i);
   const changingPath = "/account/application-preview/greenhouse/6543219871";
