@@ -1,0 +1,61 @@
+{
+  "id": "docker-container-tooling",
+  "annotation": {
+    "company": "Docker",
+    "role": "Container tooling engineering",
+    "draftExpected": true,
+    "support": [
+      {
+        "text": "Docker documents Engine as a client-server system with a daemon, APIs, and a command-line client.",
+        "source": {
+          "url": "https://docs.docker.com/engine/",
+          "capturedAt": "2026-12-15T21:30:36Z",
+          "snapshotSha256": "9c2f7ce7863d3bd6802234bdcaf2d0f31eeec755fe3e39295e9f624320623214"
+        },
+        "evidenceSha256": [
+          "e37812caa419f3dc196b7d3d080eee69c7b77e65fd47e5d483c1435b1ede6ca3",
+          "d71d09678dda30ddb0af43883ec06fbb6fbba2c78c655d2c4150c3af858c6a1f",
+          "b53fd0e87258033aef04313297cadceef2ee4a54f2480c42e9c0a171e7166b6a",
+          "830e720aab1192f61d45b7587010c4ce00bf179f978d657d70eda13cbcb721a2"
+        ]
+      }
+    ],
+    "suitableChannels": [
+      {
+        "id": "docker-careers",
+        "url": "https://www.docker.com/careers/",
+        "source": {
+          "url": "https://www.docker.com/company/",
+          "capturedAt": "2026-12-15T21:30:36Z",
+          "snapshotSha256": "fbd262046e6250f81159122ff9bae95c69dbed881bbfb2f2bed5982146f77dc8"
+        },
+        "verification": "linked-from-official-site",
+        "reason": "Docker’s company page links to its own careers page, which offers a route to current openings. This is a browse-only handoff."
+      }
+    ],
+    "rejectedClaims": [
+      "Docker currently has a junior container tooling vacancy in Türkiye.",
+      "Docker Engine uses no daemon.",
+      "Docker invites unsolicited messages to its container tooling engineers."
+    ]
+  },
+  "excerpts": {
+    "claim": [
+      "Docker Engine acts as a client-server application with:",
+      "A server with a long-running daemon process dockerd.",
+      "A command line interface (CLI) client docker.",
+      "Docker APIs"
+    ],
+    "channel": [
+      "Join our Team",
+      "https://www.docker.com/careers/"
+    ]
+  },
+  "unknowns": [
+    "Current vacancy for the target role",
+    "Location and seniority eligibility",
+    "Recruiter or mailbox",
+    "Permission to contact"
+  ],
+  "observation": null
+}

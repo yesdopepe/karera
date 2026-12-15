@@ -73,13 +73,21 @@ positive-only report has no such denominator; its control results are separate.
 
 ## Independent public annotations, not app results
 
-[Cloudflare / platform engineering](./public-cases/cloudflare-platform-engineering.json)
-and [GitLab / build infrastructure engineering](./public-cases/gitlab-build-infrastructure.json)
-are candidates for the future freeze. Each nested `annotation` follows
-[`$defs.case`](./q2-gold.schema.json); the complete 12-case set is **not** populated.
-No generated draft, ranked channel, submission, contact details or send receipt
-was collected. `observation: null` is intentional. Do not feed the labels back
-as predictions or add these rows to the ikas success counts.
+Five **candidate annotations** are prepared for the 12-case freeze: four
+draft-eligible technical briefs and one vacancy-only abstention control. None
+is an app result. Each nested `annotation` follows
+[`$defs.case`](./q2-gold.schema.json). No generated draft, ranked channel,
+submission, contact details or send receipt was collected. `observation: null`
+is intentional. Do not feed the labels back as predictions or add these rows
+to the ikas success counts.
+
+| Candidate | Acceptable evidence | Channel label | App observation |
+| --- | --- | --- | --- |
+| [Cloudflare / platform engineering](./public-cases/cloudflare-platform-engineering.json) | Workers overview | Official careers, browse only | Not run |
+| [GitLab / build infrastructure](./public-cases/gitlab-build-infrastructure.json) | CI/CD stage examples | Official careers, browse only | Not run |
+| [Docker / container tooling](./public-cases/docker-container-tooling.json) | Engine client-server components | Official careers, browse only | Not run |
+| [Elastic / search infrastructure](./public-cases/elastic-search-infrastructure.json) | Elasticsearch product description | Official careers, browse only | Not run |
+| [Stripe / vacancy-only control](./public-cases/stripe-payments-vacancy-only.json) | No evidence for the requested vacancy-specific brief | None in the provided evidence | Not run |
 
 Manual review (2026-12-14): read the [Workers overview](https://developers.cloudflare.com/workers/)
 heading and opening description, then follow the open-positions link on
@@ -92,6 +100,18 @@ heading and pipeline-stage description. The guide names build, test and deploy a
 examples, not mandatory stages. The [GitLab company page](https://about.gitlab.com/company/)
 links to [GitLab Jobs](https://about.gitlab.com/jobs/), which offers a public way to
 browse positions. This is not a verified matching vacancy, contact or email channel.
+
+Source review (2026-12-15): read the [Docker Engine overview](https://docs.docker.com/engine/)
+and verify the recruiting link from [Docker’s company page](https://www.docker.com/company/)
+to [Docker Careers](https://www.docker.com/careers/). Read the [Elasticsearch product page](https://www.elastic.co/elasticsearch)
+and verify the recruiting link from [Elastic’s company page](https://www.elastic.co/about/)
+to [Elastic Careers](https://www.elastic.co/careers). These product descriptions
+do not establish vacancies or eligibility. The Stripe control deliberately
+supplies only [technical documentation](https://docs.stripe.com/payments/payment-intents).
+That documentation is captured separately as reviewed input, not positive support.
+The control tests abstention when its evidence cannot support a strictly
+vacancy-specific brief; it does not assert that Stripe has no matching opening
+or no official recruiting channels.
 
 The capture time records review, not page publication. Digests cover **excerpt
 snapshots**, not raw responses: SHA-256 of exact UTF-8 fragments joined by a

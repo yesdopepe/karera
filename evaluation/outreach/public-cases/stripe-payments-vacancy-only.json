@@ -1,0 +1,38 @@
+{
+  "id": "stripe-payments-vacancy-only",
+  "annotation": {
+    "company": "Stripe",
+    "role": "Junior payments infrastructure engineering",
+    "draftExpected": false,
+    "support": [],
+    "suitableChannels": [],
+    "rejectedClaims": [
+      "Stripe’s Payment Intents documentation confirms a current junior payments infrastructure vacancy in Türkiye.",
+      "Stripe’s Payment Intents documentation identifies a vacancy-specific contact channel."
+    ]
+  },
+  "brief": "Evidence-limited control: the brief requires a currently advertised, Türkiye-eligible junior vacancy and its official vacancy-specific channel before drafting. Only the pinned technical documentation is provided for this case. General careers links and product-only facts cannot satisfy the brief.",
+  "reviewedSources": [
+    {
+      "source": {
+        "url": "https://docs.stripe.com/payments/payment-intents",
+        "capturedAt": "2026-12-15T21:30:36Z",
+        "snapshotSha256": "78aceef5d48df3fe2dcc171bf08f2aa5a4e310859a35e2fdad8ead58e24d4552"
+      },
+      "excerpts": [
+        "The Payment Intents API",
+        "Learn how to use the Payment Intents API for Stripe payments."
+      ]
+    }
+  ],
+  "excerpts": {
+    "claim": [],
+    "channel": []
+  },
+  "unknowns": [
+    "Whether Stripe has such a vacancy",
+    "Eligibility for the target location",
+    "Official channel for the exact vacancy"
+  ],
+  "observation": null
+}
