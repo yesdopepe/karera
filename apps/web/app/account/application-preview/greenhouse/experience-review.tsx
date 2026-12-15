@@ -1,10 +1,10 @@
-import Link from "next/link";
+import { ReviewProfileLink } from "../review-frame";
 
 import { CopyAnswer } from "../copy-answer";
 import type { ExperienceDryRun } from "../profile/cv/facts";
 import styles from "./greenhouse.module.css";
 
-export function ExperienceReview({ draft }: { draft: ExperienceDryRun | null }) {
+export function ExperienceReview({ draft, workspace = false }: { draft: ExperienceDryRun | null; workspace?: boolean }) {
   return (
     <section className={styles.details} aria-labelledby="experience-preview-heading">
       <h2 id="experience-preview-heading">Optional experience answer</h2>
@@ -22,9 +22,9 @@ export function ExperienceReview({ draft }: { draft: ExperienceDryRun | null }) 
           </details>
         </>
       ) : <p>No approved work facts yet. Karera does not guess experience from your account or job description.</p>}
-      <Link href="/account/application-preview/profile/cv" prefetch={false}>
+      <ReviewProfileLink href="/account/application-preview/profile/cv" workspace={workspace}>
         {draft ? "Review approved work facts" : "Review work facts from a CV"}
-      </Link>
+      </ReviewProfileLink>
     </section>
   );
 }

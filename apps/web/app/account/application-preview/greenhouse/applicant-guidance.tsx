@@ -10,19 +10,27 @@ type Decisions = Record<string, string | null>;
 const ApplicantReviewContext = createContext<{
   decisions: Decisions;
   recordDecision: (id: string, answer: string | null) => void;
+  resetReview: () => void;
+  revision: number;
 } | null>(null);
 
 export function ApplicantReviewSession({ children }: { children: ReactNode }) {
   const [decisions, setDecisions] = useState<Decisions>({});
+  const [revision, setRevision] = useState(0);
   return <ApplicantReviewContext.Provider value={{
     decisions,
+    revision,
+    resetReview() {
+      setDecisions({});
+      setRevision(value => value + 1);
+    },
     recordDecision(id, answer) {
       setDecisions(previous => ({ ...previous, [id]: answer }));
     },
   }}>{children}</ApplicantReviewContext.Provider>;
 }
 
-function useApplicantReview() {
+export function useApplicantReview() {
   const session = useContext(ApplicantReviewContext);
   if (!session) throw new Error("Applicant review requires a page-local session");
   return session;
@@ -55,11 +63,18 @@ export function GuidedQuestionNote({ id }: { id: string }) {
   </p>;
 }
 
-export function ApplicantGuidance({ prompts, outsideCount, officialUrl }: {
+type GuidanceProps = {
   prompts: readonly ApplicantPrompt[];
   outsideCount: number;
   officialUrl: string;
-}) {
+};
+
+export function ApplicantGuidance(props: GuidanceProps) {
+  const { revision } = useApplicantReview();
+  return <ApplicantGuidanceQuestions key={revision} {...props} />;
+}
+
+function ApplicantGuidanceQuestions({ prompts, outsideCount, officialUrl }: GuidanceProps) {
   const { decisions, recordDecision } = useApplicantReview();
   const [candidate, setCandidate] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
@@ -87,7 +102,7 @@ export function ApplicantGuidance({ prompts, outsideCount, officialUrl }: {
   return <section id="greenhouse-required-guidance" className={styles.details} aria-labelledby="required-guidance-heading">
     <h2 id="required-guidance-heading">Karera needs your answers</h2>
     {prompts.length > 0 && <p>
-      Answer or skip one question at a time. Confirmed answers stay in this page only and are cleared on reload.
+      Answer or skip one question at a time. Confirmed answers stay in this review only and clear when you recheck, close, or reload it.
       Karera does not send them to the employer or save them to your profile.
     </p>}
     <p ref={summary} tabIndex={-1}>

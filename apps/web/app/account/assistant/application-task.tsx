@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import type { ApplicationRunView } from "@/server/assistant/runs/application-run-service";
 import styles from "./application-task.module.css";
+import { assistantWorkspaceHref } from "./workspace-href";
 
 const endpoint = "/api/assistant/application-task";
 const reasons = {
@@ -178,7 +179,7 @@ export function ApplicationTask() {
             <ul>{task.review.outstandingRequired.map((field, i) => <li key={i}>{field}</li>)}</ul>
           </details>}
           <div className={styles.links}>
-            <Link href={`/account/application-preview/greenhouse/${task.review.jobId}`} prefetch={false}>Review application answers</Link>
+            <Link href={assistantWorkspaceHref(`/account/application-preview/greenhouse/${task.review.jobId}`)} prefetch={false}>Review application answers</Link>
             <a href={task.review.source} target="_blank" rel="noopener noreferrer">Employer source (new tab)</a>
           </div>
         </div>

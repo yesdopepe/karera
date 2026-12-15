@@ -1,11 +1,14 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import type { PilotInput } from "@/server/outreach/pilot";
 import type { ResearchView } from "@/server/outreach/research-store";
 import type { PilotView } from "@/server/trpc/routers/outreach";
 import styles from "./pilot.module.css";
+import { outreachReviewHref } from "./review-location";
 
 async function rpc<T>(name: string, input?: object, mutation = false): Promise<T> {
   const query = !mutation && input ? `?input=${encodeURIComponent(JSON.stringify(input))}` : "";
@@ -188,7 +191,8 @@ export function OutreachPilot({ initialId }: { initialId: string | null }) {
 }
 
 
-export function OutreachResearch() {
+export function OutreachResearch({ embedded = false }: { embedded?: boolean }) {
+  const router = useRouter();
   const [result, setResult] = useState<ResearchView | null>(null);
   const [claim, setClaim] = useState<PilotInput["claim"]>("documented-api");
   const [pending, setPending] = useState(false);
@@ -206,9 +210,11 @@ export function OutreachResearch() {
         claim, tone: "concise", snapshotId: result.evidence.snapshotId,
       }, true);
       // Load the owner-bound review, not the ephemeral preview held in this tab.
-      window.location.assign(`/account/outreach?draft=${encodeURIComponent(review.workflowId)}`);
+      router.push(outreachReviewHref(embedded, review.workflowId));
+      setResult(null);
     } catch {
       setError("Could not confirm a saved review. Check your latest draft or refresh the sources.");
+    } finally {
       busy.current = false;
       setCreating(false);
     }
@@ -250,7 +256,7 @@ export function OutreachResearch() {
         <div className={styles.actions}><button type="submit" disabled={pending || creating}>{pending ? "Checking…" : "Check sources"}</button></div>
       </form>
       <div role="status">
-        {error && <p className={styles.error}>{error} <a href="/account/outreach">Open latest draft</a></p>}
+        {error && <p className={styles.error}>{error} <Link href={outreachReviewHref(embedded)}>Open latest draft</Link></p>}
         {result?.state === "unsupported" && <p>The source does not support this claim. No draft was prepared.</p>}
         {result?.state === "unavailable" && <p>The source could not be checked. No draft was prepared.</p>}
         {result?.state === "available" && (

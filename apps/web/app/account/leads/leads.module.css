@@ -1,4 +1,5 @@
 .page { min-height: 100dvh; margin: -8px; background: #f8f8fd; color: #22223d; font-family: system-ui, sans-serif; }
+.embedded { min-width: 0; }
 .frame { max-width: 58rem; margin: 0 auto; padding: clamp(1rem, 4vw, 3rem); }
 .hero { background: #252051; color: #fff; border-radius: 1rem; padding: clamp(1.25rem, 5vw, 2.5rem); }
 .hero a { color: #eee9ff; text-underline-offset: .2em; }
@@ -6,7 +7,7 @@
 .hero p { max-width: 64ch; line-height: 1.55; }
 .eyebrow { color: #dfd6ff; font-size: .75rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
 .card { background: white; border: 1px solid #d9d5ea; border-radius: .9rem; margin-top: 1rem; padding: clamp(1rem, 3vw, 1.6rem); }
-.card h2 { margin: 0 0 .7rem; font-size: 1.28rem; }
+.card :is(h2, h3):first-child { margin: 0 0 .7rem; font-size: 1.28rem; }
 .hint { color: #504c68; line-height: 1.5; }
 .form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: .75rem; }
 .form label { display: grid; gap: .3rem; min-width: 0; font-size: .88rem; font-weight: 700; }
@@ -24,7 +25,7 @@
 .checked, .unavailable { border-radius: .35rem; padding: .15rem .4rem; font-size: .8rem; font-weight: 700; }
 .checked { background: #e3f3e9; color: #20543c; }
 .unavailable { background: #fff1d5; color: #6c3b00; }
-.page :is(a, button, input):focus-visible { outline: 3px solid #7960eb; outline-offset: 2px; }
+:is(.page, .embedded) :is(a, button, input):focus-visible { outline: 3px solid #7960eb; outline-offset: 2px; }
 @media (max-width: 620px) {
   .form { grid-template-columns: 1fr; }
   .form button { justify-self: start; }

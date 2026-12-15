@@ -56,18 +56,20 @@ export async function saveApplicationContact(_previous: ProfileActionState, form
   }
 
   revalidatePath(profilePath);
+  revalidatePath("/account/assistant");
   revalidatePath("/account/application-preview/greenhouse/[jobId]", "page");
   revalidatePath("/account/application-preview/lever/[board]/[jobId]", "page");
   return { status: "saved", message: "Approved details saved. Karera can now suggest them on supported application previews." };
 }
 
-export async function withdrawApplicationContact(): Promise<void> {
+export async function withdrawApplicationContact(embedded: boolean): Promise<void> {
   const session = await getServerSession();
   if (!session) redirect("/sign-in");
 
   await removeApprovedApplicationContact(db, session.user.id);
   revalidatePath(profilePath);
+  revalidatePath("/account/assistant");
   revalidatePath("/account/application-preview/greenhouse/[jobId]", "page");
   revalidatePath("/account/application-preview/lever/[board]/[jobId]", "page");
-  redirect(profilePath);
+  redirect(embedded === true ? "/account/assistant?review=profile#career-review" : profilePath);
 }

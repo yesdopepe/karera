@@ -64,12 +64,10 @@ node scripts/demo-outreach.mjs test@example.com
 
 See [docs/EARLY_DEMO.md](./docs/EARLY_DEMO.md) for the 3 December validation flow and [docs/PROJECT_PLAN.md](./docs/PROJECT_PLAN.md) for the full delivery plan.
 
-## Current status
+## Signed-in career workspace
 
-- repository + documentation initialized;
-- 15 implementation issues created;
-- Week 1 design pack substantially prepared;
-- approval-gated outreach safety core implemented and locally tested;
-- full real-company research/contact discovery/Gmail OAuth wiring remains open in issue #1.
+Sign in and open `/account/assistant`. Start in the conversation, open filtered job results, and pick a supported Greenhouse or Lever posting to review. You can move between job results, applications, approved profile details, source-backed outreach and a campaign dry run without clearing the conversation. The standalone review URLs still work.
 
-For the signed-in assistant’s tool loop, authority boundaries and production milestones, see [Career agent architecture](./docs/CAREER_AGENT_ARCHITECTURE.md).
+Greenhouse confirmations are temporary and rechecking clears them. Supported application answers are prepared for copying, not sent to employers. Campaign approval records a dry-run receipt; no email is sent or scheduled. Live controlled delivery, expanded contact research, general application automation and the full proposal evaluation remain open.
+
+For the tool loop and authority boundaries, see [Career agent architecture](./docs/CAREER_AGENT_ARCHITECTURE.md).
