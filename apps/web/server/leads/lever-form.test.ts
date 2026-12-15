@@ -92,6 +92,19 @@ describe("Lever public form discovery", () => {
       "Synthetic Lab", "FIRAT ÜNİVERSİTESİ", "Computer Engineering", "2025", null, null, null,
     ]);
     expect(good).toMatchObject({ ready: 4, requiredOutstanding: 2, unverifiedCount: 1 });
+    for (const [markup, expected] of [
+      [body.replace(">University<", ">University<small>Graduate programs only</small><"),
+        ["Synthetic Lab", null, "Computer Engineering", "2025"]],
+      [body.replace("Bachelor’s Graduation Year", "Bachelor’s Graduation Year<small>Postgraduate graduates only</small>"),
+        ["Synthetic Lab", null, null, null]],
+      [body.replace('[field2]" required', '[field2]" required aria-label="Graduate major"'),
+        ["Synthetic Lab", "FIRAT ÜNİVERSİTESİ", null, "2025"]],
+      [body.replace('[field0]" required', '[field0]" required aria-labelledby="another-education-label"'),
+        ["Synthetic Lab", null, "Computer Engineering", "2025"]],
+    ] as const) {
+      expect(markup).not.toBe(body);
+      expect(answers(markup).answers.slice(0, 4).map(({ value }) => value)).toEqual(expected);
+    }
     expect(answers(body, url, { ...applicant, bachelorUniversity: "Other", bachelorMajor: "Computer Science" }).ready).toBe(2);
     expect(answers(body, url, { ...applicant, bachelorUniversity: "Inactive University", bachelorGraduationYear: "2099" }).ready).toBe(2);
     expect(answers(body.replace("<option>Computer Engineering</option>", "<option>Computer Engineering</option><option>Computer Engineering</option>")).ready).toBe(3);
