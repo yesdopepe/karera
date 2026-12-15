@@ -6,7 +6,8 @@ import { createCareerAgent } from "@/server/assistant/agent";
 import { findPublicLeads } from "@/server/leads/public-leads";
 import { getGreenhouseQuestions } from "@/server/leads/greenhouse-questions";
 import { createAssistantPost } from "@/server/assistant/http";
-import { createPreviewAssistantProvider } from "@/server/assistant/preview-provider";
+import { createMeteredPreviewAssistantProvider } from "@/server/assistant/preview-provider";
+import { claimTogetherAttempt } from "@/server/assistant/together-budget";
 import { auth } from "@/server/auth";
 import { getAuthRuntimeConfig } from "@/server/auth/config";
 import { db } from "@/server/db/client";
@@ -21,7 +22,7 @@ export const POST = createAssistantPost({
     return session?.user.id ?? null;
   },
   trustedOrigins: () => getAuthRuntimeConfig().trustedOrigins,
-  provider: (userId) => createCareerAgent(createPreviewAssistantProvider(), {
+  provider: (userId) => createCareerAgent(createMeteredPreviewAssistantProvider(() => claimTogetherAttempt(db, userId)), {
     searchJobs: findPublicLeads,
     inspectApplication: getGreenhouseQuestions,
     approvedCvFacts: () => getApprovedCvFacts(userId),

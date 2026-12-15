@@ -187,3 +187,29 @@ describe("configured lead interpretation", () => {
     expect(transport).toHaveBeenCalledOnce();
   });
 });
+
+it("does not meter ineligible turns and keeps local job retrieval usable when Together is capped", async () => {
+  const network = vi.fn<typeof fetch>();
+  const claim = vi.fn<() => Promise<boolean>>().mockResolvedValue(false);
+  const adapter = getOpenAIIntentInterpreter({
+    ...testConfig,
+    KARERA_ASSISTANT_ENDPOINT: "https://api.together.ai/v1/chat/completions",
+    KARERA_ASSISTANT_OPENAI_MODEL: "provider/model-fixture",
+    KARERA_ASSISTANT_TOGETHER_API_KEY: testConfig.KARERA_ASSISTANT_OPENAI_API_KEY,
+  }, network, undefined, claim)!;
+  const assistant = createPreviewAssistantProvider(() => adapter);
+  const tools = { hasSavedProfile: async () => false };
+  const options = { allowExternalInterpretation: true };
+  for (const text of ["Could you help me?", "Prepare an application for a software engineer job", "Draft outreach for a data engineer job"]) {
+    await assistant.reply([text], tools, options);
+  }
+  await assistant.reply(["Find remote data engineer jobs"], tools, { allowExternalInterpretation: false });
+  expect(claim).not.toHaveBeenCalled();
+
+  const turns = ["Find remote data engineer jobs"];
+  const local = await deterministicAssistantProvider.reply(turns, tools);
+  expect(local.handoff?.href).toMatch(/\/account\/leads/);
+  expect(await assistant.reply(turns, tools, options)).toEqual(local);
+  expect(claim).toHaveBeenCalledOnce();
+  expect(network).not.toHaveBeenCalled();
+});

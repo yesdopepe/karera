@@ -80,3 +80,7 @@ export function createPreviewAssistantProvider(
     },
   };
 }
+
+export function createMeteredPreviewAssistantProvider(claimTogetherAttempt: () => Promise<boolean>): AssistantProvider {
+  return createPreviewAssistantProvider(() => getOpenAIIntentInterpreter(undefined, undefined, undefined, claimTogetherAttempt));
+}
