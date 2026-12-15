@@ -4,7 +4,7 @@ import {
   type AssistantReply,
 } from "./contract";
 import { roleAlternatives } from "./openai-intent";
-import { controlTurn } from "./control-turn";
+import { controlTurn, workflowHelpReply, workflowHelpSuggestion } from "./control-turn";
 
 type Topic = "leads" | "application" | "outreach" | "campaign" | "profile";
 type WorkMode = "remote" | "hybrid" | "on-site";
@@ -145,6 +145,7 @@ export async function replyFromLocalRules(
   tools: AssistantReadTools,
   leadHints: ReadonlyMap<number, LeadFilterHint> = new Map(),
 ): Promise<AssistantReply> {
+  if (controlTurn(turns.at(-1) ?? "") === "workflow-help") return workflowHelpReply();
   let topic: Topic | null = null;
   let requestedLocation = false;
   let pendingRoles: [string, string] | null = null;
@@ -262,7 +263,7 @@ export async function replyFromLocalRules(
     default:
       return reply(
         "What should we work on: finding roles, preparing an application, or drafting outreach? A sentence about what you’re aiming for is enough to start.",
-        suggestedStarts,
+        [...suggestedStarts, workflowHelpSuggestion],
       );
   }
 }

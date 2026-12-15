@@ -43,6 +43,31 @@ function setup(transport: typeof fetch, userId: string | null = "test-account", 
 }
 
 describe("configured lead interpretation", () => {
+  it("answers workflow help locally while preserving an interpreted search across the detour", async () => {
+    const remoteIntent = { ...leadIntent, role: "unspecified", location: "remote" };
+    const transport = vi.fn<typeof fetch>().mockResolvedValueOnce(fakeResponse(leadIntent))
+      .mockResolvedValueOnce(fakeResponse(remoteIntent));
+    const { handler, profileLookup } = setup(transport);
+    const first = await handler(request({ turns: [roleMessage] }));
+    const priorLeadInterpretations = [{ turn: 0, intent: (await first.json()).leadInterpretation }];
+    const turns = [roleMessage, "How does the job search work?"];
+    const help = await handler(request({ turns, priorLeadInterpretations }));
+    expect(help.status).toBe(200);
+    const guidance = await help.json();
+    expect(guidance).toMatchObject({ text: expect.stringContaining("Pick an exact posting") });
+    expect(guidance).not.toHaveProperty("handoff");
+    expect(guidance).not.toHaveProperty("leadInterpretation");
+    expect(transport).toHaveBeenCalledOnce();
+    const resumed = await handler(request({ turns: [...turns, "Remote"], priorLeadInterpretations }));
+    expect(await resumed.json()).toMatchObject({
+      handoff: { href: "/account/leads?search=1&keyword=data+engineer&location=remote" },
+      leadInterpretation: remoteIntent,
+    });
+    expect(transport.mock.calls.map(([, options]) => JSON.parse(String(options?.body)).input))
+      .toEqual(["veri muhendisi isi ariyorum", "remote"]);
+    expect(profileLookup).not.toHaveBeenCalled();
+  });
+
   it("keeps legacy false and unconfigured requests local; rejects malformed legacy flags", async () => {
     const transport = vi.fn<typeof fetch>();
     const opts = setup(transport);

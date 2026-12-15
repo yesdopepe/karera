@@ -12,6 +12,7 @@ import {
   type AssistantProvider,
   type LeadFilterHint,
 } from "./provider";
+import { controlTurn, workflowHelpReply } from "./control-turn";
 
 const roles: Record<OpenAILeadIntent["role"], string | undefined> = {
   unspecified: undefined, any: "any role", data_engineer: "data engineer", data_analyst: "data analyst",
@@ -33,6 +34,11 @@ function toLocalFilters(intent: OpenAILeadIntent): LeadFilterHint {
 function eligibleTurn(turns: readonly string[], index: number): boolean {
   for (let i = index; i >= 0; i--) {
     const text = turns[i];
+    // The local agent answers help without resetting an in-progress search.
+    if (controlTurn(text) === "workflow-help") {
+      if (i === index) return false;
+      continue;
+    }
     if (!canInterpretLeadMessage(text) ||
       /\b(?:send|submit|schedule|cancel|pause|stop|e-?mail|draft|applications?|cover letter|başvuru|basvuru)\b/iu.test(text) ||
       /\b(?:don['’]t|do not|never|no need to)\s+(?:search|look|find|use|share)\b/iu.test(text) ||
@@ -48,6 +54,7 @@ export function createPreviewAssistantProvider(
 ): AssistantProvider {
   return {
     async reply(turns, tools, options) {
+      if (controlTurn(turns.at(-1) ?? "") === "workflow-help") return workflowHelpReply();
       const interpreter = getInterpreter();
       if (!interpreter) return deterministicAssistantProvider.reply(turns, tools);
 
