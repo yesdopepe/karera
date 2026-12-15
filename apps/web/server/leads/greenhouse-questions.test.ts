@@ -99,6 +99,41 @@ describe("public Greenhouse application questions", () => {
     }
   });
 
+  it("asks for the captured GitLab scripting self-assessment only when the exact required Yes/No control is present", async () => {
+    // Q3 metadata pins this posting, label, name, type and requiredness;
+    // the particular Yes/No option IDs below are synthetic.
+    const posting = "8556658002";
+    const label = "Do you have strong proficiency in at least one modern scripting language (Python, JavaScript/TypeScript, or similar) and a solid understanding of REST APIs, GraphQL, and integration patterns?";
+    const control = {
+      ...field("question_36667494002", "multi_value_single_select"),
+      values: [{ label: "Yes", value: 840 }, { label: "No", value: "841" }],
+    };
+    const get = async (items: unknown[], job = posting) => {
+      const result = await reader(body(items, { id: Number(job), absolute_url: `https://boards.greenhouse.io/gitlab/jobs/${job}` }))(job);
+      if (result.status !== "ready") throw new Error("Fixture did not load");
+      return buildReview(result.questions, { ...blankDraft, firstName: "Synthetic" });
+    };
+
+    const exact = await get([question(label, [control])]);
+    expect(exact).toMatchObject({ ready: 0, requiredOutstanding: 1, answers: [{ state: "manual", suggest: null }] });
+    expect(exact.answers[0]).not.toHaveProperty("value");
+    expect(selectApplicantPrompts(exact.answers)).toEqual([{ id: "question-1", label, kind: "yes-no" }]);
+    expect(selectApplicantPrompts((await get([question(label, [control])], id)).answers)).toEqual([]);
+    for (const items of [
+      [question(label, [{ ...control, name: "question_36667494003" }])],
+      [question(label + " <small>Commercial work only</small>", [control])],
+      [question(label, [control], false)],
+      [{ ...question(label, [control]), conditional: true }],
+      [question(label, [control, field("other", "input_hidden")])],
+      [question(label, [{ ...control, values: [{ label: "Yes (with GraphQL)", value: 840 }, control.values[1]] }])],
+      [question(label, [control]), question("Another question", [control])],
+    ]) {
+      const review = await get(items);
+      expect(review.ready).toBe(0);
+      expect(selectApplicantPrompts(review.answers)).toEqual([]);
+    }
+  });
+
   it("asks the applicant about exactly the known GitLab prior work question, without treating No as a default", async () => {
     const label = "Have you previously worked at or consulted for GitLab?";
     expect(priorEmploymentPromptLabel).toBe(label);
