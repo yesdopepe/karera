@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "@/server/auth/session";
 import { getGreenhouseQuestions } from "@/server/leads/greenhouse-questions";
 
+import { InlineReviewCard } from "../../assistant/inline-review";
 import { ApplicationReviewFrame } from "../review-frame";
 import { experienceDryRun } from "../profile/cv/facts";
 import { getApprovedCvFacts } from "../profile/cv/persistence";
@@ -66,6 +67,7 @@ export async function GreenhouseReview({ jobId, workspace = false, activeScope }
         </>
       ) : (
         <header className={styles.hero}>
+          <InlineReviewCard><p>{state?.title ?? empty.no_questions.title}. Check the full review for details.</p></InlineReviewCard>
           <p className={styles.eyebrow}>Application review · Greenhouse</p>
           <Title id="greenhouse-review-title">{state?.title ?? empty.no_questions.title}</Title>
           <p>{state?.message ?? empty.no_questions.message}</p>

@@ -67,3 +67,16 @@
 .optionalWork { color: var(--kc-sub); font-size: .85rem; margin: .7rem 0; }
 .embedded :is(fieldset button, .jobLink) { min-height: 44px; }
 .embedded .jobLink { display: inline-flex; align-items: center; gap: .28rem; }
+
+.inlineGuidance p { margin: .27rem 0 .4rem; color: var(--kc-sub); font-size: .82rem; }
+.inlineGuidance fieldset { margin: .5rem 0 .15rem; }
+.inlineGuidance legend { font-weight: 700; }
+.inlineGuidance :is(button, .answer label, summary) { min-height: 44px; }
+.inlineGuidance .answer { justify-content: flex-start; gap: .3rem .5rem; align-items: center; }
+.inlineGuidance .answer label, .inlineGuidance summary { display: flex; align-items: center; gap: .35rem; cursor: pointer; }
+.inlineGuidance .answer label { padding: 0 .45rem; }
+.inlineGuidance .answer input[type="radio"] { flex: none; }
+.inlineGuidance summary { width: fit-content; color: var(--kc-accent); font-size: .81rem; }
+.inlineGuidance fieldset:focus-visible, .inlineGuidance [tabindex="-1"]:focus-visible { outline: 2px solid var(--kc-focus); outline-offset: 2px; }
+.inlineConfirm:enabled { color: var(--kc-primary-ink); background: var(--kc-accent); border-color: var(--kc-accent); }
+.inlineConfirm:enabled:hover { background: var(--kc-primary-hover); }

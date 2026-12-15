@@ -8,6 +8,7 @@ import { LeadSearchWorkspace } from "../leads/workspace";
 import { OutreachWorkspace } from "../outreach/workspace";
 import { getServerSession } from "@/server/auth/session";
 import { selectedApplication } from "./active-application";
+import { InlineReviewPane } from "./inline-review";
 import styles from "./assistant.module.css";
 import { leadWorkspaceHref, workspaceHref, type WorkspaceParams } from "./workspace-href";
 
@@ -19,6 +20,11 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
   const review = params.review;
   const selection = selectedApplication(params);
   const application = review === "application";
+  if (params.inline === "1" && selection?.provider === "Greenhouse") {
+    return <InlineReviewPane key={selection.key}>
+      <GreenhouseReview jobId={selection.jobId} workspace activeScope={selection.key} />
+    </InlineReviewPane>;
+  }
   const pane = review === "leads" ? <LeadSearchWorkspace searchParams={params} embedded />
     : review === "outreach" ? <OutreachWorkspace embedded draft={params.draft} />
     : review === "campaign" ? <div className={styles.reviewIntro}>

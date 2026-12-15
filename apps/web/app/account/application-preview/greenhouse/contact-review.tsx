@@ -57,8 +57,8 @@ export function ContactReview({ questions, approvedContact, approvedWork, offici
 
   return (
     <ApplicantReviewSession key={scope}>
-      {requiredOutstanding > 0 && <ApplicantGuidance prompts={prompts}
-        outsideCount={requiredOutstanding - prompts.length} officialUrl={officialUrl} compact={workspace} />}
+      <ApplicantGuidance prompts={prompts}
+        outsideCount={requiredOutstanding - prompts.length} officialUrl={officialUrl} compact={workspace} title={activeJob?.title} />
       <section className={styles.details} aria-labelledby="contact-profile-heading">
         <div className={styles.sectionHeader}>
           <div>

@@ -13,6 +13,19 @@ describe("assistant workspace handoffs", () => {
       .toBe(`/account/assistant?review=application&board=getmidas&job=${id}#career-review`);
   });
 
+  it("keeps only exact Greenhouse conversation handoffs inline", () => {
+    const options = { inlineGreenhouse: true };
+    expect(assistantWorkspaceHref("/account/application-preview/greenhouse/6543219874", options))
+      .toBe("/account/assistant?review=application&job=6543219874&inline=1");
+    const invalid = "/account/application-preview/greenhouse/6543219874?job=6543219870";
+    expect(assistantWorkspaceHref(invalid, options)).toBe(invalid);
+    const id = "5934d4a2-14d7-4056-a336-b470b60df581";
+    expect(assistantWorkspaceHref(`/account/application-preview/lever/getmidas/${id}`, options))
+      .toBe(`/account/assistant?review=application&board=getmidas&job=${id}#career-review`);
+    expect(assistantWorkspaceHref("/account/application-preview", options))
+      .toBe("/account/assistant?review=application#career-review");
+  });
+
   it("keeps the submitted filters while dropping unrelated query parameters", () => {
     expect(assistantWorkspaceHref("/account/leads?search=1&keyword=Data+engineer&location=remote&review=outreach"))
       .toBe("/account/assistant?review=leads&search=1&keyword=Data+engineer&location=remote#career-review");

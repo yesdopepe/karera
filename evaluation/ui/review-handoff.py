@@ -1,5 +1,6 @@
 """Fixture-only browser regression for the mobile conversation → review handoff."""
 import os
+from pathlib import Path
 from urllib.parse import urlsplit
 from uuid import uuid4
 
@@ -13,6 +14,8 @@ if (os.environ.get("KARERA_UI_DISPOSABLE") != "1" or parsed.scheme != "https"
         or parsed.path or parsed.query or parsed.fragment):
     raise SystemExit("Pass an exact HTTPS loopback origin and explicitly enable the disposable UI fixture.")
 
+BASELINE = os.environ.get("KARERA_UI_BASELINE") == "1"
+SCREENSHOTS = os.environ.get("KARERA_UI_EVIDENCE_DIR")
 COMMAND = "Prepare application for Greenhouse job 6543219874"
 VISIBLE_QUESTION = "Will you now or in the future require sponsorship for a visa to remain in your current location?"
 SYNTHETIC_ANSWER = "Synthetic framework " + uuid4().hex[:8]
@@ -25,8 +28,15 @@ def assert_in_viewport(locator, viewport_height):
     assert box and box["y"] >= 56 and box["y"] + box["height"] <= viewport_height, box
 
 
-def run(browser, palette):
-    ctx = browser.new_context(viewport={"width": 390, "height": 844}, reduced_motion="reduce",
+def capture(page, width, palette, state):
+    if SCREENSHOTS:
+        evidence = Path(SCREENSHOTS)
+        evidence.mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=evidence / f"{state}-{width}-{palette}.png")
+
+
+def run(browser, palette, width, height):
+    ctx = browser.new_context(viewport={"width": width, "height": height}, reduced_motion="reduce",
                               color_scheme=palette, ignore_https_errors=True, service_workers="block")
     requests, external, page_errors = [], [], []
 
@@ -50,64 +60,130 @@ def run(browser, palette):
     page.goto(ORIGIN + "/account/assistant")
     messages = page.get_by_role("log", name="Conversation messages")
     composer = page.get_by_role("textbox", name="Your message")
-    composer.fill(COMMAND)
-    page.get_by_role("button", name="Send message").click()
-    handoff = messages.get_by_role("link", name="Review the Greenhouse application")
-    expect(handoff).to_be_visible()
-    expect(messages.get_by_text(VISIBLE_QUESTION, exact=False)).to_have_count(0)
-    expect(messages.get_by_text("Nothing was submitted.", exact=False)).to_be_visible()
+    handoffs = messages.get_by_role("link", name="Review the Greenhouse application")
 
-    # Preserve an unrelated, unsent composer draft across the real handoff.
+    def send(value):
+        composer.fill(value)
+        page.get_by_role("button", name="Send message").click()
+
+    send("Prepare application for Greenhouse job 6543219870")
+    expect(handoffs).to_have_count(1)
+    send("How do I prepare for a technical interview?")
+    expect(messages.get_by_text("How do I prepare for a technical interview?", exact=True)).to_be_visible()
+    expect(page.get_by_role("button", name="Start over")).to_be_enabled()
+    send(COMMAND)
+    expect(handoffs).to_have_count(2)
+    expect(messages.get_by_text(VISIBLE_QUESTION, exact=False)).to_have_count(0)
+    expect(messages.get_by_text("Nothing was submitted.", exact=False).last).to_be_visible()
+
     composer.fill("Unsent fixture note")
-    handoff.click()
+    handoffs.last.focus()
+    handoffs.last.press("Enter")
     review = page.locator("#career-review")
-    guide = review.locator("#greenhouse-required-guidance")
-    expect(review.get_by_role("heading", name=REVIEW_TITLE)).to_be_visible()
+    guide_full = review.locator("#greenhouse-required-guidance")
+    card = page.get_by_role("region", name=REVIEW_TITLE)
+    guide = guide_full if BASELINE else card
+    initial_heading = (review if BASELINE else card).get_by_role("heading", name=REVIEW_TITLE)
+    expect(initial_heading).to_be_visible()
     question = guide.get_by_role("group", name=VISIBLE_QUESTION)
     confirm = guide.get_by_role("button", name="Confirm answer")
     expect(confirm).to_be_disabled()
     expect(question.get_by_role("radio", name="Yes")).not_to_be_checked()
     expect(question.get_by_role("radio", name="No")).not_to_be_checked()
-    assert_in_viewport(review.get_by_role("heading", name=REVIEW_TITLE), 844)
-    assert_in_viewport(question.get_by_text(VISIBLE_QUESTION, exact=True), 844)
-    assert_in_viewport(confirm, 844)
-    expect(composer).not_to_be_visible()
+    assert_in_viewport(initial_heading, height)
+    assert_in_viewport(question.get_by_text(VISIBLE_QUESTION, exact=True), height)
+    assert_in_viewport(confirm, height)
     assert page.evaluate("window.scrollY === 0 && document.documentElement.scrollWidth === innerWidth")
     expect(review).to_have_css("animation-duration", "0s")
+    capture(page, width, palette, "before" if BASELINE else "after")
+    if BASELINE:
+        ctx.close()
+        print(f"baseline {palette} {width}x{height}: captured split/full review")
+        return
+
+    expect(initial_heading).to_be_focused()
+    expect(review).not_to_be_visible()
+    assert_in_viewport(composer, height)
+    expect(composer).to_have_value("Unsent fixture note")
+    assert_in_viewport(card.get_by_role("button", name="Full review"), height)
+    expect(card.get_by_role("radio")).to_have_count(2)
 
     mutations_before = [row for row in requests if row[0] not in {"GET", "HEAD"}]
     storage_before = page.evaluate("JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)])")
-    question.get_by_role("radio", name="No").check()
-    confirm.click()
+    question.get_by_role("radio", name="No").focus()
+    question.get_by_role("radio", name="No").press("Space")
+    confirm.press("Enter")
+    text_group = guide.get_by_role("group", name="What is your primary programming language and/or framework?")
+    expect(text_group).to_be_focused()
     guide.get_by_role("textbox", name="Your answer").fill(SYNTHETIC_ANSWER)
-    confirm.click()
-    expect(guide.get_by_text(SYNTHETIC_ANSWER, exact=True)).to_be_visible()
+    confirm.press("Enter")
     expect(guide.get_by_role("group", name=NEXT_QUESTION)).to_be_focused()
-    guide.get_by_role("button", name="Skip for now").click()
-    expect(review.get_by_text("2 confirmed by you for this review", exact=False)).to_be_visible()
-
-    # A skip doesn't count, and neither confirmed answer becomes a chat turn or a write.
+    guide.get_by_role("button", name="Skip for now").press("Enter")
+    expect(guide.get_by_text("No more guided questions")).to_be_focused()
+    guide.get_by_text("2 confirmed · 1 skipped", exact=True).click()
+    expect(guide.get_by_text(SYNTHETIC_ANSWER, exact=True)).to_be_visible()
+    guide.get_by_role("button", name="Change answer").last.click()
+    expect(text_group).to_be_focused()
+    expect(text_group.get_by_role("textbox")).to_have_value(SYNTHETIC_ANSWER)
+    confirm.press("Enter")
     expect(messages.get_by_text(SYNTHETIC_ANSWER, exact=False)).to_have_count(0)
-    assert storage_before == page.evaluate("JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)])")
-    page.get_by_role("link", name="Back to conversation").click()
-    expect(composer).to_be_visible()
+
+    # Full view is the same session and navigation does not refetch the page.
+    after_confirm_count = len(requests)
+    card.get_by_role("button", name="Full review").click()
+    expect(review).to_be_focused()
+    expect(review.get_by_text("2 confirmed by you for this review", exact=False)).to_be_visible()
+    expect(guide_full.get_by_text(SYNTHETIC_ANSWER, exact=True)).to_be_visible()
+    expect(guide_full.get_by_text("work authorization", exact=False)).to_have_count(0)
+    expect(review.get_by_role("heading", name="Explain your work authorization in detail.")).to_be_visible()
+    capture(page, width, palette, "after-full")
+    review.get_by_role("button", name="Back to question").click()
+    expect(guide.get_by_text("2 confirmed · 1 skipped", exact=True)).to_be_visible()
     expect(composer).to_have_value("Unsent fixture note")
-    handoff.click()
-    expect(guide.get_by_role("group", name=VISIBLE_QUESTION)).to_be_visible()
+    assert not any(path.startswith("/account/assistant") for _, path, _ in requests[after_confirm_count:])
+    assert storage_before == page.evaluate("JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)])")
+
+    # Closing forgets answers but keeps conversation and its draft.
+    card.get_by_role("link", name="Close review").click()
+    expect(composer).to_have_value("Unsent fixture note")
+    handoffs.last.click()
+    expect(question).to_be_visible()
+    expect(confirm).to_be_disabled()
+    expect(card.get_by_text(SYNTHETIC_ANSWER, exact=False)).to_have_count(0)
+    card.get_by_role("link", name="Close review").click()
+
+    # The first/other listing cannot inherit the selected listing's answers.
+    handoffs.first.click()
+    other = page.get_by_role("region", name="Data Engineer (HTTP fixture)")
+    expect(other.get_by_text("No supported questions to answer here.")).to_be_visible()
+    expect(other.get_by_role("button", name="Confirm answer")).to_have_count(0)
+    expect(other.get_by_text(SYNTHETIC_ANSWER, exact=False)).to_have_count(0)
+    other.get_by_role("button", name="Full review").click()
+    expect(review.get_by_role("heading", name="LinkedIn URL")).to_be_visible()
+    optional_item = review.get_by_role("listitem").filter(has=page.get_by_role("heading", name="LinkedIn URL", exact=True))
+    expect(optional_item.get_by_text("Optional · text", exact=True)).to_be_visible()
+    expect(optional_item.get_by_text("Auto-filled", exact=True)).to_have_count(0)
+    expect(optional_item.get_by_role("textbox")).to_have_count(0)
     expect(review.get_by_text("0 confirmed by you for this review", exact=False)).to_be_visible()
-    expect(guide.get_by_text(SYNTHETIC_ANSWER, exact=False)).to_have_count(0)
+
+    # A Lever review still uses the existing pane even with the inline flag.
+    page.goto(ORIGIN + "/account/assistant?review=application&board=getmidas&job=5934d4a2-14d7-4056-a336-b470b60df581&inline=1")
+    expect(review.get_by_role("heading", name="Product Analyst (Lever HTTP fixture)")).to_be_visible()
+    expect(review.get_by_text(SYNTHETIC_ANSWER, exact=False)).to_have_count(0)
+    expect(page.get_by_role("button", name="Confirm answer")).to_have_count(0)
     assert [row for row in requests if row[0] not in {"GET", "HEAD"}] == mutations_before
     assert all(SYNTHETIC_ANSWER not in (body or "") for _, _, body in requests)
     assert not external and not page_errors, (external, page_errors)
     ctx.close()
-    print(f"{palette} 390x844: handoff, first fold, local-only confirmation, skip and reset verified")
+    print(f"{palette} {width}x{height}: first fold, keyboard, same session, no writes, close/reset, and provider isolation verified")
 
 
 with sync_playwright() as p:
     executable = os.environ.get("KARERA_UI_CHROMIUM")
     browser = p.chromium.launch(**({"executable_path": executable} if executable else {}))
     try:
-        for palette in ("light", "dark"):
-            run(browser, palette)
+        for viewport in ((390, 844), (1440, 900)):
+            for palette in ("light", "dark"):
+                run(browser, palette, *viewport)
     finally:
         browser.close()
