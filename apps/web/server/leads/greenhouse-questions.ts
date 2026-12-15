@@ -2,6 +2,9 @@
 // metadata. No application input, personal data or API key is sent here.
 // https://docs.greenhouse.io/job-board.html#retrieve-a-job
 import type { ApplicationControl, ApplicationFieldKey, ApplicationQuestion as ReviewQuestion } from "../../app/account/application-preview/greenhouse/answers";
+import type { ApplicantPromptControl } from "../../app/account/application-preview/greenhouse/applicant-prompts";
+export const languagePromptLabel = "What is your primary programming language and/or framework?";
+export const sponsorshipPromptLabel = "Will you now or in the future require sponsorship for a visa to remain in your current location?";
 export const releaseToolQuestionLabel = "Tell us about a release, deployment or CI/CD tool you built yourself, in Go or Ruby. What problem did it solve, what did you personally write, and what improved because of it?";
 export const aiReviewToolQuestionLabel = "Please describe your experience building AI-assisted / Agentic code review and testing tools / workflows, either on a personal level or production-ready scale.";
 type ApplicationQuestion = ReviewQuestion & { draftKind?: "release_tool" | "ai_review_tool" };
@@ -121,9 +124,44 @@ function publishedResidenceOptions(field: Record<string, unknown>, label: string
   return choices.every((choice): choice is string => choice !== null) ? choices : undefined;
 }
 
+// Only offer questions whose complete original shape is understood. In
+// particular, display-label normalization must not erase scope restrictions.
+function readApplicantPrompt(question: Record<string, unknown>, field: Record<string, unknown>): ApplicantPromptControl | undefined {
+  if (question.required !== true || Object.keys(question).some(key => !["required", "fields", "label"].includes(key)) ||
+      typeof field.name !== "string" || !/^question_[0-9]{1,18}$/u.test(field.name)) return undefined;
+  if (question.label === languagePromptLabel && field.type === "input_text" &&
+      Object.keys(field).every(key => key === "name" || key === "type")) {
+    return { kind: "short-text", sourceKey: field.name };
+  }
+  if (question.label !== sponsorshipPromptLabel || field.type !== "multi_value_single_select" ||
+      Object.keys(field).some(key => !["name", "type", "values"].includes(key)) ||
+      !Array.isArray(field.values) || field.values.length !== 2) return undefined;
+  const choices = field.values.map(value => {
+    const option = object(value);
+    if (!option || Object.keys(option).some(key => key !== "label" && key !== "value") ||
+        (option.label !== "Yes" && option.label !== "No")) return null;
+    const id = option.value;
+    if (typeof id === "number" ? !Number.isSafeInteger(id) || id <= 0 :
+        typeof id !== "string" || !/^[1-9][0-9]{0,17}$/u.test(id)) return null;
+    return { label: option.label, id: String(id) };
+  });
+  const [first, second] = choices;
+  if (!first || !second || first.label === second.label || first.id === second.id) return undefined;
+  return { kind: "yes-no", sourceKey: field.name + ":" + JSON.stringify(choices) };
+}
+
 function readCoreQuestions(rows: unknown[]): ApplicationQuestion[] | null {
   if (rows.length > MAX_QUESTIONS) return null;
   const questions: ApplicationQuestion[] = [];
+  const fieldCounts = new Map<string, number>();
+  for (const value of rows) {
+    const fields = object(value)?.fields;
+    if (!Array.isArray(fields) || fields.length > MAX_FIELDS) return null;
+    for (const candidate of fields) {
+      const name = object(candidate)?.name;
+      if (typeof name === "string") fieldCounts.set(name, (fieldCounts.get(name) ?? 0) + 1);
+    }
+  }
   for (const [index, value] of rows.entries()) {
     const question = object(value);
     if (!question || (question.required != null && typeof question.required !== "boolean") ||
@@ -140,6 +178,8 @@ function readCoreQuestions(rows: unknown[]): ApplicationQuestion[] | null {
     const known = typeof question.required === "boolean";
     const residenceOptions = known && question.fields.length === 1 ? publishedResidenceOptions(visible[0], label) : undefined;
     const draftKind = known && question.fields.length === 1 ? projectDraftKind(question.label, visible[0]) : undefined;
+    const applicantPrompt = question.fields.length === 1 && fieldCounts.get(String(visible[0].name)) === 1
+      ? readApplicantPrompt(question, visible[0]) : undefined;
     questions.push({
       id: `question-${index + 1}`, label, required: question.required === true,
       ...(!known ? { requirementUnverified: true } : {}),
@@ -147,6 +187,7 @@ function readCoreQuestions(rows: unknown[]): ApplicationQuestion[] | null {
       controls: visible.map(describeControl),
       ...(residenceOptions ? { residenceOptions } : {}),
       ...(draftKind ? { draftKind } : {}),
+      ...(applicantPrompt ? { applicantPrompt } : {}),
     });
   }
   return questions;

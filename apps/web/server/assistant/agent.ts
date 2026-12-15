@@ -1,3 +1,4 @@
+import { selectApplicantPrompts } from "../../app/account/application-preview/greenhouse/applicant-prompts";
 import type { ApplicationDraft } from "../../app/account/application-preview/greenhouse/answers";
 import { blankDraft, buildReview } from "../../app/account/application-preview/greenhouse/answers";
 import { summarizeEmployerDrafts } from "../../app/account/application-preview/greenhouse/employer-answer";
@@ -113,6 +114,7 @@ async function runPlan(plan: CareerPlan, reply: AssistantReply, tools: CareerRea
         ]);
         const review = buildReview(posting.questions, contact ?? blankDraft);
         const unverified = review.answers.filter((answer) => answer.requirementUnverified).length;
+        const needsApplicant = selectApplicantPrompts(review.answers).length > 0;
         return {
           ...response("I checked " + clear(posting.title) + " and prepared a preview. "
             + review.ready + " of " + posting.questions.length + " answers ready; "
@@ -123,6 +125,7 @@ async function runPlan(plan: CareerPlan, reply: AssistantReply, tools: CareerRea
             + (unverified ? unverified + (unverified === 1 ? " requirement needs" : " requirements need")
               + " verification on the employer’s form. " : "")
             + (posting.coreMetadataUnavailable ? "Greenhouse didn’t provide the main question list; check the official form for the rest. " : "")
+            + (needsApplicant ? "Can you confirm the remaining supported answers? Open the private review to answer or skip. Don’t put these answers in chat. " : "")
             + "Nothing was submitted."),
           handoff: { label: "Review the Greenhouse application", href: `/account/application-preview/greenhouse/${plan.jobId}` },
         };

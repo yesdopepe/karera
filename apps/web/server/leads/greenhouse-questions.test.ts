@@ -1,5 +1,8 @@
+import { languagePromptLabel, sponsorshipPromptLabel } from "./greenhouse-questions";
 import { describe, expect, it, vi } from "vitest";
 import { blankDraft, buildReview } from "../../app/account/application-preview/greenhouse/answers";
+import { confirmApplicantAnswer, selectApplicantPrompts }
+  from "../../app/account/application-preview/greenhouse/applicant-prompts";
 import { aiReviewToolQuestionLabel, makeGreenhouseQuestionReader, releaseToolQuestionLabel } from "./greenhouse-questions";
 
 const id = "8916232002";
@@ -51,6 +54,49 @@ describe("public Greenhouse application questions", () => {
         { id: "question-6", label: "Work authorization?", required: true, suggest: null, controls: [{ kind: "single choice" }] },
       ],
     });
+  });
+
+  it("guides exact applicant questions without supplying an answer or changing the review score", async () => {
+    const options = [{ label: "No", value: 100 }, { label: "Yes", value: "101" }];
+    const language = field("question_42");
+    const visa = { ...field("question_43", "multi_value_single_select"), values: options };
+    const get = async (items: unknown[]) => {
+      const result = await reader(body(items))(id);
+      if (result.status !== "ready") throw new Error("Fixture did not load");
+      return buildReview(result.questions, blankDraft);
+    };
+    const good = await get([
+      question(languagePromptLabel, [language]), question(sponsorshipPromptLabel, [visa]),
+      question("Resume/CV", [field("resume", "input_file")]),
+    ]);
+    expect(selectApplicantPrompts(good.answers)).toEqual([
+      { id: "question-1", label: languagePromptLabel, kind: "short-text" },
+      { id: "question-2", label: sponsorshipPromptLabel, kind: "yes-no" },
+    ]);
+    expect(good).toMatchObject({ ready: 0, requiredOutstanding: 3 });
+    expect(good.answers.every(answer => answer.state === "manual")).toBe(true);
+    for (const bad of [
+      [question(languagePromptLabel, [language], false)],
+      [{ label: languagePromptLabel, fields: [language] }],
+      [question(languagePromptLabel, [{ ...language, maxlength: 5 }])],
+      [question(languagePromptLabel, [language, field("extra", "input_hidden")])],
+      [question(languagePromptLabel + "<small>for professional work only</small>", [language])],
+      [question(languagePromptLabel, [language]), question(languagePromptLabel, [field("question_44")])],
+      [question(languagePromptLabel, [language]), question("Another prompt", [language])],
+      [{ ...question(sponsorshipPromptLabel, [visa]), conditional: true }],
+      [question(sponsorshipPromptLabel, [{ ...visa, disabled: true }])],
+      [question(sponsorshipPromptLabel, [{ ...visa, values: [{ ...options[0], disabled: true }, options[1]] }])],
+      [question(sponsorshipPromptLabel, [{ ...visa, values: [options[0], { label: "Yes", value: "100" }] }])],
+      [question(sponsorshipPromptLabel, [{ ...visa, values: [options[0], { label: "Yes — if eligible", value: 101 }] }])],
+      [question(sponsorshipPromptLabel, [{ ...visa, values: [...options, { label: "Unsure", value: 102 }] }])],
+    ]) expect(selectApplicantPrompts((await get(bad)).answers)).toEqual([]);
+    expect(confirmApplicantAnswer("yes-no", "Yes")).toBe("Yes");
+    expect(confirmApplicantAnswer("yes-no", "No")).toBe("No");
+    for (const candidate of ["", "yes", " No", "Maybe"]) expect(confirmApplicantAnswer("yes-no", candidate)).toBeNull();
+    expect(confirmApplicantAnswer("short-text", "  Rust and TypeScript ")).toBe("Rust and TypeScript");
+    for (const candidate of ["", " -- ", "x".repeat(161), "Rust\nGo", "Rust\u202eGo"]) {
+      expect(confirmApplicantAnswer("short-text", candidate)).toBeNull();
+    }
   });
 
   it("does not suggest from label guesses, wrong field kinds, or multiple alternatives", async () => {

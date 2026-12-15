@@ -74,6 +74,19 @@ globalThis.fetch = async (input, init) => {
       { label: "Work authorization", required: true, fields: [{ type: "input_text", name: "question_42" }] },
     ],
   });
+  if (value === board + "/6543219874?questions=true") return Response.json({
+    id: 6543219874, title: "Greenhouse applicant confirmation fixture",
+    absolute_url: "https://job-boards.greenhouse.io/gitlab/jobs/6543219874",
+    questions: [
+      { label: "Will you now or in the future require sponsorship for a visa to remain in your current location?",
+        required: true, fields: [{ type: "multi_value_single_select", name: "question_501",
+          values: [{label: "Yes", value: 1}, {label: "No", value: 2}] }] },
+      { label: "What is your primary programming language and/or framework?",
+        required: true, fields: [{ type: "input_text", name: "question_502" }] },
+      { label: "Explain your work authorization in detail.",
+        required: true, fields: [{ type: "textarea", name: "question_503" }] },
+    ],
+  });
   if (value === board + "/6543219873?questions=true") return Response.json({
     id: 6543219873, title: "Greenhouse supplemental metadata fixture",
     absolute_url: "https://job-boards.greenhouse.io/gitlab/jobs/6543219873",

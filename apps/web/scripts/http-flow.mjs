@@ -399,6 +399,18 @@ try {
   assert.match(supplementalReview.html, /Privacy and consent/);
   assert.match(supplementalReview.html, /didn’t provide the main question list/);
   assert.doesNotMatch(supplementalReview.html, /Private fixture label|<form\b|<input[^>]*type="file"/i);
+  assert.doesNotMatch(supplemental.data.text, /confirm the remaining supported answers/);
+  const confirmationPath = "/account/application-preview/greenhouse/6543219874";
+  const confirmation = await ask(["Prepare application for Greenhouse job 6543219874"]);
+  assert.equal(confirmation.status, 200);
+  assert.match(confirmation.data.text, /Can you confirm the remaining supported answers/);
+  assert.match(confirmation.data.text, /Nothing was submitted/);
+  assert.doesNotMatch(confirmation.data.text, /sponsorship for a visa|primary programming language/i);
+  assert.equal(confirmation.data.handoff?.href, confirmationPath);
+  const confirmationReview = await browserPage(confirmationPath, owner.cookie);
+  assert.equal(confirmationReview.status, 200);
+  assert.match(confirmationReview.html, /id="greenhouse-required-guidance"/);
+  assert.doesNotMatch(confirmationReview.html, /<form\b|<input[^>]*type="file"|<button[^>]*type="submit"/i);
   const changingPath = "/account/application-preview/greenhouse/6543219871";
   const firstView = await browserPage(changingPath, owner.cookie);
   assert.match(firstView.html.replaceAll("<!-- -->", ""), /1 auto-filled · 0 required questions need attention/);
