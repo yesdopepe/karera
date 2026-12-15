@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { hashPayload } from "../security/payload-hash";
+import { gmailControlledPurpose } from "./approval-purpose";
 
 export const GMAIL_TEST_SEND_ENDPOINT = "https://gmail.googleapis.com/gmail/v1/users/me/messages/send";
 export const GMAIL_SEND_ONLY_SCOPE = "https://www.googleapis.com/auth/gmail.send";
@@ -23,7 +24,7 @@ const payloadSchema = z.object({
   ),
 }).strict();
 const approvalSchema = z.object({
-  purpose: z.literal("gmail-controlled-test/v1"),
+  purpose: z.literal(gmailControlledPurpose),
   approvalId: z.uuid(),
   ownerId: z.string().min(1).max(128),
   approvedAt: z.iso.datetime(),
@@ -63,7 +64,7 @@ export type GmailTestOutcome =
 
 export function gmailTestPayloadHash(input: unknown): string {
   const payload = payloadSchema.parse(input);
-  return hashPayload({ purpose: "gmail-controlled-test/v1", payload });
+  return hashPayload({ purpose: gmailControlledPurpose, payload });
 }
 
 function encodeSubject(text: string) {

@@ -2,14 +2,20 @@ import { randomUUID } from "node:crypto";
 
 import { approvalDecisionInputSchema } from "@karera/contracts";
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, exists, ne } from "drizzle-orm";
+import { and, desc, eq, exists, gt, inArray, isNull, notInArray, or } from "drizzle-orm";
 import { z } from "zod";
 
 import { approvals, auditEvents, workflows } from "@/server/db/schema";
 import { pilotAction } from "@/server/outreach/pilot";
 import { hashPayload } from "@/server/security/payload-hash";
 
+import { gmailControlledPurpose } from "../../outreach/approval-purpose";
 import { protectedProcedure, router } from "../init";
+
+// A pending row is actionable only in an active workflow and in its own
+// decision channel. Retired workflow states never reopen an approval.
+const activeWorkflowStatuses = ["draft", "running", "waiting_approval"] as const;
+const specializedActions = [pilotAction, gmailControlledPurpose];
 
 const decisionSchema = approvalDecisionInputSchema.strict().superRefine((value, ctx) => {
   if (value.decision === "edit" && !value.editedPayload) {
@@ -41,13 +47,15 @@ export const approvalRouter = router({
         .where(and(
           eq(approvals.userId, ctx.session.user.id),
           eq(approvals.status, "pending"),
+          notInArray(approvals.actionType, specializedActions),
+          or(isNull(approvals.expiresAt), gt(approvals.expiresAt, new Date())),
           exists(ctx.db
             .select({ id: workflows.id })
             .from(workflows)
             .where(and(
               eq(workflows.id, approvals.workflowId),
               eq(workflows.userId, ctx.session.user.id),
-              ne(workflows.status, "cancelled"),
+              inArray(workflows.status, activeWorkflowStatuses),
             ))),
         ))
         .orderBy(desc(approvals.createdAt))
@@ -58,35 +66,38 @@ export const approvalRouter = router({
     .input(decisionSchema)
     .mutation(async ({ ctx, input }) => {
       const result = await ctx.db.transaction(async (tx) => {
-        const [current] = await tx
-          .select()
-          .from(approvals)
-          .where(and(
-            eq(approvals.id, input.approvalId),
-            eq(approvals.userId, ctx.session.user.id),
-          ))
-          .limit(1);
-
-        if (!current) {
+        const userId = ctx.session.user.id;
+        const scope = and(eq(approvals.id, input.approvalId), eq(approvals.userId, userId));
+        const [reference] = await tx.select({ workflowId: approvals.workflowId }).from(approvals).where(scope);
+        if (!reference) {
           throw new TRPCError({ code: "NOT_FOUND", message: "Approval not found" });
         }
 
-        if (current.actionType === pilotAction) {
-          throw new TRPCError({ code: "CONFLICT", message: "Use the outreach review to decide this draft" });
-        }
-
-        // Serialize this decision with cancellation of the underlying workflow.
+        // Lock in workflow-then-approval order, like the outreach review.
+        // Use the current approval row after locking, not the lookup snapshot.
         const [workflow] = await tx
           .select({ status: workflows.status })
           .from(workflows)
           .where(and(
-            eq(workflows.id, current.workflowId),
-            eq(workflows.userId, ctx.session.user.id),
+            eq(workflows.id, reference.workflowId),
+            eq(workflows.userId, userId),
+            inArray(workflows.status, activeWorkflowStatuses),
           ))
           .for("update");
 
-        if (!workflow || workflow.status === "cancelled") {
+        if (!workflow) {
           throw new TRPCError({ code: "CONFLICT", message: "Approval workflow is not active" });
+        }
+
+        const [current] = await tx.select().from(approvals)
+          .where(and(scope, eq(approvals.workflowId, reference.workflowId))).for("update");
+        if (!current) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Approval not found" });
+        }
+
+        if (specializedActions.includes(current.actionType)) {
+          throw new TRPCError({ code: "CONFLICT", message: current.actionType === pilotAction
+            ? "Use the outreach review to decide this draft" : "This approval cannot be decided here" });
         }
 
         if (current.status !== "pending") {
