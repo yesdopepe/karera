@@ -189,3 +189,25 @@ with synthetic app IDs, drift, ambiguous and cross-snapshot inputs, ranking,
 and unavailable controls. The tests do not generate observations, claim
 support scores for the product, or close the unresolved capture/export,
 freeze, live evaluation, or delivery gates.
+
+### Persisted app capture rehearsal (ikas fixture only)
+
+[`app-observation.ts`](./app-observation.ts) projects the existing app pilot's
+`ResearchView` into an app-ID capture envelope. The existing disposable
+PostgreSQL research-store test runs the actual capture/store/draft path with
+synthetic HTML, then checks the exporter against the stored UUIDs and exact
+reviewed excerpt bytes. This is **synthetic transport for the separate ikas
+pilot**: it does not supply observed runs for any of the 12 proposed cases.
+
+The fixture exporter emits only pinned public company claims and ordered cited
+source fragments. It omits draft subjects, bodies, recipients, profile evidence,
+and other metadata. Unknown or changed claims and ambiguous IDs become
+unavailable. An unsupported app result without independently reviewed control
+evidence is unavailable, not a scored abstention.
+
+The existing careers snapshot records the destination, but not separate link
+label and destination fragments. The rehearsal therefore emits no channel
+binding; it never fills the missing label from gold. The next product work is
+capturing compatible public-source fragments and real app observations for the
+12-case cohort after an independent freeze. This slice adds no endpoint, data
+collection, provider call, or delivery path.

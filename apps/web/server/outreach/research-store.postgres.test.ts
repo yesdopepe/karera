@@ -2,6 +2,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { describe, expect, it, vi } from "vitest";
 import * as schema from "../db/schema";
+import { exportFixturePilotObservation } from "../../../../evaluation/outreach/app-observation";
 import { prepareSourceBackedResearch } from "./research-store";
 
 const enabled = process.env.KARERA_DISPOSABLE_TEST_DB === "1" || process.env.GITHUB_ACTIONS === "true";
@@ -33,9 +34,40 @@ describe.skipIf(!enabled)("research evidence persistence", () => {
         responseSha256: expect.stringMatching(/^[a-f0-9]{64}$/),
         contactCandidate: { verification: "linked-from-official-site", confidence: "high", canSend: false },
       });
+      const exported = exportFixturePilotObservation(input, a);
+      expect(exported).toEqual({
+        schema: "karera-q2-app-capture/v1", acquisition: "synthetic-transport", cohort: "ikas-pilot-only",
+        channelEvidence: "legacy-incomplete",
+        run: {
+          observation: {
+            id: "ikas-platform-engineering", status: "draft",
+            claims: [{ text: a.draft.claims[0].text, evidenceIds: a.evidence.chunks.map(({ id }) => id) }],
+          },
+          captures: [{
+            snapshotId: a.evidence.snapshotId, url: a.evidence.url, hash: a.evidence.hash, chunks: a.evidence.chunks,
+          }],
+          channels: [],
+        },
+      });
+      expect(exportFixturePilotObservation(input, {
+        ...a,
+        draft: { ...a.draft, subject: "fixture private title", body: "fixture private body" },
+      })).toEqual(exported);
+      expect(exportFixturePilotObservation(input, {
+        ...a, evidence: { ...a.evidence, chunks: a.evidence.chunks.map((chunk, ordinal) =>
+          ordinal === 0 ? { ...chunk, id: a.evidence.snapshotId } : chunk) },
+      })).toMatchObject({ reason: "ambiguous-evidence-ids", run: { captures: [], observation: { status: "unavailable" } } });
+      expect(exportFixturePilotObservation(input, {
+        ...a, draft: { ...a.draft, claims: a.draft.claims.map((claim) => ({ ...claim, text: "fixture private claim" })) },
+      })).toMatchObject({ reason: "unreviewed-claim", run: { captures: [], observation: { status: "unavailable" } } });
       const untouched = get.mock.calls.length;
-      await expect(prepareSourceBackedResearch(database, { ...input, claim: "hiring-claim" }, get as typeof fetch))
-        .resolves.toEqual({ state: "unsupported" });
+      const unsupportedInput = { ...input, claim: "hiring-claim" } as const;
+      const unsupported = await prepareSourceBackedResearch(database, unsupportedInput, get as typeof fetch);
+      expect(unsupported).toEqual({ state: "unsupported" });
+      expect(exportFixturePilotObservation(unsupportedInput, unsupported)).toMatchObject({
+          reason: "unsupported-without-reviewed-capture",
+          run: { observation: { status: "unavailable" }, captures: [], channels: [] },
+        });
       expect(get).toHaveBeenCalledTimes(untouched);
     } finally {
       await pool.end();
