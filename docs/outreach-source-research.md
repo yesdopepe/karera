@@ -92,7 +92,7 @@ for the API, a matching POST example in code. Changed wording, duplicate support
 or explicit withdrawal markers can block a draft pending review. These checks
 are deliberately narrow, not proof of arbitrary text's meaning.
 
-## Reviewed Docker source adapter (not yet surfaced)
+## Browse-only Docker research
 
 The server-only [reviewed-source adapter](../apps/web/server/outreach/reviewed-sources.ts)
 accepts only the fixed Docker container-tooling case. It checks the selected
@@ -103,8 +103,12 @@ present on the [official company page](https://www.docker.com/company/).
 Changed evidence yields no company claim; a missing or altered careers link
 yields no recommendation. This proves neither a vacancy nor permission to contact.
 
-The adapter is pure and tested using synthetic HTML. It does not fetch, add a
-route, store evidence, prepare a message, or change the current ikas-only UI.
-A future call site must use a trusted, bounded reader with exact fixed URLs and
-reject redirects, then persist and cite the actual evidence. A fixture match is
-not an observed Q2 result; the cohort and score are not updated here.
+Sign in, open **Outreach** (standalone or in Assistant), choose **Docker Engine
+architecture (browse only)**, and select **Check sources**. The server reads
+only the two fixed official source URLs using the same bounded redirect-denying
+GET transport as ikas. Open the evidence excerpts or browse the confirmed careers
+link. Docker results are not saved, do not create a review, and never enable
+contact discovery or delivery. The ikas draft-review flow is unchanged.
+
+Automated tests supply synthetic HTML to the same signed-in HTTP handler. A
+fixture match is not an observed Q2 result; the cohort and score are not updated here.
