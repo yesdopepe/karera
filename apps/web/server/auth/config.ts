@@ -19,6 +19,14 @@ export function getAuthRuntimeConfig() {
   const baseURL = parseOrigin(
     process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_APP_URL || deploymentOrigin || "http://localhost:3000",
   );
+  // Vercel provides the Git branch alias at runtime. Never derive this trust
+  // from request headers, and accept only a literal generated Vercel hostname.
+  const branchHost = process.env.VERCEL_BRANCH_URL?.trim();
+  const branchOrigin = hostedOnVercel && process.env.VERCEL_ENV === "preview"
+    && branchHost && /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.vercel\.app$/.test(branchHost)
+    && branchHost.includes("-git-")
+    ? "https://" + branchHost
+    : undefined;
   const secret = required("BETTER_AUTH_SECRET");
 
   if (secret.length < 32) {
@@ -31,7 +39,7 @@ export function getAuthRuntimeConfig() {
     .filter(Boolean)
     .map(parseOrigin);
 
-  const trustedOrigins = Array.from(new Set([baseURL, ...additionalOrigins]));
+  const trustedOrigins = Array.from(new Set([baseURL, ...additionalOrigins, ...(branchOrigin ? [branchOrigin] : [])]));
   // Vercel overwrites this header on hosted deployments to prevent IP spoofing.
   // Other hosts must set an explicit header that their own proxy overwrites.
   const trustedIpHeader = process.env.AUTH_TRUSTED_IP_HEADER?.trim()
