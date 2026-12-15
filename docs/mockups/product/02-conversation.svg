@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="392" height="720" viewBox="0 0 392 720" role="img" aria-labelledby="screen-title"><title id="screen-title">02 Career assistant</title>
+<rect x="0" y="0" width="392" height="720" rx="0" fill="#f6f5ff"/>
+<rect x="0" y="0" width="392" height="176" rx="0" fill="#261b50"/>
+<text x="24" y="43" font-family="Inter, Arial, sans-serif" font-size="23" fill="#ffffff" font-weight="800">Karera.</text>
+<text x="281" y="42" font-family="Inter, Arial, sans-serif" font-size="11" fill="#dcd2ff" font-weight="800">WORKSPACE</text>
+<text x="24" y="81" font-family="Inter, Arial, sans-serif" font-size="11" fill="#cfc2fc" font-weight="800">PRODUCT HANDOFF  /  02</text>
+<text x="24" y="124" font-family="Inter, Arial, sans-serif" font-size="30" fill="#ffffff" font-weight="800">Career assistant</text>
+<text x="24" y="153" font-family="Inter, Arial, sans-serif" font-size="14" fill="#f0e9ff" font-weight="500">Start with a conversation.</text>
+<rect x="20" y="195" width="352" height="99" rx="14" fill="#ffffff" stroke="#e1ddf4"/>
+<text x="35" y="218" font-family="Inter, Arial, sans-serif" font-size="10" fill="#5942af" font-weight="800">YOU</text>
+<text x="35" y="245" font-family="Inter, Arial, sans-serif" font-size="17" fill="#251a4c" font-weight="750">Find a remote data role.</text>
+<rect x="20" y="306" width="352" height="99" rx="14" fill="#ffffff" stroke="#e1ddf4"/>
+<text x="35" y="329" font-family="Inter, Arial, sans-serif" font-size="10" fill="#5942af" font-weight="800">KARERA</text>
+<text x="35" y="356" font-family="Inter, Arial, sans-serif" font-size="17" fill="#251a4c" font-weight="750">Which title should I look for?</text>
+<text x="35" y="377" font-family="Inter, Arial, sans-serif" font-size="13" fill="#373758" font-weight="500">Data Engineer or Data Analyst?</text>
+<rect x="20" y="417" width="352" height="99" rx="14" fill="#ffffff" stroke="#e1ddf4"/>
+<text x="35" y="440" font-family="Inter, Arial, sans-serif" font-size="10" fill="#5942af" font-weight="800">SUGGESTION</text>
+<text x="35" y="467" font-family="Inter, Arial, sans-serif" font-size="17" fill="#251a4c" font-weight="750">Data Engineer</text>
+<text x="35" y="488" font-family="Inter, Arial, sans-serif" font-size="13" fill="#373758" font-weight="500">Keep your remote filter.</text>
+<rect x="20" y="545" width="352" height="49" rx="10" fill="#5037ad"/>
+<text x="35" y="575" font-family="Inter, Arial, sans-serif" font-size="15" fill="#ffffff" font-weight="800">Review matching openings</text>
+<text x="24" y="628" font-family="Inter, Arial, sans-serif" font-size="14" fill="#5037ad" font-weight="800">Manage profile</text>
+<rect x="20" y="652" width="352" height="45" rx="10" fill="#ece8f8"/>
+<text x="31" y="679" font-family="Inter, Arial, sans-serif" font-size="11" fill="#38276b" font-weight="650">Opening a review keeps this chat in view.</text>
+</svg>
