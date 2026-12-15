@@ -17,3 +17,24 @@ In enabled non-production environments, **Saved application task** runs a read-o
 The application workflow cannot submit, upload documents or send email. Approve, edit and reject for outreach are handled separately by the persisted campaign review; its approval records a dry-run receipt only. This does not implement a LangGraph interrupt for live actions.
 
 The authenticated HTTP smoke verifies trace sources, peer isolation and rejection of application submission commands. The PostgreSQL checkpoint test verifies restart, read failure recovery, duplicate resume and tool-error redaction.
+
+### Internal approval interrupt rehearsal (#9)
+
+`runs/dry-run-approval.ts` pauses at a LangGraph interrupt for an immutable review
+reference. The checkpoint contains only action category, review ID, revision,
+expiry, and hashes, never addresses, form values, CVs, or draft text. Reopening a
+fresh PostgreSQL saver preserves the pause. A different owner cannot open it;
+an expired review or a changed authoritative fingerprint cannot resolve it. The
+result records the human decision and **zero actions executed**, never send or
+submit permission.
+
+This boundary is not mounted in the app or attached to either provider. Any
+future integration must obtain the owner from the authenticated session, take a
+durable owner/review lock, reload the authoritative review under that same lock,
+and tie checkpoint deletion to the owner/run lifecycle. An edited draft must
+create a new revision and approval. The dispatch path additionally needs its own
+durable idempotency and provider controls; a successful rehearsal is not that.
+
+Offline: `pnpm --filter @karera/web exec vitest run server/assistant/runs/dry-run-approval.test.ts`.
+The existing opt-in PostgreSQL checkpoint suite runs the restart and concurrent
+decision cases against a disposable loopback database.
