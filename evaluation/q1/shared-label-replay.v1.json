@@ -1,0 +1,213 @@
+{
+  "schema": "karera-q1-shared-label-replay/v1",
+  "scope": "Post-hoc synthetic sensitivity on the frozen partial labels, not a final Q1 result.",
+  "limitations": [
+    "Policies are unchanged. Masking applies only to the oracle, not to predictions.",
+    "Original and shared intersection curves score identical pairs and profiles.",
+    "Shared-all adds originally tied comparisons resolved by the shared oracle.",
+    "Intervals resample existing synthetic profiles, not new people, jobs, or employers.",
+    "Neither oracle establishes human preferences; task and company type remain untested."
+  ],
+  "baseline_sha256": "389f07d465db5af3e851d260cd65de8f48f3c16c5cfbb03e7f0096877e673e9f",
+  "audit_sha256": "f3a8e1cb5bd76473aff510f990d5d70e7de72e25ef53c27df87a641d698f5526",
+  "held_out_sha256": {
+    "701": "59c03e96cbdcc36b49031bc2ef8e6852aba95662353357b912a386827d4f7680",
+    "702": "1d04956d5cc3d7a71ad12495a344c4dadf973be969758f96e6e7e8557e820216",
+    "703": "61ea5a0dc06755f0f2a2ef1745cc8a790d2171c28c3c13e1cc9ca0012d63e98c"
+  },
+  "original_ties_now_decisive": 18,
+  "original_and_shared_decisive_with_reversed_label": 650,
+  "bootstrap": {
+    "seed": 901,
+    "draws": 2000,
+    "strata": [
+      "profile_seed",
+      "archetype"
+    ]
+  },
+  "scenarios": {
+    "original_intersection": {
+      "observations_per_round": 10712,
+      "profiles_scored": 150,
+      "profiles_by_scorable_draw_count": {
+        "3": 150
+      },
+      "policies": {
+        "static_prior": {
+          "rounds": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "auc": 0.5
+        },
+        "fixed_questions": {
+          "rounds": [
+            0.7877657038673712,
+            0.7909240649971381,
+            0.8530265639034721,
+            0.9306813880805334,
+            0.9306813880805334,
+            0.9454474620708169,
+            0.939724154727478,
+            0.9521157071948839,
+            0.9546750404721662,
+            0.9528813496826772
+          ],
+          "auc": 0.9075110329224496
+        },
+        "deterministic_information_gain": {
+          "rounds": [
+            0.519007336488848,
+            0.5861000699588146,
+            0.5861000699588146,
+            0.8530265639034721,
+            0.9306813880805334,
+            0.9454474620708169,
+            0.9575236292485786,
+            0.9568892758714351,
+            0.9534567009855816,
+            0.9558188059244566
+          ],
+          "auc": 0.8340709145871887
+        }
+      },
+      "eig_minus_fixed_auc": {
+        "delta": -0.0734401183352608,
+        "ci95": [
+          -0.0811464502313908,
+          -0.06549035080965539
+        ]
+      }
+    },
+    "shared_intersection": {
+      "observations_per_round": 10712,
+      "profiles_scored": 150,
+      "profiles_by_scorable_draw_count": {
+        "3": 150
+      },
+      "policies": {
+        "static_prior": {
+          "rounds": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "auc": 0.5
+        },
+        "fixed_questions": {
+          "rounds": [
+            0.8194807660249082,
+            0.8228453129104011,
+            0.891762110393683,
+            0.9613587467627593,
+            0.9613587467627593,
+            0.9555416548201137,
+            0.9480070137735063,
+            0.9448549443946543,
+            0.9438796967913815,
+            0.9367327068765874
+          ],
+          "auc": 0.9230794403400008
+        },
+        "deterministic_information_gain": {
+          "rounds": [
+            0.5093906156923877,
+            0.5808503225374143,
+            0.5808503225374143,
+            0.891762110393683,
+            0.9613587467627593,
+            0.9555416548201137,
+            0.9441906120544625,
+            0.9418490511458973,
+            0.9303456142094837,
+            0.9331877849540516
+          ],
+          "auc": 0.8342264038649386
+        }
+      },
+      "eig_minus_fixed_auc": {
+        "delta": -0.0888530364750621,
+        "ci95": [
+          -0.09496537074174122,
+          -0.08249447050075985
+        ]
+      }
+    },
+    "shared_all": {
+      "observations_per_round": 10730,
+      "profiles_scored": 150,
+      "profiles_by_scorable_draw_count": {
+        "3": 150
+      },
+      "policies": {
+        "static_prior": {
+          "rounds": [
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5,
+            0.5
+          ],
+          "auc": 0.5
+        },
+        "fixed_questions": {
+          "rounds": [
+            0.8191101441994348,
+            0.8225610361665685,
+            0.8910274733150935,
+            0.9614125540159377,
+            0.9614125540159377,
+            0.9554876023761418,
+            0.9480576846731729,
+            0.9448929799917973,
+            0.943071944842737,
+            0.9358356280439134
+          ],
+          "auc": 0.9228218572798956
+        },
+        "deterministic_information_gain": {
+          "rounds": [
+            0.5091098602240967,
+            0.5804108044289478,
+            0.5804108044289478,
+            0.8910274733150935,
+            0.9614125540159377,
+            0.9554876023761418,
+            0.9442279613647122,
+            0.9416352602614707,
+            0.930341964581767,
+            0.9331344390168348
+          ],
+          "auc": 0.8340085082659427
+        }
+      },
+      "eig_minus_fixed_auc": {
+        "delta": -0.08881334901395291,
+        "ci95": [
+          -0.09490878173672669,
+          -0.08248246097688568
+        ]
+      }
+    }
+  }
+}
