@@ -1,6 +1,7 @@
+import { languagePromptLabel, sponsorshipPromptLabel } from "./greenhouse-questions";
 import { describe, expect, it, vi } from "vitest";
 import { blankDraft, buildReview } from "../../app/account/application-preview/greenhouse/answers";
-import { confirmApplicantAnswer, languagePromptLabel, selectApplicantPrompts, sponsorshipPromptLabel }
+import { confirmApplicantAnswer, selectApplicantPrompts }
   from "../../app/account/application-preview/greenhouse/applicant-prompts";
 import { aiReviewToolQuestionLabel, makeGreenhouseQuestionReader, releaseToolQuestionLabel } from "./greenhouse-questions";
 

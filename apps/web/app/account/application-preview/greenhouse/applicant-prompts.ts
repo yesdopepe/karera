@@ -9,8 +9,6 @@ export type ApplicantPromptControl = {
 export type ApplicantPrompt = { id: string; label: string; kind: ApplicantPromptControl["kind"] };
 
 export const applicantPromptMaxLength = 160;
-export const languagePromptLabel = "What is your primary programming language and/or framework?";
-export const sponsorshipPromptLabel = "Will you now or in the future require sponsorship for a visa to remain in your current location?";
 
 export function selectApplicantPrompts(answers: readonly Answer[]): ApplicantPrompt[] {
   const sourceCounts = new Map<string, number>();

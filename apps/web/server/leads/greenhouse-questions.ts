@@ -2,7 +2,9 @@
 // metadata. No application input, personal data or API key is sent here.
 // https://docs.greenhouse.io/job-board.html#retrieve-a-job
 import type { ApplicationControl, ApplicationFieldKey, ApplicationQuestion as ReviewQuestion } from "../../app/account/application-preview/greenhouse/answers";
-import { languagePromptLabel, sponsorshipPromptLabel, type ApplicantPromptControl } from "../../app/account/application-preview/greenhouse/applicant-prompts";
+import type { ApplicantPromptControl } from "../../app/account/application-preview/greenhouse/applicant-prompts";
+export const languagePromptLabel = "What is your primary programming language and/or framework?";
+export const sponsorshipPromptLabel = "Will you now or in the future require sponsorship for a visa to remain in your current location?";
 export const releaseToolQuestionLabel = "Tell us about a release, deployment or CI/CD tool you built yourself, in Go or Ruby. What problem did it solve, what did you personally write, and what improved because of it?";
 export const aiReviewToolQuestionLabel = "Please describe your experience building AI-assisted / Agentic code review and testing tools / workflows, either on a personal level or production-ready scale.";
 type ApplicationQuestion = ReviewQuestion & { draftKind?: "release_tool" | "ai_review_tool" };
