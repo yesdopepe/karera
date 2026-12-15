@@ -28,3 +28,29 @@ Two untimed preflight GETs warm health and readiness. Three [virtual users](http
 ## Recorded run · 2026-12-14
 
 [Captured k6 summary and tool versions](local-k6.txt), app revision `55d6b0219291d9df9f41d81e93a3edcede64e7db`, Linux x86-64. The real local app passed 45/45 checks, zero failed HTTP requests, 7.57 requests/s. HTTP p95 was **255.51 ms overall**: health 304.44 ms, readiness 236.94 ms, signed-out account 86.65 ms. This is a single shared-machine smoke run, not a sustained throughput benchmark.
+
+## Authenticated supplement · local only
+
+The original k6 baseline remains unchanged. To also time real signed-in route
+renders, run the same wrapper with **`--signed-in`**. This mode uses the existing
+Node.js 24 prerequisite rather than k6; the PostgreSQL and build prerequisites
+still apply.
+
+    bash evaluation/load/reproduce.sh --signed-in
+
+The wrapper starts its own fixed loopback app and empty disposable database.
+Three unique synthetic identities register and sign in through the real handler,
+then warm each route once. Only subsequent GETs of `/api/health`, `/api/ready`,
+`/account` and `/account/assistant` are measured. The checks confirm app/database
+readiness, the signed-in assistant composer, and that the account HTML contains
+the current identity but not its peers. No chat, employer, model, or email
+request runs. Registration/sign-in and warmup are outside the measured phase;
+the disposable cluster is removed afterward. No emails or cookies are printed.
+
+Each of the three loops makes one request at a time, with five iterations and a
+one-second pause between iterations. The measured phase has a 20-second overall
+deadline and a 2.5-second per-request timeout. A successful run emits a small
+JSON summary with 60/60 checks and the nearest-rank p95 for each route, requiring
+15 samples and a p95 below 500 ms on health/readiness and 1,000 ms on the rendered
+account/assistant routes. With 15 samples per endpoint this is a smoke guard,
+not a capacity benchmark or an apples-to-apples comparison to the k6 baseline.
