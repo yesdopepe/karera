@@ -11,6 +11,7 @@ import { ActiveApplicationProvider } from "./active-application-context";
 import { Conversation } from "./conversation";
 import styles from "./assistant.module.css";
 import { ChatShell } from "./chat-shell";
+import { InlineReviewProvider } from "./inline-review";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -26,12 +27,12 @@ export default async function AssistantLayout({ children }: { children: ReactNod
 
   return (
     <ActiveApplicationProvider>
-      <ChatShell>
+      <InlineReviewProvider><ChatShell>
         <div id="career-conversation" className={styles.workspaceAnchor} tabIndex={-1}>
           <Conversation externalProvider={externalProvider} canSaveChat={canSaveChat} canRunTasks={canRunTasks} />
         </div>
         {children}
-      </ChatShell>
+      </ChatShell></InlineReviewProvider>
     </ActiveApplicationProvider>
   );
 }

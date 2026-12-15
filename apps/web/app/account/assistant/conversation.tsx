@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import {
   ASSISTANT_MAX_MESSAGE_LENGTH,
@@ -14,6 +14,7 @@ import type { ProviderName } from "@/server/assistant/openai-intent";
 
 import styles from "./assistant.module.css";
 import { ActiveApplicationCard } from "./active-application-context";
+import { InlineReviewSlot } from "./inline-review";
 import { ApplicationTask } from "./application-task";
 import { KareraMark } from "./karera-mark";
 import { describeReview } from "./review-action";
@@ -51,10 +52,13 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
     return action ? [{ action, index }] : [];
   }).slice(-3).reverse();
 
-  useEffect(() => {
+  const scrollToLatest = useCallback(() => {
     const list = messages.current;
-    if (list && (exchanges.length || pending)) list.scrollTop = list.scrollHeight;
-  }, [exchanges.length, pending]);
+    if (list) list.scrollTop = list.scrollHeight;
+  }, []);
+  useEffect(() => {
+    if (exchanges.length || pending) scrollToLatest();
+  }, [exchanges.length, pending, scrollToLatest]);
 
   async function submit(value: string) {
     const text = value.trim();
@@ -226,7 +230,7 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
                 {handoff && action && (
                   <div className={styles.handoffCard}>
                     <span className={styles.handoffEyebrow}>Next step</span>
-                    <Link className={styles.handoff} href={assistantWorkspaceHref(handoff.href)} prefetch={false}>
+                    <Link className={styles.handoff} href={assistantWorkspaceHref(handoff.href, { inlineGreenhouse: true })} prefetch={false}>
                       {handoff.label} <span aria-hidden="true">→</span>
                     </Link>
                     <p>{action.note}</p>
@@ -281,6 +285,7 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
           </details>}
           {canRunTasks && <details className={styles.taskDisclosure}><summary>Application task</summary><ApplicationTask /></details>}
         </div>
+        <InlineReviewSlot onReveal={scrollToLatest} />
         {error && <p className={styles.error} role="alert">{error} {error.includes("expired") && <Link href="/sign-in">Sign in</Link>}</p>}
         {reachedLimit ? (
           <p className={styles.limit}>You’ve reached the preview’s message limit. Start over to begin a fresh conversation.</p>

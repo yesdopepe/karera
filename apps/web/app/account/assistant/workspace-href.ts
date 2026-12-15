@@ -27,9 +27,12 @@ export function leadWorkspaceHref(params: WorkspaceParams) {
   return workspaceHref("leads", fields);
 }
 
-export function assistantWorkspaceHref(href: string) {
+export function assistantWorkspaceHref(href: string, { inlineGreenhouse = false } = {}) {
   const greenhouse = /^\/account\/application-preview\/greenhouse\/([1-9][0-9]{0,17})$/.exec(href);
-  if (greenhouse?.[0] === href) return workspaceHref("application", { job: greenhouse[1] });
+  if (greenhouse?.[0] === href) {
+    if (inlineGreenhouse) return `/account/assistant?review=application&job=${greenhouse[1]}&inline=1`;
+    return workspaceHref("application", { job: greenhouse[1] });
+  }
   const lever = /^\/account\/application-preview\/lever\/([^/]+)\/([^/]+)$/.exec(href);
   if (lever?.[0] === href && isLeverBoard(lever[1]) && isLeverPostingId(lever[2])) {
     return workspaceHref("application", { board: lever[1], job: lever[2] });

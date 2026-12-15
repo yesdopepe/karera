@@ -1,7 +1,8 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { RegisterActiveApplication } from "../../assistant/active-application-context";
+import { InlineReviewCard, useInlineReview } from "../../assistant/inline-review";
 import { CopyAnswer } from "../copy-answer";
 import { applicantPromptMaxLength, confirmApplicantAnswer, type ApplicantPrompt } from "./applicant-prompts";
 import styles from "./greenhouse.module.css";
@@ -74,6 +75,7 @@ type GuidanceProps = {
   outsideCount: number;
   officialUrl: string;
   compact?: boolean;
+  title?: string;
 };
 
 export function ApplicantGuidance(props: GuidanceProps) {
@@ -81,7 +83,9 @@ export function ApplicantGuidance(props: GuidanceProps) {
   return <ApplicantGuidanceQuestions key={revision} {...props} />;
 }
 
-function ApplicantGuidanceQuestions({ prompts, outsideCount, officialUrl, compact }: GuidanceProps) {
+function ApplicantGuidanceQuestions({ prompts, outsideCount, officialUrl, compact, title }: GuidanceProps) {
+  const inline = useInlineReview()?.inline === true;
+  const choiceName = useId();
   const { decisions, recordDecision } = useApplicantReview();
   const [candidate, setCandidate] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
@@ -106,30 +110,23 @@ function ApplicantGuidanceQuestions({ prompts, outsideCount, officialUrl, compac
     setEditing(null);
   }
 
-  return <section id="greenhouse-required-guidance" className={styles.details} aria-labelledby="required-guidance-heading">
-    <h2 id="required-guidance-heading">Karera needs your answers</h2>
-    {prompts.length > 0 && (compact
-      ? <p>Answers stay in this review only and clear when you recheck, close, or reload.</p>
-      : <p>Answer or skip one question at a time. Confirmed answers stay in this review only and clear when you recheck, close, or reload it.
-        Karera does not send them to the employer or save them to your profile.</p>)}
-    <p className={compact && current ? styles.srOnly : undefined} ref={summary} tabIndex={-1}>
-      {current ? "One question at a time" : prompts.length ? "No more guided questions" : "Review the required questions below"}</p>
-    {current && <fieldset key={current.id} ref={destination} tabIndex={-1} className={styles.plainFieldset}>
+  const question = current && <fieldset key={current.id} ref={destination} tabIndex={-1} className={styles.plainFieldset}>
       <legend>{current.label}</legend>
       {current.kind === "yes-no" ? <div className={styles.answer}>
         {["Yes", "No"].map(option => <label key={option}>
-          <input type="radio" name="applicant-guidance-choice" checked={candidate === option} onChange={() => setCandidate(option)} /> {option}
+          <input type="radio" name={choiceName} checked={candidate === option} onChange={() => setCandidate(option)} /> {option}
         </label>)}
       </div> : <label className={styles.detailsLabel}>Your answer
         <input value={candidate} onChange={event => setCandidate(event.currentTarget.value)}
           type="text" maxLength={applicantPromptMaxLength} autoComplete="off" />
       </label>}
       <div className={styles.answer}>
-        <button className={styles.clear} type="button" disabled={!valid}
+        <button className={inline ? `${styles.clear} ${styles.inlineConfirm}` : styles.clear} type="button" disabled={!valid}
           onClick={() => { if (valid) decide(valid); }}>Confirm answer</button>
         <button className={styles.clear} type="button" onClick={() => decide(null)}>Skip for now</button>
       </div>
-    </fieldset>}
+    </fieldset>;
+  const history = <>
     {confirmed.length > 0 && <ul>{confirmed.map(prompt => <li key={prompt.id}>
       <strong>{prompt.label}</strong>
       <p>{decisions[prompt.id]}</p>
@@ -143,6 +140,34 @@ function ApplicantGuidanceQuestions({ prompts, outsideCount, officialUrl, compac
       setEditing(skipped[0].id);
       setCandidate("");
     }}>Return to a skipped question</button></p>}
+  </>;
+
+  if (inline) return <InlineReviewCard title={title}>
+    <div className={styles.inlineGuidance}>
+      <p>Answers stay in this review. Nothing is sent or saved to your profile.</p>
+      <p className={current ? styles.srOnly : undefined} ref={summary} tabIndex={-1}>
+        {current ? "One required question" : prompts.length ? "No more guided questions" : "No supported questions to answer here."}
+      </p>
+      {question}
+      {(confirmed.length > 0 || skipped.length > 0) && <details>
+        <summary>{confirmed.length} confirmed · {skipped.length} skipped</summary>
+        {history}
+      </details>}
+      {!current && outsideCount > 0 && <p>Check the full review for other required items.</p>}
+    </div>
+  </InlineReviewCard>;
+
+  if (outsideCount + prompts.length === 0) return null;
+  return <section id="greenhouse-required-guidance" className={styles.details} aria-labelledby="required-guidance-heading">
+    <h2 id="required-guidance-heading">Karera needs your answers</h2>
+    {prompts.length > 0 && (compact
+      ? <p>Answers stay in this review only and clear when you recheck, close, or reload.</p>
+      : <p>Answer or skip one question at a time. Confirmed answers stay in this review only and clear when you recheck, close, or reload it.
+        Karera does not send them to the employer or save them to your profile.</p>)}
+    <p className={compact && current ? styles.srOnly : undefined} ref={summary} tabIndex={-1}>
+      {current ? "One question at a time" : prompts.length ? "No more guided questions" : "Review the required questions below"}</p>
+    {question}
+    {history}
     {outsideCount + skipped.length > 0 && <p>
       Review other required items below or <a href={officialUrl} target="_blank" rel="noopener noreferrer">open the official application (new tab)</a>.
       {!compact && " Karera will not guess or submit anything."}
