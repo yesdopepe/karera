@@ -133,6 +133,7 @@ describe("Lever public form discovery", () => {
       ready: 1, requiredOutstanding: 1,
     });
     expect(review(form.replace("Bachelor’s Graduation Year", 'Bachelor’s Graduation Year<span class="required">✱</span>')).ready).toBe(1);
+    expect(review(form.replace("Highest Degree Completed", 'Highest Degree Completed<span class="required">✱</span>')).ready).toBe(1);
     for (const at of ["2027-01-01T00:00:00Z", "2027-06-15T12:00:00Z"]) {
       expect(review(form, year, url, at)).toMatchObject({
         answers: [{ value: year, expectedYear: true }, { value: null, expectedYear: false }],
@@ -148,6 +149,11 @@ describe("Lever public form discovery", () => {
     expect(review(form, year, url.replace("getmidas", "commencis")).ready).toBe(0);
     for (const invalid of [
       graduation, form.replace("Highest Degree Completed", "Highest Degree In Progress"),
+      graduation + degree.replace("Highest Degree Completed", "Highest Degree Completed<small>Only for alumni</small>"),
+      graduation + degree.replace("</select>", "</select><p>For a previously completed qualification</p>"),
+      graduation + degree.replace("required", 'required aria-label="Highest degree in progress"'),
+      graduation + degree.replace("required", 'required aria-labelledby="degree-kind"'),
+      graduation + degree.replace("required", 'required aria-describedby="degree-scope"'),
       form.replace("field5", "field6"), form.replace("Bachelor’s Graduation Year", "Graduation Year"),
       form.replace("Bachelor’s Graduation Year", "Bachelor’s Graduation Year (completed only)"),
       form.replace("Bachelor’s Graduation Year", "Bachelor’s Graduation Year<small>Completed only</small>"),
