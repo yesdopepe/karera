@@ -4,9 +4,9 @@
   display: grid;
   gap: .8rem;
   border-radius: 1rem;
-  border: 1px solid #cadbc7;
-  background: #f2f7f0;
-  color: #203c2a;
+  border: 1px solid var(--kc-edge);
+  background: var(--kc-field);
+  color: var(--kc-text);
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -21,7 +21,7 @@
   flex: 1;
   min-width: min(100%, 13rem);
   box-sizing: border-box;
-  border: 1px solid #8fa892;
+  border: 1px solid var(--kc-control);
   border-radius: .55rem;
   padding: .6rem .75rem;
   font: inherit;
@@ -29,19 +29,19 @@
 .task button {
   width: fit-content;
   min-height: 2.75rem;
-  border: 1px solid #25563b;
+  border: 1px solid var(--kc-accent);
   border-radius: .55rem;
-  background: #25563b;
-  color: #fff;
+  background: var(--kc-accent);
+  color: var(--kc-primary-ink);
   padding: .45rem .75rem;
   font: inherit;
   font-size: .85rem;
   font-weight: 650;
 }
 .task button:disabled { opacity: .62; cursor: not-allowed; }
-.task button.secondary { background: transparent; color: #25563b; }
-.task a { color: #174a2c; font-weight: 700; }
-.task :is(input,button,a,summary):focus-visible { outline: 2px solid #336b49; outline-offset: 3px; }
+.task button.secondary { background: transparent; color: var(--kc-accent); }
+.task a { color: var(--kc-accent); font-weight: 700; }
+.task :is(input,button,a,summary):focus-visible { outline: 2px solid var(--kc-focus); outline-offset: 3px; }
 @media (max-width: 460px) {
   .task { margin-inline: .75rem; padding: .85rem; }
   .row input { flex-basis: 100%; }

@@ -1,11 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useId, useState, type ReactNode } from "react";
 import { selectedApplication, type OpenApplication } from "./active-application";
 import styles from "./assistant.module.css";
-import { workspaceHref } from "./workspace-href";
 
 type Registered = OpenApplication & { token: symbol };
 const ActiveApplicationContext = createContext<{
@@ -48,9 +46,7 @@ export function ActiveApplicationCard() {
   };
   const selection = selectedApplication({ review: raw("review"), job: raw("job"), board: raw("board") });
   const active = useContext(ActiveApplicationContext)?.active;
-  if (!selection) return <div className={styles.applicationContext}>
-    <p>No application selected. <Link href={workspaceHref("leads")} prefetch={false}>Find a job to review</Link>.</p>
-  </div>;
+  if (!selection) return null;
   if (active?.scope !== selection.key) return <div className={styles.applicationContext}>
     <p><a href="#career-review">See the selected {selection.provider} review</a>. A question summary isn’t available here yet.</p>
   </div>;

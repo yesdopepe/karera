@@ -57,21 +57,22 @@ export function ContactReview({ questions, approvedContact, approvedWork, offici
 
   return (
     <ApplicantReviewSession key={scope}>
+      {requiredOutstanding > 0 && <ApplicantGuidance prompts={prompts}
+        outsideCount={requiredOutstanding - prompts.length} officialUrl={officialUrl} compact={workspace} />}
       <section className={styles.details} aria-labelledby="contact-profile-heading">
         <div className={styles.sectionHeader}>
           <div>
             <h2 id="contact-profile-heading">Application profile</h2>
             <p>{approvedContact
-              ? "Karera filled the supported fields in this preview from the profile details you approved."
-              : "No application details approved. You can still review the employer’s questions here."}</p>
+              ? workspace ? "Supported fields use your approved details." : "Karera filled the supported fields in this preview from the profile details you approved."
+              : workspace ? "No approved details yet." : "No application details approved. You can still review the employer’s questions here."}</p>
           </div>
           <ReviewProfileLink href="/account/application-preview/profile" workspace={workspace}>
             {approvedContact ? "Review approved details" : "Approve application details"}
           </ReviewProfileLink>
         </div>
       </section>
-      {requiredOutstanding > 0 && <ApplicantGuidance prompts={prompts}
-        outsideCount={requiredOutstanding - prompts.length} officialUrl={officialUrl} />}
+
       <section aria-labelledby="live-questions-heading">
         <div className={styles.questionsHeader}>
           <h2 id="live-questions-heading">Application questions</h2>

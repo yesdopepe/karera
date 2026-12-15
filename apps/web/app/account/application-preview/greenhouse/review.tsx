@@ -48,19 +48,21 @@ export async function GreenhouseReview({ jobId, workspace = false, activeScope }
       {result.status === "ready" && !state ? (
         <>
           <header className={styles.hero}>
-            <p className={styles.eyebrow}>Application review · Live Greenhouse questions</p>
+            <p className={styles.eyebrow}>Greenhouse · Application review</p>
             <Title id="greenhouse-review-title">{result.title}</Title>
-            <p>Karera fills this review copy from approved details. It never writes to the official form, uploads documents, or submits your application.</p>
+            <p>{workspace
+              ? "Suggested from approved details. Nothing submitted."
+              : "Karera fills this review copy from approved details. It never writes to the official form, uploads documents, or submits your application."}</p>
             <a className={styles.jobLink} href={result.url} target="_blank" rel="noopener noreferrer">
-              Open official Greenhouse posting <span aria-hidden="true">↗</span><span className={styles.srOnly}> (new tab)</span>
+              Open official Greenhouse posting <span aria-hidden="true">↗︎</span><span className={styles.srOnly}> (new tab)</span>
             </a>
           </header>
-          {!result.questions.some((question) => question.draftKind) &&
-            <ExperienceReview draft={experienceDryRun(cvFacts)} workspace={workspace} />}
           {result.coreMetadataUnavailable &&
             <p>Greenhouse published additional questions but didn’t provide the main question list. Check the official form for the rest.</p>}
           <ContactReview questions={result.questions} approvedContact={approved?.contact ?? null} approvedWork={cvFacts} officialUrl={result.url} ownerId={session.user.id} workspace={workspace}
             activeJob={activeScope ? { scope: activeScope, title: result.title, partial: result.coreMetadataUnavailable === true } : undefined} />
+          {!result.questions.some((question) => question.draftKind) &&
+            <ExperienceReview draft={experienceDryRun(cvFacts)} workspace={workspace} />}
         </>
       ) : (
         <header className={styles.hero}>

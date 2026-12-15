@@ -73,6 +73,7 @@ type GuidanceProps = {
   prompts: readonly ApplicantPrompt[];
   outsideCount: number;
   officialUrl: string;
+  compact?: boolean;
 };
 
 export function ApplicantGuidance(props: GuidanceProps) {
@@ -80,7 +81,7 @@ export function ApplicantGuidance(props: GuidanceProps) {
   return <ApplicantGuidanceQuestions key={revision} {...props} />;
 }
 
-function ApplicantGuidanceQuestions({ prompts, outsideCount, officialUrl }: GuidanceProps) {
+function ApplicantGuidanceQuestions({ prompts, outsideCount, officialUrl, compact }: GuidanceProps) {
   const { decisions, recordDecision } = useApplicantReview();
   const [candidate, setCandidate] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
@@ -107,11 +108,11 @@ function ApplicantGuidanceQuestions({ prompts, outsideCount, officialUrl }: Guid
 
   return <section id="greenhouse-required-guidance" className={styles.details} aria-labelledby="required-guidance-heading">
     <h2 id="required-guidance-heading">Karera needs your answers</h2>
-    {prompts.length > 0 && <p>
-      Answer or skip one question at a time. Confirmed answers stay in this review only and clear when you recheck, close, or reload it.
-      Karera does not send them to the employer or save them to your profile.
-    </p>}
-    <p ref={summary} tabIndex={-1}>
+    {prompts.length > 0 && (compact
+      ? <p>Answers stay in this review only and clear when you recheck, close, or reload.</p>
+      : <p>Answer or skip one question at a time. Confirmed answers stay in this review only and clear when you recheck, close, or reload it.
+        Karera does not send them to the employer or save them to your profile.</p>)}
+    <p className={compact && current ? styles.srOnly : undefined} ref={summary} tabIndex={-1}>
       {current ? "One question at a time" : prompts.length ? "No more guided questions" : "Review the required questions below"}</p>
     {current && <fieldset key={current.id} ref={destination} tabIndex={-1} className={styles.plainFieldset}>
       <legend>{current.label}</legend>
@@ -144,7 +145,7 @@ function ApplicantGuidanceQuestions({ prompts, outsideCount, officialUrl }: Guid
     }}>Return to a skipped question</button></p>}
     {outsideCount + skipped.length > 0 && <p>
       Review other required items below or <a href={officialUrl} target="_blank" rel="noopener noreferrer">open the official application (new tab)</a>.
-      Karera will not guess or submit anything.
+      {!compact && " Karera will not guess or submit anything."}
     </p>}
   </section>;
 }
