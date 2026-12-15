@@ -157,6 +157,7 @@ const bachelorCards: Readonly<Record<string, string>> = {
 };
 
 const bachelorYearLabel = /^bachelor[’']s graduation year(?: ?[✱*])?$/i;
+const completedDegreeLabel = /^Highest Degree Completed(?: ?[✱*])?$/u;
 const universityLabel = /^university(?: ?[✱*])?$/i;
 const majorLabel = /^major(?: ?[✱*])?$/i;
 
@@ -212,6 +213,9 @@ function separateDegreeQuestion(year: Element, controls: readonly Element[], for
       attr(field, "readonly") !== undefined || !enabledOptions(field).length) return false;
   const labels = walk(group).filter(isElement).filter((node) => hasClass(node, "application-label"));
   return labels.length === 1 && cleanLabel(labels[0]) === "Highest Degree Completed" &&
+    // A display-only label is insufficient evidence for the sibling field.
+    // Do not let its small print or accessible name broaden the year mapping.
+    plainEducationPrompt(group, field, completedDegreeLabel) &&
     !explicitlyConditional(cleanLabel(labels[0]), [field, group, container(field, group)]);
 }
 
