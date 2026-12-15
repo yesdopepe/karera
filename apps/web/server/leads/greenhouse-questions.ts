@@ -6,6 +6,13 @@ import type { ApplicantPromptControl } from "../../app/account/application-previ
 export const languagePromptLabel = "What is your primary programming language and/or framework?";
 export const sponsorshipPromptLabel = "Will you now or in the future require sponsorship for a visa to remain in your current location?";
 export const priorEmploymentPromptLabel = "Have you previously worked at or consulted for GitLab?";
+// Frozen Q3 inventory: Greenhouse job 8556658002, group q12. The
+// inventory records two choices, but not their labels or values: check them live.
+const scriptingSelfAssessment = {
+  jobId: "8556658002",
+  fieldName: "question_36667494002",
+  label: "Do you have strong proficiency in at least one modern scripting language (Python, JavaScript/TypeScript, or similar) and a solid understanding of REST APIs, GraphQL, and integration patterns?",
+} as const;
 export const releaseToolQuestionLabel = "Tell us about a release, deployment or CI/CD tool you built yourself, in Go or Ruby. What problem did it solve, what did you personally write, and what improved because of it?";
 export const aiReviewToolQuestionLabel = "Please describe your experience building AI-assisted / Agentic code review and testing tools / workflows, either on a personal level or production-ready scale.";
 type ApplicationQuestion = ReviewQuestion & { draftKind?: "release_tool" | "ai_review_tool" };
@@ -127,14 +134,18 @@ function publishedResidenceOptions(field: Record<string, unknown>, label: string
 
 // Only offer questions whose complete original shape is understood. In
 // particular, display-label normalization must not erase scope restrictions.
-function readApplicantPrompt(question: Record<string, unknown>, field: Record<string, unknown>): ApplicantPromptControl | undefined {
+function readApplicantPrompt(question: Record<string, unknown>, field: Record<string, unknown>, jobId: string): ApplicantPromptControl | undefined {
   if (question.required !== true || Object.keys(question).some(key => !["required", "fields", "label"].includes(key)) ||
       typeof field.name !== "string" || !/^question_[0-9]{1,18}$/u.test(field.name)) return undefined;
   if (question.label === languagePromptLabel && field.type === "input_text" &&
       Object.keys(field).every(key => key === "name" || key === "type")) {
     return { kind: "short-text", sourceKey: field.name };
   }
-  if ((question.label !== sponsorshipPromptLabel && question.label !== priorEmploymentPromptLabel) ||
+  // Present the prompt for an explicit, review-local answer only. A saved
+  // language or project fact cannot establish this compound self-assessment.
+  const isPinnedScriptingQuestion = jobId === scriptingSelfAssessment.jobId &&
+    field.name === scriptingSelfAssessment.fieldName && question.label === scriptingSelfAssessment.label;
+  if ((!isPinnedScriptingQuestion && question.label !== sponsorshipPromptLabel && question.label !== priorEmploymentPromptLabel) ||
       field.type !== "multi_value_single_select" ||
       Object.keys(field).some(key => !["name", "type", "values"].includes(key)) ||
       !Array.isArray(field.values) || field.values.length !== 2) return undefined;
@@ -152,7 +163,7 @@ function readApplicantPrompt(question: Record<string, unknown>, field: Record<st
   return { kind: "yes-no", sourceKey: field.name + ":" + JSON.stringify(choices) };
 }
 
-function readCoreQuestions(rows: unknown[]): ApplicationQuestion[] | null {
+function readCoreQuestions(rows: unknown[], jobId: string): ApplicationQuestion[] | null {
   if (rows.length > MAX_QUESTIONS) return null;
   const questions: ApplicationQuestion[] = [];
   const fieldCounts = new Map<string, number>();
@@ -181,7 +192,7 @@ function readCoreQuestions(rows: unknown[]): ApplicationQuestion[] | null {
     const residenceOptions = known && question.fields.length === 1 ? publishedResidenceOptions(visible[0], label) : undefined;
     const draftKind = known && question.fields.length === 1 ? projectDraftKind(question.label, visible[0]) : undefined;
     const applicantPrompt = question.fields.length === 1 && fieldCounts.get(String(visible[0].name)) === 1
-      ? readApplicantPrompt(question, visible[0]) : undefined;
+      ? readApplicantPrompt(question, visible[0], jobId) : undefined;
     questions.push({
       id: `question-${index + 1}`, label, required: question.required === true,
       ...(!known ? { requirementUnverified: true } : {}),
@@ -330,7 +341,7 @@ export function makeGreenhouseQuestionReader(fetcher: typeof fetch) {
       if (returnedId !== jobId || !url || !title) return { status: "unavailable" };
       const coreMissing = body.questions == null;
       if (!coreMissing && !Array.isArray(body.questions)) return { status: "unavailable" };
-      const questions = readCoreQuestions(Array.isArray(body.questions) ? body.questions : []);
+      const questions = readCoreQuestions(Array.isArray(body.questions) ? body.questions : [], jobId);
       if (!questions) return { status: "unavailable" };
       questions.push(...supplementalQuestions(body));
       if (!questions.length) return { status: "no_questions" };
