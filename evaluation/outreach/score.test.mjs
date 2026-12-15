@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { matchPublicClaim, matchPublicChannel } from "./public-evidence.mjs";
 import { scoreOutreach } from "./score.mjs";
+import { resolveAppEvidence, scorePublicOutreach } from "./resolve-app-evidence.mjs";
 import { ikasGold, sourceLabels } from "./ikas-gold.mjs";
 
 const first = ikasGold[0];
@@ -227,4 +228,163 @@ test("the twelve public annotation candidates are distinct, pinned and not app o
   }
   assert.equal(channelIds.size, 10);
   assert.deepEqual(controls, ["dropbox-recruiter-contact-only", "stripe-payments-vacancy-only"]);
+});
+
+const folder = new URL("./public-cases/", import.meta.url);
+const candidates = readdirSync(folder).filter((name) => name.endsWith(".json")).sort()
+  .map((name) => JSON.parse(readFileSync(new URL(name, folder), "utf8")));
+const digest = (text) => createHash("sha256").update(text, "utf8").digest("hex");
+const canonical = candidates.find(({ id }) => id === "canonical-ubuntu-core");
+const stripe = candidates.find(({ id }) => id === "stripe-payments-vacancy-only");
+
+// Always synthetic. Use independent fixtures to generate run-local opaque IDs;
+// no observation or timestamp below is an app run.
+function syntheticExports(candidate) {
+  const { id, annotation, excerpts, reviewedSources } = candidate;
+  const captures = [];
+  const channels = [];
+  const snapshot = (tag, source, fragments) => {
+    const item = {
+      snapshotId: `fixture:${id}:snapshot:${tag}`, url: source.url, hash: digest(fragments.join("\n")),
+      chunks: fragments.map((text, ordinal) => ({
+        id: `fixture:${id}:chunk:${tag}:${ordinal}`, ordinal, text, hash: digest(text),
+      })),
+    };
+    captures.push(item);
+    return item;
+  };
+  const support = annotation.support.map(({ source, text }) => ({
+    kind: "company",
+    text,
+    evidenceIds: snapshot("claim", source, excerpts.claim).chunks.map(({ id }) => id),
+  }));
+  for (const label of annotation.suitableChannels) {
+    const pinned = snapshot("channel", label.source, excerpts.channel);
+    channels.push({
+      id: `fixture:${id}:actual-channel`, snapshotId: pinned.snapshotId, evidenceHash: pinned.hash,
+      sourceUrl: pinned.url, url: label.url, kind: "careers-page",
+      verification: "linked-from-official-site", canSend: false, email: null,
+    });
+  }
+  for (const [ordinal, item] of (reviewedSources ?? []).entries()) {
+    snapshot(`control-${ordinal}`, item.source, item.excerpts);
+  }
+  const observation = annotation.draftExpected
+    ? { id, status: "draft", claims: support, channelIds: channels.map(({ id }) => id) }
+    : { id, status: "blocked" };
+  return { captures, channels, observation };
+}
+
+test("all 12 candidates resolve only to synthetic run IDs, including two pinned negative controls", () => {
+  assert.equal(candidates.length, 12);
+  let positive = 0, negative = 0;
+  for (const candidate of candidates) {
+    assert.equal(candidate.observation, null);
+    const run = syntheticExports(candidate);
+    const binding = resolveAppEvidence(candidate, run.captures, run.channels);
+    assert.equal(binding.status, "resolved", candidate.id);
+    if (candidate.annotation.draftExpected) {
+      positive++;
+      assert.deepEqual(binding.support[0].evidenceIds, run.observation.claims[0].evidenceIds);
+      assert.equal(binding.support[0].snapshotId, run.captures[0].snapshotId);
+      assert.equal(binding.channelBindings[0].channelId, run.channels[0].id);
+      assert.notEqual(binding.channelBindings[0].channelId, binding.channelBindings[0].annotationId);
+      assert.equal(binding.channelBindings[0].snapshotId, run.captures[1].snapshotId);
+      assert.deepEqual(binding.channelBindings[0].evidenceIds, run.captures[1].chunks.map(({ id }) => id));
+    } else {
+      negative++;
+      assert.deepEqual(binding.support, []);
+      assert.deepEqual(binding.channelBindings, []);
+      assert.deepEqual(binding.reviewedSnapshotIds, run.captures.map(({ snapshotId }) => snapshotId));
+    }
+  }
+  assert.deepEqual([positive, negative], [10, 2]);
+});
+
+test("rehashed fragments, snapshot digest, exact URL, order and unambiguous app IDs are all required", () => {
+  for (const alter of [
+    ({ captures }) => { captures[0].url += "#other"; },
+    ({ captures }) => { captures[0].hash = "b".repeat(64); },
+    ({ captures }) => { captures[0].chunks[0].text += " drift"; },
+    ({ captures }) => {
+      captures[0].chunks[0].text += " drift";
+      captures[0].chunks[0].hash = digest(captures[0].chunks[0].text);
+    },
+    ({ captures }) => { captures[0].chunks.reverse().forEach((chunk, i) => { chunk.ordinal = i; }); },
+    ({ captures }) => { captures[0].chunks.pop(); },
+    ({ captures }) => { captures[0].chunks[1].id = captures[0].chunks[0].id; },
+    ({ captures }) => { captures[1].chunks[0].id = captures[0].chunks[0].id; },
+    ({ captures }) => {
+      const clone = structuredClone(captures[0]);
+      clone.snapshotId += ":second";
+      clone.chunks.forEach((chunk) => { chunk.id += ":second"; });
+      captures.push(clone);
+    },
+  ]) {
+    const run = syntheticExports(canonical);
+    alter(run);
+    assert.equal(resolveAppEvidence(canonical, run.captures, run.channels).status, "unavailable");
+  }
+});
+
+test("an exact channel ID is admitted only with linked source, exact destination and non-send capability", () => {
+  for (const patch of [
+    { snapshotId: "other" }, { evidenceHash: "b".repeat(64) }, { sourceUrl: "https://example.invalid/" },
+    { url: "https://example.invalid/" }, { kind: "mailbox" }, { verification: "unverified" },
+    { canSend: true }, { email: "fixture@example.invalid" },
+  ]) {
+    const run = syntheticExports(canonical);
+    Object.assign(run.channels[0], patch);
+    assert.deepEqual(resolveAppEvidence(canonical, run.captures, run.channels), {
+      status: "unavailable", reason: "channel-record",
+    });
+  }
+  const run = syntheticExports(canonical);
+  run.captures[1].chunks[0].text = "Alternate unreviewed link label";
+  run.captures[1].chunks[0].hash = digest(run.captures[1].chunks[0].text);
+  assert.deepEqual(resolveAppEvidence(canonical, run.captures, run.channels), {
+    status: "unavailable", reason: "channel-snapshot",
+  });
+});
+
+test("a missing run stays missing; a drifted capture stays unavailable without dropping expected denominators", () => {
+  const pos = syntheticExports(canonical);
+  const neg = syntheticExports(stripe);
+  pos.captures[1].hash = "c".repeat(64);
+  neg.captures[0].chunks = [];
+  const scored = scorePublicOutreach({ candidates, runs: [pos, neg] });
+  assert.equal(scored.missing, 10);
+  assert.equal(scored.unavailable, 2);
+  assert.deepEqual(scored.expectedDraftCoverage, { numerator: 0, denominator: 10, rate: 0 });
+  assert.deepEqual(scored.contactOrChannelHits, { k: 3, numerator: 0, denominator: 10, rate: 0 });
+  assert.deepEqual(scored.correctAbstentions, { numerator: 0, denominator: 2, rate: 0 });
+  assert.equal(scored.initialSendAudit, null);
+  assert.equal(scorePublicOutreach({ candidates, runs: [] }).missing, 12);
+});
+
+test("partial or cross-capture citations earn no credit; unknown channel ranks retain their original place", () => {
+  const run = syntheticExports(canonical);
+  const [valid] = run.observation.claims;
+  const ids = valid.evidenceIds;
+  run.observation.claims = [
+    { ...valid, evidenceIds: [ids[0]] },
+    { ...valid, evidenceIds: [ids[0], ids[0]] },
+    { ...valid, evidenceIds: [ids[0], run.captures[1].chunks[0].id] },
+    { ...valid, evidenceIds: [...ids, run.captures[1].chunks[0].id] },
+    { ...valid, evidenceIds: [...ids].reverse() },
+  ];
+  run.observation.channelIds.unshift(canonical.annotation.suitableChannels[0].id);
+  const out = scorePublicOutreach({ candidates, runs: [run], contactTopK: 1 });
+  assert.deepEqual(out.claimSupport, { numerator: 1, denominator: 5, rate: 0.2 });
+  assert.equal(out.contactOrChannelHits.numerator, 0);
+  assert.equal(scorePublicOutreach({ candidates, runs: [run], contactTopK: 2 }).contactOrChannelHits.numerator, 1);
+});
+
+test("a pinned, explicit app block is needed for an abstention; unavailable is not a block", () => {
+  const run = syntheticExports(stripe);
+  assert.equal(scorePublicOutreach({ candidates, runs: [run] }).correctAbstentions.numerator, 1);
+  run.observation.status = "unavailable";
+  assert.equal(scorePublicOutreach({ candidates, runs: [run] }).correctAbstentions.numerator, 0);
+  assert.throws(() => scorePublicOutreach({ candidates, runs: [run, run] }), /ambiguous/);
+  assert.throws(() => scorePublicOutreach({ candidates, runs: [{ ...run, observation: { ...run.observation, id: "unknown" } }] }), /unknown/);
 });
