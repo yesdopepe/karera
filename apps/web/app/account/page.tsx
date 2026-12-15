@@ -26,9 +26,8 @@ export default async function AccountPage() {
         <div>
           <p className={styles.eyebrow}>CAREER WORKSPACE</p>
           <h1 id="account-heading">Your account</h1>
-          <p>You’re signed in to Karera. The classroom demo is separate and does not use your account data.</p>
+          <p>Your job search, application reviews, and outreach are in the career workspace.</p>
         </div>
-        <Link href="/demo" className={styles.secondaryLink}>Open classroom demo <span aria-hidden="true">↗</span></Link>
       </section>
       <section className={styles.panel} aria-labelledby="session-heading">
         <div className={styles.formWrap}>
@@ -38,12 +37,11 @@ export default async function AccountPage() {
             <div><dt>Signed-in email</dt><dd>{session.user.email}</dd></div>
           </dl>
           <nav aria-label="Career tools" className={styles.accountTools}>
-            <p><Link href="/account/assistant">Chat with Karera</Link></p>
+            <p><Link href="/account/assistant" className={styles.primary}>Open career workspace</Link></p>
             <p><Link href="/account/leads">Find job leads</Link></p>
             <p><Link href="/account/application-preview/profile">Manage application facts</Link></p>
             <p><Link href="/account/application-preview">Preview application answers</Link></p>
-            <p><Link href="/account/outreach/campaign">Review a campaign dry run</Link></p>
-            <p><Link href="/account/outreach">Open the outreach pilot</Link></p>
+            <p><Link href="/account/outreach">Review source-backed outreach</Link></p>
           </nav>
           <SignOutButton />
         </div>

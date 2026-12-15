@@ -1,7 +1,7 @@
 import type { AssistantHandoff } from "@/server/assistant/contract";
 
 export type ReviewAction = {
-  kind: "search" | "application" | "outreach" | "campaign" | "profile";
+  kind: "search" | "application" | "outreach" | "profile";
   title: string;
   note: string;
 };
@@ -12,13 +12,10 @@ export function describeReview(handoff: AssistantHandoff): ReviewAction | null {
     return { kind: "application", title: "Application preview", note: "Check your answers and any required fields. Nothing has been submitted." };
   }
   if (href === "/account/application-preview") {
-    return { kind: "application", title: "Application review", note: "Review sample answers or find a live Greenhouse posting." };
+    return { kind: "application", title: "Application review", note: "Choose an opening from the job results to review its application." };
   }
   if (href.startsWith("/account/leads?") && new URLSearchParams(href.slice("/account/leads?".length)).get("search") === "1") {
     return { kind: "search", title: "Job search", note: "Open the search to see the listings and their sources." };
-  }
-  if (href === "/account/outreach/campaign") {
-    return { kind: "campaign", title: "Campaign preview", note: "Review the draft campaign. Its approval is a simulation." };
   }
   if (href === "/account/outreach") {
     return { kind: "outreach", title: "Outreach draft", note: "Open the draft workspace to review or edit it. No email has been sent." };

@@ -13,12 +13,13 @@ import {
 import type { ProviderName } from "@/server/assistant/openai-intent";
 
 import styles from "./assistant.module.css";
+import { ActiveApplicationCard } from "./active-application-context";
 import { ApplicationTask } from "./application-task";
 import { describeReview } from "./review-action";
 import { exampleSearch, searchActions } from "./search-actions";
 import { assistantWorkspaceHref } from "./workspace-href";
 
-const starters = ["Find job leads", exampleSearch, "Prepare an application", "Draft outreach", "Plan a campaign", "Check my profile"];
+const starters = ["Find job leads", exampleSearch, "Prepare an application", "Draft outreach", "Check my profile"];
 
 const starterNotes: Record<string, string> = {
   "Find job leads": "Pick a role and location",
@@ -180,6 +181,7 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
           </div>
           <button type="button" className={styles.subtleButton} disabled={Boolean(pending) || storageBusy || (!exchanges.length && !draft)} onClick={clear}>Start over</button>
         </div>
+        <ActiveApplicationCard />
         {canSaveChat && <div className={styles.storage}>
           <div className={styles.storageControls} aria-label="Saved chat controls">
             <button type="button" className={styles.subtleButton} disabled={Boolean(pending) || storageBusy || !exchanges.length || Boolean(draft.trim())} onClick={() => void manageSavedCopy("save")}>

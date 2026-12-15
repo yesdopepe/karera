@@ -36,6 +36,18 @@ function setup() {
 }
 
 describe("bounded Karera agent loop", () => {
+  it("reopens saved chats without linking to the retired campaign simulation", async () => {
+    const user = "Plan a campaign";
+    const assistant = await setup().reply(user);
+    const legacy = { ...assistant, text: "A historical response.", handoff: {
+      label: "Review a campaign dry run", href: "/account/outreach/campaign",
+    } };
+    expect(parseSavedExchanges([{ user, assistant: legacy }])).toEqual([{ user, assistant: {
+      ...legacy, handoff: { label: "Open outreach drafts", href: "/account/outreach" },
+    } }]);
+    const bad = { ...legacy, handoff: { ...legacy.handoff, href: "/account/outreach/campaign?user=peer" } };
+    expect(parseSavedExchanges([{ user, assistant: bad }])).toBeNull();
+  });
   it("clarifies once, then searches actual boards using both turns", async () => {
     const s = setup();
     expect((await s.reply("Find data engineer jobs")).text).toMatch(/particular city/i);

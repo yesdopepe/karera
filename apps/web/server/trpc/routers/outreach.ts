@@ -158,10 +158,6 @@ export const outreachRouter = router({
     prepareSourceBackedResearch(ctx.db, input),
   ),
 
-  create: protectedProcedure.mutation(({ ctx }) => ctx.db.transaction((tx) =>
-    createReview(tx, ctx.session.user.id, ctx.requestId, checkedReview({ tone: "concise", claim: "documented-api" })),
-  )),
-
   createFromResearch: protectedProcedure.input(researchInput.extend({ snapshotId: z.uuid() }))
     .mutation(({ ctx, input: { snapshotId, ...topic } }) => ctx.db.transaction(async (tx) =>
       createReview(tx, ctx.session.user.id, ctx.requestId, await checkedCapture(tx, topic, snapshotId)),

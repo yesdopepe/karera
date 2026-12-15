@@ -1,7 +1,7 @@
 import { isLeverBoard, isLeverPostingId } from "../../../server/leads/lever-boards";
 
 export type WorkspaceParams = Record<string, string | string[] | undefined>;
-export type WorkspaceView = "application" | "campaign" | "leads" | "outreach" | "profile";
+export type WorkspaceView = "application" | "leads" | "outreach" | "profile";
 
 const greenhouseJob = /^[1-9][0-9]{0,17}$/;
 
@@ -46,7 +46,6 @@ export function assistantWorkspaceHref(href: string) {
     case "/account/application-preview": return workspaceHref("application");
     case "/account/application-preview/profile": return workspaceHref("profile");
     case "/account/outreach": return workspaceHref("outreach");
-    case "/account/outreach/campaign": return workspaceHref("campaign");
     default: return href;
   }
 }

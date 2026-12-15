@@ -4,7 +4,6 @@ import { assistantWorkspaceHref, isGreenhouseWorkspaceJob, leadWorkspaceHref } f
 
 describe("assistant workspace handoffs", () => {
   it("reuses the existing allowed review destinations", () => {
-    expect(assistantWorkspaceHref("/account/outreach/campaign")).toBe("/account/assistant?review=campaign#career-review");
     expect(assistantWorkspaceHref("/account/outreach")).toBe("/account/assistant?review=outreach#career-review");
     expect(assistantWorkspaceHref("/account/application-preview/profile")).toBe("/account/assistant?review=profile#career-review");
     expect(assistantWorkspaceHref("/account/application-preview/greenhouse/6543219874"))

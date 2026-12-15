@@ -25,9 +25,8 @@ export default async function SignInPage() {
         <div>
           <p className={styles.eyebrow}>CAREER WORKSPACE</p>
           <h1 id="karera-heading">Your next move, well prepared.</h1>
-          <p>Sign in to your Karera account. Just looking around? The classroom demo uses sample data and does not require an account.</p>
+          <p>Sign in to find roles, prepare applications, and review outreach drafts.</p>
         </div>
-        <Link href="/demo" className={styles.secondaryLink}>Open classroom demo <span aria-hidden="true">↗</span></Link>
       </section>
       <section className={styles.panel} aria-label="Karera account access">
         <AuthForm />

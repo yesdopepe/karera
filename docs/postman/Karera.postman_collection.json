@@ -435,7 +435,7 @@
           }
         },
         {
-          "name": "Assistant hands off to campaign review",
+          "name": "Assistant suggests a single outreach draft",
           "protocolProfileBehavior": {
             "disableCookies": true,
             "followRedirects": false
@@ -456,7 +456,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200 with a session\", () => { pm.expect(pm.response.code).to.eql(200); });",
-                  "pm.test(\"Review only, no send receipt\", () => { const body = pm.response.json(); pm.expect(body.handoff.href).to.eql(\"/account/outreach/campaign\"); pm.expect(body).not.to.have.property(\"receipt\"); pm.expect(body).not.to.have.property(\"leadInterpretation\"); });"
+                  "pm.test(\"Review only, no send receipt\", () => { const body = pm.response.json(); pm.expect(body.handoff.href).to.eql(\"/account/outreach\"); pm.expect(body.text).to.include(\"aren’t connected yet\"); pm.expect(body).not.to.have.property(\"receipt\"); pm.expect(body).not.to.have.property(\"leadInterpretation\"); });"
                 ]
               }
             }
