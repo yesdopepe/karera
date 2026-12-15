@@ -132,10 +132,15 @@ describe("optional OpenAI intent adapter", () => {
     expect(getOpenAIIntentInterpreter({ ...env,
       KARERA_ASSISTANT_ENDPOINT: "https://api.together.ai.invalid/v1/chat/completions",
     }, network)).toBeNull();
-    const adapter = getOpenAIIntentInterpreter(env, network)!;
+    expect(getOpenAIIntentInterpreter(env, network)).toBeNull();
+    const claim = vi.fn<() => Promise<boolean>>().mockResolvedValue(true);
+    const adapter = getOpenAIIntentInterpreter(env, network, undefined, claim)!;
     expect(await adapter({ ...consented, allowExternalInterpretation: false })).toMatchObject({ status: "skipped" });
+    expect(await adapter({ ...consented, message: "cv" })).toMatchObject({ status: "skipped" });
+    expect(claim).not.toHaveBeenCalled();
     expect(network).not.toHaveBeenCalled();
     expect(await adapter(consented)).toEqual({ status: "interpreted", intent: goodIntent });
+    expect(claim).toHaveBeenCalledOnce();
     expect(network).toHaveBeenCalledOnce();
     const [target, init] = network.mock.calls[0];
     expect(target).toBe("https://api.together.ai/v1/chat/completions");
@@ -234,4 +239,25 @@ describe("optional OpenAI intent adapter", () => {
     expect(await getOpenAIIntentInterpreter(fakeConfig, network, 10)!(consented)).toEqual({ status: "unavailable" });
     expect(network.mock.calls[0][1]?.signal?.aborted).toBe(true);
   });
+});
+
+it("fails closed before Together on exhausted, rejected or delayed admission", async () => {
+  const env = {
+    ...fakeConfig,
+    KARERA_ASSISTANT_ENDPOINT: "https://api.together.ai/v1/chat/completions",
+    KARERA_ASSISTANT_OPENAI_MODEL: "provider/model-fixture",
+    KARERA_ASSISTANT_TOGETHER_API_KEY: fakeConfig.KARERA_ASSISTANT_OPENAI_API_KEY,
+  };
+  const transport = vi.fn<typeof fetch>();
+  for (const claim of [async () => false, async () => { throw new Error("database unavailable"); }]) {
+    const adapter = getOpenAIIntentInterpreter(env, transport, undefined, claim)!;
+    expect(await adapter(consented)).toEqual({ status: "unavailable" });
+  }
+  let finishClaim!: (admitted: boolean) => void;
+  const pending = new Promise<boolean>((resolve) => { finishClaim = resolve; });
+  const adapter = getOpenAIIntentInterpreter(env, transport, 10, () => pending)!;
+  expect(await adapter(consented)).toEqual({ status: "unavailable" });
+  finishClaim(true);
+  await pending;
+  expect(transport).not.toHaveBeenCalled();
 });

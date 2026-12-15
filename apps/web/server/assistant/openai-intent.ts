@@ -272,6 +272,7 @@ function createOpenAIIntentInterpreter(
   config: Config,
   transport: typeof fetch,
   requestTimeout: number,
+  claimTogetherAttempt: (() => Promise<boolean>) | undefined,
 ): OpenAIIntentInterpreter {
   return async ({ message, allowExternalInterpretation }) => {
     if (allowExternalInterpretation !== true) return { status: "skipped", reason: "consent-required" };
@@ -288,6 +289,8 @@ function createOpenAIIntentInterpreter(
     });
     const request = async (): Promise<OpenAIIntentResult> => {
       try {
+        if (config.providerName === "Together AI" &&
+            (!(await claimTogetherAttempt?.()) || controller.signal.aborted)) return { status: "unavailable" };
         const result = await transport(config.endpoint, {
           method: "POST",
           headers: { "Authorization": "Bearer " + config.apiKey, "Content-Type": "application/json" },
@@ -346,8 +349,9 @@ export function getOpenAIIntentInterpreter(
   env: RuntimeEnv = process.env,
   transport: typeof fetch = fetch,
   requestTimeout = timeoutMs,
+  claimTogetherAttempt?: () => Promise<boolean>,
 ): OpenAIIntentInterpreter | null {
   const config = validConfig(env);
-  if (!config) return null;
-  return createOpenAIIntentInterpreter(config, transport, requestTimeout);
+  if (!config || (config.providerName === "Together AI" && !claimTogetherAttempt)) return null;
+  return createOpenAIIntentInterpreter(config, transport, requestTimeout, claimTogetherAttempt);
 }
