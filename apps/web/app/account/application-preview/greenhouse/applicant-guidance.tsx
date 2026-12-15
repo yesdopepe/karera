@@ -1,16 +1,66 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { CopyAnswer } from "../copy-answer";
 import { applicantPromptMaxLength, confirmApplicantAnswer, type ApplicantPrompt } from "./applicant-prompts";
 import styles from "./greenhouse.module.css";
+
+type Decisions = Record<string, string | null>;
+
+const ApplicantReviewContext = createContext<{
+  decisions: Decisions;
+  recordDecision: (id: string, answer: string | null) => void;
+} | null>(null);
+
+export function ApplicantReviewSession({ children }: { children: ReactNode }) {
+  const [decisions, setDecisions] = useState<Decisions>({});
+  return <ApplicantReviewContext.Provider value={{
+    decisions,
+    recordDecision(id, answer) {
+      setDecisions(previous => ({ ...previous, [id]: answer }));
+    },
+  }}>{children}</ApplicantReviewContext.Provider>;
+}
+
+function useApplicantReview() {
+  const session = useContext(ApplicantReviewContext);
+  if (!session) throw new Error("Applicant review requires a page-local session");
+  return session;
+}
+
+export function ApplicantReviewProgress({ ready, requiredOutstanding, unverified }: {
+  ready: number; requiredOutstanding: number; unverified: number;
+}) {
+  const { decisions } = useApplicantReview();
+  const confirmed = Object.values(decisions).filter(answer => typeof answer === "string").length;
+  const outstanding = requiredOutstanding - confirmed;
+  return <p role="status">
+    {ready} auto-filled from your approved profile · {confirmed} confirmed by you for this review · {outstanding} required {outstanding === 1 ? "question still needs" : "questions still need"} your answer
+    {unverified ? ` · ${unverified} requirements to verify on Greenhouse` : ""}
+  </p>;
+}
+
+export function GuidedQuestionStatus({ id }: { id: string }) {
+  const { decisions } = useApplicantReview();
+  const decision = decisions[id];
+  return <span className={styles.manual}>
+    {typeof decision === "string" ? "Confirmed by you" : decision === null ? "Skipped in review" : "Needs your answer"}
+  </span>;
+}
+
+export function GuidedQuestionNote({ id }: { id: string }) {
+  const { decisions } = useApplicantReview();
+  return <p><a href="#greenhouse-required-guidance">See guided review above</a>
+    {typeof decisions[id] === "string" ? " · Copy your answer from there to the employer’s form." : ""}
+  </p>;
+}
 
 export function ApplicantGuidance({ prompts, outsideCount, officialUrl }: {
   prompts: readonly ApplicantPrompt[];
   outsideCount: number;
   officialUrl: string;
 }) {
-  const [decisions, setDecisions] = useState<Record<string, string | null>>({});
+  const { decisions, recordDecision } = useApplicantReview();
   const [candidate, setCandidate] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
   const current = prompts.find(prompt => prompt.id === editing)
@@ -29,7 +79,7 @@ export function ApplicantGuidance({ prompts, outsideCount, officialUrl }: {
 
   function decide(answer: string | null) {
     if (!current) return;
-    setDecisions(previous => ({ ...previous, [current.id]: answer }));
+    recordDecision(current.id, answer);
     setCandidate("");
     setEditing(null);
   }
@@ -40,7 +90,7 @@ export function ApplicantGuidance({ prompts, outsideCount, officialUrl }: {
       Answer or skip one question at a time. Confirmed answers stay in this page only and are cleared on reload.
       Karera does not send them to the employer or save them to your profile.
     </p>}
-    <p role="status" ref={summary} tabIndex={-1}>{confirmed.length > 0 ? `${confirmed.length} answered by you · ` : ""}
+    <p ref={summary} tabIndex={-1}>
       {current ? "One question at a time" : prompts.length ? "No more guided questions" : "Review the required questions below"}</p>
     {current && <fieldset key={current.id} ref={destination} tabIndex={-1} className={styles.plainFieldset}>
       <legend>{current.label}</legend>
