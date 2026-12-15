@@ -1,6 +1,10 @@
 # Mockups
 
-## Clickable classroom walkthrough
+## Current product handoff
+
+Start with the [eight-screen Karera product handoff](./PRODUCT_FIGMA_HANDOFF.md) and the offline clickable gallery in [product](./product/). The SVGs are ready for manual Figma import. No native Figma prototype has been published.
+
+## Archived classroom interaction study
 
 Download the raw [prototype.html](./prototype.html) and open it in a browser with JavaScript enabled. No server, sign-in or network is needed. [View all eight mobile screens](./prototype-overview.png).
 
@@ -10,7 +14,7 @@ Download the raw [prototype.html](./prototype.html) and open it in a browser wit
 4. Review the prepared application fields or abstain. A required answer remains unknown, even after approval. Try each interruption in History, then return to the saved preview.
 5. Use **Start over** to clear the in-memory walkthrough. Use only fictional input.
 
-This is a design prototype, not proof of working AI, external integrations or a native Figma delivery. The original [three-screen SVG starter](./FIGMA_STARTER.md) is a separate Figma handoff.
+This archived design prototype is not a route in the Karera app and is not proof of working AI, external integrations or a native Figma delivery. The original [three-screen SVG starter](./FIGMA_STARTER.md) is a separate Figma handoff.
 
 ## Required minimum screen set
 
