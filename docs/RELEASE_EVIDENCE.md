@@ -53,7 +53,7 @@ credit consumption. No live outreach delivery was tested.
 
 ## Ten-minute presentation
 
-Use the [Turkish recording script](CLASS_RECORDING_TR.md) for the full run. The [four-minute project-draft walkthrough](CLASS_DEMO_RUNBOOK.md) is a separate exercise from the applicant-confirmation and campaign checks.
+Use the [Turkish rehearsal matrix](CLASS_REHEARSAL_MATRIX_TR.md) to record pass, fail, or not run for the exact classroom build before recording. Use the [Turkish recording script](CLASS_RECORDING_TR.md) for the full run. The [four-minute project-draft walkthrough](CLASS_DEMO_RUNBOOK.md) is a separate exercise from the applicant-confirmation and campaign checks.
 
 ## Evaluation readout
 
