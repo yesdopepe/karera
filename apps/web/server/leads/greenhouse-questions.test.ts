@@ -1,4 +1,4 @@
-import { languagePromptLabel, sponsorshipPromptLabel } from "./greenhouse-questions";
+import { languagePromptLabel, priorEmploymentPromptLabel, sponsorshipPromptLabel } from "./greenhouse-questions";
 import { describe, expect, it, vi } from "vitest";
 import { blankDraft, buildReview } from "../../app/account/application-preview/greenhouse/answers";
 import { confirmApplicantAnswer, selectApplicantPrompts }
@@ -97,6 +97,39 @@ describe("public Greenhouse application questions", () => {
     for (const candidate of ["", " -- ", "x".repeat(161), "Rust\nGo", "Rust\u202eGo"]) {
       expect(confirmApplicantAnswer("short-text", candidate)).toBeNull();
     }
+  });
+
+  it("asks the applicant about exactly the known GitLab prior work question, without treating No as a default", async () => {
+    const label = "Have you previously worked at or consulted for GitLab?";
+    expect(priorEmploymentPromptLabel).toBe(label);
+    const control = {
+      ...field("question_39382477002", "multi_value_single_select"),
+      values: [{ label: "Yes", value: 56 }, { label: "No", value: 57 }],
+    };
+    const readReview = async (items: unknown[]) => {
+      const result = await reader(body(items))(id);
+      if (result.status !== "ready") throw new Error("Fixture did not load");
+      return buildReview(result.questions, blankDraft);
+    };
+
+    const good = await readReview([question(label, [control])]);
+    expect(good).toMatchObject({ ready: 0, requiredOutstanding: 1, answers: [{ state: "manual" }] });
+    expect(selectApplicantPrompts(good.answers)).toEqual([{ id: "question-1", label, kind: "yes-no" }]);
+    for (const unsupported of [
+      [question(label, [control], false)],
+      [{ label, fields: [control] }],
+      [question(label + " (in the last two years)", [control])],
+      [question(label + "<small>Employees only</small>", [control])],
+      [question(label + "\u200b", [control])],
+      [question("Have you previously worked at or consulted for Another Employer?", [control])],
+      [{ ...question(label, [control]), depends_on: { question_id: 3 } }],
+      [question(label, [{ ...control, values: [{ label: "Yes", value: 56 }, { label: "No, not as an employee", value: 57 }] }])],
+      [question(label, [{ ...control, values: [{ label: "Yes", value: 56 }, { label: "No", value: "56" }] }])],
+      [question(label, [{ ...control, type: "multi_value_multi_select" }])],
+      [question(label, [control, field("extra", "input_hidden")])],
+      [question(label, [control]), question(label, [{ ...control, name: "question_39412345" }])],
+      [question(label, [control]), question("Another prompt", [control])],
+    ]) expect(selectApplicantPrompts((await readReview(unsupported)).answers)).toEqual([]);
   });
 
   it("does not suggest from label guesses, wrong field kinds, or multiple alternatives", async () => {

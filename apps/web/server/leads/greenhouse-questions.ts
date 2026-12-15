@@ -5,6 +5,7 @@ import type { ApplicationControl, ApplicationFieldKey, ApplicationQuestion as Re
 import type { ApplicantPromptControl } from "../../app/account/application-preview/greenhouse/applicant-prompts";
 export const languagePromptLabel = "What is your primary programming language and/or framework?";
 export const sponsorshipPromptLabel = "Will you now or in the future require sponsorship for a visa to remain in your current location?";
+export const priorEmploymentPromptLabel = "Have you previously worked at or consulted for GitLab?";
 export const releaseToolQuestionLabel = "Tell us about a release, deployment or CI/CD tool you built yourself, in Go or Ruby. What problem did it solve, what did you personally write, and what improved because of it?";
 export const aiReviewToolQuestionLabel = "Please describe your experience building AI-assisted / Agentic code review and testing tools / workflows, either on a personal level or production-ready scale.";
 type ApplicationQuestion = ReviewQuestion & { draftKind?: "release_tool" | "ai_review_tool" };
@@ -133,7 +134,8 @@ function readApplicantPrompt(question: Record<string, unknown>, field: Record<st
       Object.keys(field).every(key => key === "name" || key === "type")) {
     return { kind: "short-text", sourceKey: field.name };
   }
-  if (question.label !== sponsorshipPromptLabel || field.type !== "multi_value_single_select" ||
+  if ((question.label !== sponsorshipPromptLabel && question.label !== priorEmploymentPromptLabel) ||
+      field.type !== "multi_value_single_select" ||
       Object.keys(field).some(key => !["name", "type", "values"].includes(key)) ||
       !Array.isArray(field.values) || field.values.length !== 2) return undefined;
   const choices = field.values.map(value => {
