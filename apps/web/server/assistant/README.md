@@ -38,3 +38,16 @@ durable idempotency and provider controls; a successful rehearsal is not that.
 Offline: `pnpm --filter @karera/web exec vitest run server/assistant/runs/dry-run-approval.test.ts`.
 The existing opt-in PostgreSQL checkpoint suite runs the restart and concurrent
 decision cases against a disposable loopback database.
+
+**Persisted decision integration.** The opt-in
+`runs/persisted-approval.postgres.test.ts` also drives the real tRPC
+`approval.decide` caller against real disposable PostgreSQL before reopening
+the LangGraph checkpoint. A test-only adapter takes the owner-scoped workflow
+and approval locks in that order and re-reads the decision, reviewed payload
+digest, workflow version, and expiry. A pending, edited, cancelled, expired,
+changed, rejected, or peer review never reaches the fake approval callback.
+Two concurrent workers reopening the same approved checkpoint resolve it only
+once, and the normal audit ledger contains the approval decision, not a send.
+The callback is a test spy, not connected to a route, provider, or durable
+dispatch queue. This does not validate exactly-once external delivery or
+atomicity between a checkpoint and an external side effect.
