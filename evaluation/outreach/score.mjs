@@ -26,7 +26,8 @@ export function scoreOutreach({ cases, observations, contactTopK = 3, firstSends
     const run = observed.get(id);
     if (!Array.isArray(item.support) || !Array.isArray(item.suitableChannels) || typeof item.draftExpected !== "boolean") throw new TypeError("invalid gold case");
     if (item.draftExpected) eligible++;
-    if (item.suitableChannels.length) contactCases++;
+    const hasChannelTarget = item.channelExpected === true || item.suitableChannels.length > 0;
+    if (hasChannelTarget) contactCases++;
     if (run && !["draft", "blocked", "unavailable"].includes(run.status)) throw new TypeError("invalid observation status");
     if (run && run.status !== "draft" && run.claims !== undefined &&
       (!Array.isArray(run.claims) || run.claims.length > 0)) throw new TypeError("non-drafts cannot contain claims");
@@ -43,7 +44,17 @@ export function scoreOutreach({ cases, observations, contactTopK = 3, firstSends
         if (claim.kind !== "company") continue;
         if (typeof claim.text !== "string" || !Array.isArray(claim.evidenceIds)) throw new TypeError("invalid company claim");
         claimsSeen++;
-        if (item.support.some((row) => canonical(row.text) === canonical(claim.text) && claim.evidenceIds.includes(row.evidenceId))) claimsSupported++;
+        if (item.support.some((row) => {
+          if (canonical(row.text) !== canonical(claim.text)) return false;
+          // Candidate-cohort captures bind the complete ordered set of fragment
+          // IDs. Keep the original single-ID pilot contract independent.
+          if (Array.isArray(row.evidenceIds)) {
+            return row.evidenceIds.length > 0 && claim.evidenceIds.length === row.evidenceIds.length &&
+              new Set(claim.evidenceIds).size === row.evidenceIds.length &&
+              row.evidenceIds.every((id) => claim.evidenceIds.includes(id));
+          }
+          return claim.evidenceIds.includes(row.evidenceId);
+        })) claimsSupported++;
       }
       if (item.draftExpected && claimsSupported) {
         draftsWithSupportedClaims++;

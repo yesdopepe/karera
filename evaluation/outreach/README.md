@@ -156,3 +156,36 @@ unsupported evidence matched optimistically. Record the observed results separat
 do not derive the gold from observed drafts or populate this schema with repeated-tone copies
 of the two ikas topics. The existing narrow pilot scorer and ikas fixtures remain separate
 from this final evaluation.
+
+### Offline binding to a run's app evidence
+
+[`resolve-app-evidence.mjs`](./resolve-app-evidence.mjs) provides the bridge,
+not a capture generator. After the independent cohort freeze and an actual
+app run, pass candidate records and the run's **own public** evidence exports
+to `scorePublicOutreach({ candidates, runs, contactTopK })`. Each run carries:
+
+- `observation`: that case's ID, actual status, and any actual structured draft
+  claims (with the app's fragment IDs) or ranked channel IDs;
+- `captures`: `{snapshotId, url, hash, chunks:[{id, ordinal, text, hash}]}`
+  with the **excerpt snapshot** digest in `hash`, not the raw HTTP digest;
+- `channels`: app records
+  `{id, snapshotId, evidenceHash, sourceUrl, url, kind, verification, canSend, email}`.
+  A browse-only match requires `kind: "careers-page"`,
+  `verification: "linked-from-official-site"`, `canSend: false`, and `email: null`.
+
+The bridge compares exact source URLs, ordered bytes and re-computed hashes.
+Each linked-channel snapshot must carry the reviewed link label and resolved
+destination as its two ordered fragments; a legacy export containing only a
+destination stays unavailable. Duplicate or ambiguous IDs, partial citations,
+and repinned but changed text earn no optimistic credit. Each supported claim
+must cite its entire resolved fragment set. A blocked run only counts as a
+negative-control abstention if the reviewed source resolves. Missing runs stay
+missing; unresolved runs become unavailable without dropping expected-case
+denominators or assigning first-send metrics. The old ikas fixture scorer
+still accepts its independent, single-evidence-ID label shape.
+
+`node --test evaluation/outreach/score.test.mjs` exercises all 12 candidates
+with synthetic app IDs, drift, ambiguous and cross-snapshot inputs, ranking,
+and unavailable controls. The tests do not generate observations, claim
+support scores for the product, or close the unresolved capture/export,
+freeze, live evaluation, or delivery gates.
