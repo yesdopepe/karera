@@ -6,8 +6,9 @@ import { z } from "zod";
 import type { Database } from "../db/client";
 import { approvals, workflows } from "../db/schema";
 import { gmailTestPayloadHash, type GmailTestOutcome } from "./gmail-test-client";
+import { gmailControlledPurpose } from "./approval-purpose";
 
-export const gmailControlledPurpose = "gmail-controlled-test/v1";
+export { gmailControlledPurpose } from "./approval-purpose";
 export const dispatchFixtureKind = "internal-gmail-dispatch-fixture/v1";
 export const fixtureSender = "controlled-sender@example.invalid";
 export const fixtureRecipient = "controlled-recipient@example.invalid";

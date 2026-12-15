@@ -52,3 +52,10 @@ once, and the normal audit ledger contains the approval decision, not a send.
 The callback is a test spy, not connected to a route, provider, or durable
 dispatch queue. This does not validate exactly-once external delivery or
 atomicity between a checkpoint and an external side effect.
+
+The generic approval list is a read-only queue for active, unexpired generic
+decisions. Completed, failed or cancelled workflows cannot reopen an old
+approval. Outreach pilot decisions use the outreach review; the synthetic Gmail
+purpose is not available in the generic queue or decision endpoint. The
+generic decision route re-reads the approval after locking its workflow and
+still verifies the exact payload hash and expiry before accepting a decision.
