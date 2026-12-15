@@ -16,6 +16,7 @@ import styles from "./assistant.module.css";
 import { ApplicationTask } from "./application-task";
 import { describeReview } from "./review-action";
 import { exampleSearch, searchActions } from "./search-actions";
+import { assistantWorkspaceHref } from "./workspace-href";
 
 const starters = ["Find job leads", exampleSearch, "Prepare an application", "Draft outreach", "Plan a campaign", "Check my profile"];
 
@@ -224,7 +225,7 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
                 {handoff && action && (
                   <div className={styles.handoffCard}>
                     <span className={styles.handoffEyebrow}>Next step</span>
-                    <Link className={styles.handoff} href={handoff.href} prefetch={false}>
+                    <Link className={styles.handoff} href={assistantWorkspaceHref(handoff.href)} prefetch={false}>
                       {handoff.label} <span aria-hidden="true">→</span>
                     </Link>
                     <p>{action.note}</p>

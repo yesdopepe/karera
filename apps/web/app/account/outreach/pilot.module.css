@@ -23,3 +23,7 @@
 .edit { display: grid; gap: .8rem; }
 .edit label { display: grid; grid-template-columns: minmax(0, 1fr); gap: .35rem; min-width: 0; }
 .edit select { width: 100%; min-width: 0; max-width: 100%; background: white; color: #22223d; }
+.workspace { min-width: 0; width: 100%; color: #22223d; }
+.workspaceIntro h2 { margin: 0; }
+.workspaceIntro p { margin: .5rem 0 0; line-height: 1.55; }
+.workspace :is(a, button, select):focus-visible { outline: 3px solid #866cf6; outline-offset: 3px; }

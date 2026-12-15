@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import Link from "next/link";
 
+import { ReviewProfileLink } from "../review-frame";
 import { CopyAnswer } from "../copy-answer";
 import type { ApprovedCvFacts } from "../profile/cv/facts";
 import { blankDraft, buildReview, applicationFields, type Answer, type ApplicationQuestion, type ApplicationDraft } from "./answers";
@@ -34,12 +34,13 @@ function FilledValue({ answer, labelId }: { answer: Extract<Answer, { state: "re
     value={value} readOnly autoComplete="off" />;
 }
 
-export function ContactReview({ questions, approvedContact, approvedWork, officialUrl, ownerId }: {
+export function ContactReview({ questions, approvedContact, approvedWork, officialUrl, ownerId, workspace = false }: {
   questions: Array<ApplicationQuestion & EmployerAnswerQuestion>;
   approvedContact: ApplicationDraft | null;
   approvedWork: ApprovedCvFacts | null;
   officialUrl: string;
   ownerId: string;
+  workspace?: boolean;
 }) {
   const { answers, ready, requiredOutstanding } = buildReview(questions, approvedContact ?? blankDraft);
 
@@ -63,9 +64,9 @@ export function ContactReview({ questions, approvedContact, approvedWork, offici
               ? "Karera filled the supported fields in this preview from the profile details you approved."
               : "No application details approved. You can still review the employer’s questions here."}</p>
           </div>
-          <Link href="/account/application-preview/profile" prefetch={false}>
+          <ReviewProfileLink href="/account/application-preview/profile" workspace={workspace}>
             {approvedContact ? "Review approved details" : "Approve application details"}
-          </Link>
+          </ReviewProfileLink>
         </div>
       </section>
       {requiredOutstanding > 0 && <ApplicantGuidance prompts={prompts}
@@ -79,7 +80,7 @@ export function ContactReview({ questions, approvedContact, approvedWork, offici
             {" "}· Drafts don’t count as auto-filled answers.
           </p>}
           <p>Only published questions are shown. Conditional requirements on the employer’s form may differ.</p>
-          <RecheckQuestions />
+          <RecheckQuestions workspace={workspace} />
         </div>
         <ol className={styles.questions}>
           {answers.map((answer) => {

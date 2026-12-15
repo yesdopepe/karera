@@ -1,0 +1,15 @@
+import { z } from "zod";
+
+const draftId = z.uuid();
+
+export function reviewDraftId(value: unknown): string | null {
+  return typeof value === "string" && draftId.safeParse(value).success ? value : null;
+}
+
+export function outreachReviewHref(embedded: boolean, candidate?: string) {
+  const id = reviewDraftId(candidate);
+  if (!embedded) return id ? `/account/outreach?draft=${encodeURIComponent(id)}#draft-heading` : "/account/outreach";
+  return id
+    ? `/account/assistant?review=outreach&draft=${encodeURIComponent(id)}#draft-heading`
+    : "/account/assistant?review=outreach#career-review";
+}

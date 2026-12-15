@@ -586,6 +586,36 @@ try {
   const campaign = await ask(["Plan a campaign"]);
   assert.equal(campaign.data.handoff?.href, "/account/outreach/campaign");
   console.log("PASS signed-in chat role/location follow-up and campaign review handoff");
+  const workspacePanes = [
+    ["leads&search=1&keyword=data+engineer&location=remote", /Data Engineer \(HTTP fixture\)/],
+    ["application&job=6543219870", /Application questions/],
+    ["application&board=getmidas&job=5934d4a2-14d7-4056-a336-b470b60df581", /Product Analyst \(Lever HTTP fixture\)/],
+    ["profile", /Approve details for application previews/],
+    ["outreach", /Outreach pilot/],
+    ["campaign", /Outreach campaign dry run/],
+  ];
+  for (const [view, heading] of workspacePanes) {
+    const path = `/account/assistant?review=${view}`;
+    const guest = await browserPage(path);
+    assert.equal(guest.status, 307, "embedded review requires sign-in");
+    assert.equal(guest.location, "/sign-in");
+    const signedIn = await browserPage(path, owner.cookie);
+    assert.equal(signedIn.status, 200);
+    assert.match(signedIn.html, heading);
+    assert.match(signedIn.html, /aria-label="Career conversation"/);
+    assert.equal((signedIn.html.match(/<main\b/g) ?? []).length, 1, "embedded review shares the workspace landmark");
+  }
+  const embeddedLeads = await browserPage("/account/assistant?review=leads&search=1&keyword=data+engineer&location=remote", owner.cookie);
+  assert.match(embeddedLeads.html, /\/account\/assistant\?review=application&amp;job=6543219870/);
+  const embeddedOwner = await browserPage("/account/assistant?review=application&job=6543219870", owner.cookie);
+  const embeddedPeer = await browserPage("/account/assistant?review=application&job=6543219870", other.cookie);
+  assert.ok(embeddedOwner.html.includes(approvedEmail) && !embeddedPeer.html.includes(approvedEmail),
+    "embedded application review isolates approved profile facts");
+  const invalidWorkspace = await browserPage("/account/assistant?review=application&job=6543219870&job=6543219874", owner.cookie);
+  assert.match(invalidWorkspace.html, /Review not found/);
+  assert.doesNotMatch(invalidWorkspace.html, /id="greenhouse-review-title"/);
+  console.log("PASS signed-in workspace renders search, application, profile, outreach and campaign panes without bypassing ownership");
+
 
   for (const user of [owner, other]) {
     const logout = await request("/api/auth/sign-out", { method: "POST", body: {}, cookie: user.cookie });

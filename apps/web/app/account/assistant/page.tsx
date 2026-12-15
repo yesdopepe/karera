@@ -1,42 +1,52 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { getAssistantIntentProviderName } from "@/server/assistant/openai-intent";
-import { applicationRunsAvailable } from "@/server/assistant/runs/runtime";
-import { savedChatIsAvailable } from "@/server/assistant/saved-db";
+import { ApplicationProfileWorkspace } from "../application-preview/profile/workspace";
+import { GreenhouseReview } from "../application-preview/greenhouse/review";
+import { LeverReview } from "../application-preview/lever/review";
+import { LeadSearchWorkspace } from "../leads/workspace";
+import { CampaignWorkspace, OutreachWorkspace } from "../outreach/workspace";
 import { getServerSession } from "@/server/auth/session";
-
-import { Conversation } from "./conversation";
+import { isLeverBoard, isLeverPostingId } from "@/server/leads/lever-boards";
 import styles from "./assistant.module.css";
+import { isGreenhouseWorkspaceJob, leadWorkspaceHref, workspaceHref, type WorkspaceParams } from "./workspace-href";
 
-export const dynamic = "force-dynamic";
-export const runtime = "nodejs";
-export const metadata: Metadata = {
-  title: "Career assistant | Karera",
-  robots: { index: false, follow: false },
-};
-
-export default async function AssistantPage() {
+export default async function AssistantPage({ searchParams }: { searchParams: Promise<WorkspaceParams> }) {
+  const params = await searchParams;
+  if (params.review === undefined) return null;
   if (!(await getServerSession())) redirect("/sign-in");
-  const externalProvider = getAssistantIntentProviderName();
-  const [canSaveChat, canRunTasks] = await Promise.all([savedChatIsAvailable(), applicationRunsAvailable()]);
+
+  const review = params.review;
+  const job = typeof params.job === "string" ? params.job : "";
+  const application = review === "application";
+  const pane = review === "leads" ? <LeadSearchWorkspace searchParams={params} embedded />
+    : review === "outreach" ? <OutreachWorkspace embedded draft={params.draft} />
+    : review === "campaign" ? <CampaignWorkspace embedded />
+    : review === "profile" ? <ApplicationProfileWorkspace embedded />
+    : application && params.board === undefined && isGreenhouseWorkspaceJob(job)
+      ? <GreenhouseReview key={job} jobId={job} workspace />
+    : application && typeof params.board === "string" && isLeverBoard(params.board) && isLeverPostingId(job)
+      ? <LeverReview key={`${params.board}/${job}`} board={params.board} jobId={job} workspace />
+    : application && params.job === undefined && params.board === undefined
+      ? <div className={styles.reviewIntro}>
+          <h2>Prepare an application</h2>
+          <p>Choose an opening from the job results. Karera suggests answers from your approved profile and asks before guessing on supported questions.</p>
+          <p><Link href={workspaceHref("leads")} prefetch={false}>Find an opening</Link>{" · "}
+            <Link href={workspaceHref("profile")} prefetch={false}>Manage approved details</Link></p>
+        </div>
+      : <div className={styles.reviewIntro}>
+          <h2>Review not found</h2>
+          <p>Open a review from this conversation, or <Link href={workspaceHref("leads")} prefetch={false}>find an opening</Link>.</p>
+        </div>;
 
   return (
-    <main className={styles.shell}>
-      <div className={styles.frame}>
-        <header className={styles.header}>
-          <Link href="/account" className={styles.accountLink}><span aria-hidden="true">←</span> Your account</Link>
-          <span className={styles.pill}>{externalProvider ? `Job filters · ${externalProvider}` : "AI job filters unavailable"}</span>
-        </header>
-        <div className={styles.hero}>
-          <p className={styles.eyebrow}>Karera / Career workspace</p>
-          <h1>Career assistant</h1>
-          <p>Find roles, prepare applications, and review outreach drafts. You decide what goes out.</p>
-          <div className={styles.heroMark} aria-hidden="true"><span>K</span></div>
-        </div>
-        <Conversation externalProvider={externalProvider} canSaveChat={canSaveChat} canRunTasks={canRunTasks} />
-      </div>
-    </main>
+    <section id="career-review" className={styles.reviewPane} aria-label="Career review">
+      <nav className={styles.reviewControls} aria-label="Review navigation">
+        <Link className={styles.reviewBack} href="/account/assistant#career-conversation" prefetch={false}>Back to conversation</Link>
+        {application && params.search === "1" &&
+          <Link className={styles.reviewBack} href={leadWorkspaceHref(params)} prefetch={false}>Back to job results</Link>}
+      </nav>
+      {pane}
+    </section>
   );
 }
