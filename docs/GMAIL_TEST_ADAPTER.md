@@ -16,3 +16,19 @@ This is an isolated contract, not a working Gmail integration. The account campa
 4. Before connecting that real transport, verify secret-free fake tests and app-level behavior for denied scopes, wrong sender/recipient, changed payload, isolation, cancellation racing approval, duplicate requests and process restart. An unknown provider outcome is a stop condition: reconcile manually in the controlled sender and recipient inboxes, verify one intended delivery, and do not resend using the same approval. Automatic follow-ups and inbox reading remain off.
 
 Local fake-only contract test: `pnpm --filter @karera/web test server/outreach/gmail-test-client.test.ts`.
+
+## No-send OAuth preflight
+
+On a trusted staging operator machine, use a **dedicated** Google Cloud OAuth client with Gmail API enabled, the exact staging callback registered, and the dedicated sender listed as a consent-screen test user (for an external app in Testing). Provision a grant through that client for `https://www.googleapis.com/auth/gmail.send` only, with offline access and without combining it with ordinary Karera sign-in. Keep the refresh token and client secret in the approved staging secret store. Do not ask for a Gmail password, upload secrets, or paste any grant data into chat. Google may [expire external Testing refresh tokens after seven days](https://developers.google.com/identity/protocols/oauth2#expiration).
+
+Once staging already provides `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET` and `GMAIL_REFRESH_TOKEN` to a private server-side shell, run this opt-in check:
+
+```sh
+KARERA_GMAIL_GRANT_CHECK=staging node scripts/check-gmail-grant.mjs
+```
+
+The [Google refresh-token endpoint](https://developers.google.com/identity/protocols/oauth2/web-server#offline) is the only network destination. It does not call Gmail, read or send messages, follow redirects, or retry. The script prints only a redacted status, with a nonzero exit code unless Google confirmed exactly the send-only scope. A missing returned scope fails closed. A rejected grant requires checking expiry/revocation and, if needed, reauthorizing from the dedicated sender. A rejected client requires checking the staging client configuration without printing its values.
+
+**Scope confirmation is not identity or send readiness.** This script does not verify the sender mailbox, Gmail API enablement, or inbox receipt. A trusted server-side record must bind the provisioned grant to the dedicated sender; neither a configured email address nor a successful refresh is proof. An explicitly authorized recipient, an immutable approval and a durable one-use claim are still required. Nothing in the application invokes this command.
+
+Run the preflight fixture suite with `node --test scripts/check-gmail-grant.test.mjs`. The tests call neither Google endpoint nor Gmail.

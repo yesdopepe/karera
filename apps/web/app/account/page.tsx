@@ -41,8 +41,7 @@ export default async function AccountPage() {
             <p><Link href="/account/leads">Find job leads</Link></p>
             <p><Link href="/account/application-preview/profile">Manage application facts</Link></p>
             <p><Link href="/account/application-preview">Preview application answers</Link></p>
-            <p><Link href="/account/outreach/campaign">Review a campaign dry run</Link></p>
-            <p><Link href="/account/outreach">Open the outreach pilot</Link></p>
+            <p><Link href="/account/outreach">Review source-backed outreach</Link></p>
           </nav>
           <SignOutButton />
         </div>

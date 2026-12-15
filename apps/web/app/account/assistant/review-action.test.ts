@@ -11,7 +11,7 @@ describe("assistant review activity", () => {
     expect(review("/account/application-preview/greenhouse/8771512002")).toMatchObject({
       kind: "application", title: "Application preview", note: expect.stringContaining("Nothing has been submitted"),
     });
-    expect(review("/account/application-preview")?.note).toMatch(/Review sample answers/);
+    expect(review("/account/application-preview")?.note).toMatch(/Choose an opening/);
   });
 
   it("describes a search as a link, not a claimed result", () => {
@@ -19,8 +19,7 @@ describe("assistant review activity", () => {
     expect(review("/account/leads?keyword=Engineer")).toBeNull();
   });
 
-  it("labels a campaign approval as simulated", () => {
-    expect(review("/account/outreach/campaign")?.note).toMatch(/simulation/);
+  it("describes a single outreach draft without implying a send", () => {
     expect(review("/account/outreach")?.note).toMatch(/No email has been sent/);
   });
 

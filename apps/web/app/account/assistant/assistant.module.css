@@ -204,3 +204,16 @@
   background: white;
 }
 .reviewIntro a { color: #244d37; font-weight: 700; text-underline-offset: 3px; }
+
+.applicationContext {
+  margin-block: .6rem;
+  border: 1px solid #d8e3d2;
+  border-radius: .65rem;
+  background: #f5f8f3;
+  padding: .65rem .75rem;
+  font-size: .88rem;
+}
+.applicationContextControls { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem .65rem; }
+.applicationContext p { margin-block: .3rem; }
+.applicationContext a { text-underline-offset: .16em; }
+.applicationTitle { min-width: 0; overflow-wrap: anywhere; font-weight: 650; }

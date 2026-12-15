@@ -186,13 +186,13 @@ try {
   assert.equal(guestFiller.status, 307, "application filler is protected");
   assert.equal(guestFiller.location, "/sign-in");
   const filler = await browserPage("/account/application-preview", owner.cookie);
-  assert.equal(filler.status, 200);
-  assert.match(filler.html, /Review sample answers/);
-  assert.match(filler.html, /ada.sample@example.com/);
-  assert.ok(!filler.html.includes(owner.email), "fixture must not use account details");
-  assert.match(filler.html, /Needs manual input/);
-  assert.doesNotMatch(filler.html, /type="submit"/);
-  console.log("PASS signed-in application preview, sample-only values, manual fields and no submission control");
+  assert.equal(filler.status, 307, "old sample route leads to real applications");
+  assert.equal(filler.location, "/account/assistant");
+  const realEntry = await browserPage("/account/assistant?review=application", owner.cookie);
+  assert.equal(realEntry.status, 200);
+  assert.match(realEntry.html, /Choose an opening from the job results/);
+  assert.doesNotMatch(realEntry.html, /Review sample answers|ada\.sample@example\.com/);
+  console.log("PASS signed-in application entry has no example profile");
 
   const workflow = success(await rpc("workflow.create", { type: "outreach", initialState: { fixture: true } }, owner.cookie, true), "create outreach workflow");
   const lookup = { workflowId: workflow.id };
@@ -253,11 +253,19 @@ try {
   const anonymousPilot = await browserPage("/account/outreach");
   assert.equal(anonymousPilot.status, 307);
   assert.equal(anonymousPilot.location, "/sign-in");
-  denied(await rpc("outreach.create", null, undefined, true), 401, "UNAUTHORIZED", "anonymous pilot");
+  denied(await rpc("outreach.create", null, owner.cookie, true), 404, "NOT_FOUND", "sample draft API is absent");
+  const topic = { tone: "concise", claim: "documented-api" };
+  denied(await rpc("outreach.research", topic, undefined, true), 401, "UNAUTHORIZED", "anonymous research");
+  const sources = success(await rpc("outreach.research", topic, owner.cookie, true), "check official-source fixture");
+  assert.equal(sources.state, "available");
+  assert.equal(sources.channel.canSend, false);
+  const sourceRequest = { ...topic, snapshotId: sources.evidence.snapshotId };
+  const createOutreachReview = () => rpc("outreach.createFromResearch", sourceRequest, owner.cookie, true);
   assert.equal(success(await rpc("outreach.latest", null, owner.cookie), "no prior pilot"), null);
-  const draft = success(await rpc("outreach.create", null, owner.cookie, true), "create pilot without seeding");
+  const draft = success(await createOutreachReview(), "create evidence-linked draft without seeding");
   assert.equal(draft.status, "waiting_approval");
   assert.equal(draft.receipt, null);
+  assert.equal(draft.review.capture.snapshotId, sources.evidence.snapshotId);
   assert.equal(draft.review.draft.recipient, "outreach-pilot@example.com");
   const pilotKey = ({ workflowId, approvalId, payloadHash }) => ({ workflowId, approvalId, expectedPayloadHash: payloadHash });
   const key = pilotKey(draft);
@@ -267,7 +275,7 @@ try {
   denied(await rpc("approval.decide", { approvalId: key.approvalId, expectedPayloadHash: key.expectedPayloadHash, decision: "approve" }, owner.cookie, true), 409, "CONFLICT", "generic approval cannot decide a pilot");
   const unsupported = await rpc("outreach.edit", { ...key, draft: { tone: "warm", claim: "hiring-claim" } }, owner.cookie, true);
   denied(unsupported, 400, "BAD_REQUEST", "real citation cannot support hiring claim");
-  assert.match(unsupported.data.error.message, /not a hiring claim/);
+  assert.match(unsupported.data.error.message, /Check official sources again/);
   assert.deepEqual(success(await rpc("outreach.get", { workflowId: draft.workflowId }, owner.cookie), "failed edit did not mutate the draft"), draft);
   const revision = success(await rpc("outreach.edit", { ...key, draft: { tone: "warm", claim: "documented-api" } }, owner.cookie, true), "edit creates fresh review");
   assert.equal(revision.version, 2);
@@ -292,12 +300,12 @@ try {
   assert.equal(auditCount.rows[0].n, 1, "exactly one receipt audit entry");
   console.log("PASS signed-in outreach: no seeding, source check, isolation, edit/reapproval, one saved receipt, and zero emails");
 
-  const cancelledPilot = success(await rpc("outreach.create", null, owner.cookie, true), "create cancellable pilot");
+  const cancelledPilot = success(await createOutreachReview(), "create cancellable pilot");
   success(await rpc("workflow.cancel", { workflowId: cancelledPilot.workflowId }, owner.cookie, true), "cancel before approving");
   denied(await rpc("outreach.approve", pilotKey(cancelledPilot), owner.cookie, true), 409, "CONFLICT", "cancelled pilot cannot get a receipt");
   assert.equal(success(await rpc("outreach.get", { workflowId: cancelledPilot.workflowId }, owner.cookie), "cancelled view").receipt, null);
 
-  const racing = success(await rpc("outreach.create", null, owner.cookie, true), "create race pilot");
+  const racing = success(await createOutreachReview(), "create race pilot");
   const raceLookup = { workflowId: racing.workflowId };
   const race = await Promise.all([
     rpc("outreach.approve", pilotKey(racing), owner.cookie, true),
@@ -593,15 +601,25 @@ try {
   assert.doesNotMatch((await ask([projectCommand])).data.text, /1 project draft/);
 
   const campaign = await ask(["Plan a campaign"]);
-  assert.equal(campaign.data.handoff?.href, "/account/outreach/campaign");
-  console.log("PASS signed-in chat role/location follow-up and campaign review handoff");
+  assert.equal(campaign.data.handoff?.href, "/account/outreach");
+  assert.match(campaign.data.text, /Live campaigns and follow-ups aren’t connected/);
+  const legacyWorkspace = await browserPage("/account/assistant?review=campaign", owner.cookie);
+  assert.match(legacyWorkspace.html, /Live campaigns aren.t connected yet/);
+  assert.doesNotMatch(legacyWorkspace.html, /Prepare drafts|Approve dry run/);
+  assert.equal((await browserPage("/account/outreach/campaign", owner.cookie)).status, 404);
+  const retiredRoute = await fetch(origin + "/account/outreach/campaign/review", {
+    method: "POST",
+    headers: { Origin: origin, Cookie: owner.cookie, "Content-Type": "application/json" },
+    body: JSON.stringify({ operation: "prepare" }),
+  });
+  assert.equal(retiredRoute.status, 404, "signed-in requests cannot reach the retired campaign test API");
+  console.log("PASS signed-in chat and outreach fallback; campaign fixture page and API are absent");
   const workspacePanes = [
     ["leads&search=1&keyword=data+engineer&location=remote", /Data Engineer \(HTTP fixture\)/],
     ["application&job=6543219870", /Application questions/],
     ["application&board=getmidas&job=5934d4a2-14d7-4056-a336-b470b60df581", /Product Analyst \(Lever HTTP fixture\)/],
     ["profile", /Approve details for application previews/],
-    ["outreach", /Outreach pilot/],
-    ["campaign", /Outreach campaign dry run/],
+    ["outreach", /Check official company evidence/],
   ];
   for (const [view, heading] of workspacePanes) {
     const path = `/account/assistant?review=${view}`;
@@ -623,7 +641,7 @@ try {
   const invalidWorkspace = await browserPage("/account/assistant?review=application&job=6543219870&job=6543219874", owner.cookie);
   assert.match(invalidWorkspace.html, /Review not found/);
   assert.doesNotMatch(invalidWorkspace.html, /id="greenhouse-review-title"/);
-  console.log("PASS signed-in workspace renders search, application, profile, outreach and campaign panes without bypassing ownership");
+  console.log("PASS signed-in workspace renders search, application, profile, and outreach panes without bypassing ownership");
 
 
   for (const user of [owner, other]) {
@@ -634,12 +652,6 @@ try {
     assert.equal(afterSignOut.location, "/sign-in");
   }
   console.log("PASS sign-out revokes both synthetic sessions");
-
-  const campaignTest = spawn(process.execPath, [new URL("./campaign-http.mjs", import.meta.url).pathname], {
-    env: { ...process.env, KARERA_CAMPAIGN_TEST_ORIGIN: origin },
-    stdio: "inherit",
-  });
-  assert.equal((await once(campaignTest, "exit"))[0], 0, "synthetic campaign HTTP flow");
 
 } finally {
   try {

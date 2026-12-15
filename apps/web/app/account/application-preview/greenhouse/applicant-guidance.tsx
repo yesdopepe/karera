@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { RegisterActiveApplication } from "../../assistant/active-application-context";
 import { CopyAnswer } from "../copy-answer";
 import { applicantPromptMaxLength, confirmApplicantAnswer, type ApplicantPrompt } from "./applicant-prompts";
 import styles from "./greenhouse.module.css";
@@ -36,16 +37,21 @@ export function useApplicantReview() {
   return session;
 }
 
-export function ApplicantReviewProgress({ ready, requiredOutstanding, unverified }: {
-  ready: number; requiredOutstanding: number; unverified: number;
+export function ApplicantReviewProgress({ ready, requiredOutstanding, unverified, required, activeJob }: {
+  ready: number; requiredOutstanding: number; unverified: number; required: number;
+  activeJob?: { scope: string; title: string; partial: boolean };
 }) {
   const { decisions } = useApplicantReview();
   const confirmed = Object.values(decisions).filter(answer => typeof answer === "string").length;
   const outstanding = requiredOutstanding - confirmed;
-  return <p role="status">
+  return <>
+    {activeJob && <RegisterActiveApplication scope={activeJob.scope} title={activeJob.title}
+      progress={{ ready, required, confirmed, outstanding, unverified, partial: activeJob.partial }} />}
+    <p role="status">
     {ready} auto-filled from your approved profile · {confirmed} confirmed by you for this review · {outstanding} required {outstanding === 1 ? "question still needs" : "questions still need"} your answer
     {unverified ? ` · ${unverified} requirements to verify on Greenhouse` : ""}
-  </p>;
+    </p>
+  </>;
 }
 
 export function GuidedQuestionStatus({ id }: { id: string }) {

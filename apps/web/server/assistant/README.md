@@ -14,6 +14,6 @@ In enabled non-production environments, **Saved application task** runs a read-o
 
 **Tool activity and sources** shows the checked job boards, selected employer listing and a bounded result for each read. It never contains personal field values, unknown provider URLs or raw tool exceptions. Search-source detail is not available for checkpoints created before this feature. The location prompt is a clarification interrupt, not approval to apply.
 
-The application workflow cannot submit, upload documents or send email. Approve, edit and reject for outreach are handled separately by the persisted campaign review; its approval records a dry-run receipt only. This does not implement a LangGraph interrupt for live actions.
+The application workflow cannot submit, upload documents or send email. A separate outreach draft workspace supports source-backed draft review. Campaign simulations run internally and are not exposed as an application page or HTTP route. This does not implement a LangGraph interrupt for live actions.
 
 The authenticated HTTP smoke verifies trace sources, peer isolation and rejection of application submission commands. The PostgreSQL checkpoint test verifies restart, read failure recovery, duplicate resume and tool-error redaction.

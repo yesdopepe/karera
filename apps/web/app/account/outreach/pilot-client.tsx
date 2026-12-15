@@ -20,7 +20,7 @@ async function rpc<T>(name: string, input?: object, mutation = false): Promise<T
   });
   const envelope = await response.json() as { result?: { data: T }; error?: { message?: string } };
   if (!response.ok || !envelope.result) {
-    throw new Error(envelope.error?.message || "Could not reach the outreach pilot.");
+    throw new Error(envelope.error?.message || "Could not reach the outreach workspace.");
   }
   return envelope.result.data;
 }
@@ -60,18 +60,14 @@ export function OutreachPilot({ initialId }: { initialId: string | null }) {
     return () => { active = false; };
   }, [initialId]);
 
-  async function perform(mode: "create" | "edit" | "approve" | "cancel" | "reload") {
+  async function perform(mode: "edit" | "approve" | "cancel" | "reload") {
     if (busy.current) return;
     busy.current = true;
     setPending(true);
     setError("");
     try {
       let view: PilotView;
-      if (mode === "create") {
-        view = await rpc<PilotView>("outreach.create", undefined, true);
-        saveUrl(view.workflowId);
-        locationId.current = view.workflowId;
-      } else if (mode === "reload" && locationId.current) {
+      if (mode === "reload" && locationId.current) {
         view = await rpc<PilotView>("outreach.get", { workflowId: locationId.current });
       } else {
         if (!current) return;
@@ -103,12 +99,12 @@ export function OutreachPilot({ initialId }: { initialId: string | null }) {
 
   return (
     <section className={styles.card} aria-busy={pending} aria-labelledby="draft-heading">
-      <h2 id="draft-heading">{current?.review.capture ? "Your source-backed dry run" : "Your sample draft"}</h2>
+      <h2 id="draft-heading">{current && !current.review.capture ? "Earlier sample review" : "Your saved outreach draft"}</h2>
       {error && <p role="alert" className={styles.error}>{error}</p>}
       {pending && <p role="status">Working…</p>}
       {!current && !pending && (
         <div className={styles.actions}>
-          <button type="button" onClick={() => void perform("create")}>Create sample draft</button>
+          <p>No draft yet. Check official company evidence to prepare one.</p>
           {locationId.current && <button type="button" onClick={() => void perform("reload")}>Reload draft</button>}
         </div>
       )}
@@ -118,7 +114,7 @@ export function OutreachPilot({ initialId }: { initialId: string | null }) {
             Version {current.version} · {current.receipt ? "Dry run recorded" : current.status === "cancelled" ? "Cancelled" : "Awaiting your approval"}
           </p>
           <dl className={styles.details}>
-            <div><dt>Test recipient</dt><dd>{current.review.draft.recipient}</dd></div>
+            <div><dt>Recipient</dt><dd>No verified recipient</dd></div>
             <div><dt>Subject</dt><dd>{current.review.draft.subject}</dd></div>
           </dl>
           <p className={styles.message}>{current.review.draft.body}</p>
@@ -137,7 +133,7 @@ export function OutreachPilot({ initialId }: { initialId: string | null }) {
                 <ul>{current.review.capture.chunks.map((chunk) => <li key={chunk.id}>{chunk.text}</li>)}</ul>
               </>
             )}
-            <p><strong>Not verified:</strong> current openings and who to contact. The address is synthetic.</p>
+            <p><strong>Not verified:</strong> current openings and who to contact.</p>
           </div>
           {current.requiresResearch && (
             <p role="status">This draft used an older evidence check. <a href="#official-research">Check official sources again</a> to create a new review.</p>
@@ -171,7 +167,6 @@ export function OutreachPilot({ initialId }: { initialId: string | null }) {
               ) : <label>Company claim<select value={claim} disabled={pending} onChange={(e) => setClaim(e.target.value as typeof claim)}>
                 <option value="documented-api">ikas documents an Admin API</option>
                 <option value="documented-theme">ikas documents an early-access storefront theme toolkit</option>
-                <option value="hiring-claim">Test an unsupported hiring claim</option>
               </select></label>}
               <div className={styles.actions}>
                 <button type="submit" disabled={pending}>Save new version</button>
@@ -181,8 +176,7 @@ export function OutreachPilot({ initialId }: { initialId: string | null }) {
           )}
           <div className={styles.actions}>
             <button type="button" disabled={pending} onClick={() => void perform("reload")}>Reload draft</button>
-            {(current.receipt || current.status === "cancelled") &&
-              <button type="button" disabled={pending} onClick={() => void perform("create")}>Create another sample draft</button>}
+
           </div>
         </>
       )}
@@ -250,7 +244,6 @@ export function OutreachResearch({ embedded = false }: { embedded?: boolean }) {
           }}>
             <option value="documented-api">ikas documents an Admin API</option>
             <option value="documented-theme">ikas documents an early-access storefront theme toolkit</option>
-            <option value="hiring-claim">Test an unsupported hiring claim</option>
           </select>
         </label>
         <div className={styles.actions}><button type="submit" disabled={pending || creating}>{pending ? "Checking…" : "Check sources"}</button></div>

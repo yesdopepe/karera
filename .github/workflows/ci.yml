@@ -38,6 +38,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Verify the Gmail grant preflight offline
+        run: node --test scripts/check-gmail-grant.test.mjs
       - run: pnpm install --frozen-lockfile
       - name: Verify Drizzle migration snapshots are current
         working-directory: apps/web

@@ -241,8 +241,8 @@ export async function replyFromLocalRules(
       );
     case "campaign":
       return reply(
-        "Review a simulated campaign with sample recipients and conditional follow-ups. Approval records only a dry-run receipt; nothing is sent or scheduled.",
-        ["Find job leads", "Draft outreach"], { label: "Review a campaign dry run", href: "/account/outreach/campaign" },
+        "Live campaigns and follow-ups aren’t connected yet. You can prepare one source-backed outreach draft for review. Nothing is sent or scheduled.",
+        ["Find job leads", "Draft outreach"], { label: "Open outreach drafts", href: "/account/outreach" },
       );
     case "outreach":
       return reply(

@@ -20,7 +20,7 @@ For a disposable hosted preview, set `baseUrl` to the preview's **HTTPS origin**
 | Profile | Create and read a synthetic profile; delete it with the explicit confirmation literal and verify it is gone |
 | Workflows | Validate input; create, read, list and cancel an owner-scoped test workflow; reject repeated cancellation |
 | Isolation | Peer receives a 404 for the owner's workflow and cannot see it in the peer list |
-| Assistant | Anonymous chat is rejected. Signed-in “Plan a campaign” returns a review link, not a send receipt. This prompt does not call the model. |
+| Assistant | Anonymous chat is rejected. Signed-in “Plan a campaign” explains that campaigns are not connected and links to single-draft review, not a send receipt. This prompt does not call the model. |
 | Approval queue | Fresh user has no pending approvals |
 
 The smoke run creates two uniquely named `@example.com` users, revokes their sessions at the end, and cancels its workflow. The synthetic users, cancelled workflow, and audit rows remain in the disposable database; reset that database when finished. No Google OAuth credentials, API keys, or Gmail tokens are required.

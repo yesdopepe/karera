@@ -16,8 +16,9 @@ const acceptableHandoffs = new Set([
   "/account/application-preview",
   "/account/application-preview/profile",
   "/account/outreach",
-  "/account/outreach/campaign",
 ]);
+
+const retiredCampaignHandoff = "/account/outreach/campaign";
 
 function isAllowedHandoff(value: string): value is AssistantHandoff["href"] {
   if (acceptableHandoffs.has(value) || /^\/account\/application-preview\/greenhouse\/[1-9][0-9]{0,17}$/u.test(value)) return true;
@@ -41,7 +42,7 @@ const exchangeSchema = z.object({
     suggestions: z.array(boundedText(maxSuggestionLength)).max(6),
     handoff: z.object({
       label: boundedText(maxSuggestionLength),
-      href: z.string().max(maxHandoffLength).refine(isAllowedHandoff),
+      href: z.string().max(maxHandoffLength).refine((value) => value === retiredCampaignHandoff || isAllowedHandoff(value)),
     }).strict().optional(),
     leadInterpretation: z.unknown().optional(),
   }).strict(),
@@ -61,7 +62,9 @@ export function parseSavedExchanges(value: unknown): AssistantExchange[] | null 
   const exchanges: AssistantExchange[] = [];
   for (const exchange of parsed.data) {
     const { handoff, leadInterpretation, ...safeReply } = exchange.assistant;
-    const allowed = handoff && isAllowedHandoff(handoff.href) ? { label: handoff.label, href: handoff.href } : undefined;
+    const allowed: AssistantHandoff | undefined = handoff?.href === retiredCampaignHandoff
+      ? { label: "Open outreach drafts", href: "/account/outreach" }
+      : handoff && isAllowedHandoff(handoff.href) ? { label: handoff.label, href: handoff.href } : undefined;
     const lead = validateLeadInterpretation(exchange.user, leadInterpretation);
     exchanges.push({
       user: exchange.user,

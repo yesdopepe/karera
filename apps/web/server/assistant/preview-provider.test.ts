@@ -160,7 +160,7 @@ describe("configured lead interpretation", () => {
     for (const [text, href] of [
       ["Draft outreach", "/account/outreach"],
       ["Prepare an application", "/account/application-preview"],
-      ["Plan a campaign", "/account/outreach/campaign"],
+      ["Plan a campaign", "/account/outreach"],
       ["Check my profile", "/account/application-preview/profile"],
     ]) {
       const local = await handler(request({ turns: [text], allowExternalInterpretation: true }));
