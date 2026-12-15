@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import Link from "next/link";
 
 import { CopyAnswer } from "../copy-answer";
@@ -6,6 +7,8 @@ import { blankDraft, buildReview, applicationFields, type Answer, type Applicati
 import { reviewEmployerProject, type EmployerAnswerQuestion } from "./employer-answer";
 import { EmployerAnswerReview } from "./employer-answer-review";
 import styles from "./greenhouse.module.css";
+import { ApplicantGuidance } from "./applicant-guidance";
+import { selectApplicantPrompts } from "./applicant-prompts";
 import { RecheckQuestions } from "./recheck-questions";
 
 const states = {
@@ -29,13 +32,17 @@ function FilledValue({ answer, labelId }: { answer: Extract<Answer, { state: "re
     value={value} readOnly autoComplete="off" />;
 }
 
-export function ContactReview({ questions, approvedContact, approvedWork }: {
+export function ContactReview({ questions, approvedContact, approvedWork, officialUrl, ownerId }: {
   questions: Array<ApplicationQuestion & EmployerAnswerQuestion>;
   approvedContact: ApplicationDraft | null;
   approvedWork: ApprovedCvFacts | null;
+  officialUrl: string;
+  ownerId: string;
 }) {
   const { answers, ready, requiredOutstanding } = buildReview(questions, approvedContact ?? blankDraft);
 
+  const prompts = selectApplicantPrompts(answers);
+  const scope = createHash("sha256").update(JSON.stringify([ownerId, officialUrl, questions, prompts])).digest("hex");
   const unverified = answers.filter((answer) => answer.requirementUnverified).length;
   // Keep drafts distinct from confirmed field matches. Evidence is derived on
   // the server from the current owner's facts whenever the review is opened.
@@ -58,6 +65,8 @@ export function ContactReview({ questions, approvedContact, approvedWork }: {
           </Link>
         </div>
       </section>
+      {requiredOutstanding > 0 && <ApplicantGuidance key={scope} prompts={prompts}
+        outsideCount={requiredOutstanding - prompts.length} officialUrl={officialUrl} />}
       <section aria-labelledby="live-questions-heading">
         <div className={styles.questionsHeader}>
           <h2 id="live-questions-heading">Application questions</h2>

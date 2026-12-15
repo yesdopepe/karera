@@ -1,3 +1,5 @@
+import type { ApplicantPromptControl } from "./applicant-prompts";
+
 export type ContactKey = "firstName" | "lastName" | "email" | "phone";
 export type EducationKey = "bachelorUniversity" | "bachelorMajor" | "bachelorGraduationYear";
 export type ReusableKey = "portfolioUrl" | "linkedinUrl" | "earliestStartDate" | "residenceCountry" | "currentEmployer" | EducationKey;
@@ -16,6 +18,7 @@ export type ApplicationQuestion = {
   controls?: ApplicationControl[];
   requirementUnverified?: true;
   residenceOptions?: readonly string[];
+  applicantPrompt?: ApplicantPromptControl;
 };
 
 export type ContactDraft = Record<ContactKey, string>;
