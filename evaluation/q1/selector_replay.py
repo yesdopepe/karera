@@ -54,7 +54,7 @@ def request(history, provenance):
     return key, payload
 
 
-def resolve(provenance, choices):
+def resolve(provenance, choices, *, decide=None):
     """Build the reachable decision tree without reading jobs, pairs or scores."""
     pending, replay, used = {}, {}, set()
     for seed in PROFILE_SEEDS:
@@ -68,7 +68,7 @@ def resolve(provenance, choices):
                     if key not in choices:
                         pending[key] = payload
                         break
-                    q = choices[key]
+                    q = choices[key] if decide is None else decide(history, choices[key])
                     need(q.code() in payload["remaining_ids"], "repeated question")
                     used.add(key)
                     replay[history] = q
