@@ -19,8 +19,7 @@ describe("assistant review activity", () => {
     expect(review("/account/leads?keyword=Engineer")).toBeNull();
   });
 
-  it("labels a campaign approval as simulated", () => {
-    expect(review("/account/outreach/campaign")?.note).toMatch(/simulation/);
+  it("describes a single outreach draft without implying a send", () => {
     expect(review("/account/outreach")?.note).toMatch(/No email has been sent/);
   });
 

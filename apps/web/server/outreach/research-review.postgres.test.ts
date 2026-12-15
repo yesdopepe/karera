@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { describe, expect, it, vi } from "vitest";
@@ -7,6 +8,7 @@ import * as schema from "../db/schema";
 import { hashPayload } from "../security/payload-hash";
 import type { TRPCContext } from "../trpc/context";
 import { outreachRouter, type PilotView } from "../trpc/routers/outreach";
+import { makePilotReview, pilotAction } from "./pilot";
 import { prepareSourceBackedResearch } from "./research-store";
 
 const enabled = process.env.KARERA_DISPOSABLE_TEST_DB === "1" || process.env.GITHUB_ACTIONS === "true";
@@ -59,7 +61,19 @@ describe.skipIf(!enabled)("official research to persisted dry-run review", () =>
       await expect(api.createFromResearch(altered)).rejects.toMatchObject({ code: "BAD_REQUEST" });
       expect(await api.latest()).toBeNull();
 
-      const sample = await api.create();
+      // Seed one existing legacy sample, without reopening the removed test API.
+      const oldPayload = makePilotReview({ claim: "documented-api", tone: "concise" });
+      if (!oldPayload) throw new Error("Missing legacy fixture");
+      const [oldWorkflow] = await db.insert(schema.workflows).values({
+        userId: owner, type: "outreach", status: "waiting_approval",
+      }).returning();
+      const [oldApproval] = await db.insert(schema.approvals).values({
+        workflowId: oldWorkflow.id, userId: owner, actionType: pilotAction, status: "pending",
+        payload: oldPayload, payloadHash: hashPayload(oldPayload), expiresAt: new Date(Date.now() + 60_000),
+      }).returning();
+      await db.update(schema.workflows).set({ state: { pilot: true, approvalId: oldApproval.id } })
+        .where(eq(schema.workflows.id, oldWorkflow.id));
+      const sample = await api.get({ workflowId: oldWorkflow.id });
       await checkCompatibility(sample, true);
       expect(await api.get({ workflowId: sample.workflowId })).toEqual(sample);
       expect((await api.approve(command(sample))).receipt?.emailsSent).toBe(0);

@@ -66,8 +66,8 @@ See [docs/EARLY_DEMO.md](./docs/EARLY_DEMO.md) for the 3 December validation flo
 
 ## Signed-in career workspace
 
-Sign in and open `/account/assistant`. Start in the conversation, open filtered job results, and pick a supported Greenhouse or Lever posting to review. You can move between job results, applications, approved profile details, source-backed outreach and a campaign dry run without clearing the conversation. The standalone review URLs still work.
+Sign in and open `/account/assistant`. Start in the conversation, open filtered job results, and pick a supported Greenhouse or Lever posting to review. You can move between job results, applications, approved profile details, and source-backed outreach without clearing the conversation. The standalone review URLs still work.
 
-Greenhouse confirmations are temporary and rechecking clears them. Supported application answers are prepared for copying, not sent to employers. Campaign approval records a dry-run receipt; no email is sent or scheduled. Live controlled delivery, expanded contact research, general application automation and the full proposal evaluation remain open.
+Greenhouse confirmations are temporary and rechecking clears them. Supported application answers are prepared for copying, not sent to employers. Source-backed outreach reviews do not send or schedule email. Live controlled delivery, expanded contact research, general application automation and the full proposal evaluation remain open.
 
 For the tool loop and authority boundaries, see [Career agent architecture](./docs/CAREER_AGENT_ARCHITECTURE.md).

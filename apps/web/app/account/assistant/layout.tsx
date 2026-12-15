@@ -42,7 +42,6 @@ export default async function AssistantLayout({ children }: { children: ReactNod
           <Link href={workspaceHref("leads")} prefetch={false}>Jobs</Link>
           <Link href={workspaceHref("application")} prefetch={false}>Applications</Link>
           <Link href={workspaceHref("outreach")} prefetch={false}>Outreach</Link>
-          <Link href={workspaceHref("campaign")} prefetch={false}>Campaigns</Link>
           <Link href={workspaceHref("profile")} prefetch={false}>Profile</Link>
         </nav>
         <div id="career-conversation" className={styles.workspaceAnchor}>

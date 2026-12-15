@@ -58,7 +58,8 @@ describe("deterministic assistant conversation", () => {
     expect(outreach.handoff?.href).toBe("/account/outreach");
     expect(outreach.text).toMatch(/does not send email/i);
     const campaign = await ask("Plan a cold email campaign with follow-ups");
-    expect(campaign.handoff?.href).toBe("/account/outreach/campaign");
+    expect(campaign.handoff?.href).toBe("/account/outreach");
+    expect(campaign.text).toMatch(/live campaigns and follow-ups aren’t connected/i);
     expect(campaign.text).toMatch(/nothing is sent or scheduled/i);
   });
 
