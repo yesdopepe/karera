@@ -142,3 +142,43 @@ To use an external selector:
 2. Freeze the final held-out pairs and oracle protocol on that broader sample. Preregister tie handling, seeds and robustness/noise scenarios separately from this rehearsal.
 3. Compare static/CV, fixed-form, LLM selection, and expected-information-gain policies on the same profiles, held-out pairs, seeds, inputs and question budget. When comparing question choosers, hold candidate construction and updates constant.
 4. Record rounds 1–10, paired profile-level accuracy and learning-curve area; estimate uncertainty across profiles and emit JSON/CSV and a figure.
+
+## Offline structured candidates + EIG
+
+[candidate_replay.py](candidate_replay.py) is the counterpart to the one-question
+selector import above. It accepts **six to eight distinct unasked IDs** per
+reachable history, then applies the same posterior and canonical-order EIG tie
+break as the preference service. It never calls a provider. No model can
+provide a chosen answer, jobs, pairs, evaluation scores, or override the bank.
+The ten-turn rehearsal deliberately does not apply the service's early-stop
+suggestion. A response with a repeated, invalid, duplicate, or stale question
+is rejected, not silently replaced by local candidates.
+
+- Start with `{"schema":"karera-q1-candidate-batches/v1","origin":"scripted","manifest_sha256":null,"batches":[]}`
+  for a controlled fixture, or use `origin: "model"` and a SHA-256 digest of a
+  separately preserved manifest (provider, exact model revision, prompt hash and
+  decoding settings) for externally collected outputs. The manifest is an
+  operator declaration; the replay cannot independently prove the inference.
+- `python evaluation/q1/candidate_replay.py --next trace.json` returns only
+  unanswered requests. Give a chooser only the individual `input` with ordered
+  prior observations, remaining IDs, round budget and allowed batch size.
+  Keep all other histories and evaluator files private. Add
+  `{"request_sha256":"…","candidates":["category:work_mode", "..."]}` rows with
+  the complete candidate list. Repeat until no requests remain.
+- `python evaluation/q1/candidate_replay.py --score trace.json` rejects partial
+  imports and produces a versioned restricted-candidate report on the existing
+  crossed-seed, partially labeled grid. It records batch sizes, trace provenance
+  and paired differences, but is **not** input to the proposal scorer.
+
+Test the harness without a provider:
+
+```sh
+python evaluation/q1/candidate_replay.py --scripted-control > /tmp/q1-candidate-control.json
+python evaluation/q1/candidate_replay.py --score /tmp/q1-candidate-control.json
+python -m unittest discover -s evaluation/q1 -p test_candidate_replay.py
+```
+
+The positive control deliberately includes the full-bank EIG winner every time,
+so the imported curve must reproduce the original deterministic EIG curve. Its
+numbers test wiring only. It is not a measured model arm, does not add job
+labels, and does not demonstrate the proposed four-arm targets.
