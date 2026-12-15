@@ -182,3 +182,39 @@ The positive control deliberately includes the full-bank EIG winner every time,
 so the imported curve must reproduce the original deterministic EIG curve. Its
 numbers test wiring only. It is not a measured model arm, does not add job
 labels, and does not demonstrate the proposed four-arm targets.
+
+## Paired model trace preflight (offline)
+
+Before collecting model outputs, use `python evaluation/q1/paired_readiness.py --pins`
+for the manifest's `experiment` value. It pins the capture and labels, generated
+profiles, exact sampled pairs, seeds, round budget and evaluator/importer code.
+The single manifest must declare:
+
+```json
+{
+  "schema": "karera-q1-paired-model-manifest/v1",
+  "experiment": {},
+  "provider": "<provider>",
+  "model_revision": "<exact revision>",
+  "arms": {
+    "selector": {"prompt_sha256": "<SHA-256>", "decoding_sha256": "<SHA-256>"},
+    "candidates": {"prompt_sha256": "<SHA-256>", "decoding_sha256": "<SHA-256>"}
+  }
+}
+```
+
+Replace the example's empty experiment and placeholders with the real values.
+Retain the exact prompt/settings artifacts referenced by the arm pins. Put the
+SHA-256 of the **exact manifest bytes** in both trace headers before obtaining
+requests, and do not reformat it after capture. Check the pair with:
+
+```sh
+python evaluation/q1/paired_readiness.py --manifest manifest.json \
+  --selector selections.json --candidates candidate-batches.json
+```
+
+Readiness requires exact pins, the same manifest digest and a complete reachable
+trace for each arm. Scripted controls are rejected. The report includes trace
+digests but no scores. It cannot prove provider use, the declared model revision
+or actual prompt/settings, and it is not a measured result or the full proposal
+benchmark.
