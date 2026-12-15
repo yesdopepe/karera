@@ -6,7 +6,7 @@ import type { TRPCContext } from "../context";
 import { protectedProcedure, router } from "../init";
 import { approvals, auditEvents, workflows } from "../../db/schema";
 import { makePilotReview, pilotAction, pilotInput, type PilotInput } from "../../outreach/pilot";
-import { researchInput } from "../../outreach/research";
+import { gatherReviewedCompanyPreview, researchInput } from "../../outreach/research";
 import { prepareSourceBackedResearch, researchExtraction, researchReview } from "../../outreach/research-store";
 import { hashPayload } from "../../security/payload-hash";
 
@@ -157,6 +157,9 @@ export const outreachRouter = router({
   research: protectedProcedure.input(researchInput).mutation(({ ctx, input }) =>
     prepareSourceBackedResearch(ctx.db, input),
   ),
+
+  reviewedCompany: protectedProcedure.input(z.object({ id: z.literal("docker-container-tooling") }).strict())
+    .mutation(({ input }) => gatherReviewedCompanyPreview(input.id)),
 
   createFromResearch: protectedProcedure.input(researchInput.extend({ snapshotId: z.uuid() }))
     .mutation(({ ctx, input: { snapshotId, ...topic } }) => ctx.db.transaction(async (tx) =>

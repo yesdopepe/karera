@@ -3,6 +3,7 @@ import { parse, type DefaultTreeAdapterTypes } from "parse5";
 import { z } from "zod";
 
 import { claimSchema, pilotSource, themeSource, toneSchema } from "./pilot";
+import { prepareReviewedSourcePreview, reviewedSourcePlan } from "./reviewed-sources";
 
 const aboutUrl = "https://ikas.com/tr/hakkimizda";
 const careersUrl = "https://ikas.hrpanda.co/tr";
@@ -187,22 +188,30 @@ async function boundedBytes(response: Response): Promise<Uint8Array | null> {
   }
 }
 
-/** Only server-selected source IDs reach this GET. Never follows redirects. */
+async function readOfficialBytes(url: string, fetcher: typeof fetch): Promise<Uint8Array | null> {
+  try {
+    const response = await fetcher(url, {
+      method: "GET", redirect: "error", cache: "no-store", credentials: "omit",
+      signal: AbortSignal.timeout(timeoutMs),
+      headers: { Accept: "text/html" },
+    });
+    if (response.redirected || (response.url !== "" && response.url !== url)) {
+      await response.body?.cancel();
+      return null;
+    }
+    return await boundedBytes(response);
+  } catch {
+    return null;
+  }
+}
+
+/** Only the server-selected catalog reaches this GET. Never follows redirects. */
 export async function readOfficialSource(
   id: SourceId, fetcher: typeof fetch = fetch, now: () => Date = () => new Date(),
 ): Promise<{ state: "available"; capture: SourceCapture } | { state: "unavailable" | "unsupported" }> {
   const source = sourceCatalog[id];
   try {
-    const response = await fetcher(source.url, {
-      method: "GET", redirect: "error", cache: "no-store", credentials: "omit",
-      signal: AbortSignal.timeout(timeoutMs),
-      headers: { Accept: "text/html" },
-    });
-    if (response.redirected || (response.url !== "" && response.url !== source.url)) {
-      await response.body?.cancel();
-      return { state: "unavailable" };
-    }
-    const data = await boundedBytes(response);
+    const data = await readOfficialBytes(source.url, fetcher);
     if (data === null) return { state: "unavailable" };
     const fragments = collectFragments(id, data);
     if (!fragments.length) return { state: "unsupported" };
@@ -242,3 +251,26 @@ export async function gatherIkasResearch(input: ResearchInput, fetcher: typeof f
   const [channel] = await officialChannelProvider.discover({ company: "ikas", evidence: channelCapture });
   return { state: "available", factCapture: facts.capture, channelCapture, channel: channel ?? null } as const;
 }
+
+/** Read-only research; no personal context, persistence, recipients or draft. */
+export async function gatherReviewedCompanyPreview(id: unknown, fetcher: typeof fetch = fetch) {
+  const plan = reviewedSourcePlan(id);
+  if (!plan) return { state: "unsupported" } as const;
+  const [factBytes, companyBytes] = await Promise.all([
+    readOfficialBytes(plan.factUrl, fetcher),
+    readOfficialBytes(plan.companyUrl, fetcher),
+  ]);
+  function decode(bytes: Uint8Array | null) {
+    try { return bytes === null ? null : new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
+    catch { return null; }
+  }
+  const fact = decode(factBytes);
+  if (fact === null) return { state: "unavailable" } as const;
+  const company = decode(companyBytes);
+  return prepareReviewedSourcePreview(plan.id, {
+    fact: { url: plan.factUrl, html: fact },
+    ...(company === null ? {} : { company: { url: plan.companyUrl, html: company } }),
+  });
+}
+
+export type ReviewedCompanyPreview = Awaited<ReturnType<typeof gatherReviewedCompanyPreview>>;

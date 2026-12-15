@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import type { PilotInput } from "@/server/outreach/pilot";
+import type { ReviewedCompanyPreview } from "@/server/outreach/research";
 import type { ResearchView } from "@/server/outreach/research-store";
 import type { PilotView } from "@/server/trpc/routers/outreach";
 import styles from "./pilot.module.css";
@@ -185,17 +186,21 @@ export function OutreachPilot({ initialId }: { initialId: string | null }) {
 }
 
 
+type ResearchTopic = PilotInput["claim"] | "docker-container-tooling";
+
 export function OutreachResearch({ embedded = false }: { embedded?: boolean }) {
   const router = useRouter();
   const [result, setResult] = useState<ResearchView | null>(null);
-  const [claim, setClaim] = useState<PilotInput["claim"]>("documented-api");
+  const [claim, setClaim] = useState<ResearchTopic>("documented-api");
+  const [company, setCompany] = useState<ReviewedCompanyPreview | null>(null);
+  const browseOnly = claim === "docker-container-tooling";
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [creating, setCreating] = useState(false);
   const busy = useRef(false);
 
   async function saveReview() {
-    if (busy.current || result?.state !== "available") return;
+    if (busy.current || claim === "docker-container-tooling" || result?.state !== "available") return;
     busy.current = true;
     setCreating(true);
     setError("");
@@ -221,10 +226,15 @@ export function OutreachResearch({ embedded = false }: { embedded?: boolean }) {
     setPending(true);
     setError("");
     setResult(null);
+    setCompany(null);
     try {
-      setResult(await rpc<ResearchView>("outreach.research", { claim, tone: "concise" }, true));
+      if (claim === "docker-container-tooling") {
+        setCompany(await rpc<ReviewedCompanyPreview>("outreach.reviewedCompany", { id: claim }, true));
+      } else {
+        setResult(await rpc<ResearchView>("outreach.research", { claim, tone: "concise" }, true));
+      }
     } catch {
-      setError("The source check could not be saved. Try again.");
+      setError(browseOnly ? "The source check could not finish. Try again." : "The source check could not be saved. Try again.");
     } finally {
       busy.current = false;
       setPending(false);
@@ -234,22 +244,43 @@ export function OutreachResearch({ embedded = false }: { embedded?: boolean }) {
   return (
     <section className={styles.card} aria-labelledby="official-research">
       <h2 id="official-research">Check official company evidence</h2>
-      <p>Read approved public ikas pages and prepare a preview linked to the captured evidence. This does not check for open jobs or send email.</p>
+      <p>Check official sources for ikas or Docker. Only ikas can create a draft review. These checks do not verify open jobs or send email.</p>
       <form className={styles.edit} onSubmit={submit}>
         <label>Claim to check
           <select value={claim} disabled={pending || creating} onChange={(event) => {
             setClaim(event.target.value as typeof claim);
             setResult(null);
+            setCompany(null);
             setError("");
           }}>
             <option value="documented-api">ikas documents an Admin API</option>
             <option value="documented-theme">ikas documents an early-access storefront theme toolkit</option>
+            <option value="docker-container-tooling">Docker Engine architecture (browse only)</option>
           </select>
         </label>
         <div className={styles.actions}><button type="submit" disabled={pending || creating}>{pending ? "Checking…" : "Check sources"}</button></div>
       </form>
       <div role="status">
-        {error && <p className={styles.error}>{error} <Link href={outreachReviewHref(embedded)}>Open latest draft</Link></p>}
+        {error && <p className={styles.error}>{error}{!browseOnly && <> <Link href={outreachReviewHref(embedded)}>Open latest draft</Link></>}</p>}
+        {company?.state === "unsupported" && <p>The official documentation did not match the reviewed evidence. No claim or draft is shown.</p>}
+        {company?.state === "unavailable" && <p>The official documentation could not be checked. Try again.</p>}
+        {company?.state === "available" && (
+          <>
+            <h3>Docker · browse only</h3>
+            <p>{company.claim}</p>
+            <details>
+              <summary>Show the supporting excerpts</summary>
+              <ul>{company.evidence.fragments.map(({ sha256, text }) => <li key={sha256}>{text}</li>)}</ul>
+            </details>
+            <p><a href={company.evidence.url} target="_blank" rel="noreferrer">Official Docker Engine documentation</a></p>
+            {company.channel ? (
+              <p><a href={company.channel.url} target="_blank" rel="noreferrer">Browse Docker Careers</a>
+                {" · linked from the "}<a href={company.channel.sourceUrl} target="_blank" rel="noreferrer">official company website</a>.
+              </p>
+            ) : <p>No official careers link was confirmed.</p>}
+            <p>No draft, contact address, or delivery is available for Docker.</p>
+          </>
+        )}
         {result?.state === "unsupported" && <p>The source does not support this claim. No draft was prepared.</p>}
         {result?.state === "unavailable" && <p>The source could not be checked. No draft was prepared.</p>}
         {result?.state === "available" && (
