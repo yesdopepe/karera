@@ -8,7 +8,7 @@ import type { findPublicLeads } from "../leads/public-leads";
 import type { GreenhouseApplicationResult } from "../leads/greenhouse-questions";
 import { ASSISTANT_MODE, type AssistantReply } from "./contract";
 import type { AssistantProvider, AssistantReadTools } from "./provider";
-import { controlTurn } from "./control-turn";
+import { controlTurn, workflowHelpReply } from "./control-turn";
 
 export type CareerReadTools = {
   searchJobs: typeof findPublicLeads;
@@ -141,6 +141,7 @@ export function createCareerAgent(interpreter: AssistantProvider, reads: CareerR
     async reply(turns, tools: AssistantReadTools, options) {
       const latest = turns.at(-1) ?? "";
       const control = controlTurn(latest);
+      if (control === "workflow-help") return workflowHelpReply();
       if (control === "stop") return response("Okay. I won’t run a search or prepare anything from this message.");
       if (control === "acknowledgement") return response("What would you like me to do next?", ["Find job leads", "Draft outreach"]);
       if (control === "outbound") return response("I can prepare a draft for your review. Sending email, scheduling delivery and submitting applications aren’t enabled in this agent.", ["Prepare an application", "Draft outreach"]);

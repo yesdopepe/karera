@@ -36,6 +36,46 @@ function setup() {
 }
 
 describe("bounded Karera agent loop", () => {
+  it.each(["Show me the workflow", "How does job search work?", "Please explain Karera’s workflow."])(
+    "explains the workflow without interpreting or calling any tools: %s", async (user) => {
+      const s = setup();
+      const interpreter = vi.fn(deterministicAssistantProvider.reply);
+      const hasSavedProfile = vi.fn();
+      const agent = createCareerAgent({ reply: interpreter }, s);
+      const assistant = await agent.reply(["Find data engineer jobs", "Remote", user], { hasSavedProfile }, {
+        allowExternalInterpretation: true,
+      });
+      expect(assistant.text).toMatch(/role and location.*Pick an exact posting/s);
+      expect(assistant.text).toMatch(/Application Review.*approved profile.*confirm supported questions/s);
+      expect(assistant.text).toMatch(/Outreach.*draft backed by sources.*doesn’t send email or submit applications/s);
+      expect(assistant.suggestions).toContain("Find job leads");
+      expect(assistant.handoff).toBeUndefined();
+      expect(parseSavedExchanges([{ user, assistant }])).toEqual([{ user, assistant }]);
+      for (const tool of [interpreter, s.searchJobs, s.inspectApplication, s.approvedContact, s.approvedCvFacts, hasSavedProfile]) {
+        expect(tool).not.toHaveBeenCalled();
+      }
+    },
+  );
+
+  it("offers explicit workflow help on a generic question without taking over searches or applications", async () => {
+    const s = setup();
+    expect((await s.reply("Could you help me?")).suggestions).toContain("Show me the workflow");
+    expect((await s.reply("Help me find data engineer jobs in Istanbul")).text).toMatch(/searched the public boards/i);
+    await s.reply("Prepare application for Greenhouse job 123");
+    expect(s.searchJobs).toHaveBeenCalledExactlyOnceWith({ keyword: "data engineer", location: "Istanbul" });
+    expect(s.inspectApplication).toHaveBeenCalledExactlyOnceWith("123");
+  });
+
+  it("does not revive a chained action after a workflow help detour", async () => {
+    const s = setup();
+    const turns = ["Find data engineer jobs and prepare the first supported application", "Show me the workflow"];
+    expect((await s.reply(...turns)).text).toMatch(/Application Review/);
+    expect(s.searchJobs).not.toHaveBeenCalled();
+    expect((await s.reply(...turns, "Remote")).text).toMatch(/Data Engineer at GitLab/);
+    expect(s.searchJobs).toHaveBeenCalledExactlyOnceWith({ keyword: "data engineer", location: "remote" });
+    expect(s.inspectApplication).not.toHaveBeenCalled();
+  });
+
   it("reopens saved chats without linking to the retired campaign simulation", async () => {
     const user = "Plan a campaign";
     const assistant = await setup().reply(user);
