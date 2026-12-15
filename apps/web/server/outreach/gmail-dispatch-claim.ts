@@ -9,8 +9,19 @@ import { gmailTestPayloadHash, type GmailTestOutcome } from "./gmail-test-client
 
 export const gmailControlledPurpose = "gmail-controlled-test/v1";
 export const dispatchFixtureKind = "internal-gmail-dispatch-fixture/v1";
+export const fixtureSender = "controlled-sender@example.invalid";
+export const fixtureRecipient = "controlled-recipient@example.invalid";
 const dayMs = 86_400_000;
 const payloadHash = z.string().regex(/^[a-f0-9]{64}$/);
+// An approval row proves what was approved, not that this worker is enabled or
+// that it may hand off arbitrary addresses. This fixture accepts one fixed pair
+// of non-deliverable mailboxes only, regardless of approval contents.
+const fixturePolicySchema = z.object({
+  mode: z.literal("synthetic-only"),
+  ownerId: z.string().min(1).max(128),
+  sender: z.literal(fixtureSender),
+  recipient: z.literal(fixtureRecipient),
+}).strict();
 const referenceSchema = z.object({
   ownerId: z.string().min(1).max(128),
   workflowId: z.uuid(),
@@ -33,7 +44,7 @@ const decisionSchema = z.object({
 }).strict();
 
 type DispatchOutcome = Receipt
-  | { outcome: "blocked"; reason: "invalid-reference" | "not-found" | "invalid-approval" | "cancelled-before-claim" }
+  | { outcome: "blocked"; reason: "fixture-disabled" | "fixture-owner" | "fixture-mailbox" | "invalid-reference" | "not-found" | "invalid-approval" | "cancelled-before-claim" }
   | { outcome: "unknown"; reason: "claimed-no-receipt" | "receipt-unconfirmed" };
 type Attempt = {
   approval: { purpose: typeof gmailControlledPurpose; approvalId: string; ownerId: string; approvedAt: string; expiresAt: string; payloadHash: string };
@@ -55,11 +66,19 @@ function safeHash(value: unknown) {
  * real Gmail integration. A fixture decision is a separate server-seeded
  * approval, not generic approval, sample draft approval, or dry-run consent.
  */
-export function createFixtureDispatchClaim(database: Database, fakeDispatch: FixtureDispatch, clock = () => new Date()) {
+export function createFixtureDispatchClaim(database: Database, fakeDispatch: FixtureDispatch, options: {
+  policy?: unknown;
+  clock?: () => Date;
+} = {}) {
+  const policy = fixturePolicySchema.safeParse(options.policy);
+  const clock = options.clock ?? (() => new Date());
+
   return async (input: unknown): Promise<DispatchOutcome> => {
+    if (!policy.success) return { outcome: "blocked", reason: "fixture-disabled" };
     const parsed = referenceSchema.safeParse(input);
     if (!parsed.success) return { outcome: "blocked", reason: "invalid-reference" };
     const ref = parsed.data;
+    if (ref.ownerId !== policy.data.ownerId) return { outcome: "blocked", reason: "fixture-owner" };
     const fixtureApproval = and(
       eq(approvals.id, ref.approvalId), eq(approvals.userId, ref.ownerId),
       eq(approvals.workflowId, ref.workflowId), eq(approvals.actionType, gmailControlledPurpose),
@@ -80,6 +99,9 @@ export function createFixtureDispatchClaim(database: Database, fakeDispatch: Fix
       if (approval?.status !== "approved" || !decision.success || approval.payloadHash !== ref.payloadHash ||
           ref.payloadHash !== safeHash(approval.payload) || !approval.decidedAt || !approval.expiresAt) {
         return { result: invalidApproval };
+      }
+      if (approval.payload.from !== policy.data.sender || approval.payload.to !== policy.data.recipient) {
+        return { result: { outcome: "blocked", reason: "fixture-mailbox" } as const };
       }
       // After the point of no return, cancellation or expiry cannot erase a
       // claim, imply no send, or permit a replacement attempt.

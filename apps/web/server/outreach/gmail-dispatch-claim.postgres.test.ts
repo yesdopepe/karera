@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import * as schema from "../db/schema";
 import {
-  createFixtureDispatchClaim, dispatchFixtureKind, gmailControlledPurpose, type FixtureDispatch,
+  createFixtureDispatchClaim, dispatchFixtureKind, fixtureRecipient, fixtureSender, gmailControlledPurpose, type FixtureDispatch,
 } from "./gmail-dispatch-claim";
 import { createGmailTestClient, gmailTestPayloadHash, GMAIL_SEND_ONLY_SCOPE } from "./gmail-test-client";
 
@@ -17,10 +17,12 @@ describe.skipIf(!enabled)("durable Gmail dispatch claim with a fake independent 
   const now = new Date("2026-12-16T00:00:00Z");
   const clock = () => now;
   const payload = {
-    from: "controlled-sender@example.invalid", to: "controlled-recipient@example.invalid",
+    from: fixtureSender, to: fixtureRecipient,
     subject: "fixture", text: "secret synthetic content that is not ledger metadata",
   };
   const hash = gmailTestPayloadHash(payload);
+  const policy = { mode: "synthetic-only", ownerId: owner, sender: fixtureSender, recipient: fixtureRecipient };
+  const options = { policy, clock };
   let observer: Pool;
   const workers: Pool[] = [];
   let connectionString: string;
@@ -58,7 +60,9 @@ describe.skipIf(!enabled)("durable Gmail dispatch claim with a fake independent 
   });
 
   async function seed(options: { workflowStatus?: "waiting_approval" | "cancelled"; expiresAt?: string;
-    marker?: string; purpose?: string; decisionPurpose?: string } = {}) {
+    marker?: string; purpose?: string; decisionPurpose?: string; mailboxes?: { from?: string; to?: string } } = {}) {
+    const storedPayload = { ...payload, ...options.mailboxes };
+    const storedHash = gmailTestPayloadHash(storedPayload);
     const workflowId = randomUUID();
     const approvalId = randomUUID();
     await observer.query(`insert into workflows (id, user_id, type, status, state)
@@ -69,11 +73,11 @@ describe.skipIf(!enabled)("durable Gmail dispatch claim with a fake independent 
     await observer.query(`insert into approvals (id, workflow_id, user_id, action_type, status, payload_hash, payload,
       decision_payload, expires_at, decided_at)
       values ($1, $2, $3, $4, 'approved', $5, $6::jsonb, $7::jsonb, $8, $9)`, [
-      approvalId, workflowId, owner, options.purpose ?? gmailControlledPurpose, hash, JSON.stringify(payload),
+      approvalId, workflowId, owner, options.purpose ?? gmailControlledPurpose, storedHash, JSON.stringify(storedPayload),
       JSON.stringify({ decision: "approve", purpose: options.decisionPurpose ?? gmailControlledPurpose }),
       options.expiresAt ?? "2026-12-16T00:05:00Z", "2026-12-15T23:59:00Z",
     ]);
-    return { ownerId: owner, workflowId, approvalId, payloadHash: hash };
+    return { ownerId: owner, workflowId, approvalId, payloadHash: storedHash };
   }
 
   const count = async (workflowId: string) => (await observer.query(
@@ -91,9 +95,12 @@ describe.skipIf(!enabled)("durable Gmail dispatch claim with a fake independent 
 
   it("blocks peer, stale, mismatched, cancelled, and generic approvals before the provider", async () => {
     const fake = vi.fn<FixtureDispatch>();
-    const invoke = createFixtureDispatchClaim(open().db, fake, clock);
+    const invoke = createFixtureDispatchClaim(open().db, fake, options);
     const valid = await seed();
-    expect(await invoke({ ...valid, ownerId: other })).toMatchObject({ reason: "not-found" });
+    expect(await invoke({ ...valid, ownerId: other })).toMatchObject({ reason: "fixture-owner" });
+    expect(await createFixtureDispatchClaim(open().db, fake, { policy: { ...policy, ownerId: other }, clock })(
+      { ...valid, ownerId: other },
+    )).toMatchObject({ reason: "not-found" });
     expect(await invoke({ ...valid, payloadHash: "a".repeat(64) })).toMatchObject({ reason: "invalid-approval" });
     expect(await invoke(await seed({ expiresAt: now.toISOString() }))).toMatchObject({ reason: "invalid-approval" });
     expect(await invoke(await seed({ workflowStatus: "cancelled" }))).toMatchObject({ reason: "cancelled-before-claim" });
@@ -104,6 +111,28 @@ describe.skipIf(!enabled)("durable Gmail dispatch claim with a fake independent 
       [valid.approvalId]);
     expect(await invoke(valid)).toMatchObject({ reason: "invalid-approval" });
     expect(await ledger(valid.approvalId)).toBeNull();
+    expect(fake).not.toHaveBeenCalled();
+  });
+
+  it("requires explicit synthetic admission and a fixed mailbox pair before any claim", async () => {
+    const ref = await seed();
+    const { pool, db } = open();
+    const fake = vi.fn<FixtureDispatch>();
+    await pool.end(); // An off-policy invocation must not touch a database.
+    expect(await createFixtureDispatchClaim(db, fake)(ref))
+      .toEqual({ outcome: "blocked", reason: "fixture-disabled" });
+    expect(await createFixtureDispatchClaim(db, fake, { clock, policy: { ...policy, recipient: "other@example.invalid" } })(ref))
+      .toEqual({ outcome: "blocked", reason: "fixture-disabled" });
+    expect(await createFixtureDispatchClaim(db, fake, { clock, policy: { ...policy, mode: "controlled-test" } })(ref))
+      .toEqual({ outcome: "blocked", reason: "fixture-disabled" });
+    expect(await ledger(ref.approvalId)).toBeNull();
+
+    const invoke = createFixtureDispatchClaim(open().db, fake, options);
+    for (const mailboxes of [{ from: "other@example.invalid" }, { to: "other@example.invalid" }, { to: "other@example.com" }]) {
+      const mismatched = await seed({ mailboxes });
+      expect(await invoke(mismatched)).toEqual({ outcome: "blocked", reason: "fixture-mailbox" });
+      expect(await ledger(mismatched.approvalId)).toBeNull();
+    }
     expect(fake).not.toHaveBeenCalled();
   });
 
@@ -122,10 +151,10 @@ describe.skipIf(!enabled)("durable Gmail dispatch claim with a fake independent 
       return { outcome: "accepted", providerMessageId: "fixture-id" };
     });
     const first = open();
-    const inFlight = createFixtureDispatchClaim(first.db, fake, clock)(ref);
+    const inFlight = createFixtureDispatchClaim(first.db, fake, options)(ref);
     await providerStarted;
     const fresh = open();
-    const replay = createFixtureDispatchClaim(fresh.db, fake, clock);
+    const replay = createFixtureDispatchClaim(fresh.db, fake, options);
     try {
       expect(await replay(ref)).toMatchObject({ reason: "claimed-no-receipt" });
       expect(await count(ref.workflowId)).toBe(0);
@@ -136,7 +165,7 @@ describe.skipIf(!enabled)("durable Gmail dispatch claim with a fake independent 
     await first.pool.end();
     await fresh.pool.end();
     const reopened = open();
-    expect(await createFixtureDispatchClaim(reopened.db, fake, clock)(ref))
+    expect(await createFixtureDispatchClaim(reopened.db, fake, options)(ref))
       .toEqual({ outcome: "accepted", providerMessageId: "fixture-id" });
     expect(await count(ref.workflowId)).toBe(1);
     expect(JSON.stringify(await ledger(ref.approvalId))).not.toContain(payload.text);
@@ -162,14 +191,14 @@ describe.skipIf(!enabled)("durable Gmail dispatch claim with a fake independent 
       return client.dispatchOnce(attempt);
     });
     const first = open();
-    expect(await createFixtureDispatchClaim(first.db, fake, clock)(ref))
+    expect(await createFixtureDispatchClaim(first.db, fake, options)(ref))
       .toEqual({ outcome: "unknown", reason: "timeout" });
     expect(await count(ref.workflowId)).toBe(0);
     await first.pool.end();
     release();
     await deliveryRecorded;
     const reopened = open();
-    expect(await createFixtureDispatchClaim(reopened.db, fake, clock)(ref))
+    expect(await createFixtureDispatchClaim(reopened.db, fake, options)(ref))
       .toEqual({ outcome: "unknown", reason: "timeout" });
     expect(await count(ref.workflowId)).toBe(1);
     expect(fake).toHaveBeenCalledTimes(1);
@@ -184,10 +213,10 @@ describe.skipIf(!enabled)("durable Gmail dispatch claim with a fake independent 
       await first.pool.end(); // Committed claim survives. This worker cannot write its receipt.
       return { outcome: "accepted", providerMessageId: "not-persisted" };
     });
-    expect(await createFixtureDispatchClaim(first.db, fake, clock)(ref))
+    expect(await createFixtureDispatchClaim(first.db, fake, options)(ref))
       .toEqual({ outcome: "unknown", reason: "receipt-unconfirmed" });
     const reopened = open();
-    expect(await createFixtureDispatchClaim(reopened.db, fake, clock)(ref))
+    expect(await createFixtureDispatchClaim(reopened.db, fake, options)(ref))
       .toEqual({ outcome: "unknown", reason: "claimed-no-receipt" });
     expect(await count(ref.workflowId)).toBe(1);
     expect(await ledger(ref.approvalId)).toMatchObject({ receipt: null });
