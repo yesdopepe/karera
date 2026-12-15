@@ -91,3 +91,20 @@ availability. The reader now expects the reviewed affirmative sentences and,
 for the API, a matching POST example in code. Changed wording, duplicate support
 or explicit withdrawal markers can block a draft pending review. These checks
 are deliberately narrow, not proof of arbitrary text's meaning.
+
+## Reviewed Docker source adapter (not yet surfaced)
+
+The server-only [reviewed-source adapter](../apps/web/server/outreach/reviewed-sources.ts)
+accepts only the fixed Docker container-tooling case. It checks the selected
+[official Engine documentation](https://docs.docker.com/engine/) evidence
+against the reviewed component description and optionally recommends the
+[Docker Careers page](https://www.docker.com/careers/) when the exact link is
+present on the [official company page](https://www.docker.com/company/).
+Changed evidence yields no company claim; a missing or altered careers link
+yields no recommendation. This proves neither a vacancy nor permission to contact.
+
+The adapter is pure and tested using synthetic HTML. It does not fetch, add a
+route, store evidence, prepare a message, or change the current ikas-only UI.
+A future call site must use a trusted, bounded reader with exact fixed URLs and
+reject redirects, then persist and cite the actual evidence. A fixture match is
+not an observed Q2 result; the cohort and score are not updated here.
