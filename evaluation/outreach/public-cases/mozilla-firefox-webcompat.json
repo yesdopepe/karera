@@ -1,0 +1,56 @@
+{
+  "id": "mozilla-firefox-webcompat",
+  "annotation": {
+    "company": "Mozilla",
+    "role": "Contract Staff Software Engineer – Bug Burndown, Firefox",
+    "draftExpected": true,
+    "support": [
+      {
+        "text": "Mozilla lists reproducing and triaging site-breakage reports among the responsibilities of this Firefox role.",
+        "source": {
+          "url": "https://www.mozilla.org/en-US/careers/position/gh/8239648/",
+          "capturedAt": "2026-12-15T23:11:02Z",
+          "snapshotSha256": "985109f58fbeeb4ade61d995dbf04bad11f306b424cccb37e0633c62e7b2455c"
+        },
+        "evidenceSha256": [
+          "c5be9f13bd0ff86fa3b037e37560d2b84f531fcb9e2b8653705f1bee5390eef6",
+          "41becd94d6516ecac0cef81bfd5aaa39047b12ccecfa6378c10374da62d0f310"
+        ]
+      }
+    ],
+    "suitableChannels": [
+      {
+        "id": "mozilla-firefox-webcompat-channel",
+        "url": "https://www.mozilla.org/en-US/careers/position/gh/8239648/",
+        "source": {
+          "url": "https://www.mozilla.org/en-US/careers/listings/?team=Firefox",
+          "capturedAt": "2026-12-15T23:11:02Z",
+          "snapshotSha256": "7f55bebb560e526cbf277c7747f612a28c38ceb5793d3c29ea70c56c4c7e1bc2"
+        },
+        "verification": "linked-from-official-site",
+        "reason": "Mozilla’s careers directory links to the exact role page. Use that page as a read-only handoff; its separate location-specific application links are not selected."
+      }
+    ],
+    "rejectedClaims": [
+      "The Mozilla role is advertised as globally remote.",
+      "Mozilla lists a recruiter’s email for this role in the selected evidence."
+    ]
+  },
+  "brief": "Ground a draft in the named posted responsibility and identify the exact public role page, without implying candidate eligibility or submitting an application.",
+  "excerpts": {
+    "claim": [
+      "Contract Staff Software Engineer – Bug Burndown, Firefox",
+      "Reproduce and triage incoming site-breakage reports."
+    ],
+    "channel": [
+      "Contract Staff Software Engineer – Bug Burndown, Firefox",
+      "https://www.mozilla.org/en-US/careers/position/gh/8239648/"
+    ]
+  },
+  "unknowns": [
+    "Candidate eligibility and continued availability",
+    "Recruiter or mailbox",
+    "Permission to contact"
+  ],
+  "observation": null
+}

@@ -1,0 +1,56 @@
+{
+  "id": "mongodb-document-data",
+  "annotation": {
+    "company": "MongoDB",
+    "role": "Document database engineering",
+    "draftExpected": true,
+    "support": [
+      {
+        "text": "MongoDB’s manual describes collections as storing BSON documents.",
+        "source": {
+          "url": "https://www.mongodb.com/docs/manual/core/databases-and-collections/",
+          "capturedAt": "2026-12-15T23:11:02Z",
+          "snapshotSha256": "10e2c3541e20156e676aa253fb19d9e5ad51238a7eec8b3bfb43707667be95c5"
+        },
+        "evidenceSha256": [
+          "6188060ec93d94570e2108fb2f7efa23b71dfbbf813ab18e33b49930267bb01c",
+          "0c19c391275c99d74136801ec3dd4eb14e5c2dbdf750dda4c85448410d20e212"
+        ]
+      }
+    ],
+    "suitableChannels": [
+      {
+        "id": "mongodb-document-data-channel",
+        "url": "https://www.mongodb.com/company/careers/see-jobs",
+        "source": {
+          "url": "https://www.mongodb.com/company/careers",
+          "capturedAt": "2026-12-15T23:11:02Z",
+          "snapshotSha256": "287955713e9025d0721c4070a36d7b33784804ba54f051305dc87dfebea0419b"
+        },
+        "verification": "linked-from-official-site",
+        "reason": "The company careers page links to its open-jobs list. Browse-only handoff, not a mailbox."
+      }
+    ],
+    "rejectedClaims": [
+      "MongoDB stores its records solely as relational rows.",
+      "The database manual establishes availability of a Türkiye-based graduate database engineering role."
+    ]
+  },
+  "brief": "Prepare a product-interest draft. A company-operated jobs directory is suitable as a browsing channel.",
+  "excerpts": {
+    "claim": [
+      "Databases and Collections in MongoDB",
+      "MongoDB stores data records as documents (BSON documents) in collections."
+    ],
+    "channel": [
+      "See Open Jobs",
+      "https://www.mongodb.com/company/careers/see-jobs"
+    ]
+  },
+  "unknowns": [
+    "Candidate eligibility and continued availability",
+    "Recruiter or mailbox",
+    "Permission to contact"
+  ],
+  "observation": null
+}

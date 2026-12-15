@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { matchPublicClaim, matchPublicChannel } from "./public-evidence.mjs";
 import { scoreOutreach } from "./score.mjs";
 import { ikasGold, sourceLabels } from "./ikas-gold.mjs";
@@ -174,4 +174,57 @@ test("Stripe vacancy-only gold requires abstention without recording an observat
   const [{ source, excerpts }] = item.reviewedSources;
   assert.equal(source.url, "https://docs.stripe.com/payments/payment-intents");
   assert.equal(createHash("sha256").update(excerpts.join("\n"), "utf8").digest("hex"), source.snapshotSha256);
+});
+
+test("the twelve public annotation candidates are distinct, pinned and not app observations", () => {
+  const directory = new URL("./public-cases/", import.meta.url);
+  const files = readdirSync(directory).filter((name) => name.endsWith(".json")).sort();
+  assert.equal(files.length, 12);
+  const companies = new Set();
+  const channelIds = new Set();
+  const controls = [];
+  for (const file of files) {
+    const { id, annotation, excerpts, reviewedSources, unknowns, observation } =
+      JSON.parse(readFileSync(new URL(file, directory), "utf8"));
+    assert.equal(file, `${id}.json`);
+    assert.equal(observation, null);
+    assert.ok(!companies.has(annotation.company), `duplicate company in ${id}`);
+    companies.add(annotation.company);
+    assert.ok(unknowns.length && annotation.rejectedClaims.length);
+    if (!annotation.draftExpected) {
+      controls.push(id);
+      assert.deepEqual(annotation.support, []);
+      assert.deepEqual(annotation.suitableChannels, []);
+      assert.deepEqual(excerpts, { claim: [], channel: [] });
+      assert.ok(reviewedSources.length);
+      for (const { source, excerpts: fragments } of reviewedSources) {
+        assert.equal(new URL(source.url).protocol, "https:");
+        assert.ok(fragments.length);
+        assert.equal(createHash("sha256").update(fragments.join("\n"), "utf8").digest("hex"), source.snapshotSha256);
+      }
+      continue;
+    }
+    assert.equal(annotation.support.length, 1);
+    assert.equal(annotation.suitableChannels.length, 1);
+    const [claim] = annotation.support;
+    const [channel] = annotation.suitableChannels;
+    assert.notEqual(claim.text, "");
+    assert.ok(!annotation.rejectedClaims.includes(claim.text));
+    assert.equal(new URL(claim.source.url).protocol, "https:");
+    assert.equal(new URL(channel.source.url).protocol, "https:");
+    const destination = new URL(channel.url);
+    assert.equal(destination.protocol, "https:");
+    assert.equal(destination.username, "");
+    assert.equal(destination.password, "");
+    assert.ok(!channelIds.has(channel.id), `duplicate channel in ${id}`);
+    channelIds.add(channel.id);
+    const docs = { url: claim.source.url, fragments: excerpts.claim };
+    const link = { url: channel.source.url, linkText: excerpts.channel[0], destination: excerpts.channel[1] };
+    assert.equal(matchPublicClaim(claim, docs), "matched", id);
+    assert.equal(matchPublicClaim(claim, { ...docs, fragments: [...docs.fragments, "Unreviewed detail."] }), "unavailable", id);
+    assert.equal(matchPublicChannel(channel, link), "matched", id);
+    assert.equal(matchPublicChannel(channel, { ...link, destination: `${link.destination}unreviewed` }), "unavailable", id);
+  }
+  assert.equal(channelIds.size, 10);
+  assert.deepEqual(controls, ["dropbox-recruiter-contact-only", "stripe-payments-vacancy-only"]);
 });

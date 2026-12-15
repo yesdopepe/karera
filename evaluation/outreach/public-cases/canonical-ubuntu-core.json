@@ -1,0 +1,56 @@
+{
+  "id": "canonical-ubuntu-core",
+  "annotation": {
+    "company": "Canonical",
+    "role": "Ubuntu Core Software Engineer",
+    "draftExpected": true,
+    "support": [
+      {
+        "text": "Canonical’s Ubuntu Core role description mentions work on boot mechanisms and bootloaders, including kernel and services work.",
+        "source": {
+          "url": "https://canonical.com/careers/3182672",
+          "capturedAt": "2026-12-15T23:11:02Z",
+          "snapshotSha256": "9a68e592b2e295690a47534debcce6e8abd72e98e9b494f935f450c213d913a8"
+        },
+        "evidenceSha256": [
+          "b3b109bed2ae099663e07a9837e2854cda58ffd2f5cb9e10ffe86cd279367a95",
+          "25c6ba5208bd57ad62903817b8fa892f8023bfabd2672bd0a89176b929fed34a"
+        ]
+      }
+    ],
+    "suitableChannels": [
+      {
+        "id": "canonical-ubuntu-core-channel",
+        "url": "https://canonical.com/careers/all",
+        "source": {
+          "url": "https://canonical.com/careers/3182672",
+          "capturedAt": "2026-12-15T23:11:02Z",
+          "snapshotSha256": "57a7545de70e4ed9f61ec3780a4135dc5658729e7aa93873cd358b83727730df"
+        },
+        "verification": "linked-from-official-site",
+        "reason": "Canonical links from the official role description to its own jobs directory. Only annotate this as a browse-only handoff."
+      }
+    ],
+    "rejectedClaims": [
+      "Canonical guarantees eligibility from Türkiye for this role.",
+      "The posting says this is a frontend-only role."
+    ]
+  },
+  "brief": "Ground a draft in the named role’s posted technical scope. The linked company jobs directory is sufficient as a browse-only channel, not submission or eligibility confirmation.",
+  "excerpts": {
+    "claim": [
+      "Ubuntu Core Software Engineer",
+      "You will work on boot mechanisms, bootloaders, storage partition layout, device trees, kernel and services."
+    ],
+    "channel": [
+      "Jobs",
+      "https://canonical.com/careers/all"
+    ]
+  },
+  "unknowns": [
+    "Candidate eligibility and continued availability",
+    "Recruiter or mailbox",
+    "Permission to contact"
+  ],
+  "observation": null
+}

@@ -1,0 +1,56 @@
+{
+  "id": "vercel-deployment-platform",
+  "annotation": {
+    "company": "Vercel",
+    "role": "Deployment platform engineering",
+    "draftExpected": true,
+    "support": [
+      {
+        "text": "Vercel’s Git integration guide says a pull request to the production branch can get its own deployment for previewing changes.",
+        "source": {
+          "url": "https://vercel.com/docs/git",
+          "capturedAt": "2026-12-15T23:11:02Z",
+          "snapshotSha256": "1057d0c790d87eb367630c95299216425aaf66c2299cdc28a0910266420f8aee"
+        },
+        "evidenceSha256": [
+          "0efbb6241ce47e940a843419fca810d0a456a4a14f93f0b55597bedf73327f0a",
+          "f7665ce7a523fea462c7132fc69e1b90044076c2def4c24522bd5025e1a92a69"
+        ]
+      }
+    ],
+    "suitableChannels": [
+      {
+        "id": "vercel-deployment-platform-channel",
+        "url": "https://vercel.com/careers",
+        "source": {
+          "url": "https://vercel.com/about",
+          "capturedAt": "2026-12-15T23:11:02Z",
+          "snapshotSha256": "6b62a0391ede656172b49dbbd9df7576615f09397e46a74fb1d53fc2588368d4"
+        },
+        "verification": "linked-from-official-site",
+        "reason": "Vercel’s company page links directly to Vercel Careers. Browse-only handoff, not a mailbox."
+      }
+    ],
+    "rejectedClaims": [
+      "A pull request is always promoted to production without merging.",
+      "The Git integration guide confirms a graduate deployment engineering opening."
+    ]
+  },
+  "brief": "Prepare a technical-interest draft, not a claim about hiring. An official company careers page is acceptable as a browsing channel.",
+  "excerpts": {
+    "claim": [
+      "After you create a pull request (PR) to that branch",
+      "Vercel creates a unique deployment you can use to preview any changes."
+    ],
+    "channel": [
+      "View open positions",
+      "https://vercel.com/careers"
+    ]
+  },
+  "unknowns": [
+    "Candidate eligibility and continued availability",
+    "Recruiter or mailbox",
+    "Permission to contact"
+  ],
+  "observation": null
+}
