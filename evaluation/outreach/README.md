@@ -192,7 +192,7 @@ freeze, live evaluation, or delivery gates.
 
 ### Persisted app capture rehearsal (ikas fixture only)
 
-[`app-observation.ts`](./app-observation.ts) projects the existing app pilot's
+[`app-observation.ts`](../../apps/web/server/outreach/test-fixtures/app-observation.ts) projects the existing app pilot's
 `ResearchView` into an app-ID capture envelope. The existing disposable
 PostgreSQL research-store test runs the actual capture/store/draft path with
 synthetic HTML, then checks the exporter against the stored UUIDs and exact

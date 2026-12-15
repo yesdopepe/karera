@@ -1,6 +1,6 @@
-import { makePilotReview } from "../../apps/web/server/outreach/pilot";
-import { reviewedTopic, type ResearchInput } from "../../apps/web/server/outreach/research";
-import type { ResearchView } from "../../apps/web/server/outreach/research-store";
+import { makePilotReview } from "../pilot";
+import { reviewedTopic, type ResearchInput } from "../research";
+import type { ResearchView } from "../research-store";
 
 const caseIds = {
   "documented-api": "ikas-platform-engineering",

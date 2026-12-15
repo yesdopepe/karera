@@ -2,7 +2,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { describe, expect, it, vi } from "vitest";
 import * as schema from "../db/schema";
-import { exportFixturePilotObservation } from "../../../../evaluation/outreach/app-observation";
+import { exportFixturePilotObservation } from "./test-fixtures/app-observation";
 import { prepareSourceBackedResearch } from "./research-store";
 
 const enabled = process.env.KARERA_DISPOSABLE_TEST_DB === "1" || process.env.GITHUB_ACTIONS === "true";
