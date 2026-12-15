@@ -4,6 +4,8 @@ import { PostgresSaver } from "@langchain/langgraph-checkpoint-postgres";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { CareerReadTools } from "../agent";
+import { hashPayload } from "../../security/payload-hash";
+import { createDryRunApprovalBoundary, DryRunApprovalConflict } from "./dry-run-approval";
 import { releaseToolQuestionLabel } from "../../leads/greenhouse-questions";
 import { agentCheckpointSchema, ApplicationRunNotFound, createApplicationRunService } from "./application-run-service";
 
@@ -149,5 +151,57 @@ describe.skipIf(!enabled)("resumable application graph with real PostgreSQL", ()
     expect(await fresh.advance(bob, runId)).toEqual(resumed);
     expect(inspect).toHaveBeenCalledTimes(2);
     await pool.query('delete from "user" where id = $1', [bob]);
+  }, 15000);
+
+  it("resumes an owner-bound dry-run approval on a new Postgres saver and serializes competing decisions", async () => {
+    const owner = randomUUID();
+    const intent = { action: "outreach" as const, reviewId: randomUUID(), revision: 1,
+      payloadHash: hashPayload({ example: "approval fixture, not a draft" }), expiresAt: "2030-01-01T00:05:00.000Z" };
+    const firstPool = new pg.Pool({ connectionString: testUrl, max: 2 });
+    const options: Omit<Parameters<typeof createDryRunApprovalBoundary>[0], "checkpointer"> = {
+      now: () => new Date("2030-01-01T00:00:00.000Z"),
+      async withOwnedLock(actor, approvalId, work) {
+        const connection = await pool.connect();
+        try {
+          await connection.query("begin");
+          await connection.query("select pg_advisory_xact_lock(hashtextextended($1, 0))", [actor + "/" + approvalId]);
+          return await work(async () => actor === owner ? intent : null);
+        } finally {
+          await connection.query("rollback");
+          connection.release();
+        }
+      },
+    };
+    let approvalId: string;
+    try {
+      const first = createDryRunApprovalBoundary({ ...options,
+        checkpointer: new PostgresSaver(firstPool, undefined, { schema: agentCheckpointSchema }) });
+      const pending = await first.start(owner, intent);
+      expect(pending.state).toBe("pending");
+      approvalId = pending.approvalId;
+    } finally {
+      await firstPool.end();
+    }
+
+    const saver = new PostgresSaver(newCheckpointPool, undefined, { schema: agentCheckpointSchema });
+    const fresh = createDryRunApprovalBoundary({ ...options, checkpointer: saver });
+    const approve = { decision: "approve" as const, expectedProposalHash: hashPayload(intent), expectedPayloadHash: intent.payloadHash };
+    try {
+      expect(await fresh.get(owner, approvalId)).toMatchObject({ state: "pending", proposal: intent });
+      await expect(fresh.decide(randomUUID(), approvalId, approve)).rejects.toBeInstanceOf(DryRunApprovalConflict);
+      const results = await Promise.allSettled([
+        fresh.decide(owner, approvalId, approve),
+        fresh.decide(owner, approvalId, { ...approve, decision: "reject" }),
+      ]);
+      expect(results.filter(({ status }) => status === "fulfilled")).toHaveLength(1);
+      expect(results.filter(({ status }) => status === "rejected")).toEqual([
+        { status: "rejected", reason: expect.any(DryRunApprovalConflict) },
+      ]);
+      expect(await fresh.get(owner, approvalId)).toMatchObject({ state: "resolved", result: {
+        kind: "dry-run", proposalHash: approve.expectedProposalHash, actionsExecuted: 0,
+      } });
+    } finally {
+      await saver.deleteThread(hashPayload(["dry-run-approval/v1", owner, approvalId]));
+    }
   }, 15000);
 });
