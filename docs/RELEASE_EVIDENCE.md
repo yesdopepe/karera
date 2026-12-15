@@ -37,14 +37,13 @@ were too broad. This is why the integrated role-choice and search fixes need
 their own rehearsal. Neither the provider badge nor the rehearsal measures
 credit consumption. No live outreach delivery was tested.
 
+## Local applicant confirmation
+
+[#75](https://github.com/yesdopepe/karera/pull/75) separately passed [CI](https://github.com/yesdopepe/karera/actions/runs/49537986851) and [local stack smoke](https://github.com/yesdopepe/karera/actions/runs/49537987227). A signed-in 390 px browser run on a synthetic Greenhouse form verified confirmation, skipping, returning to a skipped question, and reset on reload for the supported sponsorship and primary programming language prompts. Temporary answers were not sent to an employer or saved to a profile. This is local with fixtures, not the protected Preview rehearsal above, general ATS support, or a Q3 score increase.
+
 ## Ten-minute presentation
 
-| Time | Show |
-|---|---|
-| 0–1 min | Why an unsupported answer is worse than a blank one. |
-| 1–5 min | The signed-in before/after/removal sequence above, or the clearly labelled offline replay. |
-| 5–7 min | The [campaign simulation](CONVERSATIONAL_DEMO_RUNBOOK.md) if rehearsed on your build. Otherwise show the [offline approval test](../evaluation/outreach/pilot.integration.test.ts): a retry reuses one receipt, with zero sends and zero scheduled jobs. |
-| 7–10 min | The evaluation below. Explain why a useful draft is not a completed required answer. |
+Use the [Turkish recording script](CLASS_RECORDING_TR.md) for the full run. The [four-minute project-draft walkthrough](CLASS_DEMO_RUNBOOK.md) is a separate exercise from the applicant-confirmation and campaign checks.
 
 ## Evaluation readout
 
@@ -82,7 +81,7 @@ The script replays the earlier synthetic Q1 baseline and verifies the newer pinn
 | R4 Job store | Public feed discovery | Complete ingestion/history and published Q1 gold corpus based on this evaluation |
 | R5 Contact/channel | Source-linked pilot claims and fail-closed unsupported claims | General validated contact discovery |
 | R6 Campaign | Idempotent dry-run receipt and [synthetic lost-response recovery](OUTREACH_CAMPAIGN_DRY_RUN.md#failure-boundary-response-lost-after-commit): one audit, no queued jobs | Live dispatch, provider-event ingestion, delivery deduplication and the cancellation latency target |
-| R7 Applications | Static discovery and exact approved-value preparation | Full browser automation or 85% accuracy |
+| R7 Applications | Static discovery, exact approved-value preparation, and page-local applicant confirmation on supported Greenhouse prompts | Full browser automation, general prompt coverage or 85% accuracy |
 | R8 Safety | Known local sign-in/ownership checks, review-only application and outreach paths | Completed production security assessment |
 
 ## Remaining proposal gates
