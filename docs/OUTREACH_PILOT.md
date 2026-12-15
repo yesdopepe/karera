@@ -1,6 +1,6 @@
 # Signed-in outreach pilot
 
-This is the first dry-run milestone of [issue #1](https://github.com/yesdopepe/karera/issues/1), not the controlled Gmail send. Use the protected Preview or a local test database. The public classroom simulation at `/demo` is separate.
+This is the first dry-run milestone of [issue #1](https://github.com/yesdopepe/karera/issues/1), not the controlled Gmail send. Use the protected Preview or a local test database.
 
 1. Sign in to a test account and open **Outreach pilot** from **Your account**.
 2. Select **Create sample draft**. The app saves a pending review with the fixed `example.com` test recipient. Read the draft and its official ikas developer reference.

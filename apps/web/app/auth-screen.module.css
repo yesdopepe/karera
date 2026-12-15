@@ -32,7 +32,6 @@
 .intro .eyebrow { color: #d5ccff; }
 .intro h1 { max-width: 13ch; margin: .25em 0; font-size: clamp(2.3rem, 4.7vw, 4.75rem); line-height: 1.02; letter-spacing: -.06em; }
 .intro p:not(.eyebrow) { max-width: 36ch; color: #e7e2f5; line-height: 1.65; }
-.secondaryLink { align-self: flex-start; color: #eee9ff; font-weight: 650; text-underline-offset: .24em; }
 
 .panel { display: grid; align-items: center; padding: clamp(1.5rem, 6vw, 6rem); }
 .formWrap { width: 100%; max-width: 25rem; justify-self: center; }
@@ -55,6 +54,7 @@
 .primary, .linkButton { font: inherit; cursor: pointer; }
 .primary {
   display: inline-block;
+  text-decoration: none;
   border: 1px solid #5140af;
   border-radius: .55rem;
   background: #5140af;

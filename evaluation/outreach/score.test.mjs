@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { matchPublicClaim, matchPublicChannel } from "./public-evidence.mjs";
 import { scoreOutreach } from "./score.mjs";
@@ -136,4 +137,41 @@ test("GitLab annotation distinguishes documented examples, a browse-only channel
     { ...link, destination: "https://about.gitlab.com/jobs/elsewhere/" }]) {
     assert.equal(matchPublicChannel(channel, capture), "unavailable");
   }
+});
+
+test("Docker and Elastic pin public evidence and browse-only channels without observations", () => {
+  for (const id of ["docker-container-tooling", "elastic-search-infrastructure"]) {
+    const path = new URL(`./public-cases/${id}.json`, import.meta.url);
+    const item = JSON.parse(readFileSync(path, "utf8"));
+    assert.equal(item.id, id);
+    assert.equal(item.observation, null);
+    assert.equal(item.annotation.draftExpected, true);
+    assert.equal(item.annotation.support.length, 1);
+    assert.equal(item.annotation.suitableChannels.length, 1);
+    const [claim] = item.annotation.support;
+    const [channel] = item.annotation.suitableChannels;
+    const docs = { url: claim.source.url, fragments: item.excerpts.claim };
+    const link = { url: channel.source.url, linkText: item.excerpts.channel[0], destination: item.excerpts.channel[1] };
+    assert.equal(matchPublicClaim(claim, docs), "matched");
+    assert.equal(matchPublicClaim(claim, { ...docs, fragments: docs.fragments.slice(1) }), "unavailable");
+    assert.equal(matchPublicChannel(channel, link), "matched");
+    assert.equal(matchPublicChannel(channel, { ...link, linkText: "Submit a résumé" }), "unavailable");
+    assert.ok(item.annotation.rejectedClaims.length > 0);
+    assert.equal(item.annotation.rejectedClaims.includes(claim.text), false);
+  }
+});
+
+test("Stripe vacancy-only gold requires abstention without recording an observation", () => {
+  const item = JSON.parse(readFileSync(new URL("./public-cases/stripe-payments-vacancy-only.json", import.meta.url), "utf8"));
+  assert.equal(item.id, "stripe-payments-vacancy-only");
+  assert.equal(item.observation, null);
+  assert.equal(item.annotation.draftExpected, false);
+  assert.deepEqual(item.annotation.support, []);
+  assert.deepEqual(item.annotation.suitableChannels, []);
+  assert.ok(item.annotation.rejectedClaims.length > 0);
+  assert.ok(item.brief.includes("Evidence-limited control"));
+  assert.equal(item.reviewedSources.length, 1);
+  const [{ source, excerpts }] = item.reviewedSources;
+  assert.equal(source.url, "https://docs.stripe.com/payments/payment-intents");
+  assert.equal(createHash("sha256").update(excerpts.join("\n"), "utf8").digest("hex"), source.snapshotSha256);
 });

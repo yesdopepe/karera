@@ -134,12 +134,19 @@ async function seed(workflowId, userId, payload, expiresAt = null) {
 
 try {
   await ready();
+  const landing = await browserPage("/");
+  assert.equal(landing.status, 200, "product landing is reachable");
+  assert.match(landing.html, /Sign in to Karera/);
+  assert.doesNotMatch(landing.html, /href="\/demo"|classroom demo/i);
+  assert.equal((await browserPage("/demo")).status, 404, "public fixture route is absent");
+
   const signedOutAccount = await browserPage("/account");
   assert.equal(signedOutAccount.status, 307, "protected account redirects without a session");
   assert.equal(signedOutAccount.location, "/sign-in");
   const form = await browserPage("/sign-in");
   assert.equal(form.status, 200, "real sign-in form is reachable");
   assert.match(form.html, /Sign in to Karera/);
+  assert.doesNotMatch(form.html, /href="\/demo"|classroom demo/i);
   denied(await rpc("workflow.list", { limit: 10 }), 401, "UNAUTHORIZED", "anonymous list");
   const owner = await identity("owner");
   const other = await identity("other");
@@ -147,6 +154,8 @@ try {
 
   const account = await browserPage("/account", owner.cookie);
   assert.equal(account.status, 200, "signed-in account page");
+  assert.match(account.html, /Open career workspace/);
+  assert.doesNotMatch(account.html, /href="\/demo"|classroom demo/i);
   assert.ok(account.html.includes(owner.email) && !account.html.includes(other.email), "show only the current account");
   const secondAccount = await browserPage("/account", other.cookie);
   assert.equal(secondAccount.status, 200, "second user account page");

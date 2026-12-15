@@ -1,0 +1,57 @@
+{
+  "id": "elastic-search-infrastructure",
+  "annotation": {
+    "company": "Elastic",
+    "role": "Search infrastructure engineering",
+    "draftExpected": true,
+    "support": [
+      {
+        "text": "Elastic describes Elasticsearch as a distributed search and analytics engine.",
+        "source": {
+          "url": "https://www.elastic.co/elasticsearch",
+          "capturedAt": "2026-12-15T21:30:36Z",
+          "snapshotSha256": "4108e73bbdefbc9926060e5c3bdfa17f9740db1310cd2d7fa56d94069e4fb42e"
+        },
+        "evidenceSha256": [
+          "31c819b24cf3c3c7cde022ff83007ff54b8e9087780f230a68e08fd47ed569e4",
+          "ef62f6295f01c1dde0c33fb79e2ca732ea11c98327c6ab0a2f48023ded964714"
+        ]
+      }
+    ],
+    "suitableChannels": [
+      {
+        "id": "elastic-careers",
+        "url": "https://www.elastic.co/careers",
+        "source": {
+          "url": "https://www.elastic.co/about/",
+          "capturedAt": "2026-12-15T21:30:36Z",
+          "snapshotSha256": "2925f5056c4b57a338181b280bac5568056c2ddf86ba05bac445af99f040641a"
+        },
+        "verification": "linked-from-official-site",
+        "reason": "Elastic’s company page links to its careers page, which offers a public way to browse positions. This is not a hiring contact."
+      }
+    ],
+    "rejectedClaims": [
+      "Elastic has a current junior search infrastructure vacancy in Türkiye.",
+      "Elasticsearch guarantees instantaneous responses for all queries.",
+      "Elastic’s search infrastructure team has invited unsolicited messages."
+    ]
+  },
+  "excerpts": {
+    "claim": [
+      "Elasticsearch",
+      "distributed search and analytics engine"
+    ],
+    "channel": [
+      "Join Elastic",
+      "https://www.elastic.co/careers"
+    ]
+  },
+  "unknowns": [
+    "Current vacancy for the target role",
+    "Location and seniority eligibility",
+    "Recruiter or mailbox",
+    "Permission to contact"
+  ],
+  "observation": null
+}
