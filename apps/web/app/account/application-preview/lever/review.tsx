@@ -4,6 +4,7 @@ import { getServerSession } from "@/server/auth/session";
 import { getLeverApplicationForm } from "@/server/leads/lever-form";
 import { getLeverPosting } from "@/server/leads/public-leads";
 
+import { RegisterActiveApplication } from "../../assistant/active-application-context";
 import { ApplicationReviewFrame, ReviewProfileLink } from "../review-frame";
 import { CopyAnswer } from "../copy-answer";
 import styles from "../greenhouse/greenhouse.module.css";
@@ -11,7 +12,7 @@ import { getApprovedApplicationContact } from "../profile/persistence";
 import { buildLeverContactChecklist } from "./contact-checklist";
 import { buildLeverFormReview } from "./form-review";
 
-export async function LeverReview({ board, jobId, workspace = false }: { board: string; jobId: string; workspace?: boolean }) {
+export async function LeverReview({ board, jobId, workspace = false, activeScope }: { board: string; jobId: string; workspace?: boolean; activeScope?: string }) {
   const session = await getServerSession();
   if (!session) redirect("/sign-in");
 
@@ -30,6 +31,14 @@ export async function LeverReview({ board, jobId, workspace = false }: { board: 
     <ApplicationReviewFrame titleId="lever-review-title" navigationLabel="Application preparation navigation" workspace={workspace}>
       {result.status === "ready" ? (
         <>
+          {activeScope && <RegisterActiveApplication scope={activeScope} title={result.posting.title}
+            progress={review ? {
+              ready: review.ready,
+              required: review.answers.filter(answer => answer.requiredness === "required").length,
+              confirmed: 0,
+              outstanding: review.requiredOutstanding,
+              unverified: review.unverifiedCount,
+            } : null} />}
           <header className={styles.hero}>
             <p className={styles.eyebrow}>Lever preparation · Verified public posting</p>
             <Title id="lever-review-title">{result.posting.title}</Title>

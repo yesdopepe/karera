@@ -8,6 +8,7 @@ import { applicationRunsAvailable } from "@/server/assistant/runs/runtime";
 import { savedChatIsAvailable } from "@/server/assistant/saved-db";
 import { getServerSession } from "@/server/auth/session";
 
+import { ActiveApplicationProvider } from "./active-application-context";
 import { Conversation } from "./conversation";
 import styles from "./assistant.module.css";
 import { workspaceHref } from "./workspace-href";
@@ -44,10 +45,12 @@ export default async function AssistantLayout({ children }: { children: ReactNod
           <Link href={workspaceHref("outreach")} prefetch={false}>Outreach</Link>
           <Link href={workspaceHref("profile")} prefetch={false}>Profile</Link>
         </nav>
-        <div id="career-conversation" className={styles.workspaceAnchor}>
-          <Conversation externalProvider={externalProvider} canSaveChat={canSaveChat} canRunTasks={canRunTasks} />
-        </div>
-        {children}
+        <ActiveApplicationProvider>
+          <div id="career-conversation" className={styles.workspaceAnchor}>
+            <Conversation externalProvider={externalProvider} canSaveChat={canSaveChat} canRunTasks={canRunTasks} />
+          </div>
+          {children}
+        </ActiveApplicationProvider>
       </div>
     </main>
   );

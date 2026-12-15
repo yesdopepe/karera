@@ -11,7 +11,7 @@ describe("assistant review activity", () => {
     expect(review("/account/application-preview/greenhouse/8771512002")).toMatchObject({
       kind: "application", title: "Application preview", note: expect.stringContaining("Nothing has been submitted"),
     });
-    expect(review("/account/application-preview")?.note).toMatch(/Review sample answers/);
+    expect(review("/account/application-preview")?.note).toMatch(/Choose an opening/);
   });
 
   it("describes a search as a link, not a claimed result", () => {

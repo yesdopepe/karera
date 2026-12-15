@@ -26,7 +26,7 @@ const empty = {
   },
 };
 
-export async function GreenhouseReview({ jobId, workspace = false }: { jobId: string; workspace?: boolean }) {
+export async function GreenhouseReview({ jobId, workspace = false, activeScope }: { jobId: string; workspace?: boolean; activeScope?: string }) {
   const session = await getServerSession();
   if (!session) redirect("/sign-in");
 
@@ -59,7 +59,8 @@ export async function GreenhouseReview({ jobId, workspace = false }: { jobId: st
             <ExperienceReview draft={experienceDryRun(cvFacts)} workspace={workspace} />}
           {result.coreMetadataUnavailable &&
             <p>Greenhouse published additional questions but didn’t provide the main question list. Check the official form for the rest.</p>}
-          <ContactReview questions={result.questions} approvedContact={approved?.contact ?? null} approvedWork={cvFacts} officialUrl={result.url} ownerId={session.user.id} workspace={workspace} />
+          <ContactReview questions={result.questions} approvedContact={approved?.contact ?? null} approvedWork={cvFacts} officialUrl={result.url} ownerId={session.user.id} workspace={workspace}
+            activeJob={activeScope ? { scope: activeScope, title: result.title, partial: result.coreMetadataUnavailable === true } : undefined} />
         </>
       ) : (
         <header className={styles.hero}>

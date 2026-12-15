@@ -186,13 +186,13 @@ try {
   assert.equal(guestFiller.status, 307, "application filler is protected");
   assert.equal(guestFiller.location, "/sign-in");
   const filler = await browserPage("/account/application-preview", owner.cookie);
-  assert.equal(filler.status, 200);
-  assert.match(filler.html, /Review sample answers/);
-  assert.match(filler.html, /ada.sample@example.com/);
-  assert.ok(!filler.html.includes(owner.email), "fixture must not use account details");
-  assert.match(filler.html, /Needs manual input/);
-  assert.doesNotMatch(filler.html, /type="submit"/);
-  console.log("PASS signed-in application preview, sample-only values, manual fields and no submission control");
+  assert.equal(filler.status, 307, "old sample route leads to real applications");
+  assert.equal(filler.location, "/account/assistant");
+  const realEntry = await browserPage("/account/assistant?review=application", owner.cookie);
+  assert.equal(realEntry.status, 200);
+  assert.match(realEntry.html, /Choose an opening from the job results/);
+  assert.doesNotMatch(realEntry.html, /Review sample answers|ada\.sample@example\.com/);
+  console.log("PASS signed-in application entry has no example profile");
 
   const workflow = success(await rpc("workflow.create", { type: "outreach", initialState: { fixture: true } }, owner.cookie, true), "create outreach workflow");
   const lookup = { workflowId: workflow.id };
@@ -619,7 +619,7 @@ try {
     ["application&job=6543219870", /Application questions/],
     ["application&board=getmidas&job=5934d4a2-14d7-4056-a336-b470b60df581", /Product Analyst \(Lever HTTP fixture\)/],
     ["profile", /Approve details for application previews/],
-    ["outreach", /Outreach pilot/],
+    ["outreach", /Check official company evidence/],
   ];
   for (const [view, heading] of workspacePanes) {
     const path = `/account/assistant?review=${view}`;

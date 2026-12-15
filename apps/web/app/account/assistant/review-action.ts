@@ -12,7 +12,7 @@ export function describeReview(handoff: AssistantHandoff): ReviewAction | null {
     return { kind: "application", title: "Application preview", note: "Check your answers and any required fields. Nothing has been submitted." };
   }
   if (href === "/account/application-preview") {
-    return { kind: "application", title: "Application review", note: "Review sample answers or find a live Greenhouse posting." };
+    return { kind: "application", title: "Application review", note: "Choose an opening from the job results to review its application." };
   }
   if (href.startsWith("/account/leads?") && new URLSearchParams(href.slice("/account/leads?".length)).get("search") === "1") {
     return { kind: "search", title: "Job search", note: "Open the search to see the listings and their sources." };

@@ -34,13 +34,14 @@ function FilledValue({ answer, labelId }: { answer: Extract<Answer, { state: "re
     value={value} readOnly autoComplete="off" />;
 }
 
-export function ContactReview({ questions, approvedContact, approvedWork, officialUrl, ownerId, workspace = false }: {
+export function ContactReview({ questions, approvedContact, approvedWork, officialUrl, ownerId, workspace = false, activeJob }: {
   questions: Array<ApplicationQuestion & EmployerAnswerQuestion>;
   approvedContact: ApplicationDraft | null;
   approvedWork: ApprovedCvFacts | null;
   officialUrl: string;
   ownerId: string;
   workspace?: boolean;
+  activeJob?: { scope: string; title: string; partial: boolean };
 }) {
   const { answers, ready, requiredOutstanding } = buildReview(questions, approvedContact ?? blankDraft);
 
@@ -74,7 +75,8 @@ export function ContactReview({ questions, approvedContact, approvedWork, offici
       <section aria-labelledby="live-questions-heading">
         <div className={styles.questionsHeader}>
           <h2 id="live-questions-heading">Application questions</h2>
-          <ApplicantReviewProgress ready={ready} requiredOutstanding={requiredOutstanding} unverified={unverified} />
+          <ApplicantReviewProgress ready={ready} requiredOutstanding={requiredOutstanding} unverified={unverified}
+            required={answers.filter(answer => answer.required && !answer.requirementUnverified).length} activeJob={activeJob} />
           {drafts.length > 0 && <p>
             <a href={`#greenhouse-review-${drafts[0][0]}`}>{drafts.length === 1 ? "Review 1 project draft" : `Review ${drafts.length} project drafts`}</a>
             {" "}· Drafts don’t count as auto-filled answers.
