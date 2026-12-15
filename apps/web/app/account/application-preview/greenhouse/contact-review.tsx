@@ -7,7 +7,9 @@ import { blankDraft, buildReview, applicationFields, type Answer, type Applicati
 import { reviewEmployerProject, type EmployerAnswerQuestion } from "./employer-answer";
 import { EmployerAnswerReview } from "./employer-answer-review";
 import styles from "./greenhouse.module.css";
-import { ApplicantGuidance } from "./applicant-guidance";
+import {
+  ApplicantGuidance, ApplicantReviewProgress, ApplicantReviewSession, GuidedQuestionNote, GuidedQuestionStatus,
+} from "./applicant-guidance";
 import { selectApplicantPrompts } from "./applicant-prompts";
 import { RecheckQuestions } from "./recheck-questions";
 
@@ -42,6 +44,7 @@ export function ContactReview({ questions, approvedContact, approvedWork, offici
   const { answers, ready, requiredOutstanding } = buildReview(questions, approvedContact ?? blankDraft);
 
   const prompts = selectApplicantPrompts(answers);
+  const guidedIds = new Set(prompts.map(prompt => prompt.id));
   const scope = createHash("sha256").update(JSON.stringify([ownerId, officialUrl, questions, prompts])).digest("hex");
   const unverified = answers.filter((answer) => answer.requirementUnverified).length;
   // Keep drafts distinct from confirmed field matches. Evidence is derived on
@@ -51,7 +54,7 @@ export function ContactReview({ questions, approvedContact, approvedWork, offici
   const drafts = [...projects].filter(([, review]) => review.state === "draft");
 
   return (
-    <>
+    <ApplicantReviewSession key={scope}>
       <section className={styles.details} aria-labelledby="contact-profile-heading">
         <div className={styles.sectionHeader}>
           <div>
@@ -65,12 +68,12 @@ export function ContactReview({ questions, approvedContact, approvedWork, offici
           </Link>
         </div>
       </section>
-      {requiredOutstanding > 0 && <ApplicantGuidance key={scope} prompts={prompts}
+      {requiredOutstanding > 0 && <ApplicantGuidance prompts={prompts}
         outsideCount={requiredOutstanding - prompts.length} officialUrl={officialUrl} />}
       <section aria-labelledby="live-questions-heading">
         <div className={styles.questionsHeader}>
           <h2 id="live-questions-heading">Application questions</h2>
-          <p>{ready} auto-filled · {requiredOutstanding} required {requiredOutstanding === 1 ? "question needs" : "questions need"} attention{unverified ? ` · ${unverified} requirements to verify on Greenhouse` : ""}</p>
+          <ApplicantReviewProgress ready={ready} requiredOutstanding={requiredOutstanding} unverified={unverified} />
           {drafts.length > 0 && <p>
             <a href={`#greenhouse-review-${drafts[0][0]}`}>{drafts.length === 1 ? "Review 1 project draft" : `Review ${drafts.length} project drafts`}</a>
             {" "}· Drafts don’t count as auto-filled answers.
@@ -81,12 +84,14 @@ export function ContactReview({ questions, approvedContact, approvedWork, offici
         <ol className={styles.questions}>
           {answers.map((answer) => {
             const project = projects.get(answer.id);
+            const guided = guidedIds.has(answer.id);
             return (
               <li className={styles.question} key={answer.id}>
                 <div className={styles.questionHeader}>
                   <h3 id={`greenhouse-review-${answer.id}`}>{answer.label}</h3>
                   {project?.state === "draft"
                     ? <span className={styles.projectBadge}>Draft for review</span>
+                    : guided ? <GuidedQuestionStatus id={answer.id} />
                     : <span className={styles[answer.state]}>{states[answer.state]}</span>}
                 </div>
                 <p className={styles.requirement}>
@@ -99,12 +104,13 @@ export function ContactReview({ questions, approvedContact, approvedWork, offici
                     <FilledValue answer={answer} labelId={`greenhouse-review-${answer.id}`} />
                     <CopyAnswer key={answer.value} label={answer.label} value={answer.value} />
                   </div>
-                ) : project ? <EmployerAnswerReview review={project} /> : <p>{answer.note}</p>}
+                ) : project ? <EmployerAnswerReview review={project} /> : guided
+                  ? <GuidedQuestionNote id={answer.id} /> : <p>{answer.note}</p>}
               </li>
             );
           })}
         </ol>
       </section>
-    </>
+    </ApplicantReviewSession>
   );
 }
