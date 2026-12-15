@@ -17,11 +17,24 @@ export function expectedMigrations() {
 }
 
 // Independent pins are required. Never infer them from the deployment being audited.
+const vercelHostname = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.vercel\.app$/;
+
+function previewHosts(env) {
+  const deploymentHost = env.KARERA_EXPECTED_PREVIEW_DEPLOYMENT_HOST;
+  const branchHost = env.KARERA_EXPECTED_PREVIEW_BRANCH_HOST;
+  if (env.VERCEL !== "1" || env.VERCEL_ENV !== "preview" || env.VERCEL_TARGET_ENV !== "preview"
+    || !vercelHostname.test(deploymentHost ?? "") || deploymentHost !== env.VERCEL_URL
+    || !vercelHostname.test(branchHost ?? "") || branchHost !== env.VERCEL_BRANCH_URL
+    || !branchHost.includes("-git-") || branchHost === deploymentHost) throw new Error();
+  return { deploymentHost, branchHost };
+}
+
 export async function previewConnection(env) {
+  previewHosts(env);
   const branch = env.KARERA_EXPECTED_PREVIEW_BRANCH;
   const sha = env.KARERA_EXPECTED_PREVIEW_SHA;
   const ref = env.KARERA_EXPECTED_PREVIEW_PROJECT_REF;
-  if (env.VERCEL_ENV !== "preview" || !branch?.trim() || branch !== env.VERCEL_GIT_COMMIT_REF
+  if (!branch?.trim() || branch !== env.VERCEL_GIT_COMMIT_REF
     || !/^[0-9a-f]{40}$/.test(sha ?? "") || sha !== env.VERCEL_GIT_COMMIT_SHA
     || !/^[a-z0-9]{20}$/.test(ref ?? "")) throw new Error();
 
@@ -68,14 +81,16 @@ export async function inspectLedger(client, expected) {
 
 export async function authEvidence() {
   try {
+    const { deploymentHost, branchHost } = previewHosts(process.env);
     const { getAuthRuntimeConfig } = await import("../server/auth/config.ts");
     const { trustedOrigins } = getAuthRuntimeConfig();
-    const host = process.env.VERCEL_URL?.trim().toLowerCase() ?? "";
-    const authAcceptsDeploymentOrigin = /^[a-z0-9-]+\.vercel\.app$/.test(host)
-      && trustedOrigins.includes("https://" + host);
-    return { authConfigValid: true, authAcceptsDeploymentOrigin };
+    return {
+      authConfigValid: true,
+      authAcceptsDeploymentOrigin: trustedOrigins.includes("https://" + deploymentHost),
+      authAcceptsBranchOrigin: trustedOrigins.includes("https://" + branchHost),
+    };
   } catch {
-    return { authConfigValid: false, authAcceptsDeploymentOrigin: false };
+    return { authConfigValid: false, authAcceptsDeploymentOrigin: false, authAcceptsBranchOrigin: false };
   }
 }
 
@@ -101,5 +116,5 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   const auth = config ? await authEvidence() : {};
   const result = config ? await audit(config).catch(() => null) : null;
   console.log(JSON.stringify({ ...auth, ...(result ?? { verified: false, exact: false }) }));
-  if (!result?.exact || !auth.authAcceptsDeploymentOrigin) process.exitCode = 1;
+  if (!result?.exact || !auth.authAcceptsDeploymentOrigin || !auth.authAcceptsBranchOrigin) process.exitCode = 1;
 }

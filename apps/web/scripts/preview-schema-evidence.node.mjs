@@ -12,7 +12,13 @@ const testURL = (host, user) => {
   return url.href;
 };
 const env = {
+  VERCEL: "1",
   VERCEL_ENV: "preview",
+  VERCEL_TARGET_ENV: "preview",
+  KARERA_EXPECTED_PREVIEW_DEPLOYMENT_HOST: "current.vercel.app",
+  VERCEL_URL: "current.vercel.app",
+  KARERA_EXPECTED_PREVIEW_BRANCH_HOST: "karera-git-feat-evidence.vercel.app",
+  VERCEL_BRANCH_URL: "karera-git-feat-evidence.vercel.app",
   KARERA_EXPECTED_PREVIEW_BRANCH: "feat/evidence",
   VERCEL_GIT_COMMIT_REF: "feat/evidence",
   KARERA_EXPECTED_PREVIEW_SHA: "c".repeat(40),
@@ -29,7 +35,14 @@ test("only pinned Preview with a matching direct or pooled TLS connection", asyn
   });
   assert.equal(direct.ssl.rejectUnauthorized, true);
   for (const changes of [
-    { VERCEL_ENV: "production" }, { VERCEL_ENV: undefined },
+    { VERCEL: undefined }, { VERCEL_ENV: "production" }, { VERCEL_ENV: undefined },
+    { VERCEL_TARGET_ENV: undefined }, { VERCEL_TARGET_ENV: "production" }, { VERCEL_TARGET_ENV: "custom-staging" },
+    { VERCEL_URL: undefined }, { VERCEL_URL: "different.vercel.app" },
+    { KARERA_EXPECTED_PREVIEW_DEPLOYMENT_HOST: undefined },
+    { VERCEL_BRANCH_URL: undefined }, { VERCEL_BRANCH_URL: "different-git-branch.vercel.app" },
+    { KARERA_EXPECTED_PREVIEW_BRANCH_HOST: undefined },
+    { VERCEL_BRANCH_URL: "current.vercel.app", KARERA_EXPECTED_PREVIEW_BRANCH_HOST: "current.vercel.app" },
+    { VERCEL_URL: env.VERCEL_BRANCH_URL, KARERA_EXPECTED_PREVIEW_DEPLOYMENT_HOST: env.VERCEL_BRANCH_URL },
     { VERCEL_GIT_COMMIT_REF: "main" }, { KARERA_EXPECTED_PREVIEW_BRANCH: undefined },
     { VERCEL_GIT_COMMIT_SHA: "d".repeat(40) }, { KARERA_EXPECTED_PREVIEW_SHA: undefined },
     { KARERA_EXPECTED_PREVIEW_SHA: "abc", VERCEL_GIT_COMMIT_SHA: "abc" },
@@ -43,6 +56,19 @@ test("only pinned Preview with a matching direct or pooled TLS connection", asyn
     { DATABASE_URL: env.DATABASE_URL.replace(":fixture", "") },
     { DATABASE_URL: "postgresql://postgres:fixture@localhost/postgres" },
   ]) await assert.rejects(previewConnection({ ...env, ...changes }));
+
+  for (const host of [
+    "https://karera-git-feat-evidence.vercel.app",
+    "karera-git-feat-evidence.vercel.app/sign-in",
+    "karera-git-feat-evidence.vercel.app?x=1",
+    "karera-git-feat-evidence.vercel.app:443",
+    "karera-git-feat-evidence.vercel.app.example.invalid",
+    "karera-git-feat-evidence.vercel.app.",
+    "KARERA-git-feat-evidence.vercel.app",
+    "karera-evidence.vercel.app",
+  ]) await assert.rejects(previewConnection({
+    ...env, VERCEL_BRANCH_URL: host, KARERA_EXPECTED_PREVIEW_BRANCH_HOST: host,
+  }));
 });
 
 test("compare journal bytes by timestamp, exposing only name and status", () => {
@@ -100,22 +126,28 @@ test("unsafe invocation exits nonzero with redacted output only", () => {
   assert.deepEqual(JSON.parse(result.stdout), { verified: false, exact: false });
 });
 
-test("auth checks use actual runtime precedence and explicit additional origins", () => {
-  for (const [changes, valid, accepts] of [
-    [{}, true, true],
-    [{ BETTER_AUTH_URL: "https://previous.vercel.app" }, true, false],
-    [{ NEXT_PUBLIC_APP_URL: "https://previous.vercel.app", AUTH_TRUSTED_ORIGINS: "https://current.vercel.app" }, true, true],
-    [{ BETTER_AUTH_SECRET: "" }, false, false],
-    [{ BETTER_AUTH_URL: "not-an-origin" }, false, false],
-    [{ VERCEL_URL: "" }, true, false],
+test("auth checks both pinned origins using actual config precedence", () => {
+  for (const [changes, valid, acceptsDeployment, acceptsBranch] of [
+    [{}, true, true, true],
+    [{ BETTER_AUTH_URL: "https://previous.vercel.app" }, true, false, true],
+    [{ BETTER_AUTH_URL: "https://" + env.VERCEL_BRANCH_URL }, true, false, true],
+    [{ NEXT_PUBLIC_APP_URL: "https://previous.vercel.app", AUTH_TRUSTED_ORIGINS: "https://current.vercel.app" }, true, true, true],
+    [{ BETTER_AUTH_SECRET: "" }, false, false, false],
+    [{ BETTER_AUTH_URL: "not-an-origin" }, false, false, false],
+    [{ VERCEL_URL: "" }, false, false, false],
+    [{ VERCEL_BRANCH_URL: "", AUTH_TRUSTED_ORIGINS: "https://" + env.VERCEL_BRANCH_URL }, false, false, false],
   ]) {
     const result = spawnSync(process.execPath, ["--import", "tsx", "--input-type=module", "-e",
       'import { authEvidence } from "./scripts/preview-schema-evidence.mjs"; console.log(JSON.stringify(await authEvidence()));'], {
       cwd: new URL("../", import.meta.url), encoding: "utf8",
-      env: { ...env, VERCEL: "1", VERCEL_URL: "current.vercel.app", BETTER_AUTH_SECRET: "x".repeat(32), ...changes },
+      env: { ...env, BETTER_AUTH_SECRET: "x".repeat(32), ...changes },
     });
     assert.equal(result.status, 0);
     assert.equal(result.stderr, "");
-    assert.deepEqual(JSON.parse(result.stdout), { authConfigValid: valid, authAcceptsDeploymentOrigin: accepts });
+    assert.deepEqual(JSON.parse(result.stdout), {
+      authConfigValid: valid,
+      authAcceptsDeploymentOrigin: acceptsDeployment,
+      authAcceptsBranchOrigin: acceptsBranch,
+    });
   }
 });

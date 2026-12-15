@@ -9,15 +9,26 @@ From `apps/web` after the frozen workspace install:
 - Offline tests: `node --import tsx --test scripts/preview-schema-evidence.node.mjs`.
 - Authorized Preview only: `node --import tsx scripts/preview-schema-evidence.mjs`.
 
-The runner must already have Vercel Preview system variables (including
-`VERCEL_ENV`, `VERCEL_GIT_COMMIT_REF`, `VERCEL_GIT_COMMIT_SHA`, `VERCEL_URL`),
-runtime auth configuration and the runtime `DATABASE_URL`. Independently pin
-`KARERA_EXPECTED_PREVIEW_BRANCH`, `KARERA_EXPECTED_PREVIEW_SHA` (full commit), and
-`KARERA_EXPECTED_PREVIEW_PROJECT_REF` from the reviewed PR and dedicated test
-project settings. Never derive pins from the values under test or override
-Vercel's system variables. The check rejects non-Preview, mismatched pins, and
-nonmatching Supabase hosts, users, database names or ports. It uses the runtime
-TLS parser, never the migration URL.
+The runner must already have [Vercel system variables](https://vercel.com/docs/environment-variables/system-environment-variables)
+(`VERCEL`, `VERCEL_ENV`, `VERCEL_TARGET_ENV`, `VERCEL_GIT_COMMIT_REF`,
+`VERCEL_GIT_COMMIT_SHA`, `VERCEL_URL`, and `VERCEL_BRANCH_URL`), runtime auth
+configuration and the runtime `DATABASE_URL`. Both Vercel environment fields
+must be the built-in `preview`, not a custom environment. Set non-secret pins
+independently:
+
+| Pin | Source |
+| --- | --- |
+| `KARERA_EXPECTED_PREVIEW_BRANCH` and `KARERA_EXPECTED_PREVIEW_SHA` | Reviewed Git branch and full deployed commit. |
+| `KARERA_EXPECTED_PREVIEW_DEPLOYMENT_HOST` | The exact unique hostname of that commit's Ready deployment in the authorized Vercel project. |
+| `KARERA_EXPECTED_PREVIEW_BRANCH_HOST` | The exact approved stable Git branch alias. Check in Vercel that this alias currently points to the same deployment before running. |
+| `KARERA_EXPECTED_PREVIEW_PROJECT_REF` | Dedicated Supabase test project settings. |
+
+Give the two Vercel pins as distinct bare lowercase hostnames, not URLs,
+paths or ports. Never derive the pins from the values under test or override
+Vercel's system variables. The diagnostic rejects non-Preview executions,
+missing or mismatched branch, commit and hostname pins, and nonmatching
+Supabase hosts, users, database names or ports. It uses the runtime TLS
+parser, never the migration URL.
 
 The query reads only the Drizzle ledger in a read-only transaction with a
 three-second statement timeout and rollback. `verified: false` means the target
@@ -29,9 +40,12 @@ edit can explain a difference. Investigate separately; do not rewrite the
 ledger or rerun migrations from this result.
 
 `authConfigValid` means the app's config parser succeeded;
-`authAcceptsDeploymentOrigin` checks the unique deployment URL against its
-trusted origins. These fields are omitted on target rejection. A zero exit
-requires exact ledger and origin checks. This does not prove schema integrity,
-browser access, or a signed-in session. Rehearse separately through normal
-Vercel protection with an existing synthetic test account, visit the assistant,
-refresh and sign out. No employer submissions, email, or real profiles.
+`authAcceptsDeploymentOrigin` and `authAcceptsBranchOrigin` check that parser's
+trusted origins for the exact unique and stable HTTPS origins, respectively.
+These fields are omitted if the target is rejected. A zero exit requires the
+exact ledger and both origin checks. This diagnostic does not request either
+hostname, so it cannot show where the alias actually routes or prove schema
+integrity, browser access, or a signed-in session. Rehearse separately through
+normal Vercel protection at the approved stable alias with an existing synthetic
+test account: sign in, visit the assistant, refresh and sign out. No employer
+submissions, email, or real profiles.
