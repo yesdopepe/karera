@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { getServerSession } from "@/server/auth/session";
 
+import { AuthScreenHeader } from "../auth-screen-header";
 import styles from "../auth-screen.module.css";
-import { ChatThemeButton } from "../chat-theme";
 import { AuthForm } from "./auth-form";
 
 export const dynamic = "force-dynamic";
@@ -21,10 +20,7 @@ export default async function SignInPage() {
 
   return (
     <main className={styles.screen}>
-      <header className={styles.top}>
-        <Link href="/" className={styles.brand}>Karera<span>.</span></Link>
-        <ChatThemeButton />
-      </header>
+      <AuthScreenHeader />
       <section aria-labelledby="karera-sign-in-heading">
         <AuthForm />
       </section>

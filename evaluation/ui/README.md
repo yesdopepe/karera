@@ -100,3 +100,12 @@ with the same prerequisites as the onboarding test. The browser check covers laz
 keeping an unsent message, explicit local chat commands, and saving and reopening
 a campaign plan across mobile/desktop and both themes. It disallows outbound
 requests and does not create emails, recipients or scheduled follow-ups.
+
+### Sign-in and account header
+
+Run `KARERA_UI_DISPOSABLE=1 bash evaluation/ui/onboarding-local.sh account-shell`
+to verify the same Karera wordmark and accessible Home link before and after
+sign-in. A fresh synthetic user exercises protected redirects, real signup,
+sign-out, and sign-in in both palettes at 390×844 and 1440×900. The keyboard
+theme switch retains its selection through auth navigation. Set
+`KARERA_UI_EVIDENCE_DIR` for before/after screen comparisons.
