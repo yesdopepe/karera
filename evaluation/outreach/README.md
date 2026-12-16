@@ -201,9 +201,12 @@ pilot**: it does not supply observed runs for any of the 12 proposed cases.
 
 The fixture exporter emits only pinned public company claims and ordered cited
 source fragments. It omits draft subjects, bodies, recipients, profile evidence,
-and other metadata. Unknown or changed claims and ambiguous IDs become
-unavailable. An unsupported app result without independently reviewed control
-evidence is unavailable, not a scored abstention.
+and other metadata. Before export, it checks the structured claim **and** the
+complete rendered subject and body against an independent copy review for both
+topics and tones. Changed copy becomes unavailable even when claim metadata is
+unchanged; no rejected text is exported. Unknown claims and ambiguous IDs also
+become unavailable. An unsupported app result without independently reviewed
+control evidence is unavailable, not a scored abstention.
 
 The existing careers snapshot records the destination, but not separate link
 label and destination fragments. The rehearsal therefore emits no channel
