@@ -35,6 +35,13 @@ class ScoringTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "leakage"):
             score(trace, require_full=False, samples=200)
 
+    def test_candidate_banks_are_arrays_of_pairs_not_strings_or_objects(self):
+        for malformed in ("", {}, ["ab", "cd"], {"ab": ["x", "y"]}, [["a", "b"], "cd"]):
+            trace = demo_trace()
+            trace["seeds"][0]["profiles"][0]["policies"]["fixed_form"]["candidate_pairs"] = malformed
+            with self.subTest(malformed=malformed), self.assertRaisesRegex(ValueError, "candidate pair"):
+                score(trace, require_full=False, samples=200)
+
     def test_rejects_too_short_nonstudy_trace_by_default(self):
         with self.assertRaisesRegex(ValueError, "more than one seed"):
             score(demo_trace(), samples=200)

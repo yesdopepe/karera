@@ -57,7 +57,12 @@ Each policy contains `candidate_pairs: [["j3","j4"]]` (union of every
 considered/exposed job pair across rounds, not just questions asked) and
 `predictions` (ten arrays matching the held-out array order). Sign +1 means
 left wins, -1 means right wins, 0 is tie. The CLI requires multiple seeds and
-ten profiles from each of the five v2 archetypes, per seed.
+ten profiles from each of the five v2 archetypes, per seed. Every profile in
+every seed must use the same held-out job IDs in the same order and orientation,
+including ties. Gold signs can differ by profile. Supply `[]` if an arm saw
+no candidate pairs; otherwise each entry must be an array of two job IDs.
+This structural check cannot establish that the declared draw was frozen before
+collection. Verify it against the private commitment as described below.
 
 [fixture]: https://github.com/yesdopepe/karera/tree/aecbf0c9c0dbf214ef6fa148633fb1f6dc131c70/evaluation/q1
 

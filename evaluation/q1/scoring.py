@@ -47,8 +47,10 @@ def profile_scores(profile):
         # Supply the union of job pairs considered or exposed to this policy at
         # any round, not just the ones ultimately shown.
         candidates = value["candidate_pairs"]
-        bank = {pair_key(pair[0], pair[1]) for pair in candidates if len(pair) == 2}
-        need(all(len(pair) == 2 for pair in candidates), "malformed candidate pair")
+        need(isinstance(candidates, list) and
+             all(isinstance(pair, list) and len(pair) == 2 for pair in candidates),
+             "candidate pairs must be an array of two-ID arrays")
+        bank = {pair_key(left, right) for left, right in candidates}
         need(not bank.intersection(keys), f"{policy}: candidate/held-out leakage")
         predictions = value["predictions"]
         need(len(predictions) == ROUNDS, f"{policy}: expected exactly ten rounds")
@@ -85,6 +87,7 @@ def score(data, *, require_full=True, samples=2000):
         need(bool(data.get("job_corpus_ref")) and bool(data.get("freeform_model_revision")) and
              bool(data.get("eig_candidate_model_revision")), "pin the job corpus and both LLM revisions")
     rows = []
+    held_out_order = None
     for run in runs:
         profiles = run["profiles"]
         pids = [p["profile_id"] for p in profiles]
@@ -95,6 +98,13 @@ def score(data, *, require_full=True, samples=2000):
             need(HASH.fullmatch(run.get("profile_fixture_sha256", "")), "missing pinned profile fixture digest")
         for p in profiles:
             curves, pairs, ties, pred_ties = profile_scores(p)
+            if require_full:
+                # Gold varies by profile, but the evaluator draws one ordered
+                # test bank. A per-profile leakage check alone misses drift.
+                order = [(pair["left"], pair["right"]) for pair in p["held_out_pairs"]]
+                if held_out_order is None:
+                    held_out_order = order
+                need(order == held_out_order, "all profiles and seeds must share the same ordered held-out pairs")
             rows.append({"seed": run["seed"], "id": p["profile_id"], "archetype": p["archetype"],
                          "curves": curves, "auc": {k: auc(curves[k]) for k in POLICIES},
                          "untied_pairs": pairs, "oracle_ties": ties, "prediction_ties": pred_ties})
