@@ -1,0 +1,88 @@
+{
+  "schema": "karera-q2-evidence-status/v1",
+  "scope": "Offline readiness only. Fixture regression counts and public annotation counts are not product scores.",
+  "syntheticRegression": {
+    "source": "offline-preflight.json",
+    "sha256": "1cb7570496cf3371f2ca2322bb0d47bbf808446090124107f24034b4e6928626",
+    "scope": "Synthetic HTML, one company, two templates, one shared careers URL. Not Q2 acceptance.",
+    "supportedCompanyClaims": {
+      "numerator": 2,
+      "denominator": 2
+    },
+    "fullySupportedDrafts": {
+      "numerator": 2,
+      "denominator": 2
+    },
+    "browseOnlyLinkMatches": {
+      "k": 1,
+      "numerator": 2,
+      "denominator": 2
+    }
+  },
+  "publicCandidateAnnotations": {
+    "status": "not-frozen",
+    "cases": 12,
+    "draftEligible": 10,
+    "evidenceLimitedControls": 2,
+    "browseOnlyLabels": 10,
+    "observedAppRuns": 0,
+    "absentAppRuns": 12,
+    "candidateFiles": [
+      {
+        "id": "canonical-ubuntu-core",
+        "sha256": "506eddb58f39262e09e37b3bba27482660fcb50b89458124ba9a53286737f7e5"
+      },
+      {
+        "id": "cloudflare-platform-engineering",
+        "sha256": "ada04db5064cf0aef18e9fc995e7ffc6fb0a924cea04b32cc6eda6e9294a2c05"
+      },
+      {
+        "id": "docker-container-tooling",
+        "sha256": "485d6f1fa3c75f7ccd6de9ed01e3055d08f56707c9a83ed8214da4f681ab3ee7"
+      },
+      {
+        "id": "dropbox-recruiter-contact-only",
+        "sha256": "0e5a76f6196e42884ae716fe228ea470284feff69bc4531eeb4c022fb4e45f9e"
+      },
+      {
+        "id": "elastic-search-infrastructure",
+        "sha256": "b1007ca37fdb64e9ea78527fce90b90a29627be7dbfd0cc79bc0a47b49dc2146"
+      },
+      {
+        "id": "gitlab-build-infrastructure",
+        "sha256": "663528fc468e02cec9c8bfb7c227b6756b6560837913871dfc4cef7a550d8333"
+      },
+      {
+        "id": "grafana-observability",
+        "sha256": "bfdf0550ca67c61dd19762badaad8c9653734ef9b3f494fb6a2a5c8e384c69b8"
+      },
+      {
+        "id": "mongodb-document-data",
+        "sha256": "52c32e2e0cb534fdfbe8483cd57e12b59a9167fe011d12cc62f96494103c15e5"
+      },
+      {
+        "id": "mozilla-firefox-webcompat",
+        "sha256": "24f9d4c0effe94f1882c0c38721fab79fc68783c88ba48a5c6da95f4aa44e007"
+      },
+      {
+        "id": "shopify-commerce-integrations",
+        "sha256": "d3ad2ae5780a7c58ce7f9d37d4690c538a8fd832741e6456d01fb8a1c5fcf43e"
+      },
+      {
+        "id": "stripe-payments-vacancy-only",
+        "sha256": "ffada70be0deca4098b6f391d01837733b0dbee65fa9fa336d754ed4df60d6d7"
+      },
+      {
+        "id": "vercel-deployment-platform",
+        "sha256": "d256b34e6676466dd4f3972c2c57ca72a9ae51d599e59529194e3978ee6e67a4"
+      }
+    ]
+  },
+  "measuredOutcomes": {
+    "companyClaimSupport": null,
+    "browseOnlyHandoffHits": null,
+    "verifiedContactHits": null,
+    "realFirstSendDeduplication": null,
+    "replyOrBounceStopLatency": null
+  }
+}

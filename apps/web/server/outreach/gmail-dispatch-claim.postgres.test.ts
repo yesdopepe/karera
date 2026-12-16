@@ -226,6 +226,40 @@ describe.skipIf(!enabled)("durable Gmail dispatch claim with a fake independent 
     expect(await count(workflowId)).toBe(1);
   });
 
+  it("blocks a worker already waiting behind cancellation and leaves no claim for a fresh worker", async () => {
+    const ref = await seed();
+    const fake = vi.fn<FixtureDispatch>(async () => {
+      await record(ref.workflowId);
+      return { outcome: "accepted", providerMessageId: "unexpected" };
+    });
+    const worker = open();
+    // Each worker pool has one connection, so this identifies the transaction
+    // that will try to reserve the message, not an unrelated waiting session.
+    const { rows: [{ pid }] } = await worker.pool.query<{ pid: number }>("select pg_backend_pid() as pid");
+    const cancel = await observer.connect();
+    const blocked = { outcome: "blocked", reason: "cancelled-before-claim" };
+    const claim = createFixtureDispatchClaim(worker.db, fake, options);
+    let attempt: ReturnType<typeof claim>;
+    try {
+      await cancel.query("begin");
+      await cancel.query("update workflows set status='cancelled' where id=$1 and user_id=$2", [ref.workflowId, owner]);
+      attempt = claim(ref);
+      // Prove overlap at the row lock instead of relying on a sleep or race order.
+      await expect.poll(async () => (await cancel.query(
+        "select pg_backend_pid() = any(pg_blocking_pids($1)) as waiting", [pid],
+      )).rows[0].waiting, { timeout: 2_000 }).toBe(true);
+      await cancel.query("commit");
+    } finally {
+      cancel.release(true); // Discard the session and release its lock even if polling fails.
+    }
+    expect(await attempt).toEqual(blocked);
+    await worker.pool.end();
+    expect(await createFixtureDispatchClaim(open().db, fake, options)(ref)).toEqual(blocked);
+    expect(await ledger(ref.approvalId)).toBeNull();
+    expect(await count(ref.workflowId)).toBe(0);
+    expect(fake).not.toHaveBeenCalled();
+  });
+
   it("claims before I/O, blocks a fresh worker while the provider is pending, and replays one receipt", async () => {
     const ref = await seed();
     let started!: () => void;

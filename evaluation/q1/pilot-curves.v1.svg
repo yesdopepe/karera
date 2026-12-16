@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="612" viewBox="0 0 1024 612" role="img" aria-labelledby="title desc">
+<title id="title">Q1 pairwise accuracy: Key-free rehearsal</title>
+<desc id="desc">Synthetic profiles, partial public labels. No CV or LLM. Not the proposal benchmark. Source report SHA-256: 389f07d465db5af3e851d260cd65de8f48f3c16c5cfbb03e7f0096877e673e9f</desc>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<g font-family="DejaVu Sans, sans-serif" fill="#15273c">
+<text x="40" y="42" font-size="24" text-anchor="start" font-weight="700">Q1   /   Key-free rehearsal</text>
+<text x="40" y="74" font-size="16" text-anchor="start" font-weight="400">Synthetic profiles, partial public labels. No CV or LLM. Not the proposal benchmark.</text>
+<text x="40" y="103" font-size="15" text-anchor="start" font-weight="400">150 profiles     ·     15,963 scored observations per round     ·     11,037 oracle ties excluded</text>
+<text x="40" y="142" font-size="15" text-anchor="start" font-weight="700">Mean pairwise accuracy</text>
+<text x="968" y="142" font-size="15" text-anchor="end" font-weight="400">Round</text>
+<text x="89" y="369" font-size="14" text-anchor="end" font-weight="400">0%</text>
+<path d="M102 364 H968" stroke="#d6dfe7"/>
+<text x="89" y="319" font-size="14" text-anchor="end" font-weight="400">25%</text>
+<path d="M102 314 H968" stroke="#d6dfe7"/>
+<text x="89" y="269" font-size="14" text-anchor="end" font-weight="400">50%</text>
+<path d="M102 264 H968" stroke="#d6dfe7"/>
+<text x="89" y="219" font-size="14" text-anchor="end" font-weight="400">75%</text>
+<path d="M102 214 H968" stroke="#d6dfe7"/>
+<text x="89" y="169" font-size="14" text-anchor="end" font-weight="400">100%</text>
+<path d="M102 164 H968" stroke="#d6dfe7"/>
+<text x="102" y="389" font-size="14" text-anchor="middle" font-weight="400">1</text>
+<text x="198" y="389" font-size="14" text-anchor="middle" font-weight="400">2</text>
+<text x="294" y="389" font-size="14" text-anchor="middle" font-weight="400">3</text>
+<text x="391" y="389" font-size="14" text-anchor="middle" font-weight="400">4</text>
+<text x="487" y="389" font-size="14" text-anchor="middle" font-weight="400">5</text>
+<text x="583" y="389" font-size="14" text-anchor="middle" font-weight="400">6</text>
+<text x="679" y="389" font-size="14" text-anchor="middle" font-weight="400">7</text>
+<text x="776" y="389" font-size="14" text-anchor="middle" font-weight="400">8</text>
+<text x="872" y="389" font-size="14" text-anchor="middle" font-weight="400">9</text>
+<text x="968" y="389" font-size="14" text-anchor="middle" font-weight="400">10</text>
+<text x="40" y="425" font-size="15" text-anchor="start" font-weight="700">Policy</text>
+<text x="412" y="425" font-size="15" text-anchor="end" font-weight="700">Round 10</text>
+<text x="525" y="425" font-size="15" text-anchor="end" font-weight="700">AUC</text>
+<text x="568" y="425" font-size="14" text-anchor="start" font-weight="700">Deterministic EIG minus policy · AUC [95% CI]</text>
+<polyline fill="none" stroke="#5e697b" stroke-dasharray="3 5" stroke-width="3" points="102.00,264.00 198.22,264.00 294.44,264.00 390.67,264.00 486.89,264.00 583.11,264.00 679.33,264.00 775.56,264.00 871.78,264.00 968.00,264.00"/>
+<path d="M40 452 h44" stroke="#5e697b" stroke-dasharray="3 5" stroke-width="3"/>
+<text x="96" y="457" font-size="15" text-anchor="start" font-weight="400">Static prior</text>
+<text x="412" y="457" font-size="15" text-anchor="end" font-weight="400">50.00%</text>
+<text x="525" y="457" font-size="15" text-anchor="end" font-weight="400">0.5000</text>
+<text x="568" y="457" font-size="15" text-anchor="start" font-weight="400">+0.3398   [+0.3304,  +0.3487]</text>
+<polyline fill="none" stroke="#2157b9" stroke-dasharray="none" stroke-width="3" points="102.00,219.76 198.22,219.21 294.44,202.28 390.67,174.40 486.89,174.40 583.11,172.45 679.33,173.71 775.56,175.44 871.78,174.32 968.00,175.43"/>
+<path d="M40 486 h44" stroke="#2157b9" stroke-dasharray="none" stroke-width="3"/>
+<text x="96" y="491" font-size="15" text-anchor="start" font-weight="400">Fixed questions</text>
+<text x="412" y="491" font-size="15" text-anchor="end" font-weight="400">94.28%</text>
+<text x="525" y="491" font-size="15" text-anchor="end" font-weight="400">0.8957</text>
+<text x="568" y="491" font-size="15" text-anchor="start" font-weight="400">-0.0559   [-0.0633,  -0.0483]</text>
+<polyline fill="none" stroke="#9c4905" stroke-dasharray="10 4" stroke-width="3" points="102.00,257.94 198.22,238.18 294.44,238.18 390.67,202.28 486.89,174.40 583.11,172.45 679.33,172.30 775.56,174.69 871.78,174.66 968.00,176.66"/>
+<path d="M40 520 h44" stroke="#9c4905" stroke-dasharray="10 4" stroke-width="3"/>
+<text x="96" y="525" font-size="15" text-anchor="start" font-weight="400">Deterministic EIG</text>
+<text x="412" y="525" font-size="15" text-anchor="end" font-weight="400">93.67%</text>
+<text x="525" y="525" font-size="15" text-anchor="end" font-weight="400">0.8398</text>
+<text x="568" y="525" font-size="15" text-anchor="start" font-weight="400">Comparator</text>
+<text x="40" y="578" font-size="14" text-anchor="start" font-weight="400">AUC: normalized area, rounds 1–10. Intervals: paired profile bootstrap, conditional on these data.</text>
+<text x="40" y="599" font-size="12" text-anchor="start" font-weight="400">Report SHA-256: 389f07d465db5af3e851d260cd65de8f48f3c16c5cfbb03e7f0096877e673e9f</text>
+</g></svg>
