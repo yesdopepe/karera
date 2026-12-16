@@ -1,53 +1,104 @@
 import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { spawn } from "node:child_process";
-import { once } from "node:events";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { setTimeout as wait } from "node:timers/promises";
+import { stripVTControlCharacters } from "node:util";
 import pg from "pg";
 
 // The only direct DB operations seed/inspect fixtures; assertions exercise the HTTP routes.
-const database = new URL(process.env.DATABASE_URL ?? "postgresql://invalid.invalid");
-if (
-  process.env.KARERA_DISPOSABLE_TEST_DB !== "1" ||
-  !["127.0.0.1", "localhost", "[::1]"].includes(database.hostname) ||
-  !["/karera", "/karera_test"].includes(database.pathname)
-) {
-  throw new Error("Use a migrated, disposable loopback database, with KARERA_DISPOSABLE_TEST_DB=1.");
+const dsn = process.env.DATABASE_URL;
+const match = dsn?.match(/^postgres(?:ql)?:\/\/([A-Za-z0-9._~-]+):([A-Za-z0-9._~-]+)@(127\.0\.0\.1|\[::1\]):([1-9][0-9]{0,4})\/(karera_test|karera)$/);
+const ci = process.env.CI === "true";
+const fixturePort = ci ? "5432" : process.env.KARERA_HTTP_TEST_DB_PORT;
+if (process.env.KARERA_DISPOSABLE_TEST_DB !== "1" || !match || match[0] !== dsn ||
+    match[4] !== fixturePort || Number(match[4]) > 65_535 || match[5] !== (ci ? "karera" : "karera_test")) {
+  throw new Error("HTTP smoke requires a migrated disposable PostgreSQL database on literal loopback, " +
+    "with KARERA_DISPOSABLE_TEST_DB=1 and an explicit matching KARERA_HTTP_TEST_DB_PORT locally.");
 }
+const [, user, password, host, dbPort, database] = match;
+const pool = new pg.Pool({ user, password, host: host === "[::1]" ? "::1" : host, port: Number(dbPort),
+  database, ssl: false, connectionTimeoutMillis: 5_000, statement_timeout: 5_000, query_timeout: 6_000,
+  allowExitOnIdle: true });
 const port = Number(process.env.KARERA_HTTP_TEST_PORT ?? 3087);
 assert.ok(Number.isInteger(port) && port >= 1024 && port <= 65535, "invalid HTTP test port");
 const origin = `http://127.0.0.1:${port}`;
 const require = createRequire(import.meta.url);
-const server = spawn(process.execPath, [
-  "--require", fileURLToPath(new URL("./career-agent-http-fixtures.cjs", import.meta.url)),
-  require.resolve("next/dist/bin/next"), "start", "--hostname", "127.0.0.1", "--port", String(port)], {
-  cwd: new URL("../", import.meta.url),
-  env: {
-    ...process.env,
-    BETTER_AUTH_URL: origin,
-    NEXT_PUBLIC_APP_URL: origin,
-    BETTER_AUTH_SECRET: createHash("sha256").update(randomUUID()).digest("hex"),
-    DATABASE_MAX_CONNECTIONS: "4",
-    GOOGLE_CLIENT_ID: "",
-    GOOGLE_CLIENT_SECRET: "",
-    GMAIL_REFRESH_TOKEN: "",
-    KARERA_HTTP_TOGETHER_FIXTURE: "1",
-    KARERA_ASSISTANT_MODE: "openai",
-    KARERA_ASSISTANT_OPENAI_MODEL: "fixture/karera",
-    KARERA_ASSISTANT_ENDPOINT: "https://api.together.ai/v1/chat/completions",
-    KARERA_ASSISTANT_TOGETHER_API_KEY: "karera-http-fixture-key",
-  },
-  stdio: "inherit",
-});
+// Keep the synthetic session valid across child processes, as on a deployment
+// restart. Never borrow the developer's local auth secret.
+const testAuthSecret = createHash("sha256").update(randomUUID()).digest("hex");
+function startServer() {
+  const server = spawn(process.execPath, [
+    "--require", fileURLToPath(new URL("./career-agent-http-fixtures.cjs", import.meta.url)),
+    require.resolve("next/dist/bin/next"), "start", "--hostname", "127.0.0.1", "--port", String(port)], {
+    cwd: new URL("../", import.meta.url),
+    env: {
+      ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("PG"))),
+      DATABASE_URL: dsn,
+      NEXT_TELEMETRY_DISABLED: "1",
+      BETTER_AUTH_URL: origin,
+      NEXT_PUBLIC_APP_URL: origin,
+      BETTER_AUTH_SECRET: testAuthSecret,
+      DATABASE_MAX_CONNECTIONS: "4",
+      GOOGLE_CLIENT_ID: "",
+      GOOGLE_CLIENT_SECRET: "",
+      GMAIL_REFRESH_TOKEN: "",
+      KARERA_HTTP_TOGETHER_FIXTURE: "1",
+      KARERA_ASSISTANT_MODE: "openai",
+      KARERA_ASSISTANT_OPENAI_MODEL: "fixture/karera",
+      KARERA_ASSISTANT_ENDPOINT: "https://api.together.ai/v1/chat/completions",
+      KARERA_ASSISTANT_TOGETHER_API_KEY: "karera-http-fixture-key",
+    },
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+  let listening = false;
+  let spawnFailed = false;
+  let output = "";
+  server.stdout.setEncoding("utf8");
+  server.stdout.pipe(process.stdout, { end: false });
+  server.stdout.on("data", (chunk) => {
+    if (!listening) {
+      output = (output + chunk).slice(-8192);
+      listening = /^\s*✓ Ready in /m.test(stripVTControlCharacters(output));
+    }
+  });
+  server.on("error", () => { spawnFailed = true; });
+  const closed = new Promise((resolve) => server.once("close", resolve));
+  return {
+    server, closed,
+    get listening() { return listening; },
+    get alive() { return !spawnFailed && !!server.pid && server.exitCode === null && server.signalCode === null; },
+  };
+}
 
-const exit = once(server, "exit");
-const pool = new pg.Pool({ connectionString: database.href, connectionTimeoutMillis: 5_000 });
+async function settlesWithin(pending, timeout) {
+  let timer;
+  try {
+    return await Promise.race([
+      pending.then(() => true),
+      new Promise((resolve) => { timer = setTimeout(resolve, timeout, false); }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function stopServer(app) {
+  if (app.alive) app.server.kill("SIGTERM");
+  if (await settlesWithin(app.closed, 5_000)) return;
+  if (app.alive) app.server.kill("SIGKILL");
+  if (await settlesWithin(app.closed, 2_000)) return;
+  app.server.stdout.destroy();
+  app.server.unref();
+  throw new Error("The owned Next.js test process did not stop.");
+}
+
+let app = startServer();
 const emails = [];
 const userIds = [];
 
-async function request(path, { method = "GET", body, cookie } = {}) {
+async function request(path, { method = "GET", body, cookie, timeout = 10_000 } = {}) {
   const response = await fetch(origin + path, {
     method,
     headers: {
@@ -56,7 +107,8 @@ async function request(path, { method = "GET", body, cookie } = {}) {
       ...(cookie ? { Cookie: cookie } : {}),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    signal: AbortSignal.timeout(10_000),
+    redirect: "error",
+    signal: AbortSignal.timeout(timeout),
   });
   return { status: response.status, data: await response.json(), cookies: response.headers.getSetCookie() };
 }
@@ -75,18 +127,23 @@ async function browserPage(path, cookie) {
   };
 }
 
-async function ready() {
-  for (let attempt = 0; attempt < 60; attempt++) {
-    if (server.exitCode !== null || server.signalCode !== null) throw new Error("Next.js exited before readiness");
-    try {
-      const result = await request("/api/ready");
-      if (result.status === 200 && result.data.database === "ready") return;
-    } catch {
-      // The loopback server may not have bound yet.
+async function ready(app) {
+  const deadline = Date.now() + 30_000;
+  while (Date.now() < deadline) {
+    if (!app.alive) throw new Error("The owned Next.js test process exited before readiness.");
+    // Wait for this child's own successful bind, not just some listener on the test port.
+    if (app.listening) {
+      try {
+        const timeout = Math.max(1, Math.min(1_000, deadline - Date.now()));
+        const result = await request("/api/ready", { timeout });
+        if (app.alive && result.status === 200 && result.data.database === "ready") return;
+      } catch {
+        // The database may not be ready, or this child may have just exited.
+      }
     }
-    await wait(500);
+    await wait(200);
   }
-  throw new Error("Next.js and its test database did not become ready");
+  throw new Error("The owned Next.js test process and its database did not become ready.");
 }
 
 async function identity(label) {
@@ -133,7 +190,7 @@ async function seed(workflowId, userId, payload, expiresAt = null) {
 }
 
 try {
-  await ready();
+  await ready(app);
   const landing = await browserPage("/");
   assert.equal(landing.status, 200, "product landing is reachable");
   assert.match(landing.html, /Sign in to Karera/);
@@ -566,7 +623,9 @@ try {
     assert.equal((await request(path)).status, 401);
     assert.equal((await request(path, { cookie: other.cookie })).data.task, null);
     const cross = await fetch(origin + path, { method: "POST", body: JSON.stringify(start),
-      headers: { Origin: "https://untrusted.example.invalid", "Content-Type": "application/json", Cookie: owner.cookie } });
+      headers: { Origin: "https://untrusted.example.invalid", "Content-Type": "application/json", Cookie: owner.cookie },
+      redirect: "error", signal: AbortSignal.timeout(10_000) });
+    await cross.body?.cancel();
     assert.equal(cross.status, 403);
     const started = await request(path, { method: "POST", cookie: owner.cookie, body: start });
     assert.equal(started.status, 200);
@@ -575,11 +634,19 @@ try {
     const submit = { action: "submit", runId: id };
     assert.equal((await request(path, { method: "POST", cookie: owner.cookie, body: submit })).status, 400,
       "application task exposes no submission action before review");
-    // Ignore the start payload and recover from a fresh request with no run ID.
+    // Start a different Next process against the same database before the
+    // owner replies. A repeated request to the same process isn't a restart.
+    const previousPid = app.server.pid;
+    assert.ok(previousPid);
+    await stopServer(app);
+    app = startServer();
+    await ready(app);
+    assert.notEqual(app.server.pid, previousPid);
+    // Recover with only the session cookie; the client need not retain the run ID.
     const recovered = await request(path, { cookie: owner.cookie });
     assert.equal(recovered.data.task.runId, id);
     assert.equal(recovered.data.task.state, "awaiting_location");
-    assert.deepEqual(recovered.data.task.goal, { role: "data engineer", location: null });
+    assert.deepEqual(recovered.data.task, started.data.task, "new process recovers the exact pending task");
     assert.equal((await request(path, { cookie: other.cookie })).data.task, null);
     const duplicate = await request(path, { method: "POST", cookie: owner.cookie, body: { ...start, runId: randomUUID() } });
     assert.equal(duplicate.status, 409);
@@ -606,9 +673,11 @@ try {
     assert.ok(!JSON.stringify(match.data.task).includes("Turkey"), "checkpoint omits the matched option");
     for (const value of Object.values(approvedDetails)) assert.ok(!JSON.stringify(match.data.task).includes(value));
     assert.deepEqual((await request(path, { cookie: owner.cookie })).data.task, match.data.task);
+    assert.deepEqual((await request(path, { method: "POST", cookie: owner.cookie, body: continueBody })).data.task,
+      match.data.task, "repeated advance returns the completed review");
     assert.equal((await request(path, { method: "POST", cookie: owner.cookie, body: { action: "remove", runId: id } })).data.task, null);
     assert.equal((await request(path, { cookie: owner.cookie })).data.task, null);
-    console.log("PASS account-owned task discovery, duplicate start, location, review, and removal over HTTP");
+    console.log("PASS application interrupt survives a Next process restart, resumes over HTTP, and stays review-only");
 
     const projectRunId = randomUUID();
     const projectTask = await request(path, { method: "POST", cookie: owner.cookie, body: {
@@ -665,7 +734,10 @@ try {
     method: "POST",
     headers: { Origin: origin, Cookie: owner.cookie, "Content-Type": "application/json" },
     body: JSON.stringify({ operation: "prepare" }),
+    redirect: "error",
+    signal: AbortSignal.timeout(10_000),
   });
+  await retiredRoute.body?.cancel();
   assert.equal(retiredRoute.status, 404, "signed-in requests cannot reach the retired campaign test API");
   console.log("PASS signed-in chat and outreach fallback; campaign fixture page and API are absent");
   const workspacePanes = [
@@ -708,12 +780,14 @@ try {
   console.log("PASS sign-out revokes both synthetic sessions");
 
 } finally {
-  try {
-    if (userIds.length) await pool.query("delete from audit_events where user_id = any($1::text[])", [userIds]);
-    if (emails.length) await pool.query('delete from "user" where email = any($1::text[])', [emails]);
-  } finally {
-    await pool.end();
-    server.kill("SIGTERM");
-    await exit;
+  // Shut down the app even if the database has stalled or gone away.
+  try { await stopServer(app); }
+  finally {
+    try {
+      if (userIds.length) await pool.query("delete from audit_events where user_id = any($1::text[])", [userIds]);
+      if (emails.length) await pool.query('delete from "user" where email = any($1::text[])', [emails]);
+    } finally {
+      if (!(await settlesWithin(pool.end(), 5_000))) throw new Error("The HTTP fixture pool did not drain.");
+    }
   }
 }
