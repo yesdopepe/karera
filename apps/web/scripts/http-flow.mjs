@@ -262,7 +262,9 @@ try {
   const sourceRequest = { ...topic, snapshotId: sources.evidence.snapshotId };
   const createOutreachReview = () => rpc("outreach.createFromResearch", sourceRequest, owner.cookie, true);
   assert.equal(success(await rpc("outreach.latest", null, owner.cookie), "no prior pilot"), null);
-  const draft = success(await createOutreachReview(), "create evidence-linked draft without seeding");
+  const preparations = await Promise.all([createOutreachReview(), createOutreachReview()]);
+  const draft = success(preparations[0], "create evidence-linked draft without seeding");
+  assert.deepEqual(success(preparations[1], "concurrent retry returns the same pending review"), draft);
   assert.equal(draft.status, "waiting_approval");
   assert.equal(draft.receipt, null);
   assert.equal(draft.review.capture.snapshotId, sources.evidence.snapshotId);
@@ -298,7 +300,7 @@ try {
   assert.equal(receiptCount.rows[0].n, 1, "exactly one saved receipt");
   const auditCount = await pool.query("select count(*)::int as n from audit_events where workflow_id = $1 and event_type = 'outreach.dry_run.recorded'", [draft.workflowId]);
   assert.equal(auditCount.rows[0].n, 1, "exactly one receipt audit entry");
-  console.log("PASS signed-in outreach: no seeding, source check, isolation, edit/reapproval, one saved receipt, and zero emails");
+  console.log("PASS signed-in outreach: source check, duplicate preparation, isolation, edit/reapproval, one saved receipt, and zero emails");
 
   const cancelledPilot = success(await createOutreachReview(), "create cancellable pilot");
   success(await rpc("workflow.cancel", { workflowId: cancelledPilot.workflowId }, owner.cookie, true), "cancel before approving");

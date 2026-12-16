@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, gt, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 
 import type { TRPCContext } from "../context";
@@ -116,7 +116,7 @@ async function insertReview(tx: Transaction, workflow: Workflow, review: Review,
   return approval;
 }
 
-async function currentRow(db: TRPCContext["db"] | Transaction, userId: string, workflowId?: string) {
+async function currentRow(db: TRPCContext["db"] | Transaction, userId: string, workflowId?: string, eligible?: SQL) {
   // Match the exact pointer shape to the payload, not just either ID.
   // Mixed or unknown versions must not be interpreted as sample drafts.
   const pointer = sql`${workflows.state} = case
@@ -130,7 +130,7 @@ async function currentRow(db: TRPCContext["db"] | Transaction, userId: string, w
       eq(approvals.workflowId, workflows.id), eq(approvals.userId, userId),
       eq(approvals.actionType, pilotAction), pointer,
     )).where(and(eq(workflows.userId, userId), eq(workflows.type, "outreach"),
-      workflowId ? eq(workflows.id, workflowId) : undefined,
+      workflowId ? eq(workflows.id, workflowId) : undefined, eligible,
     )).orderBy(desc(workflows.createdAt), desc(workflows.id)).limit(1);
   return current;
 }
@@ -153,6 +153,21 @@ async function createReview(tx: Transaction, userId: string, requestId: string, 
   return view({ ...workflow, state }, approval);
 }
 
+async function reuseOrCreateResearchReview(tx: Transaction, userId: string, requestId: string, review: Review) {
+  const digest = hashPayload(review);
+  // Lock only preparations of this exact owner and verified review. Use a
+  // separate statement for the lookup so READ COMMITTED sees a prior commit
+  // after waiting. A lock hash collision delays other work but cannot return
+  // it: owner, full digest, exact payload and current pointer all must match.
+  const key = hashPayload(["outreach.createFromResearch/v1", userId, digest]);
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${key}::text, 0))`);
+  const current = await currentRow(tx, userId, undefined, and(
+    eq(workflows.status, "waiting_approval"), eq(approvals.status, "pending"),
+    gt(approvals.expiresAt, new Date()), eq(approvals.payloadHash, digest), eq(approvals.payload, review),
+  ));
+  return current ? view(current.workflow, current.approval) : createReview(tx, userId, requestId, review);
+}
+
 export const outreachRouter = router({
   research: protectedProcedure.input(researchInput).mutation(({ ctx, input }) =>
     prepareSourceBackedResearch(ctx.db, input),
@@ -163,7 +178,7 @@ export const outreachRouter = router({
 
   createFromResearch: protectedProcedure.input(researchInput.extend({ snapshotId: z.uuid() }))
     .mutation(({ ctx, input: { snapshotId, ...topic } }) => ctx.db.transaction(async (tx) =>
-      createReview(tx, ctx.session.user.id, ctx.requestId, await checkedCapture(tx, topic, snapshotId)),
+      reuseOrCreateResearchReview(tx, ctx.session.user.id, ctx.requestId, await checkedCapture(tx, topic, snapshotId)),
     )),
 
   get: protectedProcedure.input(workflowInput).query(async ({ ctx, input }) => {
