@@ -4,9 +4,9 @@ import { redirect } from "next/navigation";
 
 import { getServerSession } from "@/server/auth/session";
 
+import { AuthScreenHeader } from "../auth-screen-header";
 import styles from "../auth-screen.module.css";
 import entry from "../sign-in/entry.module.css";
-import { ChatThemeButton } from "../chat-theme";
 import { SignOutButton } from "./sign-out-button";
 
 export const dynamic = "force-dynamic";
@@ -23,10 +23,7 @@ export default async function AccountPage() {
 
   return (
     <main className={styles.screen}>
-      <header className={styles.top}>
-        <Link href="/" className={styles.brand}>Karera<span>.</span></Link>
-        <ChatThemeButton />
-      </header>
+      <AuthScreenHeader />
       <div className={entry.entry}>
         <h1>Your account</h1>
         <p className={entry.lead}>Open the career assistant to find roles, prepare applications, or review outreach.</p>

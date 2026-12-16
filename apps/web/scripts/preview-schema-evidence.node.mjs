@@ -15,6 +15,10 @@ const env = {
   VERCEL: "1",
   VERCEL_ENV: "preview",
   VERCEL_TARGET_ENV: "preview",
+  KARERA_EXPECTED_PREVIEW_VERCEL_PROJECT_ID: "prj_SyntheticA",
+  VERCEL_PROJECT_ID: "prj_SyntheticA",
+  KARERA_EXPECTED_PREVIEW_DEPLOYMENT_ID: "dpl_SyntheticA",
+  VERCEL_DEPLOYMENT_ID: "dpl_SyntheticA",
   KARERA_EXPECTED_PREVIEW_DEPLOYMENT_HOST: "current.vercel.app",
   VERCEL_URL: "current.vercel.app",
   KARERA_EXPECTED_PREVIEW_BRANCH_HOST: "karera-git-feat-evidence.vercel.app",
@@ -37,6 +41,11 @@ test("only pinned Preview with a matching direct or pooled TLS connection", asyn
   for (const changes of [
     { VERCEL: undefined }, { VERCEL_ENV: "production" }, { VERCEL_ENV: undefined },
     { VERCEL_TARGET_ENV: undefined }, { VERCEL_TARGET_ENV: "production" }, { VERCEL_TARGET_ENV: "custom-staging" },
+    { VERCEL_PROJECT_ID: undefined }, { VERCEL_PROJECT_ID: "prj_Other" },
+    { VERCEL_DEPLOYMENT_ID: undefined }, { VERCEL_DEPLOYMENT_ID: "dpl_Other" },
+    { KARERA_EXPECTED_PREVIEW_VERCEL_PROJECT_ID: undefined }, { KARERA_EXPECTED_PREVIEW_DEPLOYMENT_ID: undefined },
+    { VERCEL_PROJECT_ID: "bad", KARERA_EXPECTED_PREVIEW_VERCEL_PROJECT_ID: "bad" },
+    { VERCEL_DEPLOYMENT_ID: "bad", KARERA_EXPECTED_PREVIEW_DEPLOYMENT_ID: "bad" },
     { VERCEL_URL: undefined }, { VERCEL_URL: "different.vercel.app" },
     { KARERA_EXPECTED_PREVIEW_DEPLOYMENT_HOST: undefined },
     { VERCEL_BRANCH_URL: undefined }, { VERCEL_BRANCH_URL: "different-git-branch.vercel.app" },
@@ -126,28 +135,61 @@ test("unsafe invocation exits nonzero with redacted output only", () => {
   assert.deepEqual(JSON.parse(result.stdout), { verified: false, exact: false });
 });
 
-test("auth checks both pinned origins using actual config precedence", () => {
-  for (const [changes, valid, acceptsDeployment, acceptsBranch] of [
-    [{}, true, true, true],
-    [{ BETTER_AUTH_URL: "https://previous.vercel.app" }, true, false, true],
-    [{ BETTER_AUTH_URL: "https://" + env.VERCEL_BRANCH_URL }, true, false, true],
-    [{ NEXT_PUBLIC_APP_URL: "https://previous.vercel.app", AUTH_TRUSTED_ORIGINS: "https://current.vercel.app" }, true, true, true],
-    [{ BETTER_AUTH_SECRET: "" }, false, false, false],
-    [{ BETTER_AUTH_URL: "not-an-origin" }, false, false, false],
-    [{ VERCEL_URL: "" }, false, false, false],
-    [{ VERCEL_BRANCH_URL: "", AUTH_TRUSTED_ORIGINS: "https://" + env.VERCEL_BRANCH_URL }, false, false, false],
+// Keep even regression paths offline: fail the child if pg attempts a socket.
+function runOffline(args, changes) {
+  const guard = 'import { Socket } from "node:net"; Socket.prototype.connect = () => process.exit(99);';
+  const result = spawnSync(process.execPath, [
+    "--import", "tsx", // Initialize the loader's local IPC before blocking connections.
+    "--import", "data:text/javascript," + encodeURIComponent(guard),
+    "scripts/preview-schema-evidence.mjs", ...args,
+  ], {
+    cwd: new URL("../", import.meta.url), encoding: "utf8",
+    env: { ...env, BETTER_AUTH_SECRET: "x".repeat(32), ...changes },
+  });
+  assert.ifError(result.error);
+  assert.notEqual(result.status, 99, "unexpected network connection");
+  assert.equal(result.stderr, "");
+  return { status: result.status, output: JSON.parse(result.stdout) };
+}
+
+test("offline preflight checks both pinned origins and the callback base without opening a socket", () => {
+  for (const [changes, valid, pinned, acceptsDeployment, acceptsBranch] of [
+    [{}, true, true, true, true],
+    [{ BETTER_AUTH_URL: "https://previous.vercel.app" }, true, false, false, true],
+    [{ BETTER_AUTH_URL: "https://" + env.VERCEL_BRANCH_URL }, true, true, false, true],
+    [{ BETTER_AUTH_URL: "https://" + env.VERCEL_BRANCH_URL, AUTH_TRUSTED_ORIGINS: "https://current.vercel.app" }, true, true, true, true],
+    [{ NEXT_PUBLIC_APP_URL: "https://previous.vercel.app", AUTH_TRUSTED_ORIGINS: "https://current.vercel.app" }, true, false, true, true],
+    [{ BETTER_AUTH_SECRET: "" }, false, false, false, false],
+    [{ BETTER_AUTH_URL: "not-an-origin" }, false, false, false, false],
   ]) {
-    const result = spawnSync(process.execPath, ["--import", "tsx", "--input-type=module", "-e",
-      'import { authEvidence } from "./scripts/preview-schema-evidence.mjs"; console.log(JSON.stringify(await authEvidence()));'], {
-      cwd: new URL("../", import.meta.url), encoding: "utf8",
-      env: { ...env, BETTER_AUTH_SECRET: "x".repeat(32), ...changes },
-    });
-    assert.equal(result.status, 0);
-    assert.equal(result.stderr, "");
-    assert.deepEqual(JSON.parse(result.stdout), {
-      authConfigValid: valid,
-      authAcceptsDeploymentOrigin: acceptsDeployment,
-      authAcceptsBranchOrigin: acceptsBranch,
+    const { status, output } = runOffline(["--preflight"], changes);
+    const preflight = pinned && acceptsDeployment && acceptsBranch;
+    assert.equal(status, preflight ? 0 : 1);
+    assert.deepEqual(output, {
+      preflight, ledgerChecked: false, authConfigValid: valid, authBaseUrlPinned: pinned,
+      authAcceptsDeploymentOrigin: acceptsDeployment, authAcceptsBranchOrigin: acceptsBranch,
     });
   }
+});
+
+test("reject a mismatched target, invalid flags or stale auth before opening the ledger", () => {
+  for (const changes of [
+    { VERCEL_TARGET_ENV: "production" }, { VERCEL_GIT_COMMIT_SHA: "d".repeat(40) },
+    { VERCEL_DEPLOYMENT_ID: "dpl_Other" }, { VERCEL_URL: "" },
+    { VERCEL_BRANCH_URL: "", AUTH_TRUSTED_ORIGINS: "https://" + env.VERCEL_BRANCH_URL },
+    { DATABASE_URL: "private-invalid-input" },
+  ]) {
+    assert.deepEqual(runOffline(["--preflight"], changes), {
+      status: 1, output: { preflight: false, ledgerChecked: false },
+    });
+  }
+  for (const args of [["--prefligt"], ["--preflight", "--extra"]]) {
+    assert.deepEqual(runOffline(args, {}), { status: 1, output: { verified: false, exact: false } });
+  }
+  const stale = runOffline([], {
+    BETTER_AUTH_URL: "https://previous.vercel.app", AUTH_TRUSTED_ORIGINS: "https://current.vercel.app",
+  });
+  assert.equal(stale.status, 1);
+  assert.equal(stale.output.authBaseUrlPinned, false);
+  assert.equal(stale.output.verified, false);
 });

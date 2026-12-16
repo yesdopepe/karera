@@ -6,6 +6,11 @@
 .top { min-height: 56px; padding: 0 clamp(1rem, 4vw, 2rem); display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--kc-edge); }
 .brand { color: var(--kc-text); text-decoration: none; font-size: 1.42rem; font-weight: 800; letter-spacing: -.055em; }
 .brand span, .eyebrow { color: var(--kc-accent); }
+.wordmark {
+  display: inline-flex; align-items: center; gap: .42rem; min-height: 44px;
+  color: var(--kc-text); text-decoration: none; font-size: 1.4rem; font-weight: 725; letter-spacing: -.055em;
+}
+.wordmark svg { color: var(--kc-accent); inline-size: 22px; block-size: 22px; flex: none; }
 .intro, .panel { width: min(100% - 2rem, 29rem); margin-inline: auto; }
 .intro { margin-top: clamp(1.4rem, 5vw, 4rem); }
 .intro h1 { margin: .16em 0; font-size: clamp(1.65rem, 5vw, 2.5rem); line-height: 1.08; letter-spacing: -.045em; }

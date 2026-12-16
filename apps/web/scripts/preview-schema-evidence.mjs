@@ -33,9 +33,13 @@ export async function previewConnection(env) {
   previewHosts(env);
   const branch = env.KARERA_EXPECTED_PREVIEW_BRANCH;
   const sha = env.KARERA_EXPECTED_PREVIEW_SHA;
+  const project = env.KARERA_EXPECTED_PREVIEW_VERCEL_PROJECT_ID;
+  const deployment = env.KARERA_EXPECTED_PREVIEW_DEPLOYMENT_ID;
   const ref = env.KARERA_EXPECTED_PREVIEW_PROJECT_REF;
   if (!branch?.trim() || branch !== env.VERCEL_GIT_COMMIT_REF
     || !/^[0-9a-f]{40}$/.test(sha ?? "") || sha !== env.VERCEL_GIT_COMMIT_SHA
+    || !/^prj_[A-Za-z0-9]+$/.test(project ?? "") || project !== env.VERCEL_PROJECT_ID
+    || !/^dpl_[A-Za-z0-9]+$/.test(deployment ?? "") || deployment !== env.VERCEL_DEPLOYMENT_ID
     || !/^[a-z0-9]{20}$/.test(ref ?? "")) throw new Error();
 
   // Share the runtime parser: reject connection-string TLS overrides, verify CA.
@@ -83,14 +87,16 @@ export async function authEvidence() {
   try {
     const { deploymentHost, branchHost } = previewHosts(process.env);
     const { getAuthRuntimeConfig } = await import("../server/auth/config.ts");
-    const { trustedOrigins } = getAuthRuntimeConfig();
+    const { baseURL, trustedOrigins } = getAuthRuntimeConfig();
     return {
       authConfigValid: true,
+      // Additional trusted origins must not mask a stale callback destination.
+      authBaseUrlPinned: baseURL === "https://" + deploymentHost || baseURL === "https://" + branchHost,
       authAcceptsDeploymentOrigin: trustedOrigins.includes("https://" + deploymentHost),
       authAcceptsBranchOrigin: trustedOrigins.includes("https://" + branchHost),
     };
   } catch {
-    return { authConfigValid: false, authAcceptsDeploymentOrigin: false, authAcceptsBranchOrigin: false };
+    return { authConfigValid: false, authBaseUrlPinned: false, authAcceptsDeploymentOrigin: false, authAcceptsBranchOrigin: false };
   }
 }
 
@@ -111,10 +117,22 @@ async function audit(config) {
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  // Never emit driver errors: they can contain credentials or infrastructure details.
-  const config = await previewConnection(process.env).catch(() => null);
+  // Reject typos rather than falling through to a networked ledger read.
+  const args = process.argv.slice(2);
+  const preflight = args.length === 1 && args[0] === "--preflight";
+  const validArgs = preflight || args.length === 0;
+  const config = validArgs ? await previewConnection(process.env).catch(() => null) : null;
   const auth = config ? await authEvidence() : {};
-  const result = config ? await audit(config).catch(() => null) : null;
-  console.log(JSON.stringify({ ...auth, ...(result ?? { verified: false, exact: false }) }));
-  if (!result?.exact || !auth.authAcceptsDeploymentOrigin || !auth.authAcceptsBranchOrigin) process.exitCode = 1;
+  const ready = Boolean(auth.authConfigValid && auth.authBaseUrlPinned
+    && auth.authAcceptsDeploymentOrigin && auth.authAcceptsBranchOrigin);
+
+  if (preflight) {
+    console.log(JSON.stringify({ preflight: ready, ledgerChecked: false, ...auth }));
+    if (!ready) process.exitCode = 1;
+  } else {
+    // Never emit driver errors: they can contain credentials or infrastructure details.
+    const result = ready ? await audit(config).catch(() => null) : null;
+    console.log(JSON.stringify({ ...auth, ...(result ?? { verified: false, exact: false }) }));
+    if (!result?.exact) process.exitCode = 1;
+  }
 }
