@@ -49,3 +49,21 @@ integrity, browser access, or a signed-in session. Rehearse separately through
 normal Vercel protection at the approved stable alias with an existing synthetic
 test account: sign in, visit the assistant, refresh and sign out. No employer
 submissions, email, or real profiles.
+
+## Optional disposable PostgreSQL rehearsal
+
+On a non-root Unix runner with `initdb` and `pg_ctl` on PATH, run from
+`apps/web` after the frozen install:
+
+```sh
+KARERA_LOCAL_LEDGER_REHEARSAL=1 node --import tsx --test scripts/preview-schema-evidence.postgres.node.mjs
+```
+
+The test starts a fresh SCRAM-authenticated cluster on a free `127.0.0.1` port,
+then verifies that it reached that exact cluster before any fixture writes. It never uses `DATABASE_URL` or Vercel variables. It applies
+the checked-in migrations there, then calls the same ledger inspector and
+checks exact, missing, changed, duplicate, unexpected and unavailable cases.
+It also observes PostgreSQL's read-only transaction, timeout, search path and
+rollback. Only the test harness mutates its own disposable ledger; the shipped
+diagnostic remains read-only. A passing local rehearsal is not hosted schema,
+auth, or alias evidence.
