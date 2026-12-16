@@ -5,3 +5,5 @@
 .jump small { color: var(--kc-sub); }
 .target:focus-visible { outline: 2px solid var(--kc-focus); outline-offset: 2px; }
 .official { display: inline-flex; align-items: center; min-height: 44px; color: var(--kc-accent); font-weight: 700; text-underline-offset: .15em; }
+.summary p { margin: .3rem 0; font-size: .9rem; line-height: 1.35; color: var(--kc-sub); }
+.summary strong { color: var(--kc-text); }

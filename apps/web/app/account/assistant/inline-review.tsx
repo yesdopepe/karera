@@ -13,6 +13,7 @@ const InlineTargetContext = createContext<{
 } | null>(null);
 const InlineReviewContext = createContext<{
   inline: boolean;
+  provider: "Greenhouse" | "Lever";
   openFull: () => void;
   exit: { href: string; label: string };
 } | null>(null);
@@ -37,7 +38,11 @@ export function useInlineReview() {
 
 // Both modes share the same mounted server review and job-scoped session.
 // Toggling modes is a client-only presentation change, not a second load.
-export function InlineReviewPane({ children, resultsHref }: { children: ReactNode; resultsHref?: string }) {
+export function InlineReviewPane({ children, provider, resultsHref }: {
+  children: ReactNode;
+  provider: "Greenhouse" | "Lever";
+  resultsHref?: string;
+}) {
   const [inline, setInline] = useState(true);
   const pane = useRef<HTMLElement>(null);
   const openFull = useCallback(() => setInline(false), []);
@@ -46,10 +51,10 @@ export function InlineReviewPane({ children, resultsHref }: { children: ReactNod
   }, [inline]);
 
   const exit = resultsHref ? { href: resultsHref, label: "Back to job results" } : closeToConversation;
-  return <InlineReviewContext.Provider value={{ inline, openFull, exit }}>
+  return <InlineReviewContext.Provider value={{ inline, provider, openFull, exit }}>
     <section id="career-review" className={styles.reviewPane} ref={pane} tabIndex={-1} aria-label="Career review" hidden={inline}>
       <nav className={styles.reviewControls} aria-label="Review navigation">
-        <button className={styles.reviewBack} type="button" onClick={() => setInline(true)}>Back to question</button>
+        <button className={styles.reviewBack} type="button" onClick={() => setInline(true)}>{provider === "Lever" ? "Back to summary" : "Back to question"}</button>
         <Link className={styles.reviewBack} href={exit.href} prefetch={false}>{exit.label}</Link>
       </nav>
       {children}
@@ -72,7 +77,7 @@ export function InlineReviewCard({ title, children }: { title?: string; children
 
   return createPortal(
     <section className={styles.inlineReview} aria-labelledby={id}>
-      <p className={styles.cardKicker}>Greenhouse · Application review</p>
+      <p className={styles.cardKicker}>{review.provider} · Application review</p>
       <h2 id={id} ref={heading} tabIndex={-1}>{title ?? "Application review unavailable"}</h2>
       {children}
       <nav className={styles.inlineReviewActions} aria-label="Application review options">

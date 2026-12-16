@@ -47,10 +47,9 @@ export function ActiveApplicationCard() {
   };
   const selection = selectedApplication({ review: raw("review"), job: raw("job"), board: raw("board") });
   const active = useContext(ActiveApplicationContext)?.active;
-  // The inline Greenhouse card already names the exact job. Do not
+  // The inline review card already names the exact job. Do not
   // duplicate it with a separate status chip on this route.
-  if (!selection || (selection.provider === "Greenhouse" && params.getAll("inline").length === 1 &&
-      params.get("inline") === "1")) return null;
+  if (!selection || raw("inline") === "1") return null;
   if (active?.scope !== selection.key) return <div className={styles.applicationContext}>
     <p><a href="#career-review">See the selected {selection.provider} review</a>. A question summary isn’t available here yet.</p>
   </div>;
