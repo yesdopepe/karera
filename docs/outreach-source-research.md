@@ -110,5 +110,12 @@ GET transport as ikas. Open the evidence excerpts or browse the confirmed career
 link. Docker results are not saved, do not create a review, and never enable
 contact discovery or delivery. The ikas draft-review flow is unchanged.
 
+**Download source check (JSON)** saves the reviewed claim, UTC check time, official
+source URLs, reviewed excerpt text and hashes, and SHA-256 of the body bytes
+read from each successfully checked source. It distinguishes a checked company
+page without a confirmed link from a company page that could not be checked.
+It never contains raw HTML, user data or contact addresses. It is reproducibility
+metadata, not a signed receipt, archived source copy, or evidence of a vacancy.
+
 Automated tests supply synthetic HTML to the same signed-in HTTP handler. A
 fixture match is not an observed Q2 result; the cohort and score are not updated here.
