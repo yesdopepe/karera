@@ -8,6 +8,12 @@ if [[ "${KARERA_UI_DISPOSABLE:-}" != 1 || $EUID == 0 ]]; then
   exit 1
 fi
 
+case "${1:-onboarding}" in
+  onboarding) scenario=onboarding ;;
+  chat-utilities) scenario=chat-utilities ;;
+  *) echo "Choose onboarding or chat-utilities." >&2; exit 1 ;;
+esac
+
 ui=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 repo=$(cd "$ui/../.." && pwd -P)
 web="$repo/apps/web"
@@ -147,5 +153,5 @@ for attempt in {1..60}; do
   sleep 0.5
 done
 KARERA_UI_FIXTURE_ORIGIN="$origin" KARERA_UI_FIXTURE_TOKEN="$token" TMPDIR="$work" \
-  python3 "$ui/onboarding.py"
+  python3 "$ui/$scenario.py"
 test ! -s "$work/outbound" || { echo "Unexpected off-fixture server fetch." >&2; exit 1; }

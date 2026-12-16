@@ -1,0 +1,41 @@
+.planner {
+  border-block-start: 1px solid var(--kc-edge);
+  color: var(--kc-text);
+  margin-block: 12px 18px;
+  margin-inline-start: clamp(33px, 5vw, 39px);
+}
+
+.planner h3, .planner h4 { margin: 8px 0 5px; }
+.planner p { margin: 5px 0 10px; color: var(--kc-sub); font-size: .83rem; }
+.planner fieldset { display: grid; gap: 9px; margin: 12px 0 0; padding: 0; border: 0; }
+.planner fieldset p { margin: 0 0 3px; }
+.planner label { display: flex; gap: 5px; flex-direction: column; font-size: .83rem; font-weight: 600; }
+.planner input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--kc-edge);
+  border-radius: 9px;
+  background: var(--kc-control);
+  color: var(--kc-text);
+  font: inherit;
+  font-size: 1rem;
+}
+.planner button { font: inherit; font-size: .83rem; font-weight: 650; cursor: pointer; }
+.planner button:disabled { opacity: .62; cursor: default; }
+.planner :is(button, input):focus-visible { outline: 2px solid var(--kc-focus); outline-offset: 3px; }
+.textButton { background: transparent; color: var(--kc-accent); border: 0; padding: 0; min-height: 44px; text-align: start; }
+.primary {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--kc-accent);
+  color: var(--kc-paper);
+}
+.days, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.days label { flex: 1 1 9rem; }
+.recent { border-block-start: 1px solid var(--kc-edge); margin-top: 12px; }
+.recent ul { list-style: none; margin: 0; padding: 0; }
+.recent button { overflow-wrap: anywhere; }
+.planner .error { color: var(--kc-error); }

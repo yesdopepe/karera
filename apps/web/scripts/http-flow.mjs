@@ -167,6 +167,27 @@ try {
   assert.equal(reloadedAccount.status, 200, "account remains available on reload");
   assert.ok(reloadedAccount.html.includes(owner.email));
   console.log("PASS signed-in pages, reload, and account separation");
+  const planPath = "/api/assistant/campaign-plans";
+  const planInput = { id: randomUUID(), revision: null, plan: {
+    name: "Fixture outreach", audience: "ML recruiting teams", days: [3, 7],
+  } };
+  const createPlan = (cookie, body = planInput) => request(planPath, { method: "PUT", cookie, body });
+  assert.equal((await request(planPath)).status, 401);
+  assert.equal((await createPlan(undefined)).status, 401);
+  const planned = await createPlan(owner.cookie);
+  assert.equal(planned.status, 200);
+  assert.deepEqual((await createPlan(owner.cookie)).data, planned.data);
+  assert.deepEqual((await request(planPath, { cookie: other.cookie })).data, { drafts: [] });
+  assert.equal((await createPlan(other.cookie)).status, 409, "peer cannot reuse another user's draft");
+  const updated = await createPlan(owner.cookie, {
+    ...planInput, revision: planned.data.draft.revision, plan: { ...planInput.plan, days: [] },
+  });
+  assert.equal(updated.status, 200);
+  assert.deepEqual((await request(planPath, { cookie: owner.cookie })).data.drafts, [updated.data.draft]);
+  const planRow = await pool.query("select status, follow_up_enabled from campaigns where id = $1", [planInput.id]);
+  assert.deepEqual(planRow.rows, [{ status: "draft", follow_up_enabled: false }]);
+  console.log("PASS authenticated campaign planning: private persistence, idempotent save, and no active follow-ups");
+
   const guestLeads = await browserPage("/account/leads?search=1&keyword=engineer", undefined);
   assert.equal(guestLeads.status, 307, "job search requires signed-in session before provider reads");
   assert.equal(guestLeads.location, "/sign-in");
@@ -269,6 +290,13 @@ try {
   assert.equal(draft.receipt, null);
   assert.equal(draft.review.capture.snapshotId, sources.evidence.snapshotId);
   assert.equal(draft.review.draft.recipient, "outreach-pilot@example.com");
+  denied(await rpc("outreach.pending", null, undefined), 401, "UNAUTHORIZED", "pending review requires sign-in");
+  const pendingReviews = success(await rpc("outreach.pending", null, owner.cookie), "owner pending reviews");
+  assert.deepEqual(pendingReviews, { items: [{ workflowId: draft.workflowId, title: draft.review.draft.subject }], hasMore: false });
+  assert.deepEqual(success(await rpc("outreach.pending", null, other.cookie), "peer pending reviews"), { items: [], hasMore: false });
+  const inlineOutreach = await browserPage("/account/assistant?review=outreach&inline=1&draft=" + draft.workflowId, owner.cookie);
+  assert.equal(inlineOutreach.status, 200);
+  assert.doesNotMatch(inlineOutreach.html, /<section[^>]+aria-label="Career review"/);
   const pilotKey = ({ workflowId, approvalId, payloadHash }) => ({ workflowId, approvalId, expectedPayloadHash: payloadHash });
   const key = pilotKey(draft);
   denied(await rpc("outreach.get", { workflowId: draft.workflowId }, other.cookie), 404, "NOT_FOUND", "peer cannot read pilot");

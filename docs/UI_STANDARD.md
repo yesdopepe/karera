@@ -43,3 +43,16 @@ Pause merge if the first fold obscures the main task, a control is decorative, s
 - [Anthropic, Frontend Design](https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md): ground visual choices in the product; avoid fashionable defaults.
 - [Vercel Web Interface Guidelines](https://vercel.com/design/guidelines): review actual focus, labels, movement and layout behavior.
 - [Microsoft Research Human–AI interaction guidelines](https://www.microsoft.com/en-us/research/blog/guidelines-for-human-ai-interaction-design/): help people understand capabilities, correct errors and avoid false assumptions.
+
+### In-chat reviews and campaign planning
+
+- Keep the two shortcuts below the conversation. Opening them must not discard
+  a composer draft or silently invoke a model, research, submission, or send.
+- Put a plain-language status next to each exact review link. Use pending only
+  when the record says so; do not imply a saved application was filed.
+- Use the [GOV.UK task list](https://design-system.service.gov.uk/components/task-list/)
+  for adjacent status text and [GOV.UK Details](https://design-system.service.gov.uk/components/details/)
+  for revealing optional work on demand. Do not adopt a secondary dashboard or
+  color-only status badges.
+- Saving a campaign plan is separate from reviewing a message and from launching
+  delivery. Make the no-send/no-schedule boundary visible at the save action and receipt.

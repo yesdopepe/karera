@@ -61,3 +61,11 @@ The default matrix is 390×844 light and 1440×900 dark. Set
 `KARERA_UI_FULL_MATRIX=1` for the other two palette/viewport combinations,
 `KARERA_UI_EVIDENCE_DIR` to save screenshots, or `KARERA_UI_CHROMIUM` to use an
 existing compatible Chromium executable instead of Playwright's default.
+
+### Assistant chat actions
+
+Run `KARERA_UI_DISPOSABLE=1 bash evaluation/ui/onboarding-local.sh chat-utilities`
+with the same prerequisites as the onboarding test. The browser check covers lazy loading of the review queue,
+keeping an unsent message, explicit local chat commands, and saving and reopening
+a campaign plan across mobile/desktop and both themes. It disallows outbound
+requests and does not create emails, recipients or scheduled follow-ups.

@@ -9,7 +9,7 @@ import type { ReviewedCompanyPreview } from "@/server/outreach/research";
 import type { ResearchView } from "@/server/outreach/research-store";
 import type { PilotView } from "@/server/trpc/routers/outreach";
 import styles from "./pilot.module.css";
-import { outreachReviewHref } from "./review-location";
+import { pendingReviewsChanged, outreachReviewHref } from "./review-location";
 
 async function rpc<T>(name: string, input?: object, mutation = false): Promise<T> {
   const query = !mutation && input ? `?input=${encodeURIComponent(JSON.stringify(input))}` : "";
@@ -106,6 +106,7 @@ export function OutreachPilot({ initialId }: { initialId: string | null }) {
         }
       }
       setCurrent(view);
+      if (mode !== "reload") window.dispatchEvent(new Event(pendingReviewsChanged));
       setEditing(false);
     } catch (err) {
       approvalFocus.current = null;
