@@ -140,6 +140,23 @@ unavailable. The matcher checks identity, not entailment or present-day freshnes
 If a page changes, review the new wording and record a new dated annotation;
 do not silently regenerate hashes to match a run.
 
+## Evidence status for reports and handoffs
+
+```sh
+node evaluation/outreach/export-evidence-status.mjs --check
+node evaluation/outreach/export-evidence-status.mjs --stdout
+```
+
+The [versioned evidence status](./evidence-status.v1.json) distinguishes the
+synthetic ikas regression (2/2 link matches against one shared fixture URL)
+from the independent draft-annotation inventory (10 browse-only labels in
+12 candidate cases; all 12 app runs absent). Neither is an observed contact or
+handoff score. Verified contacts, live first-send deduplication and stop latency
+are **unmeasured**, not 0%. The exporter will not accept embedded observations
+or sendable channel labels in the candidate pack. Its SHA-256 fields identify the
+source bytes; they do not certify a freeze or observation provenance. Archive
+and score future app evidence separately, as described below.
+
 ## Final 12-case annotation format (freeze pending)
 
 [`q2-gold.schema.json`](./q2-gold.schema.json) defines a frozen 12-case set. The cohort above contains 12 schema-shaped candidates, not a finalized freeze or

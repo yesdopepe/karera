@@ -14,6 +14,36 @@ python evaluation/q1/generate_profiles.py --stdout > evaluation/q1/profiles.v2.j
 
 The canonical seed is 401. The check regenerates the fixture, validates it, and compares bytes. Use `--stdout --seed <integer>` for alternate simulation seeds and write separately. Pin the file digest, job corpus, and all run seeds in any results.
 
+## Export learning curves in one command
+
+Run **one** mode from the repository root. Each writes a new directory containing
+`report.json`, `curves.csv` and `curves.svg`. Use a fresh output path each time;
+existing directories are not overwritten. No mode makes provider requests.
+
+```sh
+# Recompute the key-free pilot; require exact agreement with multiseed.v1.json.
+python evaluation/q1/export_curves.py --out /tmp/q1-pilot pilot
+
+# Only with both complete, manifest-bound restricted traces, as described below.
+python evaluation/q1/export_curves.py --out /tmp/q1-paired paired \
+  --manifest manifest.json --selector selections.json --candidates candidate-batches.json
+
+# Only with a separate, complete four-arm prediction trace matching SCORING_PROTOCOL.md.
+python evaluation/q1/export_curves.py --out /tmp/q1-scored trace trace.json
+```
+
+**Only the pilot is reproducible from this checkout alone.** The other commands
+score supplied inputs without certifying their provenance. No paired replay or
+scripted control substitutes for the four-arm experiment. Invalid inputs fail
+without falling back to the pilot. Keep the original private inputs to reproduce
+their results. The CSV and figure identify the exact JSON report by SHA-256.
+
+Each CSV row gives one policy and round. Accuracy averages profiles, not pooled
+observations. The normalized area and paired 95% interval repeat across the ten
+rows for that policy; they are **not** per-round intervals. Positive differences
+favor the named comparator. Its own difference and interval are blank.
+[Scoring protocol](SCORING_PROTOCOL.md) describes the compared methods and limitations.
+
 ## Design and limits
 
 Five groups of ten prioritize work mode, task family, seniority, location market, or company type. Each profile has one preferred category per dimension and positive integer weights summing to 1000. In each archetype, category counts within any dimension differ by at most one. A separately seeded SHA-256 ordering shuffles each feature's balanced column; the generator deterministically resamples the second column in two specified pairs until it reaches the following coverage:
@@ -56,6 +86,8 @@ The first command verifies byte-for-byte regeneration, schema and coverage; use 
 python evaluation/q1/multiseed.py --check
 python evaluation/q1/multiseed.py --stdout > /tmp/karera-q1-replay.json
 ```
+
+![Key-free rehearsal on partial labels: fixed questions lead deterministic EIG in area. No models were run.](pilot-curves.v1.svg)
 
 [Replay report](multiseed.v1.json) · [Scoring and sampling details](SCORING_PROTOCOL.md#crossed-seed-public-metadata-replay)
 

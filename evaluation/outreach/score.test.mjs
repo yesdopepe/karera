@@ -6,6 +6,7 @@ import { hasReviewedSourcePins, matchPublicClaim, matchPublicChannel } from "./p
 import { scoreOutreach } from "./score.mjs";
 import { resolveAppEvidence, scorePublicOutreach } from "./resolve-app-evidence.mjs";
 import { ikasGold, sourceLabels } from "./ikas-gold.mjs";
+import { buildEvidenceStatus, evidenceStatus } from "./export-evidence-status.mjs";
 
 const first = ikasGold[0];
 const valid = { kind: "company", text: first.support[0].text, evidenceIds: [sourceLabels["api-docs"].id] };
@@ -507,4 +508,43 @@ test("an unavailable legacy draft cannot conceal a malformed company claim", () 
   run.captures.pop();
   run.observation.claims.push({ kind: "company", text: "Unreviewed." });
   assert.throws(() => scorePublicOutreach({ candidates, runs: [run] }), /invalid company claim/);
+});
+
+test("evidence status reproduces exactly and keeps fixture, annotation and measured counts separate", () => {
+  const raw = evidenceStatus();
+  assert.equal(raw, readFileSync(new URL("./evidence-status.v1.json", import.meta.url), "utf8"));
+  const status = JSON.parse(raw);
+  assert.deepEqual(status.syntheticRegression.browseOnlyLinkMatches, { k: 1, numerator: 2, denominator: 2 });
+  assert.equal(status.publicCandidateAnnotations.browseOnlyLabels, 10);
+  assert.equal(status.publicCandidateAnnotations.observedAppRuns, 0);
+  assert.equal(status.publicCandidateAnnotations.absentAppRuns, 12);
+  assert.deepEqual(status.measuredOutcomes, {
+    companyClaimSupport: null, browseOnlyHandoffHits: null, verifiedContactHits: null,
+    realFirstSendDeduplication: null, replyOrBounceStopLatency: null,
+  });
+  assert.ok(!raw.includes("contactOrChannelHits") && !raw.includes("https://"));
+});
+
+test("evidence status rejects mixed observations, send-capable labels and fixture receipt claims", () => {
+  const directory = new URL("./public-cases/", import.meta.url);
+  const files = readdirSync(directory).filter((name) => name.endsWith(".json"))
+    .map((name) => [name, readFileSync(new URL(name, directory))]);
+  const fixtureBytes = readFileSync(new URL("./offline-preflight.json", import.meta.url));
+  assert.equal(JSON.stringify(buildEvidenceStatus(fixtureBytes, files.toReversed()), null, 2) + "\n", evidenceStatus());
+  const editFirst = (edit) => files.map(([name, bytes], index) => {
+    const entry = JSON.parse(bytes);
+    if (index === 0) edit(entry);
+    return [name, JSON.stringify(entry)];
+  });
+  assert.throws(() => buildEvidenceStatus(fixtureBytes, editFirst((entry) => {
+    entry.observation = { status: "draft" };
+  })), /annotation-only/u);
+  for (const override of [{ canSend: true }, { url: "mailto:sample@example.com" }, { verification: "mailbox-verified" }]) {
+    assert.throws(() => buildEvidenceStatus(fixtureBytes, editFirst((entry) => {
+      Object.assign(entry.annotation.suitableChannels[0], override);
+    })), /browse-only public links/u);
+  }
+  const fixture = JSON.parse(fixtureBytes);
+  fixture.positives.initialSendAudit = { confirmedReceipts: 1 };
+  assert.throws(() => buildEvidenceStatus(JSON.stringify(fixture), files), /synthetic ikas report only/u);
 });

@@ -1,7 +1,11 @@
 """The inputs below are synthetic model-shaped fixtures, not model outputs."""
+import csv
+from io import StringIO
 import json
 import unittest
+import xml.etree.ElementTree as ET
 
+from export_curves import chart, round_csv
 from multiseed import REPORT
 from paired_report import CANDIDATES, SCHEMA, SELECTOR, report
 from public_labels import serialize
@@ -38,6 +42,15 @@ class PairedReport(unittest.TestCase):
                                result["policies"][CANDIDATES]["auc"] - result["policies"][SELECTOR]["auc"])
         self.assertEqual(len(deltas[SELECTOR]["ci95"]), 2)
         self.assertNotIn("profile_traces", result)
+
+        rows = list(csv.DictReader(StringIO(round_csv(result, "a" * 64).decode())))
+        self.assertEqual(len(rows), 50)
+        selector = next(r for r in rows if r["policy"] == SELECTOR)
+        self.assertEqual(selector["comparator"], CANDIDATES)
+        self.assertEqual(float(selector["comparator_minus_policy_auc"]), deltas[SELECTOR]["delta"])
+        plot = ET.fromstring(chart(result, "a" * 64))
+        self.assertIn("Model use unverified", "".join(plot.itertext()))
+        self.assertEqual(len(plot.findall(".//{*}polyline")), 5)
 
     def test_missing_batch_refuses_to_emit_partial_report(self):
         with self.assertRaisesRegex(ValueError, "candidates: incomplete"):
