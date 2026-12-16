@@ -11,6 +11,11 @@ import styles from "../greenhouse/greenhouse.module.css";
 import { getApprovedApplicationContact } from "../profile/persistence";
 import { buildLeverContactChecklist } from "./contact-checklist";
 import { buildLeverFormReview } from "./form-review";
+import nextStyles from "./next-required.module.css";
+
+function questionAnchor(id: string) {
+  return `lever-question-${id}`;
+}
 
 export async function LeverReview({ board, jobId, workspace = false, activeScope }: { board: string; jobId: string; workspace?: boolean; activeScope?: string }) {
   const session = await getServerSession();
@@ -34,7 +39,7 @@ export async function LeverReview({ board, jobId, workspace = false, activeScope
           {activeScope && <RegisterActiveApplication scope={activeScope} title={result.posting.title}
             progress={review ? {
               ready: review.ready,
-              required: review.answers.filter(answer => answer.requiredness === "required").length,
+              required: review.knownRequired,
               confirmed: 0,
               outstanding: review.requiredOutstanding,
               unverified: review.unverifiedCount,
@@ -49,26 +54,43 @@ export async function LeverReview({ board, jobId, workspace = false, activeScope
           </header>
           {review ? (
             <section aria-labelledby="lever-form-heading">
+              <section className={`${styles.details} ${nextStyles.next}`} aria-labelledby="lever-next-heading">
+                <h2 id="lever-next-heading">Application checklist</h2>
+                <p>{review.ready} ready to copy{review.unverifiedCount > 0 && (
+                  ` · ${review.unverifiedCount} ${review.unverifiedCount === 1 ? "requirement" : "requirements"} unverified`
+                )}</p>
+                {review.nextRequired ? <>
+                  <p>{review.requiredOutstanding} of {review.knownRequired} known required {review.knownRequired === 1 ? "question" : "questions"} {review.requiredOutstanding === 1 ? "still needs" : "still need"} your answer.</p>
+                  <a className={nextStyles.jump} href={`#${questionAnchor(review.nextRequired.id)}`}>
+                    <small>Go to the next required question</small>
+                    <strong>{review.nextRequired.label}</strong>
+                  </a>
+                </> : <p>{review.knownRequired
+                  ? "Answers are ready to copy for the known required questions."
+                  : "No required questions could be confirmed from this public form."}</p>}
+                <p>Nothing is entered or submitted. Check Lever for any other requirements.</p>
+              </section>
               <div className={styles.questionsHeader}>
                 <h2 id="lever-form-heading">Employer questions from Lever’s public form</h2>
-                <p>{review.ready} ready to copy · {review.requiredOutstanding} confirmed required questions need review
-                  {review.unverifiedCount > 0 && ` · ${review.unverifiedCount} requirements unverified`}</p>
-                <p>Karera reads the public form but never enters or submits anything. The form may reveal additional requirements after you interact with it.</p>
                 {profileLink}
               </div>
               <ol className={styles.questions}>
                 {review.answers.map((answer) => (
                   <li className={styles.question} key={answer.id}>
                     <div className={styles.questionHeader}>
-                      <h3>{answer.label}</h3>
-                      <span className={answer.value ? styles.ready : styles.manual}>
-                        {answer.value ? "Ready to copy" : "Review on Lever"}
+                      <h3 id={questionAnchor(answer.id)} className={nextStyles.target} tabIndex={-1}>{answer.label}</h3>
+                      <span className={answer.value ? styles.ready : answer.requiredness === "optional" ? styles.optional : styles.manual}>
+                        {answer.value ? "Ready to copy" : answer.requiredness === "optional" ? "Optional, blank"
+                          : answer.requiredness === "unverified" ? "Check on Lever" : "Answer on Lever"}
                       </span>
                     </div>
                     <p className={styles.requirement}>
                       {answer.requiredness === "required" ? "Required" : answer.requiredness === "optional" ? "Optional" : "Requirement unverified"}
                       {" · "}{answer.kind}{answer.choiceCount === undefined ? null : ` (${answer.choiceCount} options)`}
                     </p>
+                    {answer.id === review.nextRequired?.id && form?.status === "ready" && (
+                      <a className={nextStyles.official} href={form.url} target="_blank" rel="noopener noreferrer">Open Lever to answer (new tab)</a>
+                    )}
                     {answer.expectedYear && <p>{answer.value
                       ? "Expected graduation only. This does not indicate a completed degree."
                       : "Your expected graduation year could not be matched safely. Check the current options on Lever."}</p>}
