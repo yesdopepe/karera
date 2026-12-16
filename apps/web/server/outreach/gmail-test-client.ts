@@ -169,8 +169,10 @@ export function createGmailTestClient(config: Policy, transport: GmailTestTransp
         const body = JSON.stringify({ raw: encodeMessage(payload, approval) });
         const deadline = new Promise<never>((_, reject) => {
           timer = setTimeout(() => {
-            controller.abort();
+            // Settle the deadline first: abort listeners can synchronously
+            // resolve the transport and otherwise win the race with a late reply.
             reject(new Error("Controlled-test request timed out."));
+            controller.abort();
           }, timeoutMs);
         });
         const response = await Promise.race([transport({

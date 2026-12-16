@@ -152,6 +152,17 @@ describe("unwired controlled-test Gmail client", () => {
     expect(transport).toHaveBeenCalledTimes(1);
   });
 
+  it.each([200, 401])("keeps timeout terminal when abort synchronously resolves a %s reply", async (status) => {
+    const transport = vi.fn<GmailTestTransport>().mockImplementation(({ signal }) => new Promise((resolve) => {
+      signal.addEventListener("abort", () => resolve({ status, body: { id: "too-late" } }), { once: true });
+    }));
+    const service = client(transport, { timeoutMs: 5 });
+    await expect(service.dispatchOnce(input)).resolves.toEqual({ outcome: "unknown", reason: "timeout" });
+    await expect(service.dispatchOnce(input)).resolves.toEqual({ outcome: "blocked", reason: "already-attempted" });
+    expect(transport).toHaveBeenCalledTimes(1);
+    expect(transport.mock.calls[0][0].signal.aborted).toBe(true);
+  });
+
   it("times out and aborts a fake hung request while blocking concurrent and later attempts", async () => {
     const transport = vi.fn<GmailTestTransport>().mockImplementation(() => new Promise(() => {}));
     const service = client(transport, { timeoutMs: 5 });
