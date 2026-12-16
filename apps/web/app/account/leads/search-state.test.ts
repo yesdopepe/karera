@@ -49,13 +49,13 @@ it("offers the generic Lever checklist only for matching supported listings", ()
   expect(leverApplicationPreviewHref({ ...job, url: job.url.replace("jobs.lever.co", "example.invalid") })).toBeNull();
 });
 
-it("keeps typed provider reviews inside the Assistant and carries bounded return filters", () => {
+it("opens scoped Greenhouse search results inline without changing Lever and carries bounded return filters", () => {
   const gh = { id: "greenhouse:gitlab:123", provider: "Greenhouse", url: "https://job-boards.greenhouse.io/gitlab/jobs/123" };
   const id = "a373385d-09ca-46b0-a23e-4a6044956fdd";
   const lever = { id: `lever:getmidas:${id}`, provider: "Lever", url: `https://jobs.lever.co/getmidas/${id}` };
   const filters = { keyword: " data & engineering ", location: " Remote " };
   expect(workspaceApplicationReviewHref(gh, filters)).toBe(
-    "/account/assistant?review=application&job=123&search=1&keyword=data+%26+engineering&location=Remote#career-review",
+    "/account/assistant?review=application&job=123&search=1&keyword=data+%26+engineering&location=Remote&inline=1",
   );
   expect(workspaceApplicationReviewHref(lever, { keyword: "", location: "" })).toBe(
     `/account/assistant?review=application&board=getmidas&job=${id}&search=1#career-review`,
