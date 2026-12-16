@@ -3,6 +3,7 @@
 import { useSearchParams } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useId, useState, type ReactNode } from "react";
 import { selectedApplication, type OpenApplication } from "./active-application";
+import { reviewCountLabel } from "../application-preview/review-count-label";
 import styles from "./assistant.module.css";
 
 type Registered = OpenApplication & { token: symbol };
@@ -73,7 +74,7 @@ function ApplicationStatus({ active, provider }: { active: OpenApplication; prov
           {progress.outstanding} of {progress.required} known required questions still need your attention
           {" · "}{progress.ready} {provider === "Greenhouse" ? "auto-filled" : "ready to copy"} from approved details
           {provider === "Greenhouse" && ` · ${progress.confirmed} confirmed in this review`}
-          {progress.unverified > 0 && ` · ${progress.unverified} requirements unverified`}
+          {progress.unverified > 0 && ` · ${reviewCountLabel(progress.unverified, "requirement")} unverified`}
         </p>
         <p>{progress.partial ? "The main question list is missing. " : ""}Check the official form for any additional or conditional requirements. Nothing has been submitted.</p>
       </> : <p>Karera couldn’t verify the employer’s questions. Check the official form before applying.</p>}

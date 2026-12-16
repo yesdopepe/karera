@@ -8,6 +8,8 @@ import {
   createFixtureDispatchClaim, dispatchFixtureKind, fixtureRecipient, fixtureSender, gmailControlledPurpose, type FixtureDispatch,
 } from "./gmail-dispatch-claim";
 import { createGmailTestClient, gmailTestPayloadHash, GMAIL_SEND_ONLY_SCOPE } from "./gmail-test-client";
+import { gmailFixturePoolOptions } from "./test-fixtures/gmail-fixture-postgres";
+import { decideSyntheticReview, prepareSyntheticReview, type SyntheticReview } from "./test-fixtures/gmail-review";
 
 const enabled = process.env.KARERA_RUN_GMAIL_DISPATCH_FIXTURE_TEST === "1";
 
@@ -25,34 +27,33 @@ describe.skipIf(!enabled)("durable Gmail dispatch claim with a fake independent 
   const options = { policy, clock };
   let observer: Pool;
   const workers: Pool[] = [];
-  let connectionString: string;
+  let poolOptions: ReturnType<typeof gmailFixturePoolOptions>;
+  const fixtureUsers = new Map<string, string>();
+  const fixtureAuditIds: string[] = [];
   const open = () => {
-    const pool = new Pool({ connectionString, max: 1, connectionTimeoutMillis: 3_000 });
+    const pool = new Pool({ ...poolOptions, max: 1, connectionTimeoutMillis: 3_000 });
     workers.push(pool);
     return { pool, db: drizzle({ client: pool, schema }) };
   };
 
   beforeAll(async () => {
-    const url = new URL(process.env.DATABASE_URL ?? "");
-    // CI provisions a disposable database named karera; require the more
-    // specific karera_test name for manual runs. Both opt-ins still apply.
-    const disposableName = url.pathname === "/karera_test" || (process.env.CI === "true" && url.pathname === "/karera");
-    if (process.env.KARERA_DISPOSABLE_TEST_DB !== "1" ||
-      !["127.0.0.1", "localhost", "[::1]"].includes(url.hostname) || !disposableName) {
-      throw new Error("Use a migrated disposable loopback database for the Gmail claim fixture.");
-    }
-    connectionString = url.href;
-    observer = new Pool({ connectionString, max: 2 });
+    poolOptions = gmailFixturePoolOptions(process.env);
+    observer = new Pool({ ...poolOptions, max: 2, connectionTimeoutMillis: 3_000 });
     for (const id of [owner, other]) {
+      const email = id + "@example.invalid";
       await observer.query('insert into "user" (id, name, email) values ($1, $2, $3)',
-        [id, "Synthetic user", id + "@example.invalid"]);
+        [id, "Synthetic user", email]);
+      fixtureUsers.set(id, email);
     }
   });
   afterAll(async () => {
     if (!observer) return;
     try {
-      await observer.query("delete from audit_events where user_id = any($1::text[])", [[owner, other]]);
-      await observer.query('delete from "user" where id = any($1::text[])', [[owner, other]]);
+      await observer.query("delete from audit_events where id = any($1::uuid[]) and event_type = $2",
+        [fixtureAuditIds, "fixture.provider.accepted"]);
+      for (const [id, email] of fixtureUsers) {
+        await observer.query('delete from "user" where id = $1 and email = $2', [id, email]);
+      }
     } finally {
       for (const pool of workers) if (!pool.ending) await pool.end();
       await observer.end();
@@ -89,8 +90,11 @@ describe.skipIf(!enabled)("durable Gmail dispatch claim with a fake independent 
   const record = async (workflowId: string) => {
     // Separate connection observes the fake provider independently of the
     // dispatch worker's returned receipt, never a Gmail API or recipient.
-    await observer.query(`insert into audit_events (user_id, workflow_id, event_type, outcome)
-      values ($1, $2, 'fixture.provider.accepted', 'simulation')`, [owner, workflowId]);
+    const { rows: [row] } = await observer.query<{ id: string }>(
+      `insert into audit_events (user_id, workflow_id, event_type, outcome)
+        values ($1, $2, 'fixture.provider.accepted', 'simulation') returning id`, [owner, workflowId],
+    );
+    fixtureAuditIds.push(row.id);
   };
 
   it("blocks peer, stale, mismatched, cancelled, and generic approvals before the provider", async () => {
@@ -134,6 +138,92 @@ describe.skipIf(!enabled)("durable Gmail dispatch claim with a fake independent 
       expect(await ledger(mismatched.approvalId)).toBeNull();
     }
     expect(fake).not.toHaveBeenCalled();
+  });
+
+  it("persists an exact owner decision before the durable fake claim can run", async () => {
+    const pending = prepareSyntheticReview(owner, { subject: payload.subject, text: payload.text }, now);
+    const workflowId = randomUUID();
+    const ref = { ownerId: owner, workflowId, approvalId: pending.approvalId, payloadHash: pending.payloadHash };
+    await observer.query(`insert into workflows (id, user_id, type, status, state)
+      values ($1, $2, 'outreach', 'waiting_approval', $3::jsonb)`, [
+      workflowId, owner, JSON.stringify({ kind: dispatchFixtureKind, approvalId: pending.approvalId }),
+    ]);
+    await observer.query(`insert into approvals (id, workflow_id, user_id, action_type, status,
+      payload_hash, payload, expires_at, created_at) values ($1, $2, $3, $4, 'pending', $5, $6::jsonb, $7, $8)`, [
+      pending.approvalId, workflowId, owner, pending.purpose, pending.payloadHash,
+      JSON.stringify(pending.payload), pending.expiresAt, pending.createdAt,
+    ]);
+
+    // SQL bridge only inside this fixture, never an app approval endpoint.
+    // Rebuild the current snapshot from PostgreSQL rather than trusting the
+    // preparation result. Keep workflow-before-approval lock order.
+    async function decide(pool: Pool, actor: string, expectedPayloadHash: string) {
+      const connection = await pool.connect();
+      let committed = false;
+      try {
+        await connection.query("begin");
+        const [workflow] = (await connection.query(`
+          select id from workflows where id=$1 and user_id=$2 and type='outreach' and status='waiting_approval'
+          and state=$3::jsonb for update`, [workflowId, actor, { kind: dispatchFixtureKind, approvalId: ref.approvalId }])).rows;
+        if (!workflow) return false;
+        const [row] = (await connection.query<{
+          id: string; user_id: string; action_type: typeof gmailControlledPurpose; status: "pending";
+          payload_hash: string; payload: SyntheticReview["payload"]; created_at: Date; expires_at: Date;
+        }>(`select id, user_id, action_type, status, payload_hash, payload, created_at, expires_at
+          from approvals where id=$1 and workflow_id=$2 and user_id=$3 and action_type=$4 and status='pending' for update`,
+          [ref.approvalId, workflowId, actor, gmailControlledPurpose])).rows;
+        if (!row) return false;
+        const result = decideSyntheticReview({
+          approvalId: row.id, ownerId: row.user_id, purpose: row.action_type, status: row.status,
+          payloadHash: row.payload_hash, payload: row.payload,
+          createdAt: row.created_at.toISOString(), expiresAt: row.expires_at.toISOString(),
+        }, actor, { approvalId: ref.approvalId, expectedPayloadHash, decision: "approve" }, now);
+        if (result?.status !== "approved") return false;
+        await connection.query(
+          `update approvals set status='approved', decided_at=$2, decision_payload=$3::jsonb where id=$1`,
+          [row.id, result.decidedAt, { decision: "approve", purpose: result.purpose }],
+        );
+        await connection.query("commit");
+        committed = true;
+        return true;
+      } finally {
+        try { if (!committed) await connection.query("rollback"); } finally { connection.release(); }
+      }
+    }
+
+    const decisionState = async () => (await observer.query(`select status, decision_payload from approvals where id=$1`,
+      [pending.approvalId])).rows[0];
+    const fake = vi.fn<FixtureDispatch>(async (attempt) => {
+      expect(attempt).toMatchObject({ approval: { ownerId: owner, approvalId: ref.approvalId,
+        payloadHash: ref.payloadHash }, payload: { from: fixtureSender, to: fixtureRecipient } });
+      expect(await ledger(ref.approvalId)).toMatchObject({ payloadHash: ref.payloadHash, receipt: null });
+      await record(workflowId);
+      return { outcome: "accepted", providerMessageId: "fixture-persisted-review" };
+    });
+    const first = open();
+    expect(await createFixtureDispatchClaim(first.db, fake, options)(ref)).toMatchObject({ reason: "invalid-approval" });
+    expect(await decide(first.pool, other, ref.payloadHash)).toBe(false);
+    expect(await decide(first.pool, owner, "f".repeat(64))).toBe(false);
+    expect(await decisionState()).toEqual({ status: "pending", decision_payload: null });
+    expect(fake).not.toHaveBeenCalled();
+    const decidingWorker = open();
+    const approvals = await Promise.all([
+      decide(first.pool, owner, ref.payloadHash), decide(decidingWorker.pool, owner, ref.payloadHash),
+    ]);
+    expect(approvals.filter(Boolean)).toHaveLength(1);
+    expect(await decisionState()).toEqual({
+      status: "approved", decision_payload: { decision: "approve", purpose: gmailControlledPurpose },
+    });
+    await first.pool.end();
+    await decidingWorker.pool.end();
+
+    const fresh = open();
+    const result = await createFixtureDispatchClaim(fresh.db, fake, options)(ref);
+    expect(result).toEqual({ outcome: "accepted", providerMessageId: "fixture-persisted-review" });
+    await fresh.pool.end();
+    expect(await createFixtureDispatchClaim(open().db, fake, options)(ref)).toEqual(result);
+    expect(fake).toHaveBeenCalledTimes(1);
+    expect(await count(workflowId)).toBe(1);
   });
 
   it("claims before I/O, blocks a fresh worker while the provider is pending, and replays one receipt", async () => {

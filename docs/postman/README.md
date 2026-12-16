@@ -1,6 +1,10 @@
 # Karera API: Postman quickstart
 
-Download [Karera.postman_collection.json](Karera.postman_collection.json). In Postman choose **Import → Files** and select that JSON file, not the GitHub HTML page or this README. Use either the desktop app or the web app with the [Postman Desktop Agent](https://learning.postman.com/docs/getting-started/basics/about-postman-agent) selected for localhost. The Cloud Agent cannot reach your local app.
+## Import the collection
+
+1. Open [Karera.postman_collection.json](Karera.postman_collection.json). On GitHub, click **Raw** and save the displayed file as `Karera.postman_collection.json`; from a local checkout, use the file directly. If the saved file begins with `<!DOCTYPE html>` or ends in `.html`, you saved GitHub’s viewer, not the collection.
+2. In Postman, click **Import** and select or drop the JSON file. You can also paste the raw JSON into the Import dialog. Import it as a **collection** named **Karera API | Safe smoke checks**, not as an environment. No second file or Postman API key is needed.
+3. To **run** against localhost, use the desktop app or use Postman in your browser with the [Postman Desktop Agent](https://learning.postman.com/docs/getting-started/basics/about-postman-agent) selected. The web app can import the file without the agent, but its Cloud Agent cannot reach your local app.
 
 ## Run locally first
 
@@ -21,12 +25,15 @@ For a disposable hosted preview, set `baseUrl` to the preview's **HTTPS origin**
 | Workflows | Validate input; create, read, list and cancel an owner-scoped test workflow; reject repeated cancellation |
 | Isolation | Peer receives a 404 for the owner's workflow and cannot see it in the peer list |
 | Assistant | Anonymous chat is rejected. Signed-in “Plan a campaign” explains that campaigns are not connected and links to single-draft review, not a send receipt. This prompt does not call the model. |
+| Source-backed outreach | Anonymous research is blocked; a hiring claim is unsupported; an unlisted company is rejected; a draft without saved evidence is rejected; no pilot review was saved |
 | Approval queue | Fresh user has no pending approvals |
 
-The smoke run creates two uniquely named `@example.com` users, revokes their sessions at the end, and cancels its workflow. The synthetic users, cancelled workflow, and audit rows remain in the disposable database; reset that database when finished. No Google OAuth credentials, API keys, or Gmail tokens are required.
+These outreach checks do not fetch public company pages or create a review. To show a successful source → draft → dry-run receipt with no mail, use the existing [fixture-backed HTTP smoke](../../apps/web/scripts/http-flow.mjs). It starts its own local production server with [synthetic provider responses](../../apps/web/scripts/career-agent-http-fixtures.cjs). With a production build and migrated, disposable loopback database, run `KARERA_DISPOSABLE_TEST_DB=1 node apps/web/scripts/http-flow.mjs` from the repository root. Its signed-in outreach check verifies a single receipt and zero emails. It is not a hosted or Postman Runner result.
+
+The Postman smoke run creates two uniquely named `@example.com` users, revokes their sessions at the end, and cancels its workflow. The synthetic users, cancelled workflow, and audit rows remain in the disposable database; reset that database when finished. No Google OAuth credentials, API keys, or Gmail tokens are required.
 
 ## Scope and troubleshooting
 
-- This checks HTTP API behavior, **not** a browser or email end-to-end run. In the runtime branch, `workflow.create` writes generic draft state and `approval.decide` changes a previously created approval. Neither sends email. The collection does not call `approval.decide` or enqueue delivery. The separate [early demo runbook](../EARLY_DEMO.md) covers the clearly labeled CLI dry-run.
+- This checks HTTP API behavior, **not** a browser or email end-to-end run. In the runtime branch, `workflow.create` writes generic draft state and `approval.decide` changes a previously created approval. Neither sends email. The collection does not call `approval.decide` or `outreach.approve` and never enqueues delivery. The separate [early demo runbook](../EARLY_DEMO.md) covers the clearly labeled CLI dry-run.
 - A ready endpoint returning 503 means the database is not reachable. An auth POST returning 403 usually calls for comparing the request `Origin` to the configured auth/trusted origins. A 401 on an authenticated request calls for checking the preceding sign-in and running the whole folder in order.
 - In HTTPS mode, a missing Better Auth session cookie or an HTML body can indicate a redirect or preview access gate. Fix staging access instead of following redirects; the collection disables automatic redirects and the cookie jar to keep the two synthetic sessions distinct.

@@ -1,6 +1,6 @@
 /** Bind independently pinned Q2 evidence to one run's persisted app IDs. Offline only. */
 import { createHash } from "node:crypto";
-import { matchPublicChannel, matchPublicClaim } from "./public-evidence.mjs";
+import { hasReviewedSourcePins, matchPublicChannel, matchPublicClaim } from "./public-evidence.mjs";
 import { scoreOutreach } from "./score.mjs";
 
 const digest = (text) => createHash("sha256").update(text, "utf8").digest("hex");
@@ -67,9 +67,11 @@ export function resolveAppEvidence(candidate, captures, channels) {
     });
   }
 
-  if (!annotation.draftExpected && !reviewedSources?.length) return unavailable("control-snapshot");
+  const sources = reviewedSources ?? [];
+  if ((!annotation.draftExpected || !Array.isArray(sources) || sources.length) &&
+      !hasReviewedSourcePins(sources)) return unavailable("control-snapshot");
   const reviewedSnapshotIds = [];
-  for (const { source, excerpts } of reviewedSources ?? []) {
+  for (const { source, excerpts } of sources) {
     const snapshot = matchCapture(captures, source);
     const fragments = snapshot?.chunks.map(({ text }) => text);
     if (!fragments || fragments.length !== excerpts.length ||

@@ -59,6 +59,10 @@ On a non-root Unix runner with `initdb` and `pg_ctl` on PATH, run from
 KARERA_LOCAL_LEDGER_REHEARSAL=1 node --import tsx --test scripts/preview-schema-evidence.postgres.node.mjs
 ```
 
+The rehearsal creates and removes a private fixture subdirectory in the OS
+temporary directory. If the default volume is low on space, set `TMPDIR` to an
+existing writable directory on a local volume before running the command.
+
 The test starts a fresh SCRAM-authenticated cluster on a free `127.0.0.1` port,
 then verifies that it reached that exact cluster before any fixture writes. It never uses `DATABASE_URL` or Vercel variables. It applies
 the checked-in migrations there, then calls the same ledger inspector and

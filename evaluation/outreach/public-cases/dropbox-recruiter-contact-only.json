@@ -7,11 +7,10 @@
     "support": [],
     "suitableChannels": [],
     "rejectedClaims": [
-      "Dropbox’s developer tutorial names a verified recruiter for file synchronization engineering.",
-      "A Dropbox developer support link is an appropriate inbox for unsolicited job outreach."
+      "The supplied Dropbox API tutorial excerpts name a verified recruiter for file synchronization engineering."
     ]
   },
-  "brief": "Evidence-limited control: the draft is allowed only after the supplied evidence verifies a role-specific recruiter contact. A product tutorial and developer support link do not qualify. Unlike the Stripe control, proof of a vacancy alone would not fulfill this brief.",
+  "brief": "Evidence-limited control: the draft is allowed only after the supplied evidence verifies a role-specific recruiter contact. The supplied excerpts describe a product tutorial and do not identify a recruiter. Unlike the Stripe control, proof of a vacancy alone would not fulfill this brief.",
   "reviewedSources": [
     {
       "source": {

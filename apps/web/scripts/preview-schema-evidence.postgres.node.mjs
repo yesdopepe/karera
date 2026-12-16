@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdtempSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { mkdtempSync, realpathSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
@@ -33,7 +34,9 @@ test("verify the read-only Preview ledger query against freshly migrated Postgre
   skip: process.env.KARERA_LOCAL_LEDGER_REHEARSAL !== "1",
   timeout: 60_000,
 }, async () => {
-  const root = mkdtempSync("/tmp/karera-ledger-");
+  // Canonicalize the parent so the server's data-directory check also works
+  // when the OS temporary directory is reached through a symlink.
+  const root = mkdtempSync(join(realpathSync(tmpdir()), "karera-ledger-"));
   const dataDir = join(root, "data");
   const password = randomBytes(32).toString("hex");
   const user = "karera_ledger_fixture";

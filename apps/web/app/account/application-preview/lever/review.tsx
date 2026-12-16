@@ -7,6 +7,7 @@ import { getLeverPosting } from "@/server/leads/public-leads";
 import { RegisterActiveApplication } from "../../assistant/active-application-context";
 import { ApplicationReviewFrame, ReviewProfileLink } from "../review-frame";
 import { CopyAnswer } from "../copy-answer";
+import { reviewCountLabel } from "../review-count-label";
 import styles from "../greenhouse/greenhouse.module.css";
 import { getApprovedApplicationContact } from "../profile/persistence";
 import { buildLeverContactChecklist } from "./contact-checklist";
@@ -86,7 +87,7 @@ export async function LeverReview({ board, jobId, workspace = false, activeScope
                     </div>
                     <p className={styles.requirement}>
                       {answer.requiredness === "required" ? "Required" : answer.requiredness === "optional" ? "Optional" : "Requirement unverified"}
-                      {" · "}{answer.kind}{answer.choiceCount === undefined ? null : ` (${answer.choiceCount} options)`}
+                      {" · "}{answer.kind}{answer.choiceCount === undefined ? null : ` (${reviewCountLabel(answer.choiceCount, "option")})`}
                     </p>
                     {answer.id === review.nextRequired?.id && form?.status === "ready" && (
                       <a className={nextStyles.official} href={form.url} target="_blank" rel="noopener noreferrer">Open Lever to answer (new tab)</a>
