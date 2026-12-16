@@ -150,6 +150,31 @@ def run(browser, palette, width, height):
     expect(question).to_be_visible()
     expect(confirm).to_be_disabled()
     expect(card.get_by_text(SYNTHETIC_ANSWER, exact=False)).to_have_count(0)
+
+    # Deferring the visa question again must not lock out later answers.
+    skip = card.get_by_role("button", name="Skip for now")
+    for prompt in (question, text_group, guide.get_by_role("group", name=NEXT_QUESTION)):
+        expect(prompt).to_be_visible()
+        skip.press("Enter")
+    card.get_by_text("0 confirmed · 3 skipped", exact=True).press("Enter")
+    resume = card.get_by_role("button", name="Return to a skipped question")
+    resume.press("Enter")
+    expect(question).to_be_focused()
+    skip.press("Enter")
+    resume.press("Enter")
+    expect(text_group).to_be_focused()
+    expect(text_group.get_by_role("textbox")).to_have_value("")
+    text_group.get_by_role("textbox").fill(SYNTHETIC_ANSWER)
+    confirm.press("Enter")
+    expect(card.get_by_text("1 confirmed · 2 skipped", exact=True)).to_be_visible()
+    resume.press("Enter")
+    expect(guide.get_by_role("group", name=NEXT_QUESTION)).to_be_focused()
+    expect(confirm).to_be_disabled()
+    skip.press("Enter")
+    resume.press("Enter")
+    expect(question).to_be_focused()
+    expect(confirm).to_be_disabled()
+    assert storage_before == page.evaluate("JSON.stringify([Object.entries(localStorage), Object.entries(sessionStorage)])")
     card.get_by_role("link", name="Close review").click()
 
     # The first/other listing cannot inherit the selected listing's answers.

@@ -1,0 +1,26 @@
+{
+  "schema": "karera-q2-http-fixture/v1",
+  "scope": "Signed-in loopback regression only. Synthetic sources and scripted owner decisions. Not Q2 results.",
+  "cohort": "ikas-pilot-only",
+  "caseId": "ikas-platform-engineering",
+  "excerptSha256": "8aabd413692193c010845ac09d21bac70b45ad3a9fa55a8931a38e86ab0de08e",
+  "citedFragments": 2,
+  "channelEvidence": "legacy-incomplete",
+  "reviewVersions": [
+    1,
+    2
+  ],
+  "receipt": {
+    "kind": "dry-run",
+    "emailsSent": 0,
+    "savedReceipts": 1,
+    "auditEntries": 1
+  },
+  "measuredOutcomes": {
+    "companyClaimSupport": null,
+    "browseOnlyHandoffHits": null,
+    "verifiedContactHits": null,
+    "realFirstSendDeduplication": null,
+    "replyOrBounceStopLatency": null
+  }
+}

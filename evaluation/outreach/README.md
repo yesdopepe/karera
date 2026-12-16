@@ -270,3 +270,30 @@ binding; it never fills the missing label from gold. The next product work is
 capturing compatible public-source fragments and real app observations for the
 12-case cohort after an independent freeze. This slice adds no endpoint, data
 collection, provider call, or delivery path.
+
+### Signed-in HTTP replay (one synthetic ikas workflow)
+
+[http-fixture.v1.json](./http-fixture.v1.json) is a redacted regression record
+from the local production build, not a public-case observation. To reproduce it,
+follow the [disposable database instructions](../../docs/postman/README.md)
+with the locked development dependencies installed and a fresh production build.
+Run from the repository root, using the explicit port of that migrated loopback
+`karera_test` database (5432 shown):
+
+```sh
+KARERA_DISPOSABLE_TEST_DB=1 KARERA_HTTP_TEST_DB_PORT=5432 node apps/web/scripts/http-flow.mjs
+```
+
+Before printing `PASS signed-in outreach`, the smoke compares its actual responses
+and database counts with this record. A scripted owner checks a synthetic ikas
+source, prepares a concise draft, changes the tone to warm and approves the new
+version. Both versions must retain the exact excerpt and ordered fragment IDs,
+and their full copy must match the independently pinned templates. Concurrent
+approval retries and account reload must return the same approved review and
+dry-run receipt. The record keeps no message text, recipients, account or
+workflow IDs, or timestamps.
+
+The two versions are **one** case. The browse link still lacks separate label
+evidence. No live source, contact, email delivery or stop latency was tested.
+The 12 public annotations and [their status](./evidence-status.v1.json) remain
+separate; do not count this fixture toward any Q2 outcome.
