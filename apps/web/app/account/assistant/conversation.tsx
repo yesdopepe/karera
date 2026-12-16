@@ -297,7 +297,7 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
               </li>)}
             </ol>
           </details>}
-          {canRunTasks && <details className={styles.taskDisclosure}><summary>Application task</summary><ApplicationTask /></details>}
+          {canRunTasks && <ApplicationTask className={styles.taskDisclosure} />}
         </div>
         <InlineReviewSlot onReveal={scrollToLatest} />
         {error && <p className={styles.error} role="alert">{error} {error.includes("expired") && <Link href="/sign-in">Sign in</Link>}</p>}
