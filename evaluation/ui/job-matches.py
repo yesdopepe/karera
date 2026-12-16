@@ -24,6 +24,30 @@ def capture(page, width, palette, state):
         page.screenshot(path=evidence / f"{state}-{width}-{palette}.png")
 
 
+def verify_full_results(page, width, palette):
+    listing = page.get_by_role("list", name="Matching openings")
+    release = listing.get_by_role("listitem").filter(
+        has=page.get_by_role("heading", name="Release Engineer (HTTP fixture)"))
+    expect(release.get_by_text("GitLab · Remote · Greenhouse", exact=True)).to_be_visible()
+    preview = release.get_by_role("link", name="Preview application answers for Release Engineer", exact=False)
+    official = release.get_by_role("link", name="Open official posting for Release Engineer", exact=False)
+    expect(official).to_have_attribute("href", "https://job-boards.greenhouse.io/gitlab/jobs/6543219872")
+    expect(official).to_have_attribute("target", "_blank")
+    expect(official).to_have_attribute("rel", "noopener noreferrer")
+    assert preview.bounding_box()["height"] >= 44
+    assert official.bounding_box()["height"] >= 44
+    expect(page.get_by_text("Some employer boards couldn’t be checked.", exact=False)).to_be_visible()
+    page.locator("summary").filter(has_text="Employer sources").click()
+    expect(page.get_by_text("Search run at", exact=False)).to_be_visible()
+    page.locator("summary").filter(has_text="Employer sources").click()
+    expect(page.locator('input[name="keyword"]')).to_have_value("engineer")
+    release.scroll_into_view_if_needed()
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    area = "embedded" if "/account/assistant" in page.url else "standalone"
+    capture(page, width, palette, "results-" + area)
+    return preview
+
+
 def run(browser, palette, width, height):
     ctx = browser.new_context(viewport={"width": width, "height": height}, color_scheme=palette,
                               reduced_motion="reduce", ignore_https_errors=True, service_workers="block")
@@ -95,19 +119,38 @@ def run(browser, palette, width, height):
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     assert not external and not errors, (external, errors)
     assert mutations == [("POST", "/api/assistant")] * 2, mutations
+    # The full workspace and standalone discovery use the same scan rows,
+    # but retain their distinct review URLs and separate official links.
+    thread.get_by_role("link", name="View full job results").first.click()
+    preview = verify_full_results(page, width, palette)
+    expect(preview).to_have_attribute("href",
+        "/account/assistant?review=application&job=6543219872&search=1&keyword=engineer&inline=1")
+    preview.press("Enter")
+    expect(page.get_by_role("heading", name="Release Engineer (HTTP fixture)")).to_be_focused()
+    expect(composer).to_have_value("Keep this unsent note")
+    page.get_by_role("link", name="Back to job results").click()
+    expect(page.locator('input[name="keyword"]')).to_have_value("engineer")
+    page.get_by_role("link", name="Back to conversation").click()
+    expect(composer).to_have_value("Keep this unsent note")
     composer.fill("")
     saved = page.locator("details").filter(has=page.get_by_text("Saved chat", exact=True))
     saved.get_by_text("Saved chat", exact=True).click()
     saved.get_by_role("button", name="Save chat to account").click()
     expect(saved.get_by_text("Saved to your account.", exact=False)).to_be_visible()
     page.reload()
-    saved.get_by_text("Saved chat", exact=True).click()
-    saved.get_by_role("button", name="Resume saved chat").click()
+    if width <= 760:
+        page.get_by_role("button", name="Open workspace navigation").click()
+    page.get_by_role("region", name="Your chats").get_by_role("button", name="Resume saved chat").click()
     expect(lever).to_have_attribute("href", expected_path)
     expect(greenhouse).to_be_visible()
+    page.goto(ORIGIN + "/account/leads?search=1&keyword=engineer")
+    preview = verify_full_results(page, width, palette)
+    expect(preview).to_have_attribute("href", "/account/application-preview/greenhouse/6543219872")
+    preview.press("Enter")
+    expect(page.get_by_role("heading", name="Release Engineer (HTTP fixture)")).to_be_visible()
     assert not external and not errors, (external, errors)
     ctx.close()
-    print(f"{palette} {width}x{height}: source rows, exact provider choice, draft and focus preserved, saved rows restored")
+    print(f"{palette} {width}x{height}: source rows, exact provider choice, draft and focus preserved, saved rows restored, embedded/standalone route parity")
 
 
 with sync_playwright() as p:

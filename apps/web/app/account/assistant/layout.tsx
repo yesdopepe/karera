@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 
 import { getAssistantIntentProviderName } from "@/server/assistant/openai-intent";
 import { applicationRunsAvailable } from "@/server/assistant/runs/runtime";
-import { savedChatIsAvailable } from "@/server/assistant/saved-db";
+import { savedChatRailStatus } from "@/server/assistant/saved-db";
 import { getServerSession } from "@/server/auth/session";
 
 import { ActiveApplicationProvider } from "./active-application-context";
@@ -21,15 +21,16 @@ export const metadata: Metadata = {
 };
 
 export default async function AssistantLayout({ children }: { children: ReactNode }) {
-  if (!(await getServerSession())) redirect("/sign-in");
+  const session = await getServerSession();
+  if (!session) redirect("/sign-in");
   const externalProvider = getAssistantIntentProviderName();
-  const [canSaveChat, canRunTasks] = await Promise.all([savedChatIsAvailable(), applicationRunsAvailable()]);
+  const [savedChat, canRunTasks] = await Promise.all([savedChatRailStatus(session.user.id), applicationRunsAvailable()]);
 
   return (
     <ActiveApplicationProvider>
       <InlineReviewProvider><ChatShell>
         <div id="career-conversation" className={styles.workspaceAnchor} tabIndex={-1}>
-          <Conversation externalProvider={externalProvider} canSaveChat={canSaveChat} canRunTasks={canRunTasks} />
+          <Conversation externalProvider={externalProvider} canSaveChat={savedChat.available} initiallyHasSavedChat={savedChat.hasCopy} canRunTasks={canRunTasks} />
         </div>
         {children}
       </ChatShell></InlineReviewProvider>

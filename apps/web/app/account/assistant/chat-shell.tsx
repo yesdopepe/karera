@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 import { ChatThemeButton } from "../../chat-theme";
 import styles from "./assistant.module.css";
@@ -24,11 +24,17 @@ function RailIcon() {
   </svg>;
 }
 
+// Conversation owns the saved-thread actions; this is only a mount point in
+// the existing drawer/rail so opening it never remounts the composer.
+export const SavedChatRailContext = createContext<{ mount: HTMLDivElement | null; dismissDrawer: () => void } | null>(null);
+
 export function ChatShell({ children }: { children: ReactNode }) {
   const view = useSearchParams().get("review") ?? "conversation";
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [narrow, setNarrow] = useState(false);
+  const [savedChatMount, setSavedChatMount] = useState<HTMLDivElement | null>(null);
+  const dismissDrawer = useCallback(() => setMobileOpen(false), []);
   const toggle = useRef<HTMLButtonElement>(null);
   const sidebar = useRef<HTMLElement>(null);
   const railClose = useRef<HTMLButtonElement>(null);
@@ -95,6 +101,7 @@ export function ChatShell({ children }: { children: ReactNode }) {
       role={narrow && opened ? "dialog" : undefined} aria-modal={narrow && opened ? true : undefined} aria-label="Workspace navigation">
       <div className={styles.sideHead}><span className={styles.brand}><KareraMark />karera</span>
         <button ref={railClose} className={styles.iconButton} type="button" aria-label="Close workspace navigation" onClick={closeRail}><RailIcon /></button></div>
+      <div className={styles.savedChatMount} ref={setSavedChatMount} />
       <nav aria-label="Career workspace" className={styles.workspaceNav}>
         {destinations.map(([key, label, path]) => <Link key={key}
           href={key === "conversation" ? "/account/assistant#career-conversation" : workspaceHref(key)}
@@ -119,7 +126,11 @@ export function ChatShell({ children }: { children: ReactNode }) {
         </div>
         <div><ChatThemeButton /><span className={styles.boundary}>Review only <span>· nothing sent</span></span></div>
       </header>
-      <div className={styles.workbench}>{children}</div>
+      <div className={styles.workbench}>
+        <SavedChatRailContext.Provider value={{ mount: savedChatMount, dismissDrawer }}>
+          {children}
+        </SavedChatRailContext.Provider>
+      </div>
     </div>
   </main>;
 }

@@ -13,14 +13,16 @@ function toSaved(row: typeof table.$inferSelect): SavedAssistantConversation {
   return { revision: row.revision, exchanges, updatedAt: row.updatedAt.toISOString() };
 }
 
-export async function savedChatIsAvailable(): Promise<boolean> {
+export async function savedChatRailStatus(userId: string): Promise<{ available: boolean; hasCopy: boolean }> {
   try {
-    const result = await db.execute<{ ready: boolean }>(
-      sql`select to_regclass('public.assistant_saved_conversations') is not null as ready`,
+    // Do not read or serialize the transcript before the owner chooses Resume.
+    // If the optional migration isn't present, this degrades to unavailable.
+    const result = await db.execute<{ has_copy: boolean }>(
+      sql`select exists(select 1 from ${table} where ${table.userId} = ${userId}) as has_copy`,
     );
-    return result.rows[0]?.ready === true;
+    return { available: true, hasCopy: result.rows[0]?.has_copy === true };
   } catch {
-    return false;
+    return { available: false, hasCopy: false };
   }
 }
 

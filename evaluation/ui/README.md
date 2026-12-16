@@ -23,9 +23,30 @@ With the same disposable prerequisites as CV onboarding below, run
 `KARERA_UI_DISPOSABLE=1 bash evaluation/ui/onboarding-local.sh job-matches`.
 This stubs public providers and checks both palettes at 1440×900 and 390×844.
 The browser opens an exact Greenhouse or Lever row, then checks selection,
-focus, the unsent composer draft and saved-chat restoration. It must not
+focus, the unsent composer draft and saved-chat restoration. It also checks
+job title and source metadata in chat, embedded Find jobs, and standalone
+Find jobs; exact review URLs; 44px minimum action targets; and that Back to
+job results retains the query. The official posting stays a separate link.
+It must not
 issue external requests or submit an application. Set `KARERA_UI_EVIDENCE_DIR`
 to save screenshots. No provider key is needed.
+
+The Karera Product **Job results fallback** frame sets the scan order: title,
+employer, location, and source. [Carbon’s structured list](https://www.carbondesignsystem.com/building-blocks/core/components/structured-list/guidelines)
+informs the repeatable, easy-to-scan rows; a comparison table would be denser
+than needed. [GOV.UK’s summary list](https://design-system.service.gov.uk/components/summary-list/#adding-actions-to-each-row)
+informs clearly named, row-specific actions; the group remains a list of
+jobs, not a key/value grid. Keep both Karera palettes without new dependencies.
+The live Figma fallback still needs independent comparison with the current
+route; a tested browser screenshot is not Figma Present verification.
+
+## Saved chat in the workspace rail
+
+Run `KARERA_UI_DISPOSABLE=1 bash evaluation/ui/onboarding-local.sh saved-chat-rail`
+with the same local prerequisites and optional evidence directory. It checks
+empty vs saved account state, no transcript read before Resume, privacy of unsent
+messages, restoring through the mobile drawer, focus, and deletion across both
+themes and viewport sizes. No provider key is needed.
 
 ## Pending chat keyboard focus
 
