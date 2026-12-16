@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "@/server/auth/session";
 
 import styles from "../auth-screen.module.css";
+import entry from "../sign-in/entry.module.css";
 import { ChatThemeButton } from "../chat-theme";
 import { SignOutButton } from "./sign-out-button";
 
@@ -26,30 +27,26 @@ export default async function AccountPage() {
         <Link href="/" className={styles.brand}>Karera<span>.</span></Link>
         <ChatThemeButton />
       </header>
-      <section className={styles.intro} aria-labelledby="account-heading">
-        <div>
-          <p className={styles.eyebrow}>CAREER WORKSPACE</p>
-          <h1 id="account-heading">Your account</h1>
-          <p>Your job search, application reviews, and outreach are in the career workspace.</p>
-        </div>
-      </section>
-      <section className={styles.panel} aria-labelledby="session-heading">
-        <div className={styles.formWrap}>
-          <p className={styles.eyebrow}>ACTIVE SESSION</p>
-          <h2 id="session-heading">Welcome, {session.user.name || "Karera user"}.</h2>
+      <div className={entry.entry}>
+        <h1>Your account</h1>
+        <p className={entry.lead}>Open the career assistant to find roles, prepare applications, or review outreach.</p>
+        <nav aria-label="Career tools" className={entry.workspaceActions}>
+          <Link href="/account/assistant" className={styles.primary}>Open career workspace</Link>
+          <ul className={entry.shortcuts}>
+            <li><Link href="/account/leads">Find job leads</Link></li>
+            <li><Link href="/account/assistant?review=application">Preview application answers</Link></li>
+            <li><Link href="/account/application-preview/profile">Manage application facts</Link></li>
+            <li><Link href="/account/outreach">Review source-backed outreach</Link></li>
+          </ul>
+        </nav>
+        <section className={entry.session} aria-labelledby="session-heading">
+          <h2 id="session-heading">Signed in</h2>
           <dl className={styles.accountDetails}>
-            <div><dt>Signed-in email</dt><dd>{session.user.email}</dd></div>
+            <div><dt>Email address</dt><dd>{session.user.email}</dd></div>
           </dl>
-          <nav aria-label="Career tools" className={styles.accountTools}>
-            <p><Link href="/account/assistant" className={styles.primary}>Open career workspace</Link></p>
-            <p><Link href="/account/leads">Find job leads</Link></p>
-            <p><Link href="/account/application-preview/profile">Manage application facts</Link></p>
-            <p><Link href="/account/application-preview">Preview application answers</Link></p>
-            <p><Link href="/account/outreach">Review source-backed outreach</Link></p>
-          </nav>
           <SignOutButton />
-        </div>
-      </section>
+        </section>
+      </div>
     </main>
   );
 }

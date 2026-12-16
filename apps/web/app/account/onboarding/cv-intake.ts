@@ -1,0 +1,207 @@
+export const cvFileAccept = ".pdf,application/pdf,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.txt,text/plain";
+export const cvTextMaxCharacters = 65_536;
+export const cvDocumentMaxBytes = 5 * 1024 * 1024;
+
+type WorkMode = "any" | "remote" | "hybrid" | "onsite";
+type Preferences = { role: string; location: string; workMode: WorkMode };
+type Suggestions = { values: Partial<Preferences>; reasons: Partial<Record<keyof Preferences, string>> };
+
+const fold = (value: string) => value.normalize("NFKD").replace(/\p{M}/gu, "")
+  .toLowerCase().replace(/ı/g, "i").replace(/[‐‑–]/g, "-").trim().replace(/\s+/g, " ");
+
+function known(entries: readonly string[]) {
+  return new Map(entries.map(value => [fold(value), value]));
+}
+
+// A reviewed vocabulary is intentionally conservative. Never echo arbitrary
+// role/location strings, which could contain names, employers or addresses.
+const roles = known([
+  "AI Engineer", "AI & Data Engineer", "Application Developer", "Backend Developer", "Backend Engineer",
+  "Business Analyst", "Cloud Engineer", "Cybersecurity Analyst", "Data Analyst", "Data Engineer",
+  "Data Scientist", "Data Engineering Intern", "Data Science Intern", "Database Administrator",
+  "DevOps Engineer", "Front-end Developer", "Frontend Developer", "Frontend Engineer",
+  "Full-stack Developer", "Full-stack Engineer", "Graphic Designer", "Machine Learning Engineer",
+  "Mobile Developer", "ML Engineer", "NLP Engineer", "Platform Engineer", "Product Designer",
+  "Product Manager", "Project Manager", "QA Engineer", "Research Assistant", "Research Engineer",
+  "Site Reliability Engineer", "Software Developer", "Software Engineer", "Software Engineering Intern",
+  "Software Tester", "Systems Engineer", "Technical Writer", "UI Designer", "UX Designer",
+  "Web Developer", "Veri Analisti", "Veri Bilimci", "Veri Mühendisi",
+  "Yapay Zekâ Mühendisi", "Yazılım Geliştirici", "Yazılım Mühendisi",
+]);
+const levels = known(["Junior", "Senior", "Staff", "Lead", "Principal", "Entry-level", "Mid-level", "Kıdemli"]);
+function approvedRole(value: string) {
+  const normalized = fold(value);
+  if (roles.has(normalized)) return roles.get(normalized);
+  const i = normalized.indexOf(" ");
+  if (i < 0) return undefined;
+  const level = levels.get(normalized.slice(0, i));
+  const role = roles.get(normalized.slice(i + 1));
+  return level && role ? level + " " + role : undefined;
+}
+
+const places = {
+  "Türkiye": ["Ankara", "Antalya", "Bursa", "Denizli", "Diyarbakır", "Elazığ", "Eskişehir", "Gaziantep",
+    "Istanbul", "İzmir", "Kayseri", "Kocaeli", "Konya", "Malatya", "Mersin", "Samsun", "Trabzon"],
+  "Germany": ["Berlin", "Frankfurt", "Hamburg", "Munich"],
+  "United Kingdom": ["London", "Manchester", "Edinburgh"],
+  "Netherlands": ["Amsterdam", "Rotterdam", "Eindhoven"],
+  "France": ["Paris", "Lyon"],
+  "Ireland": ["Dublin", "Cork"],
+  "Austria": ["Vienna"],
+  "Switzerland": ["Zurich", "Geneva"],
+  "Spain": ["Madrid", "Barcelona"],
+  "Italy": ["Rome", "Milan"],
+  "Sweden": ["Stockholm"],
+  "Norway": ["Oslo"],
+  "Denmark": ["Copenhagen"],
+  "Finland": ["Helsinki", "Tampere"],
+  "Poland": ["Warsaw", "Krakow"],
+  "Belgium": ["Brussels"],
+  "Portugal": ["Lisbon", "Porto"],
+  "Hungary": ["Budapest", "Veszprém"],
+  "Canada": ["Toronto", "Montreal", "Vancouver"],
+  "United States": ["New York", "San Francisco", "Boston", "Seattle"],
+  "United Arab Emirates": ["Dubai", "Abu Dhabi"],
+  "Australia": ["Sydney", "Melbourne"],
+  "Singapore": [],
+} as const;
+const countries = known(Object.keys(places));
+const countryAliases = new Map<string, keyof typeof places>([
+  ["turkey", "Türkiye"], ["tr", "Türkiye"], ["uk", "United Kingdom"],
+  ["us", "United States"], ["usa", "United States"], ["uae", "United Arab Emirates"],
+]);
+const cities = known(Object.values(places).flat());
+function approvedLocation(value: string) {
+  const [first, second, ...more] = fold(value).split(",").map(part => part.trim());
+  if (!first || more.length > 0) return undefined;
+  const city = cities.get(first);
+  const country = countries.get(second ?? first) ?? countryAliases.get(second ?? first);
+  if (second === undefined) return city ?? country;
+  if (!city || !country || !Object.hasOwn(places, country)) return undefined;
+  const supported = places[country as keyof typeof places] as readonly string[];
+  // Preserve a country only if explicitly present and matched. Never infer it.
+  return supported.includes(city) ? city + ", " + country : undefined;
+}
+
+const labels = {
+  targetRole: new Set(["preferred role", "target role", "desired role", "preferred job title", "hedef pozisyon", "tercih edilen pozisyon"]),
+  historyRole: new Set(["job title", "current title", "current role", "professional title", "most recent job title", "mevcut unvan", "is unvani"]),
+  location: new Set(["preferred location", "target location", "location preference", "preferred work location", "tercih edilen konum", "tercih edilen sehir"]),
+  workMode: new Set(["preferred work mode", "preferred work arrangement", "work mode preference", "preferred workplace type",
+    "tercih edilen calisma bicimi", "calisma bicimi tercihi"]),
+};
+const modes = new Map<string, WorkMode>([
+  ["remote", "remote"], ["fully remote", "remote"], ["100% remote", "remote"], ["uzaktan", "remote"],
+  ["hybrid", "hybrid"], ["hibrit", "hybrid"], ["onsite", "onsite"], ["on-site", "onsite"],
+  ["in-office", "onsite"], ["in office", "onsite"], ["ofiste", "onsite"],
+  ["any", "any"], ["no preference", "any"], ["fark etmez", "any"],
+]);
+const historicalHeadings = new Set(["experience", "work experience", "employment history", "professional experience", "is deneyimi", "deneyim"]);
+const otherHeadings = new Set(["education", "skills", "projects", "certifications", "summary", "interests", "references",
+  "contact", "languages", "volunteering", "egitim", "beceriler", "projeler", "sertifikalar", "iletisim", "diller"]);
+
+function unanimous<T>(values: (T | undefined)[]) {
+  const [first] = values;
+  return first !== undefined && values.every(value => value === first) ? first : undefined;
+}
+
+/** No I/O, inferred address, skills-based guess or copying arbitrary CV text. */
+export function suggestFromCv(text: string): Suggestions {
+  if (text.length > cvTextMaxCharacters) return { values: {}, reasons: {} };
+  const targets: (string | undefined)[] = [];
+  const history: (string | undefined)[] = [];
+  const locations: (string | undefined)[] = [];
+  const workModes: (WorkMode | undefined)[] = [];
+  let inHistory = false;
+  let inHeader = true;
+  let lineNumber = 0;
+  for (const raw of text.split(/\r?\n|\r/)) {
+    const line = raw.trim().replace(/^(?:[-*•]\s+|#+\s+)/, "").replace(/\*\*/g, "");
+    if (!line) continue;
+    lineNumber++;
+    const heading = fold(line.replace(/:$/, ""));
+    if (historicalHeadings.has(heading)) { inHistory = true; inHeader = false; continue; }
+    if (otherHeadings.has(heading)) { inHistory = false; inHeader = false; continue; }
+    const match = /^([^:：]{1,48})[:：]\s*(.*)$/.exec(line);
+    if (match) {
+      const key = fold(match[1]);
+      const answer = match[2].length <= 120 ? match[2] : "";
+      if (labels.targetRole.has(key)) targets.push(approvedRole(answer));
+      else if (labels.historyRole.has(key) || (inHistory && key === "role")) history.push(approvedRole(answer));
+      else if (labels.location.has(key)) locations.push(approvedLocation(answer));
+      else if (labels.workMode.has(key)) workModes.push(modes.get(fold(answer)));
+    } else if (inHeader && lineNumber <= 6) {
+      // An exact, recognized plain title in the CV header is experience context,
+      // not evidence of the job the candidate wants next.
+      const title = approvedRole(line);
+      if (title) history.push(title);
+    } else if (inHistory && line.length <= 180) {
+      const parts = line.split(/\s+[|·]\s+/);
+      const end = parts.at(-1) ?? "";
+      // A known role followed by employer and dated range, never a bare skill.
+      if (parts.length >= 2 && /\b(?:19|20)\d{2}\s*[-–—]\s*(?:(?:19|20)\d{2}|present|current|gunumuz)\s*$/i.test(fold(end))) {
+        history.push(approvedRole(parts[0]));
+      }
+    }
+  }
+  const values: Suggestions["values"] = {};
+  const reasons: Suggestions["reasons"] = {};
+  const role = unanimous(targets.length ? targets : history);
+  const location = unanimous(locations);
+  const workMode = unanimous(workModes);
+  if (role) {
+    values.role = role;
+    reasons.role = targets.length ? "Explicit target role in the CV." : "Historical job title in the CV; review whether you still want this role.";
+  }
+  if (location) {
+    values.location = location;
+    reasons.location = "Explicit preferred work location in the CV.";
+  }
+  if (workMode) {
+    values.workMode = workMode;
+    reasons.workMode = "Explicit work arrangement preference in the CV.";
+  }
+  return { values, reasons };
+}
+
+const allowedTypes = {
+  txt: "text/plain",
+  pdf: "application/pdf",
+  docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+};
+function kindOf(file: File): keyof typeof allowedTypes | null {
+  const ext = /\.(pdf|docx|txt)$/i.exec(file.name)?.[1].toLowerCase() as keyof typeof allowedTypes | undefined;
+  const type = file.type.split(";")[0].toLowerCase();
+  return ext && (!type || type === allowedTypes[ext]) ? ext : null;
+}
+
+export async function readCvText(file: File): Promise<string> {
+  const kind = kindOf(file);
+  if (!kind) throw new Error("Choose a PDF, DOCX, or UTF-8 plain-text (.txt) file.");
+  if (file.size === 0) throw new Error("The CV file is empty. Choose another file or enter preferences manually.");
+  const maxBytes = kind === "txt" ? cvTextMaxCharacters : cvDocumentMaxBytes;
+  if (file.size > maxBytes) throw new Error(kind === "txt"
+    ? "Plain-text files must be 64 KiB or smaller."
+    : "CV documents must be 5 MB or smaller.");
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (!bytes.length || bytes.length > maxBytes) throw new Error();
+    let text: string;
+    if (kind === "pdf") {
+      const { readPdfCv } = await import("./cv-pdf");
+      text = await readPdfCv(bytes);
+    } else if (kind === "docx") {
+      const { readDocxCv } = await import("./cv-docx");
+      text = await readDocxCv(bytes);
+    } else {
+      text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    }
+    if (!text.trim() || text.length > cvTextMaxCharacters || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/.test(text)) {
+      throw new Error();
+    }
+    return text;
+  } catch {
+    // No parser diagnostics: those may include untrusted/private document text.
+    throw new Error("Could not read selectable text from this CV. Try an unlocked document, a text-based PDF, or enter preferences manually.");
+  }
+}

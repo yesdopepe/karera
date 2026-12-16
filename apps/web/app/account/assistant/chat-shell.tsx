@@ -62,6 +62,7 @@ export function ChatShell({ children }: { children: ReactNode }) {
         <Link ref={first} href="/account/assistant#career-conversation" prefetch={false} onClick={narrow ? () => setRail("closed") : undefined}>Conversation</Link>
         {([["leads", "Find jobs"], ["application", "Applications"], ["outreach", "Outreach"], ["profile", "Application facts"]] as const)
           .map(([view, label]) => <Link key={view} href={workspaceHref(view)} prefetch={false} onClick={narrow ? () => setRail("closed") : undefined}>{label}</Link>)}
+        <Link href="/account/onboarding" prefetch={false} onClick={narrow ? () => setRail("closed") : undefined}>Search preferences</Link>
       </nav>
       <Link ref={last} className={styles.accountLink} href="/account">Your account</Link>
     </aside>

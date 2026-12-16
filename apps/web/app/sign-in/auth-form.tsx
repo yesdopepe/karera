@@ -1,10 +1,11 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { signIn, signUp } from "@/lib/auth-client";
 
 import styles from "../auth-screen.module.css";
+import entry from "./entry.module.css";
 
 type Mode = "sign-in" | "sign-up";
 
@@ -14,6 +15,20 @@ export function AuthForm() {
   const [error, setError] = useState("");
   const busy = useRef(false);
   const signingUp = mode === "sign-up";
+  const actionLabel = signingUp ? "Create account" : "Sign in";
+  const pendingLabel = signingUp ? "Creating account…" : "Signing in…";
+  const formElement = useRef<HTMLFormElement>(null);
+  const errorMessage = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    if (pending || !error) return;
+    const active = document.activeElement;
+    // Focus the error after a failed attempt without reclaiming focus from
+    // someone who moved to another control while the request was pending.
+    if (active === document.body || formElement.current?.contains(active)) {
+      errorMessage.current?.focus();
+    }
+  }, [error, pending]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -42,7 +57,7 @@ export function AuthForm() {
         }
         setError(signingUp
           ? "Could not create an account. Check your email and password, or try signing in."
-          : "Could not sign in. Check your email and password and try again.");
+          : "Could not sign in. Check your email and password, then try again.");
         return;
       }
 
@@ -60,12 +75,12 @@ export function AuthForm() {
   }
 
   return (
-    <div className={styles.formWrap}>
-      <p className={styles.eyebrow}>KARERA ACCOUNT</p>
-      <h2>{signingUp ? "Create an account" : "Sign in to Karera"}</h2>
-      <p className={styles.help}>{signingUp ? "Create a test account with your email and a unique password." : "Use the email and password you registered with."}</p>
+    <div className={entry.entry}>
+      <h1 id="karera-sign-in-heading">{signingUp ? "Create an account" : "Sign in to Karera"}</h1>
+      <p className={entry.lead}>{signingUp ? "Create a test account with your email and a unique password." : "Use your email and password to open your career workspace."}</p>
       <noscript><p className={styles.error}>Enable JavaScript to use email and password sign-in.</p></noscript>
-      <form method="post" onSubmit={submit} aria-busy={pending}>
+      <form ref={formElement} className={entry.form} method="post" onSubmit={submit} aria-busy={pending}>
+        {error && <p ref={errorMessage} className={`${styles.error} ${entry.status}`} role="alert" tabIndex={-1}>{error}</p>}
         <fieldset disabled={pending} className={styles.fields}>
           {signingUp && (
             <label>
@@ -91,13 +106,12 @@ export function AuthForm() {
             />
           </label>
           {signingUp && <p className={styles.hint} id="karera-password-hint">Use at least 12 characters.</p>}
-          {error && <p className={styles.error} role="alert">{error}</p>}
           <button type="submit" className={styles.primary}>
-            {pending ? "Please wait…" : signingUp ? "Create account" : "Sign in"}
+            {pending ? pendingLabel : actionLabel}
           </button>
         </fieldset>
       </form>
-      <p className={styles.switchRow}>
+      <p className={entry.switch}>
         {signingUp ? "Already have an account?" : "New to Karera?"}{" "}
         <button type="button" className={styles.linkButton} disabled={pending} onClick={() => {
           setMode(signingUp ? "sign-in" : "sign-up");

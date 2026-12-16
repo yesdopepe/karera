@@ -1,0 +1,40 @@
+.page { min-block-size: 100dvh; margin: -8px; color: var(--kc-text); background: var(--kc-paper); color-scheme: var(--kc-scheme); font: 15px/1.5 system-ui, sans-serif; }
+.page, .page * { box-sizing: border-box; }
+.page :is(a, button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--kc-focus); outline-offset: 2px; }
+.bar { min-height: 56px; padding: 0 clamp(16px,4vw,44px); display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--kc-edge); font-weight: 650; }
+.content { width: min(100% - 32px, 580px); margin-inline: auto; padding: clamp(18px,5vh,52px) 0 34px; }
+.content h1 { margin: 0; font-size: clamp(1.55rem,4vw,2rem); letter-spacing: -.035em; }
+.subtitle, .content p { margin: .35rem 0 .75rem; }
+.subtitle, .hint, .cvBody > p { color: var(--kc-sub); }
+.cv { margin: 1rem 0 .75rem; border-block: 1px solid var(--kc-edge); }
+:is(.cv, .replacement) summary { min-height: 44px; padding: .65rem 0; cursor: pointer; font-weight: 680; }
+:is(.cv, .replacement) summary span { color: var(--kc-sub); font-weight: 450; }
+.cvBody { padding-bottom: .7rem; }
+.form, .cvBody { display: grid; gap: .6rem; }
+.field { display: grid; gap: .26rem; min-width: 0; font-weight: 640; }
+.field :is(input, textarea, select) { min-height: 44px; min-width: 0; max-width: 100%; padding: .55rem .65rem; border: 1px solid var(--kc-control); border-radius: .5rem; background: var(--kc-field); color: var(--kc-text); font: inherit; font-weight: 460; }
+.field input[type=file] { padding: .55rem .5rem; }
+.field textarea { resize: vertical; }
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: .45rem .9rem; }
+.page button, .secondary { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: .46rem .68rem; border: 1px solid var(--kc-control); border-radius: .48rem; background: var(--kc-paper); color: var(--kc-accent); font: inherit; font-weight: 650; text-align: center; cursor: pointer; }
+.page button:hover, .secondary:hover { background: var(--kc-hover); }
+.page button.primary { background: var(--kc-accent); border-color: var(--kc-accent); color: var(--kc-primary-ink); }
+.page button:disabled { background: var(--kc-disabled); color: var(--kc-disabled-ink); border-color: transparent; cursor: not-allowed; }
+.page button.inline { padding-inline: .15rem; border-color: transparent; background: transparent; text-decoration: underline; }
+.secondary { border-color: transparent; }
+.hint { font-size: .86rem; overflow-wrap: anywhere; }
+.status, .error { color: var(--kc-sub); font-size: .9rem; }
+.status:not(:empty) { margin-block: .5rem; }
+.error { color: var(--kc-error); background: var(--kc-error-bg); padding: .45rem .65rem; }
+.remove { margin-top: .6rem; border-top: 1px solid var(--kc-edge); padding-top: .65rem; }
+@media (prefers-reduced-motion: reduce) { .page { scroll-behavior: auto; } }
+.content h2 { margin: 0; font-size: 1.1rem; letter-spacing: -.015em; }
+.cv { padding-block: .8rem; }
+.fileChoice { display: grid; gap: .3rem; width: fit-content; max-width: 100%; font-weight: 660; color: var(--kc-text); }
+.fileChoice input { min-height: 44px; max-width: 100%; font: inherit; font-weight: 480; }
+.fileChoice input::file-selector-button { min-height: 44px; margin-right: .6rem; padding: .45rem .7rem; border: 1px solid var(--kc-accent); border-radius: .48rem; background: var(--kc-accent); color: var(--kc-primary-ink); font: inherit; font-weight: 650; cursor: pointer; }
+.fileChoice input::file-selector-button:hover { background: var(--kc-primary-hover); }
+.paste summary { font-size: .88rem; color: var(--kc-sub); font-weight: 540; }
+.replacement { margin-block: .75rem; border-block: 1px solid var(--kc-edge); }
+.form { margin-block-start: .9rem; }
+.form small.hint { margin-block-start: -.3rem; }

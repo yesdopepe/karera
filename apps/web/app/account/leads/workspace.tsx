@@ -5,8 +5,9 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "@/server/auth/session";
 import { findPublicLeads } from "@/server/leads/public-leads";
 
+import { getSearchPreferences } from "../onboarding/persistence";
 import styles from "./leads.module.css";
-import { applicationPreviewHref, MAX_DISPLAY_JOBS, MAX_SEARCH_LENGTH, leverApplicationPreviewHref, officialBoardHref, parseLeadSearch, sourceStatus, workspaceApplicationReviewHref } from "./search-state";
+import { applicationPreviewHref, MAX_DISPLAY_JOBS, MAX_SEARCH_LENGTH, leverApplicationPreviewHref, officialBoardHref, parseLeadSearch, shouldPrefillLeadSearch, sourceStatus, workspaceApplicationReviewHref } from "./search-state";
 
 export type LeadSearchParams = Record<string, string | string[] | undefined>;
 
@@ -22,8 +23,22 @@ export async function LeadSearchWorkspace({ searchParams, embedded = false }: {
   searchParams: LeadSearchParams;
   embedded?: boolean;
 }) {
-  if (!(await getServerSession())) redirect("/sign-in");
+  const session = await getServerSession();
+  if (!session) redirect("/sign-in");
   const { submitted, keyword, location } = parseLeadSearch(searchParams);
+  const usePreferences = shouldPrefillLeadSearch(searchParams);
+  let preferences: Awaited<ReturnType<typeof getSearchPreferences>> = null;
+  let preferencesUnavailable = false;
+  if (usePreferences) {
+    try {
+      preferences = await getSearchPreferences(session.user.id);
+    } catch {
+      preferencesUnavailable = true;
+    }
+  }
+  const keywordDefault = preferences?.role ?? keyword;
+  const locationDefault = preferences?.location ?? location;
+  const workMode = preferences?.workMode === "onsite" ? "on-site" : preferences?.workMode;
   let results: Awaited<ReturnType<typeof findPublicLeads>> | null = null;
   if (submitted) {
     try {
@@ -32,93 +47,123 @@ export async function LeadSearchWorkspace({ searchParams, embedded = false }: {
       // Do not expose raw feed failures or present an outage as an empty search.
     }
   }
-  const status = sourceStatus(results?.sources ?? []);
+
+  const sources = results?.sources ?? [];
+  const status = sourceStatus(sources);
   const jobs = results?.jobs.slice(0, MAX_DISPLAY_JOBS) ?? [];
   const checkedAt = results ? formatCheckedAt(results.checkedAt) : null;
+  const checkedCount = sources.filter((source) => source.status === "ok").length;
+  const Title = embedded ? "h2" : "h1";
+  const ResultsHeading = embedded ? "h3" : "h2";
+  const JobHeading = embedded ? "h4" : "h3";
 
-  const Heading = embedded ? "h3" : "h2";
   const content = (
     <>
-      <section className={styles.card} aria-labelledby="filters-heading">
-        <Heading id="filters-heading">Search public openings</Heading>
-        <Form key={JSON.stringify([keyword, location])} action={embedded ? "/account/assistant#career-review" : "/account/leads"} prefetch={false} className={styles.form}>
-          {embedded && <input type="hidden" name="review" value="leads" />}
-          <input type="hidden" name="search" value="1" />
+      <header className={styles.intro}>
+        <Title id="job-search-heading">Find jobs</Title>
+        <p>Search selected employer boards on Greenhouse and Lever.</p>
+      </header>
+
+      <Form
+        key={JSON.stringify([submitted, keywordDefault, locationDefault])}
+        action={embedded ? "/account/assistant#career-review" : "/account/leads"}
+        prefetch={false}
+        aria-labelledby="job-search-heading"
+        className={styles.search}
+      >
+        {embedded && <input type="hidden" name="review" value="leads" />}
+        <input type="hidden" name="search" value="1" />
+        <div className={styles.fields}>
           <label>
             Role or keyword
-            <input type="search" name="keyword" defaultValue={keyword} maxLength={MAX_SEARCH_LENGTH} placeholder="e.g. data engineer" />
+            <input type="search" name="keyword" defaultValue={keywordDefault} maxLength={MAX_SEARCH_LENGTH} placeholder="e.g. data engineer" />
           </label>
           <label>
             Listed location
-            <input type="search" name="location" aria-describedby="location-note" defaultValue={location} maxLength={MAX_SEARCH_LENGTH} placeholder="e.g. remote" />
+            <input type="search" name="location" aria-describedby="location-note" defaultValue={locationDefault} maxLength={MAX_SEARCH_LENGTH} placeholder="e.g. Istanbul or remote" />
           </label>
           <button type="submit">Search openings</button>
-        </Form>
-        <p id="location-note" className={styles.hint}>Leave both fields blank to browse. Location matches the posting’s wording. A “remote” label does not show which countries can apply.</p>
-      </section>
+        </div>
+        {usePreferences && (
+          <p className={styles.preferenceNote}>
+            {preferencesUnavailable ? "Saved preferences couldn’t be loaded. You can still search."
+              : preferences?.role || preferences?.location ? "Your saved terms are filled in. You can edit them before searching."
+              : "You don’t have a saved role or location. Enter either one to narrow your search."}
+            {workMode && workMode !== "any" && <> Your saved work mode is <strong>{workMode}</strong>; it isn’t applied as a filter here.</>}
+          </p>
+        )}
+        <p id="location-note" className={styles.hint}>Leave both fields blank to browse. A remote label doesn’t tell you which countries can apply.</p>
+      </Form>
 
       {submitted && (
-        <section className={styles.card} aria-labelledby="results-heading">
-          <Heading id="results-heading">Search results</Heading>
-          {status === "unavailable" && <p className={styles.notice}>The public feeds could not be checked. Try again later or use the source links below if available.</p>}
-          {status === "partial" && <p className={styles.notice}>Some employer boards could not be checked. Results may be incomplete.</p>}
-          {!jobs.length && status === "complete" && <p>No matching openings were found on the checked boards.</p>}
-          {!jobs.length && status === "partial" && <p>No matches were found on the boards that responded.</p>}
-          {jobs.length > 0 && (
+        <section className={styles.results} aria-labelledby="results-heading">
+          <header className={styles.resultsHeader}>
+            <ResultsHeading id="results-heading">Search results</ResultsHeading>
+            {jobs.length > 0 && <p>{jobs.length === MAX_DISPLAY_JOBS ? `Showing up to ${MAX_DISPLAY_JOBS} matches`
+              : `${jobs.length} ${jobs.length === 1 ? "match" : "matches"}`}</p>}
+          </header>
+          {status === "unavailable" ? (
+            <div className={styles.state}>
+              <p><strong>Employer boards are unavailable</strong></p>
+              <p>The public feeds could not be checked. Try again later{sources.length > 0 ? ", or open a board under Employer sources" : ""}.</p>
+            </div>
+          ) : (
             <>
-              <p className={styles.hint}>
-                {jobs.length === MAX_DISPLAY_JOBS ? `Showing up to ${MAX_DISPLAY_JOBS} matches. Narrow your filters to refine the list.`
-                  : `Showing ${jobs.length} matching ${jobs.length === 1 ? "opening" : "openings"} from checked boards.`}
-              </p>
-              <ul className={styles.list}>
-                {jobs.map((job) => {
-                  const href = officialBoardHref(job.url);
-                  const reviewHref = embedded
-                    ? workspaceApplicationReviewHref(job, { keyword, location })
-                    : applicationPreviewHref(job) ?? leverApplicationPreviewHref(job);
-                  const lever = job.provider === "Lever";
+              {status === "partial" && <p className={styles.notice}>Some employer boards couldn’t be checked. These results may be incomplete.</p>}
+              {!jobs.length && (
+                <div className={styles.state}>
+                  <p><strong>{status === "complete" ? "No matching openings" : "No matches on the boards that responded"}</strong></p>
+                  <p>Try a broader role or remove the location filter.</p>
+                </div>
+              )}
+            </>
+          )}
+          {jobs.length > 0 && (
+            <ul className={styles.list} aria-label="Matching openings">
+              {jobs.map((job) => {
+                const href = officialBoardHref(job.url);
+                const reviewHref = embedded
+                  ? workspaceApplicationReviewHref(job, { keyword, location })
+                  : applicationPreviewHref(job) ?? leverApplicationPreviewHref(job);
+                const lever = job.provider === "Lever";
+                return (
+                  <li key={`${job.provider}-${job.company}-${job.id}`} className={styles.job}>
+                    <JobHeading>{job.title}</JobHeading>
+                    <p className={styles.company}>{job.company} · {job.provider}</p>
+                    <p className={styles.location}>{job.location || "Location not stated"}</p>
+                    <div className={styles.jobActions}>
+                      {reviewHref && <Link href={reviewHref} prefetch={false} className={styles.review}
+                        aria-label={`${lever ? "Review Lever form" : "Preview application answers"} for ${job.title} at ${job.company}`}>
+                        {lever ? "Review Lever form" : "Preview answers"}
+                      </Link>}
+                      {href && <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`Open official posting for ${job.title} at ${job.company} (opens in a new tab)`}>Official posting <span aria-hidden="true">↗</span></a>}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {results && sources.length > 0 && (
+            <details className={styles.sourceDisclosure}>
+              <summary>Employer sources <span>{checkedCount} of {sources.length} checked</span></summary>
+              {checkedAt && <p className={styles.hint}>Search run at <time dateTime={results.checkedAt}>{checkedAt} UTC</time>. Feeds use a five-minute cache interval.</p>}
+              <ul className={styles.sources}>
+                {sources.map((source) => {
+                  const href = officialBoardHref(source.url);
                   return (
-                    <li key={`${job.provider}-${job.company}-${job.id}`} className={styles.job}>
-                      <div>
-                        <p className={styles.company}>{job.company} · {job.provider}</p>
-                        <h3>{job.title}</h3>
-                        <p className={styles.hint}>{job.location || "Location not stated"}</p>
-                      </div>
-                      <div className={styles.jobActions}>
-                        {reviewHref && <Link href={reviewHref} prefetch={false}
-                          aria-label={`${lever ? "Review Lever form" : "Preview application answers"} for ${job.title} at ${job.company}`}>
-                          {lever ? "Review Lever form" : "Preview answers"}
-                        </Link>}
-                        {href && <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`Open official posting for ${job.title} at ${job.company} (opens in a new tab)`}>Official posting ↗</a>}
-                      </div>
+                    <li key={`${source.provider}-${source.company}`}>
+                      {href
+                        ? <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`Open ${source.company} on ${source.provider} (opens in a new tab)`}>{source.company} on {source.provider}</a>
+                        : <span>{source.company} on {source.provider}</span>}
+                      <span className={source.status === "ok" ? styles.checked : styles.unavailable}>
+                        {source.status === "ok" ? "Checked" : "Unavailable"}
+                      </span>
                     </li>
                   );
                 })}
               </ul>
-            </>
+            </details>
           )}
-        </section>
-      )}
-
-      {submitted && results && results.sources.length > 0 && (
-        <section className={styles.card} aria-labelledby="sources-heading">
-          <Heading id="sources-heading">Employer sources</Heading>
-          {checkedAt && <p className={styles.hint}>Search run at <time dateTime={results.checkedAt}>{checkedAt} UTC</time>. Feeds use a five-minute cache interval.</p>}
-          <ul className={styles.sources}>
-            {results.sources.map((source) => {
-              const href = officialBoardHref(source.url);
-              return (
-                <li key={`${source.provider}-${source.company}`}>
-                  {href
-                    ? <a href={href} target="_blank" rel="noopener noreferrer">{source.company} on {source.provider}</a>
-                    : <span>{source.company} on {source.provider}</span>}
-                  <span className={source.status === "ok" ? styles.checked : styles.unavailable}>
-                    {source.status === "ok" ? "Checked" : "Unavailable"}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
         </section>
       )}
     </>
@@ -129,13 +174,7 @@ export async function LeadSearchWorkspace({ searchParams, embedded = false }: {
   return (
     <main className={styles.page}>
       <div className={styles.frame}>
-        <header className={styles.hero}>
-          <Link href="/account">← Your account</Link>
-          <p className={styles.eyebrow}>Karera workspace</p>
-          <h1>Find job leads</h1>
-          <p>Search selected employer boards on Greenhouse and Lever. Review public questions on supported Greenhouse and Lever listings. You decide what to copy to the employer’s form.</p>
-        </header>
-
+        <Link className={styles.back} href="/account" prefetch={false}><span aria-hidden="true">←</span> Your account</Link>
         {content}
       </div>
     </main>

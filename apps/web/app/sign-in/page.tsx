@@ -25,14 +25,7 @@ export default async function SignInPage() {
         <Link href="/" className={styles.brand}>Karera<span>.</span></Link>
         <ChatThemeButton />
       </header>
-      <section className={styles.intro} aria-labelledby="karera-heading">
-        <div>
-          <p className={styles.eyebrow}>CAREER WORKSPACE</p>
-          <h1 id="karera-heading">Your next move, well prepared.</h1>
-          <p>Sign in to find roles, prepare applications, and review outreach drafts.</p>
-        </div>
-      </section>
-      <section className={styles.panel} aria-label="Karera account access">
+      <section aria-labelledby="karera-sign-in-heading">
         <AuthForm />
       </section>
     </main>

@@ -13,17 +13,19 @@ export async function OutreachWorkspace({ draft, embedded = false }: WorkspacePr
   if (!(await getServerSession())) redirect("/sign-in");
   const initialId = reviewDraftId(draft);
   const Heading = embedded ? "h2" : "h1";
-  const Container = embedded ? "div" : "main";
-  return (
-    <Container className={embedded ? styles.workspace : styles.page}>
+  const research = <OutreachResearch embedded={embedded} reviewingDraft={Boolean(initialId)} />;
+  const review = <OutreachPilot key={initialId ?? "latest-draft"} initialId={initialId} />;
+  const content = (
+    <>
       <header className={embedded ? styles.workspaceIntro : styles.hero}>
         {!embedded && <Link href="/account">← Your account</Link>}
-        {!embedded && <p className={styles.eyebrow}>KARERA WORKSPACE</p>}
         <Heading>Outreach</Heading>
-        <p>Check official company sources, then prepare and review a draft. Live delivery is not connected.</p>
+        <p>Review company evidence and draft outreach. This workspace cannot send email.</p>
       </header>
-      <OutreachResearch embedded={embedded} />
-      <OutreachPilot key={initialId ?? "latest-draft"} initialId={initialId} />
-    </Container>
+      {initialId ? <>{review}{research}</> : <>{research}{review}</>}
+    </>
   );
+  return embedded
+    ? <div className={styles.workspace}>{content}</div>
+    : <main className={styles.page}><div className={styles.frame}>{content}</div></main>;
 }
