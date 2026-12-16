@@ -230,6 +230,48 @@
               }
             }
           }
+        },
+        {
+          "name": "Anonymous source check blocked",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => { pm.expect(pm.response.code).to.eql(401); });",
+                  "pm.test(\"tRPC UNAUTHORIZED with request ID\", () => { const error = pm.response.json().error.data; pm.expect(error.code).to.eql(\"UNAUTHORIZED\"); pm.expect(error.requestId).to.be.a(\"string\").and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"claim\": \"hiring-claim\",\n  \"tone\": \"concise\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{safeBaseUrl}}/api/trpc/outreach.research"
+          }
         }
       ]
     },
@@ -432,6 +474,213 @@
               }
             ],
             "url": "{{safeBaseUrl}}/api/trpc/account.me"
+          }
+        },
+        {
+          "name": "Unsupported hiring claim does not return a draft",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"ownerCookie\",\"verifiedOwner\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"No unsupported draft or citation is returned\", () => { pm.expect(pm.response.json().result.data).to.deep.eql({ state: \"unsupported\" }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{ownerCookie}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"claim\": \"hiring-claim\",\n  \"tone\": \"concise\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{safeBaseUrl}}/api/trpc/outreach.research"
+          }
+        },
+        {
+          "name": "Unlisted company research is rejected",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"ownerCookie\",\"verifiedOwner\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => { pm.expect(pm.response.code).to.eql(400); });",
+                  "pm.test(\"tRPC BAD_REQUEST with request ID\", () => { const error = pm.response.json().error.data; pm.expect(error.code).to.eql(\"BAD_REQUEST\"); pm.expect(error.requestId).to.be.a(\"string\").and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{ownerCookie}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"unlisted-fixture\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{safeBaseUrl}}/api/trpc/outreach.reviewedCompany"
+          }
+        },
+        {
+          "name": "Draft without a saved source is rejected",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"ownerCookie\",\"verifiedOwner\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 412\", () => { pm.expect(pm.response.code).to.eql(412); });",
+                  "pm.test(\"tRPC PRECONDITION_FAILED with request ID\", () => { const error = pm.response.json().error.data; pm.expect(error.code).to.eql(\"PRECONDITION_FAILED\"); pm.expect(error.requestId).to.be.a(\"string\").and.not.empty; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{ownerCookie}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"claim\": \"documented-api\",\n  \"tone\": \"concise\",\n  \"snapshotId\": \"9a4978ed-7441-4edc-938d-a686da6bbec1\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{safeBaseUrl}}/api/trpc/outreach.createFromResearch"
+          }
+        },
+        {
+          "name": "No source-backed review was saved",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"ownerCookie\",\"verifiedOwner\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"Latest source-backed review is empty\", () => { pm.expect(pm.response.json().result.data).to.eql(null); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{ownerCookie}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/trpc/outreach.latest"
           }
         },
         {

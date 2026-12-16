@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
-import { matchPublicClaim, matchPublicChannel } from "./public-evidence.mjs";
+import { hasReviewedSourcePins, matchPublicClaim, matchPublicChannel } from "./public-evidence.mjs";
 import { scoreOutreach } from "./score.mjs";
 import { resolveAppEvidence, scorePublicOutreach } from "./resolve-app-evidence.mjs";
 import { ikasGold, sourceLabels } from "./ikas-gold.mjs";
@@ -197,12 +197,7 @@ test("the twelve public annotation candidates are distinct, pinned and not app o
       assert.deepEqual(annotation.support, []);
       assert.deepEqual(annotation.suitableChannels, []);
       assert.deepEqual(excerpts, { claim: [], channel: [] });
-      assert.ok(reviewedSources.length);
-      for (const { source, excerpts: fragments } of reviewedSources) {
-        assert.equal(new URL(source.url).protocol, "https:");
-        assert.ok(fragments.length);
-        assert.equal(createHash("sha256").update(fragments.join("\n"), "utf8").digest("hex"), source.snapshotSha256);
-      }
+      assert.ok(hasReviewedSourcePins(reviewedSources), `missing or invalid control pins in ${id}`);
       continue;
     }
     assert.equal(annotation.support.length, 1);
@@ -301,6 +296,25 @@ test("all 12 candidates resolve only to synthetic run IDs, including two pinned 
   assert.deepEqual([positive, negative], [10, 2]);
 });
 
+test("Vercel’s pinned excerpts support PR previews without identifying the branch", () => {
+  const candidate = candidates.find(({ id }) => id === "vercel-deployment-platform");
+  const run = syntheticExports(candidate);
+  const evidenceIds = run.captures[0].chunks.map(({ id }) => id);
+  // “That branch” has no antecedent in the capture. Valid hashes and IDs
+  // cannot establish that it was the production branch.
+  run.observation.claims = [
+    { kind: "company", evidenceIds,
+      text: "Vercel’s Git integration guide describes a unique deployment for previewing pull-request changes." },
+    { kind: "company", evidenceIds,
+      text: "Vercel’s Git integration guide says a pull request to the production branch can get its own deployment for previewing changes." },
+  ];
+  const result = scorePublicOutreach({ candidates: [candidate], runs: [run] });
+  assert.equal(result.evidenceResolution[0].status, "resolved");
+  assert.deepEqual(result.caseResults[0], {
+    id: candidate.id, status: "draft", claimsSeen: 2, claimsSupported: 1, contactHit: true,
+  });
+});
+
 test("rehashed fragments, snapshot digest, exact URL, order and unambiguous app IDs are all required", () => {
   for (const alter of [
     ({ captures }) => { captures[0].url += "#other"; },
@@ -387,4 +401,36 @@ test("a pinned, explicit app block is needed for an abstention; unavailable is n
   assert.equal(scorePublicOutreach({ candidates, runs: [run] }).correctAbstentions.numerator, 0);
   assert.throws(() => scorePublicOutreach({ candidates, runs: [run, run] }), /ambiguous/);
   assert.throws(() => scorePublicOutreach({ candidates, runs: [{ ...run, observation: { ...run.observation, id: "unknown" } }] }), /unknown/);
+});
+
+test("future Q2 freeze validation must retain distinct reviewed pins for both negative controls", () => {
+  const controls = candidates.filter(({ annotation }) => !annotation.draftExpected);
+  assert.deepEqual(controls.map(({ id }) => id), [
+    "dropbox-recruiter-contact-only", "stripe-payments-vacancy-only",
+  ]);
+  for (const candidate of controls) {
+    const { id, annotation, reviewedSources } = candidate;
+    const [pin] = reviewedSources;
+    const run = syntheticExports(candidate);
+    assert.ok(hasReviewedSourcePins(reviewedSources));
+    const expected = { status: "unavailable", reason: "control-snapshot" };
+    // Flattening to the schema shape loses the exact independent source bytes.
+    assert.deepEqual(resolveAppEvidence({ id, annotation }, run.captures, run.channels), expected);
+    for (const badSources of [
+      [],
+      "not an array",
+      [null],
+      [pin, pin],
+      [{ ...pin, excerpts: [...pin.excerpts, "not reviewed"] }],
+      [{ ...pin, source: { ...pin.source, snapshotSha256: undefined } }],
+      [{ ...pin, source: { ...pin.source, capturedAt: undefined } }],
+    ]) {
+      assert.equal(hasReviewedSourcePins(badSources), false);
+      const out = scorePublicOutreach({
+        candidates: [{ ...candidate, reviewedSources: badSources }], runs: [run],
+      });
+      assert.deepEqual(out.evidenceResolution[0], { id, ...expected });
+      assert.deepEqual(out.correctAbstentions, { numerator: 0, denominator: 1, rate: 0 });
+    }
+  }
 });

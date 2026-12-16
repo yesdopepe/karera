@@ -21,3 +21,25 @@ export function matchPublicChannel(label, capture) {
       sha256(capture.linkText + "\n" + capture.destination) !== label.source.snapshotSha256) return "unavailable";
   return "matched";
 }
+
+// A nested q2-gold annotation alone is insufficient for a negative control.
+// Validate the reviewed source/excerpts from the complete candidate pack, not a
+// substitute inferred from the app's captured response or a blocked status.
+export function hasReviewedSourcePins(reviewedSources) {
+  if (!Array.isArray(reviewedSources) || !reviewedSources.length) return false;
+  const pins = new Set();
+  return reviewedSources.every((item) => {
+    const { source, excerpts } = item ?? {};
+    if (typeof source?.url !== "string" || !URL.canParse(source.url) ||
+        typeof source.capturedAt !== "string" || !Number.isFinite(Date.parse(source.capturedAt)) ||
+        !Array.isArray(excerpts) || !excerpts.length ||
+        !excerpts.every((fragment) => typeof fragment === "string" && fragment.trim()) ||
+        source.snapshotSha256 !== sha256(excerpts.join("\n"))) return false;
+    const url = new URL(source.url);
+    if (url.protocol !== "https:" || url.username || url.password) return false;
+    const pin = source.url + "\n" + source.snapshotSha256;
+    if (pins.has(pin)) return false;
+    pins.add(pin);
+    return true;
+  });
+}

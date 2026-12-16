@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 
 import { ReviewProfileLink } from "../review-frame";
 import { CopyAnswer } from "../copy-answer";
+import { reviewCountLabel } from "../review-count-label";
 import type { ApprovedCvFacts } from "../profile/cv/facts";
 import { blankDraft, buildReview, applicationFields, type Answer, type ApplicationQuestion, type ApplicationDraft } from "./answers";
 import { reviewEmployerProject, type EmployerAnswerQuestion } from "./employer-answer";
@@ -101,7 +102,7 @@ export function ContactReview({ questions, approvedContact, approvedWork, offici
                 <p className={styles.requirement}>
                   {answer.requirementUnverified ? "Requirement not verified" : answer.required ? "Required" : "Optional"}
                   {answer.controls?.length ? ` · ${answer.controls.map(({ kind, choiceCount }) =>
-                    choiceCount === undefined ? kind : `${kind} (${choiceCount} options)`).join(" / ")}` : ""}
+                    choiceCount === undefined ? kind : `${kind} (${reviewCountLabel(choiceCount, "option")})`).join(" / ")}` : ""}
                 </p>
                 {answer.state === "ready" ? (
                   <div className={styles.answer}>

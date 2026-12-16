@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useId, useRef, useState, type Rea
 import { RegisterActiveApplication } from "../../assistant/active-application-context";
 import { InlineReviewCard, useInlineReview } from "../../assistant/inline-review";
 import { CopyAnswer } from "../copy-answer";
+import { reviewCountLabel } from "../review-count-label";
 import { applicantPromptMaxLength, confirmApplicantAnswer, type ApplicantPrompt } from "./applicant-prompts";
 import styles from "./greenhouse.module.css";
 
@@ -50,7 +51,7 @@ export function ApplicantReviewProgress({ ready, requiredOutstanding, unverified
       progress={{ ready, required, confirmed, outstanding, unverified, partial: activeJob.partial }} />}
     <p role="status">
     {ready} auto-filled from your approved profile · {confirmed} confirmed by you for this review · {outstanding} required {outstanding === 1 ? "question still needs" : "questions still need"} your answer
-    {unverified ? ` · ${unverified} requirements to verify on Greenhouse` : ""}
+    {unverified ? ` · ${reviewCountLabel(unverified, "requirement")} to verify on Greenhouse` : ""}
     </p>
   </>;
 }

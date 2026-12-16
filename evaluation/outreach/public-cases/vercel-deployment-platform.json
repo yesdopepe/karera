@@ -6,7 +6,7 @@
     "draftExpected": true,
     "support": [
       {
-        "text": "Vercel’s Git integration guide says a pull request to the production branch can get its own deployment for previewing changes.",
+        "text": "Vercel’s Git integration guide describes a unique deployment for previewing pull-request changes.",
         "source": {
           "url": "https://vercel.com/docs/git",
           "capturedAt": "2026-12-15T23:11:02Z",
