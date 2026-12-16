@@ -138,3 +138,60 @@ not input to the proposal scorer.
   records are **not** 450 independent subjects. These intervals describe
   synthetic profile variation conditional on these jobs and pair samples;
   they omit uncertainty from corpus sampling, missing labels and human behavior.
+
+## Reproduce and verify the evaluator’s hidden labels before scoring
+
+The proposal scorer checks predictions, shape and candidate-pair leakage; it
+does not regenerate the labels in a submitted trace. After independently
+reviewing the labeled snapshot, record its exact byte digest and source
+revision. In a **private** evaluator shell and directory, select the final
+seeds before collecting policy outputs. Do not reuse the public pilot seeds
+for a concealed benchmark. The evaluator uses one fixed ordered held-out draw
+across all declared profile seeds, separate from the crossed-draw pilot.
+Keep the policy's candidate-pair bank disjoint from this draw.
+
+```sh
+python evaluation/q1/freeze_oracle.py freeze --corpus /path/to/reviewed-jobs.json \
+  --corpus-sha256 "$CORPUS_SHA" --pair-seed "$PRIVATE_PAIR_SEED" \
+  --profile-seeds "$PRIVATE_PROFILE_SEED_1" "$PRIVATE_PROFILE_SEED_2" \
+  --out /private/q1-frozen > q1-commitment.json
+```
+
+Only the version and salted record digest go to standard output. Save that
+digest in a separately controlled, timestamped record **before** running the
+policies. The new directory contains two owner-only files: `gold.json` (ordered
+held-out pairs and labels) and `record.json` (private nonce, seeds, corpus,
+source and gold digests, and coverage/tie counts). Don't share either file,
+the seeds, or the shell command with policies. Review dimensions with no
+differently valued co-labeled pairs and profiles with no decisive pairs
+before committing to that run; don't silently resample after seeing outputs.
+Existing output directories are rejected, never overwritten.
+
+For a completed four-arm trace, verify using the **original** private record
+and independently retained digest. Do not derive that digest from whatever
+record is presented at verification time.
+
+```sh
+python evaluation/q1/freeze_oracle.py verify --corpus /path/to/reviewed-jobs.json \
+  --record /private/q1-frozen/record.json --commitment-sha256 "$PREVIOUS_COMMITMENT" \
+  --trace /private/trace.json > /private/q1-gold-verification.json
+```
+
+Verification does not accept replacement seed/fixture flags. It matches the
+original record bytes, regenerates the complete record and matches profiles,
+ordered held-out pairs and gold in the trace. Use the original evaluator code
+revision; even an intentional evaluator edit changes its record. The private
+verification receipt's `matched_trace_sha256` must equal the `trace_sha256` in
+the [curve export](README.md#export-learning-curves-in-one-command). A digest
+neither proves when the original was frozen nor proves independent data or model
+provenance. The scorer remains responsible for prediction shape and leakage
+checks; a gold-match receipt is not a policy score.
+
+The current metadata-derived pilot tests these mechanics but is **not** the
+independently reviewed, licensed final corpus. Its draw with seed 701 has zero
+differently valued co-labeled pairs in task family and company type. Regenerating
+an oracle does not repair sparse metadata or demonstrate actual model behavior.
+The final comparison still needs broader reviewed coverage, a pinned CV/ranking
+baseline, and both controlled model arms with actual prompts, decoding settings
+and run logs. A static prior and the closed-bank selector rehearsal cannot stand
+in for them.

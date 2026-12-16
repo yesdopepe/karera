@@ -171,7 +171,7 @@ To use an external selector:
 ## Next for issue #7
 
 1. Verify licensing and freeze a broader, independently reviewed sample covering all five dimensions, especially task families and company type. Public access alone is not a license. Keep geographic eligibility separate from work arrangement.
-2. Freeze the final held-out pairs and oracle protocol on that broader sample. Preregister tie handling, seeds and robustness/noise scenarios separately from this rehearsal.
+2. [Freeze and regenerate evaluator-only gold](SCORING_PROTOCOL.md#reproduce-and-verify-the-evaluators-hidden-labels-before-scoring) on that broader sample. Preregister tie handling, seeds and robustness/noise scenarios separately from this rehearsal.
 3. Compare static/CV, fixed-form, LLM selection, and expected-information-gain policies on the same profiles, held-out pairs, seeds, inputs and question budget. When comparing question choosers, hold candidate construction and updates constant.
 4. Record rounds 1–10, paired profile-level accuracy and learning-curve area; estimate uncertainty across profiles and emit JSON/CSV and a figure.
 
