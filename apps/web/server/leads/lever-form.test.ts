@@ -38,6 +38,41 @@ describe("Lever public form discovery", () => {
     expect(JSON.stringify(result)).not.toContain("not-part-of-a-review");
   });
 
+  it("counts explicitly labeled native controls for manual review, never as copy suggestions", () => {
+    const field = (id: string, label: string, attributes = "required", labelAttributes = "") =>
+      `<li class="application-question"><label for="${id}" ${labelAttributes}>${label}</label>` +
+      `<input id="${id}" name="email" type="email" data-qa="email-input" ${attributes}></li>`;
+    const result = parseLeverApplicationForm(doc([
+      field("native-required", "Email address"),
+      field("native-optional", "Alternate email", ""),
+      field("native-aria", "Contact email <span hidden>Not instructions</span>", 'aria-required="true"'),
+      '<li class="application-question"><label for="native-resume">Résumé/CV</label><input id="native-resume" name="resume" type="file" hidden required></li>',
+      field("native-conditional", 'Other contact <small>If applicable</small>'),
+      field("native-conflict", "Alternate email", 'required aria-required="false"'),
+      field("native-duplicate", "Alternate email") + '<span id="native-duplicate"></span>',
+      field("native-hidden", "Alternate email", "required", "hidden"),
+      field("native-other-form", "Alternate email", 'required form="another-form"'),
+      field("native-label-twice", "Alternate email") + '<label for="native-label-twice">Different prompt</label>',
+    ].join("")), url);
+    if (result.status !== "ready") throw new Error("Expected metadata");
+    expect(result.questions.map(({ label, requiredness, mapping }) => [label, requiredness, mapping])).toEqual([
+      ["Email address", "required", null],
+      ["Alternate email", "optional", null],
+      ["Contact email", "required", null],
+      ["Résumé/CV", "required", null],
+      ["Other contact If applicable", "unverified", null],
+      ["Alternate email", "unverified", null],
+      ["Unlabeled form field", "unverified", null],
+      ["Unlabeled form field", "unverified", null],
+      ["Unlabeled form field", "unverified", null],
+      ["Unlabeled form field", "unverified", null],
+    ]);
+    expect(buildLeverFormReview(result.questions, {
+      firstName: "", lastName: "", phone: "", email: "approved@example.invalid",
+    })).toMatchObject({ ready: 0, knownRequired: 3, requiredOutstanding: 3, unverifiedCount: 6,
+      nextRequired: { label: "Email address" } });
+  });
+
   it("maps only exact approved values and declines duplicate, conditional and deceptive controls", () => {
     const result = parseLeverApplicationForm(doc([
       group("Full name", '<input name="name" data-qa="name-input" required>'),

@@ -56,15 +56,15 @@ function walk(root: Node): Node[] {
   return result;
 }
 
-function cleanLabel(root: Element): string {
-  // Exclude requiredness markers and policy-link details from labels.
+function cleanLabel(root: Element, nativeLabel = false): string {
+  // Native labels keep visible small-print qualifiers. Lever display labels omit policy details.
   const segments: string[] = [];
   for (const node of walk(root)) {
     if (!("value" in node) || node.nodeName !== "#text") continue;
     let parent = node.parentNode;
     let excluded = false;
     while (parent !== root && parent && isElement(parent)) {
-      if (hasClass(parent, "required") || parent.tagName === "small") {
+      if (hasClass(parent, "required") || (nativeLabel ? isHidden(parent) : parent.tagName === "small")) {
         excluded = true;
         break;
       }
@@ -79,6 +79,11 @@ function inputType(input: Element): string {
   return (attr(input, "type") ?? "text").toLowerCase();
 }
 
+function isHidden(node: Element): boolean {
+  return attr(node, "hidden") !== undefined || attr(node, "aria-hidden") === "true" ||
+    /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\b/i.test(attr(node, "style") ?? "");
+}
+
 function isAnswer(node: Element): boolean {
   if (!["input", "select", "textarea"].includes(node.tagName) ||
       (node.tagName === "input" && NON_ANSWERS.has(inputType(node)))) return false;
@@ -86,14 +91,28 @@ function isAnswer(node: Element): boolean {
   for (let cur: Element | null = node; cur && cur.tagName !== "form";
     cur = cur.parentNode && isElement(cur.parentNode) ? cur.parentNode : null) {
     if (attr(cur, "disabled") !== undefined || attr(cur, "aria-disabled") === "true") return false;
-    if (attr(cur, "hidden") !== undefined || attr(cur, "aria-hidden") === "true" ||
-        /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)\b/i.test(attr(cur, "style") ?? "")) {
+    if (isHidden(cur)) {
       if (cur !== node) return false;
       hidden = true;
     }
   }
   // The actual file input can be hidden behind a visible upload trigger.
   return !hidden || (node.tagName === "input" && inputType(node) === "file" && attr(node, "name") === "resume");
+}
+
+function nativeReviewLabel(input: Element, group: Element, idCounts: ReadonlyMap<string, number>,
+  labelsForId: ReadonlyMap<string, readonly Element[]>) {
+  const id = attr(input, "id");
+  if (!id || idCounts.get(id) !== 1 || attr(input, "form") !== undefined ||
+      ["aria-label", "aria-labelledby", "aria-describedby"].some((key) => attr(input, key) !== undefined)) return undefined;
+  const labels = labelsForId.get(id);
+  if (labels?.length !== 1) return undefined;
+  for (let cur: Element | null = labels[0]; cur;
+    cur = cur.parentNode && isElement(cur.parentNode) ? cur.parentNode : null) {
+    if (isHidden(cur)) return undefined;
+    if (cur === group) return labels[0];
+  }
+  return undefined;
 }
 
 function section(node: Element, form: Element): Element | undefined {
@@ -269,6 +288,18 @@ export function parseLeverApplicationForm(html: string, expectedUrl: string): Le
       if (!inputs) { inputs = []; groups.set(group, inputs); }
       inputs.push(input);
     }
+    const idCounts = new Map<string, number>();
+    const labelsForId = new Map<string, Element[]>();
+    for (const element of elements) {
+      const id = attr(element, "id");
+      if (id) idCounts.set(id, (idCounts.get(id) ?? 0) + 1);
+      const target = element.tagName === "label" && attr(element, "for");
+      if (target) {
+        const labels = labelsForId.get(target);
+        if (labels) labels.push(element);
+        else labelsForId.set(target, [element]);
+      }
+    }
     const questions: LeverFormQuestion[] = [];
     const groupedMappings = new Map<LeverMapping, number>();
     for (const [group, inputs] of groups) {
@@ -287,17 +318,22 @@ export function parseLeverApplicationForm(html: string, expectedUrl: string): Le
         const first = bundle[0];
         const consent = attr(first, "name")?.startsWith("consent[");
         const altLabel = consent ? groupNodes.find((el) => hasClass(el, "application-answer-alternative")) : undefined;
-        const label = (labelNode || altLabel) ? cleanLabel((labelNode ?? altLabel)!) : "Unlabeled form field";
+        // The native label fallback improves manual review only. It never
+        // grants the stronger, provider-specific permission to reuse a value.
+        const nativeLabel = !labelNode && !altLabel && !consent && !grouped && inputs.length === 1 && group !== first
+          ? nativeReviewLabel(first, group, idCounts, labelsForId) : undefined;
+        const sourceLabel = labelNode ?? altLabel ?? nativeLabel;
+        const label = sourceLabel ? cleanLabel(sourceLabel, Boolean(nativeLabel)) : "Unlabeled form field";
         const required = markers.length > 0 || hasClass(container(first, group), "required-field") ||
           bundle.some((el) => attr(el, "required") !== undefined || attr(el, "aria-required") === "true");
         const conflict = required && bundle.some((el) => attr(el, "aria-required") === "false");
         const description: Pick<LeverFormQuestion, "kind" | "choiceCount"> = grouped
           ? { kind: radioSet ? "single choice" : "multiple choice", choiceCount: bundle.length }
           : shape(first);
-        const known = (Boolean(labelNode || altLabel) && label.length > 0 && !conflict &&
+        const known = (Boolean(sourceLabel) && label.length > 0 && !conflict &&
           (inputs.length === 1 || grouped) && description.kind !== "other" &&
-          !explicitlyConditional(label, [group, container(first, group), ...bundle]));
-        const provisionalMapping = !grouped && !consent ? approvedMapping(first, label, known, source, controls, form) : null;
+          !explicitlyConditional(label, nativeLabel ? groupNodes : [group, container(first, group), ...bundle]));
+        const provisionalMapping = !grouped && !consent && !nativeLabel ? approvedMapping(first, label, known, source, controls, form) : null;
         const choiceLabels = provisionalMapping && description.kind === "single choice" ? reviewedChoiceLabels(first) : undefined;
         const mapping = description.kind === "single choice" && !choiceLabels ? null : provisionalMapping;
         const acceptsExpected = mapping === "bachelorGraduationYear" && choiceLabels &&

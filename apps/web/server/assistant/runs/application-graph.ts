@@ -95,7 +95,13 @@ export function createApplicationGraph(tools: CareerReadTools, checkpointer: Bas
     .addNode("prepare", async (state, config) => {
       if (!state.selection) throw new Error("No authorized posting was selected");
       const { jobId, source } = state.selection;
-      const job = await safeRead(() => tools.inspectApplication(jobId), "Application questions read interrupted");
+      const job = await safeRead(async () => {
+        const observed = await tools.inspectApplication(jobId);
+        // A failed read is not evidence that the form is gone or lacks questions.
+        // Leave this node unfinished so explicit resume reuses the same selection.
+        if (observed.status === "unavailable") throw new Error("Application questions unavailable");
+        return observed;
+      }, "Application questions read interrupted");
       if (job.status !== "ready" || !job.questions.length) return { prepareOutcome: "posting_unavailable" as const };
       const [contact, draftCount] = await Promise.all([
         safeRead(() => tools.approvedContact(), "Approved profile read interrupted"),
