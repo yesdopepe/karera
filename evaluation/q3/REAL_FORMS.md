@@ -34,7 +34,19 @@ The same approved synthetic facts were used for both providers. Seven Lever resp
       evaluation/q3/real-corpus-greenhouse.json evaluation/q3/real-corpus-lever.json -- \
       evaluation/q3/real-replay-both.json
 
-For an adapter rerun, keep the matching raw response files outside Git and name them `greenhouse-ID.json` and `lever-ID.html`. Use `KARERA_Q3_REPLAY_DIR=/path/to/raw KARERA_Q3_ADAPTER_REVISION=<40-character-sha> KARERA_Q3_REPLAY_OUTPUT=/path/to/output.json pnpm --dir apps/web exec vitest run --root ../.. evaluation/q3/real-adapter-replay.test.ts`. It supplies the bytes to the real readers without a network call. Missing and drifted files remain unscored. The independent capture utility accepts raw files named `ID.json` or `ID.html` in its input folder, needs Python with lxml, and emits group metadata only. Keep positive-fill and detection results separate; this is not an employer-browser autofill test.
+For an adapter rerun, start from a clean Git checkout. Keep matching raw
+responses outside Git, named `greenhouse-ID.json` and `lever-ID.html`, and
+choose a new output path outside the checkout:
+
+    KARERA_Q3_REPLAY_DIR=/path/to/raw \
+      KARERA_Q3_ADAPTER_REVISION="$(git rev-parse HEAD)" \
+      KARERA_Q3_REPLAY_OUTPUT=/path/to/new-output.json \
+      pnpm --dir apps/web exec vitest run --root ../.. evaluation/q3/real-adapter-replay.test.ts
+
+The harness checks the claimed revision and clean Git tree before and after the
+replay, and refuses to overwrite an existing output. This records checkout
+provenance only, not dependency provenance or a new capture. The guard tests
+run with `node --test evaluation/q3/replay-provenance.test.mjs`. It supplies the bytes to the real readers without a network call. Missing and drifted files remain unscored. The independent capture utility accepts raw files named `ID.json` or `ID.html` in its input folder, needs Python with lxml, and emits group metadata only. Keep positive-fill and detection results separate; this is not an employer-browser autofill test.
 
 ## Why the required groups stayed manual
 
