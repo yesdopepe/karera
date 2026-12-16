@@ -218,3 +218,24 @@ trace for each arm. Scripted controls are rejected. The report includes trace
 digests but no scores. It cannot prove provider use, the declared model revision
 or actual prompt/settings, and it is not a measured result or the full proposal
 benchmark.
+
+### Compare both accepted traces in one report
+
+```sh
+python evaluation/q1/paired_report.py --manifest manifest.json \
+  --selector selections.json --candidates candidate-batches.json
+```
+
+This command first runs the same strict pair preflight. It then compares the two
+imported policies on the exact same synthetic profiles, frozen public labels,
+and crossed pair draws. Output includes per-round accuracy, round 10, curve AUC,
+the eligible denominator and excluded oracle ties. The candidate-EIG-minus-
+selector interval resamples whole synthetic profiles within seed/archetype,
+averaging eligible repeated pair draws within profile before resampling. Fixed
+questions, a static prior and deterministic EIG are reference policies, not
+replacement model results. The report records exact manifest/trace and reporter
+digests. It displays no partial scores when either arm fails preflight.
+
+The report is explicitly a restricted offline replay, not provider attestation,
+a free-form-vs-EIG comparison on real users, or proof of the full proposal
+targets. The command does not change the committed baseline or call a model.

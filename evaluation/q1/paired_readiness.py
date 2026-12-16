@@ -12,7 +12,7 @@ from multiseed import BOOTSTRAP_SEED, DRAWS, PAIR_SEEDS, PROFILE_SEEDS
 from public_labels import CAPTURE, LABELS, serialize, snapshot
 from rehearsal import sample_pairs, validate_corpus
 from scoring import HASH, ROUNDS, need
-from selector_replay import exchange as selector_exchange, parse as parse_selector, unique_keys
+from selector_replay import parse as parse_selector, resolve, unique_keys
 
 MANIFEST_SCHEMA = "karera-q1-paired-model-manifest/v1"
 REPORT_SCHEMA = "karera-q1-paired-readiness/v1"
@@ -47,7 +47,7 @@ def experiment_pins():
     }
 
 
-def preflight(manifest_raw, selector_raw, candidate_raw):
+def checked_replays(manifest_raw, selector_raw, candidate_raw):
     manifest = json.loads(manifest_raw, object_pairs_hook=unique_keys)
     need(isinstance(manifest, dict)
          and set(manifest) == {"schema", "experiment", "provider", "model_revision", "arms"}
@@ -66,22 +66,32 @@ def preflight(manifest_raw, selector_raw, candidate_raw):
              "declare both prompt and decoding settings digests for each arm")
 
     manifest_hash = digest(manifest_raw)
-    for arm, raw, parse, exchange in (
-        ("selector", selector_raw, parse_selector, selector_exchange),
-        ("candidates", candidate_raw, candidate_replay.parse, candidate_replay.exchange),
+    replays = {}
+    for arm, raw, parse, decide in (
+        ("selector", selector_raw, parse_selector, None),
+        ("candidates", candidate_raw, candidate_replay.parse, candidate_replay.select),
     ):
-        meta, _ = parse(raw)
+        meta, decisions = parse(raw)
         need(meta["origin"] == "model", f"{arm}: scripted controls are not model traces")
         need(meta["manifest_sha256"] == manifest_hash, f"{arm}: shared manifest digest differs")
-        need(not exchange(raw)["requests"], f"{arm}: incomplete reachable trace")
+        replay, outstanding = resolve(meta, decisions, decide=decide)
+        need(not outstanding, f"{arm}: incomplete reachable trace")
+        replays[arm] = replay
 
-    return {
+    report = {
         "schema": REPORT_SCHEMA,
         "status": "ready_for_offline_replay",
         "manifest_sha256": manifest_hash,
         "trace_sha256": {"selector": digest(selector_raw), "candidates": digest(candidate_raw)},
         "scope": "Operator declarations and structural completeness only; no inference, score, or provenance attestation.",
     }
+
+
+    return report, replays
+
+
+def preflight(manifest_raw, selector_raw, candidate_raw):
+    return checked_replays(manifest_raw, selector_raw, candidate_raw)[0]
 
 
 def main():
