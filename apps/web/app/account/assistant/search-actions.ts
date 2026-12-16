@@ -17,7 +17,7 @@ export function searchActions(reply: AssistantReply | undefined) {
   for (const message of new Set(reply.suggestions)) {
     const match = /^Prepare application for Greenhouse job ([1-9][0-9]{0,17})$/u.exec(message);
     if (match) {
-      previews.push({ id: match[1], message });
+      if (!reply.jobSearch?.matches.length) previews.push({ id: match[1], message });
       continue;
     }
     // The generic application chooser does not prepare a search result.
@@ -25,6 +25,7 @@ export function searchActions(reply: AssistantReply | undefined) {
   }
   return {
     role, location, previews, other,
+    hasMatches: Boolean(reply.jobSearch?.matches.length),
     refinements: [
       ...["Remote", "In Istanbul", "Any location"].filter((choice) => choice.replace(/^In /, "").toLowerCase() !== location.toLowerCase()),
       ...["Backend", "Data engineer", "Any role"].filter((choice) => choice.toLowerCase() !== role.toLowerCase()),

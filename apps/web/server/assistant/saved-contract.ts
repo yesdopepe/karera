@@ -7,6 +7,7 @@ import {
   type AssistantExchange,
   type AssistantHandoff,
 } from "./contract";
+import { isLeverBoard, isLeverPostingId, type LeverBoard } from "../leads/lever-boards";
 import { validateLeadInterpretation } from "./openai-intent";
 
 const maxReplyLength = 1200;
@@ -34,6 +35,26 @@ function isAllowedHandoff(value: string): value is AssistantHandoff["href"] {
 
 const boundedText = (max: number) => z.string().min(1).max(max).refine((value) => Boolean(value.trim()));
 
+const displayText = (allowEmpty = false) => z.string().min(allowEmpty ? 0 : 1).max(82)
+  .refine((text) => text === text.trim() && !/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(text));
+const matchDisplay = { title: displayText(), company: displayText(), location: displayText(true) };
+const jobMatchSchema = z.discriminatedUnion("provider", [
+  z.object({
+    provider: z.literal("Greenhouse"), board: z.literal("gitlab"),
+    postingId: z.string().regex(/^[1-9][0-9]{0,17}$/u).refine((id) => id === id.trim()),
+    ...matchDisplay,
+  }).strict(),
+  z.object({
+    provider: z.literal("Lever"), board: z.custom<LeverBoard>((board) => typeof board === "string" && isLeverBoard(board)),
+    postingId: z.string().refine(isLeverPostingId), ...matchDisplay,
+  }).strict(),
+]);
+const jobSearchSchema = z.object({
+  matches: z.array(jobMatchSchema).min(1).max(3),
+  partial: z.boolean(),
+}).strict().refine(({ matches }) =>
+  new Set(matches.map(({ provider, board, postingId }) => `${provider}/${board}/${postingId}`)).size === matches.length);
+
 const exchangeSchema = z.object({
   user: boundedText(ASSISTANT_MAX_MESSAGE_LENGTH),
   assistant: z.object({
@@ -45,7 +66,8 @@ const exchangeSchema = z.object({
       href: z.string().max(maxHandoffLength).refine((value) => value === retiredCampaignHandoff || isAllowedHandoff(value)),
     }).strict().optional(),
     leadInterpretation: z.unknown().optional(),
-  }).strict(),
+    jobSearch: jobSearchSchema.optional(),
+  }).strict().refine((reply) => !reply.jobSearch || reply.handoff?.href.startsWith("/account/leads?") === true),
 }).strict();
 
 const revision = z.uuid();

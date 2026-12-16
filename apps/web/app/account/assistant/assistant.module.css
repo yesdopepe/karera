@@ -141,3 +141,14 @@
 .utilityActions > * { min-width: 0; max-width: 100%; }
 .utilityActions > :is(details, section) { margin: 0; padding: 0; border: 0; }
 .utilityActions > details[open], .utilityActions > section:has(> button[aria-expanded="true"]) { flex-basis: 100%; }
+
+.jobMatches { padding: 0; margin: .65rem 0 .28rem; list-style: none; border-block-start: 1px solid var(--kc-edge); }
+.jobMatches li { border-block-end: 1px solid var(--kc-edge); }
+.shell .jobMatch { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: .6rem; align-items: center; min-height: 56px; padding: .58rem .65rem .58rem 0; color: var(--kc-text); text-decoration: none; line-height: 1.35; }
+.jobMatch strong { font-size: .9rem; font-weight: 680; }
+.jobMatch small { display: block; margin-top: .15rem; font-size: .78rem; color: var(--kc-sub); }
+.jobMatch svg { color: var(--kc-accent); }
+.jobMatch:hover, .jobMatch[aria-current="true"] { background: var(--kc-hover); }
+.jobMatch:focus-visible { outline: 2px solid var(--kc-focus); outline-offset: -2px; }
+.assistant .jobResultsNote { font-size: .78rem; color: var(--kc-sub); }
+.jobResultsHandoff { margin-top: .36rem; font-size: .8rem; }

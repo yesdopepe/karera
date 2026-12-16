@@ -35,6 +35,60 @@ function setup() {
     searchJobs, inspectApplication, approvedContact, approvedCvFacts };
 }
 
+const leverId = "5934d4a2-14d7-4056-a336-b470b60df581";
+const lever = { id: `lever:getmidas:${leverId}`, title: gitlab.title, company: "Midas",
+  location: "Remote", provider: "Lever" as const, url: `https://jobs.lever.co/getmidas/${leverId}` };
+
+describe("source-backed job match rows", () => {
+  it("returns exact independent posting identities for same-title jobs without reading applications", async () => {
+    const s = setup();
+    s.searchJobs.mockResolvedValueOnce({ jobs: [gitlab, lever], sources: [source,
+      { company: "Commencis", url: "https://jobs.lever.co/commencis", provider: "Lever", status: "unavailable" }],
+      checkedAt: "2026-12-06T00:00:00Z" });
+    const reply = await s.reply("Find data engineer jobs anywhere");
+    expect(reply.jobSearch).toEqual({ matches: [
+      { provider: "Greenhouse", board: "gitlab", postingId: "123", title: gitlab.title, company: "GitLab", location: "Remote" },
+      { provider: "Lever", board: "getmidas", postingId: leverId, title: lever.title, company: "Midas", location: "Remote" },
+    ], partial: true });
+    expect(reply.text).toContain("Some boards were unavailable");
+    expect(reply.handoff?.href).toContain("/account/leads?search=1");
+    expect(s.inspectApplication).not.toHaveBeenCalled();
+    expect(s.approvedContact).not.toHaveBeenCalled();
+    expect(parseSavedExchanges([{ user: "Find data engineer jobs anywhere", assistant: reply }]))
+      .toEqual([{ user: "Find data engineer jobs anywhere", assistant: reply }]);
+  });
+
+  it("retains the original reply without unsafe, duplicate, or mixed-validity rows", async () => {
+    for (const jobs of [
+      [gitlab, gitlab],
+      [gitlab, { ...lever, url: lever.url.replace("getmidas", "commencis") }],
+    ]) {
+      const s = setup();
+      s.searchJobs.mockResolvedValueOnce({ jobs, sources: [source], checkedAt: "2026-12-06T00:00:00Z" });
+      const reply = await s.reply("Find data engineer jobs anywhere");
+      expect(reply.jobSearch).toBeUndefined();
+      expect(reply.text).toContain("Data Engineer at GitLab");
+      expect(reply.suggestions).toContain("Prepare application for Greenhouse job 123");
+    }
+  });
+
+  it("rejects saved row payloads with extra URLs, spoofed providers, or ambiguous identity", async () => {
+    const reply = await setup().reply("Find data engineer jobs anywhere");
+    const row = reply.jobSearch!.matches[0];
+    for (const altered of [
+      [{ ...row, url: "https://example.invalid" }],
+      [{ ...row, board: "wrong-board" }],
+      [{ ...row, postingId: "123?inline=0" }],
+      [{ ...row, title: "untrusted\u202e title" }],
+      [row, row],
+    ]) {
+      expect(parseSavedExchanges([{ user: "find jobs", assistant: { ...reply, jobSearch: { ...reply.jobSearch!, matches: altered } } }])).toBeNull();
+    }
+    expect(parseSavedExchanges([{ user: "find jobs", assistant: { ...reply, handoff: undefined } }])).toBeNull();
+    expect(parseSavedExchanges([{ user: "find jobs", assistant: { ...reply, jobSearch: undefined } }])).not.toBeNull();
+  });
+});
+
 describe("bounded Karera agent loop", () => {
   it.each(["Show me the workflow", "How does job search work?", "Please explain Karera’s workflow."])(
     "explains the workflow without interpreting or calling any tools: %s", async (user) => {
