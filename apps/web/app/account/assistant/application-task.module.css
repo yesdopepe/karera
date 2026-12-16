@@ -1,8 +1,8 @@
 .task {
-  margin: .8rem 1.35rem 0;
+  margin: .5rem 0 0;
   padding: 1rem;
   display: grid;
-  gap: .8rem;
+  gap: .6rem;
   border-radius: 1rem;
   border: 1px solid var(--kc-edge);
   background: var(--kc-field);
@@ -26,7 +26,7 @@
   padding: .6rem .75rem;
   font: inherit;
 }
-.task button {
+.task button, .reviewAction {
   width: fit-content;
   min-height: 2.75rem;
   border: 1px solid var(--kc-accent);
@@ -41,8 +41,10 @@
 .task button:disabled { opacity: .62; cursor: not-allowed; }
 .task button.secondary { background: transparent; color: var(--kc-accent); }
 .task a { color: var(--kc-accent); font-weight: 700; }
+.task .reviewAction { display: inline-flex; align-items: center; color: var(--kc-primary-ink); text-decoration: none; }
+.task h3:focus { outline: 2px solid var(--kc-focus); outline-offset: 3px; }
 .task :is(input,button,a,summary):focus-visible { outline: 2px solid var(--kc-focus); outline-offset: 3px; }
 @media (max-width: 460px) {
-  .task { margin-inline: .75rem; padding: .85rem; }
+  .task { padding: .85rem; }
   .row input { flex-basis: 100%; }
 }
