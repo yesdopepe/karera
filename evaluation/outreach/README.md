@@ -150,6 +150,23 @@ and all required fragments, independently verified public channel links, and exp
 claims. Include negative controls with no acceptable draft and cases with no appropriate
 channel. A careers page is a handoff destination, never an email recipient.
 
+Archive the **complete** set of reviewed candidate JSON files alongside the
+nested gold annotations before the first run. Do not flatten them to
+`annotation`: both negative controls need their exact `reviewedSources` and
+the positives need their ordered `excerpts`. Keep the approved commit SHA,
+reviewer, freeze time, rank cutoff, and a byte-level manifest with this pack.
+For example, from the reviewed checkout, after manual sign-off:
+
+```sh
+sha256sum evaluation/outreach/public-cases/*.json > q2-reviewed-cases.sha256
+sha256sum -c q2-reviewed-cases.sha256
+```
+
+Run the second command from the same root in an archive with those paths.
+This manifest is over whole files; the embedded snapshot hashes still pin
+the exact excerpt bytes. A manifest records an approved set, not approval by
+itself. No new canonical freeze is established here.
+
 For comparison against app output, resolve stable (URL, snapshot digest, fragment digests)
 to the exact evidence IDs of the captured run. A snapshot mismatch is unavailable, not
 unsupported evidence matched optimistically. Record the observed results separately;
@@ -183,6 +200,28 @@ negative-control abstention if the reviewed source resolves. Missing runs stay
 missing; unresolved runs become unavailable without dropping expected-case
 denominators or assigning first-send metrics. The old ikas fixture scorer
 still accepts its independent, single-evidence-ID label shape.
+
+Use the additive `dimensionAudit` alongside the original joint counters.
+Do not substitute one for the other or compare across different definitions:
+
+- `companyClaims` counts **all emitted structured company claims**, including
+  claims from a draft whose handoff was unavailable. A claim is supported only
+  with the exact independently labeled text and bound evidence. If claim evidence
+  cannot be bound, the emitted claim counts as `unscorable`, not supported or
+  silently dropped. If it can be bound, a nonmatching claim counts as
+  `unsupported` for this evaluator (not a general entailment verdict).
+  `supportAmongJudged` uses supported + unsupported as its denominator;
+  `verifiedAmongEmitted` includes unscorable emissions too.
+- `browseOnlyHandoffs` reports hits at the chosen rank cutoff over every
+  independently labeled handoff-eligible case, with separate counts for observed
+  bound evidence, missing, and unavailable. An unbound claim cannot hide a valid
+  handoff, and unbound handoff evidence cannot earn a hit. A hit only means a
+  ranked **browse-only** public link. `verifiedContacts` is `null`,
+  since this cohort has no verified contact evaluation. Report a hit count
+  alongside the 12 total cases, not a contact rate over 12.
+- Per-case rows carry evidence status and counts but do not echo claim text,
+  channel records or mailbox addresses. Malformed or ambiguous shared snapshot
+  exports remain unscorable, even if they contain an apparently persuasive claim.
 
 `node --test evaluation/outreach/score.test.mjs` exercises all 12 candidates
 with synthetic app IDs, drift, ambiguous and cross-snapshot inputs, ranking,

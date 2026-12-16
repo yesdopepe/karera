@@ -2,6 +2,21 @@
 const ratio = (numerator, denominator) => ({ numerator, denominator, rate: denominator ? numerator / denominator : null });
 const canonical = (claim) => claim.normalize("NFC").trim().replace(/\s+/gu, " ");
 
+// The original ikas fixture uses a single evidence ID. The public bridge
+// requires the entire independently bound set of fragment IDs.
+export function matchesCompanyClaim(support, claim) {
+  if (typeof claim.text !== "string" || !Array.isArray(claim.evidenceIds)) throw new TypeError("invalid company claim");
+  return support.some((row) => {
+    if (canonical(row.text) !== canonical(claim.text)) return false;
+    if (Array.isArray(row.evidenceIds)) {
+      return row.evidenceIds.length > 0 && claim.evidenceIds.length === row.evidenceIds.length &&
+        new Set(claim.evidenceIds).size === row.evidenceIds.length &&
+        row.evidenceIds.every((id) => claim.evidenceIds.includes(id));
+    }
+    return claim.evidenceIds.includes(row.evidenceId);
+  });
+}
+
 function indexUnique(items, label) {
   if (!Array.isArray(items)) throw new TypeError(label + " must be an array");
   const result = new Map();
@@ -42,19 +57,8 @@ export function scoreOutreach({ cases, observations, contactTopK = 3, firstSends
       else unexpectedDrafts++;
       for (const claim of run.claims) {
         if (claim.kind !== "company") continue;
-        if (typeof claim.text !== "string" || !Array.isArray(claim.evidenceIds)) throw new TypeError("invalid company claim");
         claimsSeen++;
-        if (item.support.some((row) => {
-          if (canonical(row.text) !== canonical(claim.text)) return false;
-          // Candidate-cohort captures bind the complete ordered set of fragment
-          // IDs. Keep the original single-ID pilot contract independent.
-          if (Array.isArray(row.evidenceIds)) {
-            return row.evidenceIds.length > 0 && claim.evidenceIds.length === row.evidenceIds.length &&
-              new Set(claim.evidenceIds).size === row.evidenceIds.length &&
-              row.evidenceIds.every((id) => claim.evidenceIds.includes(id));
-          }
-          return claim.evidenceIds.includes(row.evidenceId);
-        })) claimsSupported++;
+        if (matchesCompanyClaim(item.support, claim)) claimsSupported++;
       }
       if (item.draftExpected && claimsSupported) {
         draftsWithSupportedClaims++;

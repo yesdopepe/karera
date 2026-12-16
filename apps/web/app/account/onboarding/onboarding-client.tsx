@@ -13,7 +13,10 @@ type CvNote = { reason: string; earlier?: boolean };
 const keys: readonly Key[] = ["role", "location", "workMode"];
 const empty = (mode: Key, value: SearchPreferences[Key]) => mode === "workMode" ? value === "any" : value === "";
 
-export function SearchOnboarding({ existing }: { existing: SearchPreferences | null }) {
+export function SearchOnboarding({ existing, embedded = false }: { existing: SearchPreferences | null; embedded?: boolean }) {
+  const Heading = embedded ? "h2" : "h1";
+  const StepHeading = embedded ? "h3" : "h2";
+  const returnHref = embedded ? "/account/assistant#career-conversation" : "/account/assistant";
   const [editing, setEditing] = useState(Boolean(existing));
   const [hasSaved, setHasSaved] = useState(Boolean(existing));
   const [reviewedCv, setReviewedCv] = useState(false);
@@ -27,6 +30,7 @@ export function SearchOnboarding({ existing }: { existing: SearchPreferences | n
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [touched, setTouched] = useState<Partial<Record<Key, boolean>>>({});
   const readVersion = useRef(0);
+  const title = useRef<HTMLHeadingElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const replacement = useRef<HTMLDetailsElement>(null);
   const [saved, saveAction, saving] = useActionState(saveSearchPreferences, initial);
@@ -36,6 +40,11 @@ export function SearchOnboarding({ existing }: { existing: SearchPreferences | n
   const actionState = lastResult === "remove" ? removed : saved;
 
   useEffect(() => () => { readVersion.current++; }, []);
+  useEffect(() => {
+    if (!embedded) return;
+    const frame = requestAnimationFrame(() => title.current?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(frame);
+  }, [embedded]);
   useEffect(() => {
     if (saved.status === "success") {
       setHasSaved(true);
@@ -147,7 +156,7 @@ export function SearchOnboarding({ existing }: { existing: SearchPreferences | n
         {!editing && <button type="button" className={styles.inline} onClick={() => {
           clearText(); setCvError(""); setCvMessage(""); openReview();
         }}>Answer manually</button>}
-        {!editing && <Link className={styles.secondary} href="/account/assistant" prefetch={false} onClick={clearText}>Skip for now</Link>}
+        {!editing && <Link className={styles.secondary} href={returnHref} prefetch={false} onClick={clearText}>Skip for now</Link>}
         {reading && <button type="button" className={styles.inline} onClick={() => {
           clearText(); setCvError(""); setCvMessage("CV file removed.");
         }}>Remove CV file</button>}
@@ -175,14 +184,14 @@ export function SearchOnboarding({ existing }: { existing: SearchPreferences | n
       {cvError && <p className={styles.error} role="alert">{cvError}</p>}
   </>;
 
-  return <section className={styles.content} aria-labelledby="search-preferences-title">
-    <h1 id="search-preferences-title">Search preferences</h1>
+  return <section className={embedded ? `${styles.content} ${styles.embedded}` : styles.content} aria-labelledby="search-preferences-title">
+    <Heading className={styles.title} id="search-preferences-title" ref={title} tabIndex={embedded ? -1 : undefined}>Search preferences</Heading>
     <p className={styles.subtitle}>{editing
       ? "Choose what you want in your next role. Saving does not start a search."
       : "Choose what you want in your next role. You can skip this and start chatting."}</p>
 
     {!editing && <section className={styles.cv} aria-labelledby="cv-choice">
-      <h2 id="cv-choice">Start with a CV</h2>
+      <StepHeading id="cv-choice">Start with a CV</StepHeading>
       {cvControls}
     </section>}
     <div role="status" className={styles.status}>{cvMessage}</div>
@@ -190,7 +199,7 @@ export function SearchOnboarding({ existing }: { existing: SearchPreferences | n
     {editing && <form action={saveAction} onSubmit={() => {
       setLastResult("save"); clearText(); setCvMessage(""); setCvError("");
     }} className={styles.form}>
-      <h2>Review your search preferences</h2>
+      <StepHeading>Review your search preferences</StepHeading>
       <label className={styles.field}>Role or keyword
         <input id="search-preference-role" name="role" value={draft.role} onChange={event => edit("role", event.currentTarget.value)} maxLength={80} disabled={pending}
           aria-describedby={notes.role ? "preference-note-role" : undefined} placeholder="e.g. Data engineer" autoComplete="off" />
@@ -213,7 +222,7 @@ export function SearchOnboarding({ existing }: { existing: SearchPreferences | n
       {note("workMode")}
       <div className={styles.actions}>
         <button className={styles.primary} type="submit" disabled={pending}>{saving ? "Saving…" : "Save preferences"}</button>
-        <Link className={styles.secondary} href="/account/assistant" prefetch={false} onClick={clearText}>
+        <Link className={styles.secondary} href={returnHref} prefetch={false} onClick={clearText}>
           {hasSaved ? "Back to Assistant" : "Skip for now"}
         </Link>
       </div>

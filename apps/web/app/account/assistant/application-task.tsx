@@ -137,6 +137,10 @@ export function ApplicationTask() {
         <p>Karera looks for a supported listing and fills what it can from approved facts. Nothing is submitted.</p>
       </div>
 
+      {task && !verify && <p>
+        <strong>Saved search:</strong> {task.goal.role}
+        {" · "}{task.goal.location === null ? "Location not yet chosen" : task.goal.location || "Any location"}
+      </p>}
       {busy && <p role="status">Checking your task…</p>}
       {error && <p role="alert">{error}</p>}
       {verify && <button type="button" onClick={() => void recover()} disabled={busy}>Check saved task</button>}

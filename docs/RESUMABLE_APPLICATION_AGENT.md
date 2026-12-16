@@ -35,7 +35,9 @@ even if the browser lost the original run ID. The database uniqueness rule
 prevents a second start racing with recovery. Remove requires a confirmation
 and purges that task's checkpoints; it is not a background cancellation or an
 application withdrawal. Source, prepared field count, unknown fields and final
-review link are shown near the composer.
+review link are shown near the composer. The recap also shows the exact saved
+role and whether location was answered, including an explicit “Any location”.
+This is only the current task’s search, not a change to account preferences.
 
 The authenticated endpoint is disabled unless `KARERA_APPLICATION_RUNS=1`,
 the private tables and unique index exist, and the deployment is not Vercel

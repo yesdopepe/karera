@@ -434,3 +434,77 @@ test("future Q2 freeze validation must retain distinct reviewed pins for both ne
     }
   }
 });
+
+test("missing or unverified handoff evidence does not hide an emitted unsupported claim", () => {
+  for (const reason of ["channel-snapshot", "channel-record", "invalid-or-ambiguous-export"]) {
+    const run = syntheticExports(canonical);
+    if (reason === "channel-snapshot") run.captures.pop();
+    if (reason === "channel-record") Object.assign(run.channels[0], { canSend: true, email: "synthetic@example.invalid" });
+    if (reason === "invalid-or-ambiguous-export") run.channels.push(run.channels[0]);
+    run.observation.claims.push({
+      kind: "company",
+      text: "An unreviewed statement emitted by the synthetic draft.",
+      evidenceIds: run.observation.claims[0].evidenceIds,
+    });
+    const out = scorePublicOutreach({ candidates, runs: [run] });
+    // The frozen-style joint counters intentionally keep their old interpretation.
+    assert.equal(out.unavailable, 1);
+    assert.equal(out.claimSupport.rate, null);
+    assert.equal(out.evidenceResolution.find(({ id }) => id === canonical.id).reason, reason);
+    assert.deepEqual(out.dimensionAudit.companyClaims, {
+      emitted: 2, supported: 1, unsupported: 1, unscorable: 0,
+      supportAmongJudged: { numerator: 1, denominator: 2, rate: 0.5 },
+      verifiedAmongEmitted: { numerator: 1, denominator: 2, rate: 0.5 },
+    });
+    assert.deepEqual(out.dimensionAudit.browseOnlyHandoffs, {
+      k: 3, eligible: 10, observedWithBoundEvidence: 0, missing: 9, unavailable: 1, hits: 0,
+      hitRateAmongEligible: { numerator: 0, denominator: 10, rate: 0 },
+    });
+    assert.equal(out.dimensionAudit.verifiedContacts, null);
+    assert.equal(out.initialSendAudit, null);
+    assert.doesNotMatch(JSON.stringify(out.dimensionAudit), /synthetic@example\.invalid|unreviewed statement/i);
+  }
+});
+
+test("missing claim evidence retains unscorable emissions and does not penalize a bound browse-only handoff", () => {
+  const run = syntheticExports(canonical);
+  run.captures.shift();
+  const out = scorePublicOutreach({ candidates: [canonical], runs: [run] });
+  assert.equal(out.contactOrChannelHits.numerator, 0);
+  assert.deepEqual(out.dimensionAudit.companyClaims, {
+    emitted: 1, supported: 0, unsupported: 0, unscorable: 1,
+    supportAmongJudged: { numerator: 0, denominator: 0, rate: null },
+    verifiedAmongEmitted: { numerator: 0, denominator: 1, rate: 0 },
+  });
+  assert.equal(out.dimensionAudit.browseOnlyHandoffs.hits, 1);
+  assert.deepEqual(out.dimensionAudit.caseResults[0], {
+    id: canonical.id, observedStatus: "draft",
+    companyClaims: { emitted: 1, supported: 0, unsupported: 0, unscorable: 1, status: "claim-snapshot" },
+    browseOnlyChannel: { status: "scored", hit: true },
+  });
+});
+
+test("unavailable exports and unrecognized earlier ranks retain their place in the dimension audit", () => {
+  const run = syntheticExports(canonical);
+  run.observation.channelIds.unshift("unverified-contact", "unverified-contact");
+  assert.equal(scorePublicOutreach({ candidates, runs: [run], contactTopK: 1 }).dimensionAudit.browseOnlyHandoffs.hits, 0);
+  assert.equal(scorePublicOutreach({ candidates, runs: [run], contactTopK: 2 }).dimensionAudit.browseOnlyHandoffs.hits, 1);
+  run.captures[1].chunks[0].id = run.captures[0].chunks[0].id;
+  const ambiguous = scorePublicOutreach({ candidates, runs: [run] }).dimensionAudit;
+  assert.equal(ambiguous.companyClaims.unscorable, 1);
+  assert.equal(ambiguous.browseOnlyHandoffs.unavailable, 1);
+  assert.equal(ambiguous.browseOnlyHandoffs.hits, 0);
+  const outage = { ...run, observation: { id: canonical.id, status: "unavailable" } };
+  const audit = scorePublicOutreach({ candidates, runs: [outage] }).dimensionAudit;
+  assert.equal(audit.browseOnlyHandoffs.eligible, 10);
+  assert.equal(audit.browseOnlyHandoffs.missing, 9);
+  assert.equal(audit.browseOnlyHandoffs.unavailable, 1);
+  assert.equal(audit.companyClaims.emitted, 0);
+});
+
+test("an unavailable legacy draft cannot conceal a malformed company claim", () => {
+  const run = syntheticExports(canonical);
+  run.captures.pop();
+  run.observation.claims.push({ kind: "company", text: "Unreviewed." });
+  assert.throws(() => scorePublicOutreach({ candidates, runs: [run] }), /invalid company claim/);
+});
