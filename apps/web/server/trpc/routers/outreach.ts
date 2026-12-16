@@ -7,7 +7,7 @@ import { protectedProcedure, router } from "../init";
 import { approvals, auditEvents, workflows } from "../../db/schema";
 import { makePilotReview, pilotAction, pilotInput, type PilotInput } from "../../outreach/pilot";
 import { gatherReviewedCompanyPreview, researchInput } from "../../outreach/research";
-import { prepareSourceBackedResearch, researchExtraction, researchReview } from "../../outreach/research-store";
+import { prepareSourceBackedResearch, readResearchReview, researchExtraction, researchReview } from "../../outreach/research-store";
 import { hashPayload } from "../../security/payload-hash";
 
 const workflowInput = z.object({ workflowId: z.uuid() }).strict();
@@ -141,7 +141,19 @@ async function currentRow(db: TRPCContext["db"] | Transaction, userId: string, w
 
 async function readCurrent(db: TRPCContext["db"], userId: string, workflowId?: string) {
   const current = await currentRow(db, userId, workflowId);
-  return current ? view(current.workflow, current.approval) : null;
+  if (!current) return null;
+  const result = view(current.workflow, current.approval);
+  if (result.status !== "waiting_approval" || !result.review.capture || result.requiresResearch) return result;
+  // Tell the reviewer up front if the saved claim no longer has the exact
+  // evidence it quoted. This advisory read neither refreshes the source nor
+  // replaces validation under locks on edit/approval. Receipts are historical.
+  const input = pilotInput.safeParse(result.review.input);
+  const snapshotId = z.uuid().safeParse(result.review.capture.snapshotId);
+  if (!input.success || !snapshotId.success || hashPayload(result.review) !== result.payloadHash) {
+    return { ...result, requiresResearch: true };
+  }
+  const restored = await readResearchReview(db, input.data, snapshotId.data);
+  return { ...result, requiresResearch: !restored || hashPayload(restored) !== result.payloadHash };
 }
 
 async function createReview(tx: Transaction, userId: string, requestId: string, review: Review) {

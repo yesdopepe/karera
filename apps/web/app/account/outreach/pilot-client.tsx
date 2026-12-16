@@ -9,7 +9,7 @@ import type { ReviewedCompanyPreview } from "@/server/outreach/research";
 import type { ResearchView } from "@/server/outreach/research-store";
 import type { PilotView } from "@/server/trpc/routers/outreach";
 import styles from "./pilot.module.css";
-import { pendingReviewsChanged, outreachReviewHref } from "./review-location";
+import { pendingReviewsChanged, outreachResearchHref, outreachReviewHref } from "./review-location";
 
 async function rpc<T>(name: string, input?: object, mutation = false): Promise<T> {
   const query = !mutation && input ? `?input=${encodeURIComponent(JSON.stringify(input))}` : "";
@@ -38,7 +38,13 @@ function saveUrl(id: string) {
   window.history.replaceState(null, "", url);
 }
 
-export function OutreachPilot({ initialId }: { initialId: string | null }) {
+function RecheckLink({ inline, draftId, children }: { inline: boolean; draftId?: string; children: string }) {
+  const href = outreachResearchHref(inline, draftId);
+  if (!href) return children;
+  return inline ? <Link href={href} prefetch={false}>{children}</Link> : <a href={href}>{children}</a>;
+}
+
+export function OutreachPilot({ initialId, inline = false }: { initialId: string | null; inline?: boolean }) {
   const [current, setCurrent] = useState<PilotView | null>(null);
   const [pending, setPending] = useState(true);
   const [editing, setEditing] = useState(false);
@@ -163,7 +169,7 @@ export function OutreachPilot({ initialId }: { initialId: string | null }) {
             <p className={styles.message}>{current.review.draft.body}</p>
           </div>
           {current.requiresResearch && (
-            <p role="status" className={styles.notice}>This draft used an older evidence check. <a href="#official-research">Check official sources again</a> to create a new review.</p>
+            <p role="status" className={styles.notice}>This draft needs a fresh evidence check. <RecheckLink inline={inline} draftId={initialId ?? undefined}>Check official sources again</RecheckLink> to create a new review.</p>
           )}
           {current.status === "waiting_approval" && !editing && (
             <div className={styles.actions}>
@@ -183,7 +189,7 @@ export function OutreachPilot({ initialId }: { initialId: string | null }) {
                 <option value="concise">Concise</option><option value="warm">Warm</option>
               </select></label>
               {current.review.capture ? (
-                <p>This review keeps the same evidence. To change topics, <a href="#official-research">check sources again</a>.</p>
+                <p>This review keeps the same evidence. To change topics, <RecheckLink inline={inline} draftId={initialId ?? undefined}>check sources again</RecheckLink>.</p>
               ) : <label>Company claim<select value={claim} disabled={pending} onChange={(e) => setClaim(e.target.value as typeof claim)}>
                 <option value="documented-api">ikas documents an Admin API</option>
                 <option value="documented-theme">ikas documents an early-access storefront theme toolkit</option>
@@ -218,7 +224,14 @@ export function OutreachResearch({ embedded = false, reviewingDraft = false }: {
   const [creating, setCreating] = useState(false);
   const busy = useRef(false);
   const resultHeading = useRef<HTMLHeadingElement>(null);
+  const researchHeading = useRef<HTMLHeadingElement>(null);
   const checkFocus = useRef<Element | null>(null);
+
+  useEffect(() => {
+    if (window.location.hash === "#official-research" && document.activeElement === document.body) {
+      researchHeading.current?.focus({ preventScroll: true });
+    }
+  }, []);
 
   useEffect(() => {
     if ((!result && !company) || !checkFocus.current) return;
@@ -275,7 +288,7 @@ export function OutreachResearch({ embedded = false, reviewingDraft = false }: {
 
   return (
     <section className={styles.card} aria-labelledby="official-research">
-      <h2 id="official-research">Check official company evidence</h2>
+      <h2 id="official-research" ref={researchHeading} tabIndex={-1}>Check official company evidence</h2>
       <form className={styles.researchForm} onSubmit={submit}>
         <label>Company and topic
           <select value={claim} disabled={pending || creating} onChange={(event) => {

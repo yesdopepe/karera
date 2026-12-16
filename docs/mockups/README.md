@@ -1,36 +1,28 @@
 # Mockups
 
-## Current product handoff
+## Private prototype: what was verified
 
-Start with the [eight-screen Karera product handoff](./PRODUCT_FIGMA_HANDOFF.md) and the offline clickable gallery in [product](./product/). The SVGs are ready for manual Figma import. No native Figma prototype has been published.
+The owner-only Figma prototype was reviewed with synthetic data. It has at least eight clickable screens. This checklist describes prototype behavior, not app release status.
 
-## Archived classroom interaction study
+| Flow | Verified prototype behavior |
+| --- | --- |
+| Onboarding / profile | Choose a sample CV, review and save proposed preferences, or skip. Approved profile facts are separate from unapproved claims. |
+| Preference chat | The agent asks which of two roles to check and keeps the remote filter. The sample walks through the data engineer choice; it does not save preferences. |
+| Job shortlist | Sample postings show why they match and open the corresponding review. The sample jobs are not live vacancies. |
+| Company / contact evidence | Posting and approved-profile evidence are distinct. No verified recipient is implied. |
+| Email draft / approval | Open and close the sample draft’s inline evidence, return to the same draft, and approve a preview-only receipt. No email is sent. |
+| Campaign / follow-up | Open, save, and edit a sample campaign draft. Follow-ups are off in the sample; nothing is queued or scheduled. |
+| Application review | Confirm a known Greenhouse answer or skip and leave it open. Lever has a separate review and manual handoff. No employer application is submitted. |
+| Workflow recovery | Unknown answers, employer sign-in, CAPTCHA, and unknown response status are distinct. Employer checks are manual; the sample points back to the review or saved receipt, not automatic retry. |
 
-Download the raw [prototype.html](./prototype.html) and open it in a browser with JavaScript enabled. No server, sign-in or network is needed. [View all eight mobile screens](./prototype-overview.png).
+The review did not verify live job search, real credentials or CV uploads, contact verification, campaign delivery, or application submission. Use app test evidence for runtime claims.
 
-1. Allow the sample profile facts. Choose remote work or mentorship, then compare the order and open **Why this match?**
-2. Pick a company, inspect the source and review the draft. Approve it, edit the subject, and check that simulation is locked until you approve the new version. Rejecting also locks it until a revision.
-3. Preview a follow-up interval and simulate once. The receipt is fictional. Nothing is scheduled or sent.
-4. Review the prepared application fields or abstain. A required answer remains unknown, even after approval. Try each interruption in History, then return to the saved preview.
-5. Use **Start over** to clear the in-memory walkthrough. Use only fictional input.
+## Archived references
 
-This archived design prototype is not a route in the Karera app and is not proof of working AI, external integrations or a native Figma delivery. The original [three-screen SVG starter](./FIGMA_STARTER.md) is a separate Figma handoff.
+- [Eight-screen design handoff](./PRODUCT_FIGMA_HANDOFF.md) and [offline gallery](./product/index.html): older static references, not exports of the current private prototype.
+- [Classroom interaction study](./prototype.html) and [screen overview](./prototype-overview.png): local simulation with fictional data. No server, sign-in, or network required.
+- [Three-screen SVG starter](./FIGMA_STARTER.md): earlier import starter.
 
-## Required minimum screen set
+## Issue #5: remaining handoff
 
-1. Onboarding / candidate profile
-2. Conversational preference-learning view
-3. Job shortlist + explanation drawer
-4. Company/contact research + evidence view
-5. Email draft + evidence + approval view
-6. Campaign / follow-up dashboard
-7. Application preview / approval view
-8. Workflow history / error-recovery state
-
-The course minimum is six clickable screens; Karera should target at least eight so the three major workflows and their approval/error states are represented.
-
-## Files to add later
-
-- `figma-link.md`
-- native Figma exports for the report
-- notes for components and interaction states
+Keep [#5](https://github.com/yesdopepe/karera/issues/5) open. The two remaining handoff items are a share-safe viewer pointer in `docs/mockups/figma-link.md`, only if the intended audience is explicitly approved, and approved, sanitized exports of the current prototype in `docs/mockups/`. The archived assets do not count as current exports.

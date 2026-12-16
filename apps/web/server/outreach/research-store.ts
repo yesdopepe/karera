@@ -76,23 +76,37 @@ export async function prepareSourceBackedResearch(database: Database, input: Res
 
 export type ResearchView = Awaited<ReturnType<typeof prepareSourceBackedResearch>>;
 
+// Browser reads can warn about stored drift without a provider read or row
+// locks. A later decision must still reconstruct under its transaction locks.
+export function readResearchReview(database: Database, input: ResearchInput, snapshotId: string) {
+  return reconstructResearchReview(database, input, snapshotId, false);
+}
+
 // Reconstruct the approved claim from server-owned templates and public
 // evidence, not from a draft, URL, recipient or fragment sent by a browser.
 // Lock the snapshot and chunks through the review/decision transaction.
-export async function researchReview(tx: Transaction, input: ResearchInput, snapshotId: string) {
+export function researchReview(tx: Transaction, input: ResearchInput, snapshotId: string) {
+  return reconstructResearchReview(tx, input, snapshotId, true);
+}
+
+async function reconstructResearchReview(
+  db: Database | Transaction, input: ResearchInput, snapshotId: string, lock: boolean,
+) {
   const topic = reviewedTopic(input.claim);
   const review = makePilotReview(input);
   if (!topic || !review) return null;
-  const [snapshot] = await tx.select().from(sourceSnapshots).where(and(
+  const snapshotQuery = db.select().from(sourceSnapshots).where(and(
     eq(sourceSnapshots.id, snapshotId), eq(sourceSnapshots.type, "company_official"),
     eq(sourceSnapshots.url, topic.url), eq(sourceSnapshots.contentHash, topic.hash),
-  )).for("share");
-  if (!snapshot || snapshot.content !== topic.content || snapshot.metadata.sourceId !== topic.id ||
+  ));
+  const [snapshot] = await (lock ? snapshotQuery.for("share") : snapshotQuery);
+  if (!snapshot || snapshot.content !== topic.content || snapshot.metadata?.sourceId !== topic.id ||
       snapshot.metadata.extraction !== researchExtraction) return null;
-  const chunks = await tx.select({
+  const chunkQuery = db.select({
     id: evidenceChunks.id, ordinal: evidenceChunks.ordinal, hash: evidenceChunks.contentHash, text: evidenceChunks.text,
   }).from(evidenceChunks).where(eq(evidenceChunks.sourceSnapshotId, snapshotId))
-    .orderBy(asc(evidenceChunks.ordinal)).limit(topic.chunks.length + 1).for("share");
+    .orderBy(asc(evidenceChunks.ordinal)).limit(topic.chunks.length + 1);
+  const chunks = await (lock ? chunkQuery.for("share") : chunkQuery);
   if (chunks.length !== topic.chunks.length || chunks.some((chunk, index) =>
     chunk.ordinal !== index || chunk.text !== topic.chunks[index].text || chunk.hash !== topic.chunks[index].hash)) return null;
   return {

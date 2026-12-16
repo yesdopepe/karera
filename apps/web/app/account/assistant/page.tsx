@@ -39,11 +39,11 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
   if (review === "outreach" && params.inline === "1") {
     const draftId = reviewDraftId(params.draft);
     return <InlineOutreachReview key={draftId ?? "invalid"}>
-      {draftId ? <OutreachPilot initialId={draftId} /> : <p>Outreach draft not found.</p>}
+      {draftId ? <OutreachPilot initialId={draftId} inline /> : <p>Outreach draft not found.</p>}
     </InlineOutreachReview>;
   }
   const pane = review === "leads" ? <LeadSearchWorkspace searchParams={params} embedded />
-    : review === "outreach" ? <OutreachWorkspace embedded draft={params.draft} />
+    : review === "outreach" ? <OutreachWorkspace embedded draft={params.draft} researchFirst={params.research === "1"} />
     : review === "campaign" ? <div className={styles.reviewIntro}>
         <h2>Live campaigns aren’t connected yet</h2>
         <p>The sample campaign is retired. You can still <Link href={workspaceHref("outreach")} prefetch={false}>prepare a source-backed outreach draft</Link>.</p>

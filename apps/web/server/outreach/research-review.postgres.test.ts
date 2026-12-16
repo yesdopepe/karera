@@ -191,6 +191,9 @@ describe.skipIf(!enabled)("official research to persisted dry-run review", () =>
       try {
         for (const policy of ["reviewed-fragments/v1", "unknown"]) {
           await setPolicy(policy);
+          expect(await api.get({ workflowId: other.workflowId })).toMatchObject({ requiresResearch: true, receipt: null });
+          expect(await api.latest()).toMatchObject({ workflowId: other.workflowId, requiresResearch: true, receipt: null });
+          expect(await api.get({ workflowId: fresh.workflowId })).toEqual(approved[0]);
           await expect(api.createFromResearch(request)).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
           await expect(api.approve(command(other))).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
           await expect(api.edit({ ...command(other), draft: input })).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
@@ -199,15 +202,25 @@ describe.skipIf(!enabled)("official research to persisted dry-run review", () =>
       } finally {
         await setPolicy("reviewed-fragments/v2");
       }
+      const snapshotId = request.snapshotId;
+      const { rows: [{ metadata }] } = await pool.query("select metadata from source_snapshots where id=$1", [snapshotId]);
+      try {
+        await pool.query("update source_snapshots set metadata='null'::jsonb where id=$1", [snapshotId]);
+        expect(await api.get({ workflowId: other.workflowId })).toMatchObject({ requiresResearch: true, receipt: null });
+        await expect(api.approve(command(other))).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
+      } finally {
+        await pool.query("update source_snapshots set metadata=$1 where id=$2", [metadata, snapshotId]);
+      }
       const chunk = result.evidence.chunks[0];
       try {
         await pool.query("update evidence_chunks set text='not the cited fragment' where id=$1", [chunk.id]);
         await expect(api.approve(command(other))).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
-        expect((await api.get({ workflowId: other.workflowId })).receipt).toBeNull();
+        expect(await api.get({ workflowId: other.workflowId })).toMatchObject({ requiresResearch: true, receipt: null });
         expect(await api.approve(command(fresh))).toEqual(approved[0]); // read-only replay
       } finally {
         await pool.query("update evidence_chunks set text=$1 where id=$2", [chunk.text, chunk.id]);
       }
+      expect(await api.get({ workflowId: other.workflowId })).toEqual(other);
       // Older pending payloads have no extraction field. Even a matching
       // payload hash and current snapshot cannot make that old draft eligible.
       const legacy = { ...other.review, capture: { ...other.review.capture, extraction: undefined } };

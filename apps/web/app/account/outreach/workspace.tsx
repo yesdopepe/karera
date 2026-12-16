@@ -7,13 +7,14 @@ import { OutreachPilot, OutreachResearch } from "./pilot-client";
 import { reviewDraftId } from "./review-location";
 import styles from "./pilot.module.css";
 
-type WorkspaceProps = { embedded?: boolean };
+type WorkspaceProps = { embedded?: boolean; researchFirst?: boolean };
 
-export async function OutreachWorkspace({ draft, embedded = false }: WorkspaceProps & { draft?: unknown }) {
+export async function OutreachWorkspace({ draft, embedded = false, researchFirst = false }: WorkspaceProps & { draft?: unknown }) {
   if (!(await getServerSession())) redirect("/sign-in");
   const initialId = reviewDraftId(draft);
   const Heading = embedded ? "h2" : "h1";
-  const research = <OutreachResearch embedded={embedded} reviewingDraft={Boolean(initialId)} />;
+  const reviewFirst = Boolean(initialId) && !researchFirst;
+  const research = <OutreachResearch embedded={embedded} reviewingDraft={reviewFirst} />;
   const review = <OutreachPilot key={initialId ?? "latest-draft"} initialId={initialId} />;
   const content = (
     <>
@@ -22,7 +23,7 @@ export async function OutreachWorkspace({ draft, embedded = false }: WorkspacePr
         <Heading>Outreach</Heading>
         <p>Review company evidence and draft outreach. This workspace cannot send email.</p>
       </header>
-      {initialId ? <>{review}{research}</> : <>{research}{review}</>}
+      {reviewFirst ? <>{review}{research}</> : <>{research}{review}</>}
     </>
   );
   return embedded
