@@ -272,13 +272,23 @@ export function OutreachResearch({ embedded = false }: { embedded?: boolean }) {
               <summary>Show the supporting excerpts</summary>
               <ul>{company.evidence.fragments.map(({ sha256, text }) => <li key={sha256}>{text}</li>)}</ul>
             </details>
-            <p><a href={company.evidence.url} target="_blank" rel="noreferrer">Official Docker Engine documentation</a></p>
+            <p><a href={company.evidence.url} target="_blank" rel="noreferrer">Official Docker Engine documentation</a>
+              {" · checked "}<time dateTime={company.sourceCheck.checkedAt}>
+                {company.sourceCheck.checkedAt.slice(0, 16).replace("T", " ")} UTC
+              </time>
+            </p>
             {company.channel ? (
               <p><a href={company.channel.url} target="_blank" rel="noreferrer">Browse Docker Careers</a>
                 {" · linked from the "}<a href={company.channel.sourceUrl} target="_blank" rel="noreferrer">official company website</a>.
               </p>
-            ) : <p>No official careers link was confirmed.</p>}
-            <p>No draft, contact address, or delivery is available for Docker.</p>
+            ) : <p>{company.sourceCheck.companySource.status === "not-checked"
+              ? "The official company page could not be checked."
+              : "No official careers link was confirmed."}</p>}
+            <p>This check did not verify any job openings or prepare a draft.</p>
+            <p><a download="karera-docker-source-check.json"
+              href={"data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(company.sourceCheck, null, 2))}>
+              Download source check (JSON)
+            </a></p>
           </>
         )}
         {result?.state === "unsupported" && <p>The source does not support this claim. No draft was prepared.</p>}

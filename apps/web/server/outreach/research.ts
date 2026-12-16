@@ -264,13 +264,44 @@ export async function gatherReviewedCompanyPreview(id: unknown, fetcher: typeof 
     try { return bytes === null ? null : new TextDecoder("utf-8", { fatal: true }).decode(bytes); }
     catch { return null; }
   }
+  if (factBytes === null) return { state: "unavailable" } as const;
   const fact = decode(factBytes);
   if (fact === null) return { state: "unavailable" } as const;
   const company = decode(companyBytes);
-  return prepareReviewedSourcePreview(plan.id, {
+  const preview = prepareReviewedSourcePreview(plan.id, {
     fact: { url: plan.factUrl, html: fact },
     ...(company === null ? {} : { company: { url: plan.companyUrl, html: company } }),
   });
+  if (preview.state !== "available") return preview;
+  const companySource = company === null || companyBytes === null
+    ? { status: "not-checked", url: plan.companyUrl } as const
+    : {
+      status: preview.channel ? "careers-link-confirmed" : "careers-link-unconfirmed",
+      url: plan.companyUrl,
+      responseSha256: sha256(companyBytes),
+    } as const;
+
+  // Public evidence only. The check records what this response supported, not
+  // a signed attestation, vacancy, employer contact or saved approval.
+  return {
+    ...preview,
+    sourceCheck: {
+      schema: "karera-public-source-check/v1",
+      targetId: preview.id,
+      checkedAt: new Date().toISOString(),
+      claim: preview.claim,
+      documentation: {
+        url: preview.evidence.url,
+        responseSha256: sha256(factBytes),
+        reviewedExcerpts: preview.evidence.fragments,
+      },
+      companySource,
+      careersLink: preview.channel ? { url: preview.channel.url, label: preview.channel.label, browseOnly: true } : null,
+      vacancyVerified: false,
+      draftPrepared: false,
+      canSend: false,
+    },
+  } as const;
 }
 
 export type ReviewedCompanyPreview = Awaited<ReturnType<typeof gatherReviewedCompanyPreview>>;

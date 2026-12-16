@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -52,6 +53,20 @@ describe("signed-in Docker research over HTTP", () => {
       channel: { kind: "careers-page", email: null, canSend: false },
     });
     expect(body.evidence.fragments).toHaveLength(5);
+    const digest = (html: string) => createHash("sha256").update(html, "utf8").digest("hex");
+    expect(body.sourceCheck).toEqual({
+      schema: "karera-public-source-check/v1", targetId: target,
+      checkedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/),
+      claim: body.claim,
+      documentation: { url: factUrl, responseSha256: digest(factsHtml), reviewedExcerpts: body.evidence.fragments },
+      companySource: { url: companyUrl, status: "careers-link-confirmed", responseSha256: digest(companyHtml) },
+      careersLink: { url: "https://www.docker.com/careers/", label: "Join our Team", browseOnly: true },
+      vacancyVerified: false, draftPrepared: false, canSend: false,
+    });
+    const report = JSON.stringify(body.sourceCheck);
+    for (const privateField of [session?.user.id, "<main>", '"email"', '"recipient"', '"session"']) {
+      expect(report).not.toContain(privateField);
+    }
     expect(body).not.toHaveProperty("draft");
     expect(body).not.toHaveProperty("recipient");
     expect(fetcher.mock.calls.map(([url]) => url)).toEqual([factUrl, companyUrl]);
@@ -80,6 +95,18 @@ describe("signed-in Docker research over HTTP", () => {
     }));
     expect((await (await request({ id: target })).json()).result.data).toMatchObject({
       state: "available", channel: null, canSend: false,
+      sourceCheck: { companySource: { status: "not-checked", url: companyUrl }, careersLink: null },
     });
+  });
+
+  it("distinguishes a checked page with an unconfirmed link from a transport failure", async () => {
+    const changed = companyHtml.replace(">Join our Team<", ">Corporate information<");
+    vi.stubGlobal("fetch", vi.fn(async (url: unknown) => document(url === factUrl ? factsHtml : changed)));
+    const report = (await (await request({ id: target })).json()).result.data.sourceCheck;
+    expect(report.companySource).toEqual({
+      status: "careers-link-unconfirmed", url: companyUrl,
+      responseSha256: createHash("sha256").update(changed).digest("hex"),
+    });
+    expect(report.careersLink).toBeNull();
   });
 });
