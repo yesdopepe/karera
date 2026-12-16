@@ -12,7 +12,7 @@ import xml.etree.ElementTree as ET
 
 from export_curves import TRACE, chart, export
 from multiseed import REPORT
-from scoring import ARCHETYPES, POLICIES
+from scoring import ARCHETYPES, POLICIES, score
 from test_scoring import demo_trace
 
 
@@ -78,6 +78,39 @@ class ExportCurves(unittest.TestCase):
         self.assertIn(sha, "".join(svg.getroot().itertext()))
         self.assertIn("unverified", "".join(svg.getroot().itertext()))
         self.assertEqual(len(svg.findall(".//{*}polyline")), 4)
+
+    def test_shared_pairs_allow_distinct_gold_labels_and_empty_candidate_banks(self):
+        trace = scorer_fixture()
+        profile = trace["seeds"][-1]["profiles"][-1]
+        profile["held_out_pairs"][0]["gold"] = 0
+        profile["policies"]["static_cv"]["candidate_pairs"] = []
+        self.assertEqual(score(trace, samples=200)["untied_pairs_scored"], 199)
+
+    def test_rejects_drift_from_one_held_out_draw_before_export(self):
+        for change in ("late profile", "late seed", "reordered", "reversed"):
+            with self.subTest(change=change):
+                self.out = self.trace.parent / change
+                trace = scorer_fixture()
+                run = trace["seeds"][0 if change == "late profile" else -1]
+                held = run["profiles"][-1]["held_out_pairs"]
+                if change in ("late profile", "late seed"):
+                    # Earlier profiles exposed g/h. Alter a single profile or
+                    # an entire seed; local intersection checks miss both.
+                    changed = run["profiles"] if change == "late seed" else run["profiles"][-1:]
+                    for profile in changed:
+                        for policy in profile["policies"].values():
+                            policy["candidate_pairs"] = []
+                        profile["held_out_pairs"][-1].update(left="job-h", right="job-g")
+                elif change == "reordered":
+                    held.reverse()
+                else:
+                    held[0].update(left="job-b", right="job-a", gold=-1)
+                self.trace.write_text(json.dumps(trace))
+                proc = self.cli("trace", self.trace)
+                self.assertEqual(proc.returncode, 2)
+                self.assertIn("same ordered held-out pairs", proc.stderr)
+                self.assertEqual(proc.stdout, "")
+                self.assertFalse(self.out.exists())
 
     def test_invalid_sources_cannot_publish_or_fall_back_to_pilot(self):
         self.trace.write_text(json.dumps(demo_trace()))
