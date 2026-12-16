@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "@/server/auth/session";
 import { findPublicLeads } from "@/server/leads/public-leads";
 
+import { JobResultIdentity, JobResultsList } from "../job-results";
 import { getSearchPreferences } from "../onboarding/persistence";
 import styles from "./leads.module.css";
 import { applicationPreviewHref, MAX_DISPLAY_JOBS, MAX_SEARCH_LENGTH, leverApplicationPreviewHref, officialBoardHref, parseLeadSearch, shouldPrefillLeadSearch, sourceStatus, workspaceApplicationReviewHref } from "./search-state";
@@ -55,7 +56,7 @@ export async function LeadSearchWorkspace({ searchParams, embedded = false }: {
   const checkedCount = sources.filter((source) => source.status === "ok").length;
   const Title = embedded ? "h2" : "h1";
   const ResultsHeading = embedded ? "h3" : "h2";
-  const JobHeading = embedded ? "h4" : "h3";
+  const jobHeading = embedded ? "h4" : "h3";
 
   const content = (
     <>
@@ -119,7 +120,7 @@ export async function LeadSearchWorkspace({ searchParams, embedded = false }: {
             </>
           )}
           {jobs.length > 0 && (
-            <ul className={styles.list} aria-label="Matching openings">
+            <JobResultsList label="Matching openings">
               {jobs.map((job) => {
                 const href = officialBoardHref(job.url);
                 const reviewHref = embedded
@@ -128,20 +129,25 @@ export async function LeadSearchWorkspace({ searchParams, embedded = false }: {
                 const lever = job.provider === "Lever";
                 return (
                   <li key={`${job.provider}-${job.company}-${job.id}`} className={styles.job}>
-                    <JobHeading>{job.title}</JobHeading>
-                    <p className={styles.company}>{job.company} · {job.provider}</p>
-                    <p className={styles.location}>{job.location || "Location not stated"}</p>
+                    <JobResultIdentity title={job.title} company={job.company}
+                      location={job.location} provider={job.provider} heading={jobHeading} />
                     <div className={styles.jobActions}>
                       {reviewHref && <Link href={reviewHref} prefetch={false} className={styles.review}
                         aria-label={`${lever ? "Review Lever form" : "Preview application answers"} for ${job.title} at ${job.company}`}>
                         {lever ? "Review Lever form" : "Preview answers"}
                       </Link>}
-                      {href && <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`Open official posting for ${job.title} at ${job.company} (opens in a new tab)`}>Official posting <span aria-hidden="true">↗</span></a>}
+                      {href && <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`Open official posting for ${job.title} at ${job.company} (opens in a new tab)`}>
+                        Official posting
+                        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none"
+                          stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="m5 11 6-6m-5 0h5v5" />
+                        </svg>
+                      </a>}
                     </div>
                   </li>
                 );
               })}
-            </ul>
+            </JobResultsList>
           )}
           {results && sources.length > 0 && (
             <details className={styles.sourceDisclosure}>

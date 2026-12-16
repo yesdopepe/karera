@@ -12,7 +12,8 @@ case "${1:-onboarding}" in
   onboarding) scenario=onboarding ;;
   chat-utilities) scenario=chat-utilities ;;
   job-matches) scenario=job-matches ;;
-  *) echo "Choose onboarding, chat-utilities, or job-matches." >&2; exit 1 ;;
+  saved-chat-rail) scenario=saved-chat-rail ;;
+  *) echo "Choose onboarding, chat-utilities, job-matches, or saved-chat-rail." >&2; exit 1 ;;
 esac
 
 ui=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)

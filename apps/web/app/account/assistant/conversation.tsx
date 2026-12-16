@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { type FormEvent, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 import {
   ASSISTANT_MAX_MESSAGE_LENGTH,
@@ -19,6 +21,7 @@ import { ApplicationTask } from "./application-task";
 import { CampaignPlanner, isCampaignPlannerRequest } from "./campaign-planner";
 import { PendingReviews } from "./pending-reviews";
 import { isPendingReviewsRequest } from "./conversation-utility-request";
+import { SavedChatRailContext } from "./chat-shell";
 import { JobMatches } from "./job-matches";
 import { KareraMark } from "./karera-mark";
 import { describeReview } from "./review-action";
@@ -34,7 +37,19 @@ const starterNotes: Record<string, string> = {
   "Draft outreach": "Review or edit a draft",
 };
 
-export function Conversation({ externalProvider, canSaveChat, canRunTasks = false }: { externalProvider: ProviderName | null; canSaveChat: boolean; canRunTasks?: boolean }) {
+export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedChat, canRunTasks = false }: {
+  externalProvider: ProviderName | null;
+  canSaveChat: boolean;
+  initiallyHasSavedChat: boolean;
+  canRunTasks?: boolean;
+}) {
+  const rail = useContext(SavedChatRailContext);
+  const router = useRouter();
+  const reviewActive = useSearchParams().has("review");
+  const [hasSavedChat, setHasSavedChat] = useState(initiallyHasSavedChat);
+  const [resumeNotice, setResumeNotice] = useState("");
+  const [focusAfterResume, setFocusAfterResume] = useState(false);
+  const railHeading = useRef<HTMLHeadingElement>(null);
   const [exchanges, setExchanges] = useState<AssistantExchange[]>([]);
   const [draft, setDraft] = useState("");
   const [campaignRequestKey, openCampaign] = useState(0);
@@ -150,15 +165,31 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
     input.current?.focus();
   }
 
+  // Resume can start above a mobile-only review. Focus the composer after
+  // the drawer and review have closed, not the now inert chat behind them.
+  useEffect(() => {
+    if (!focusAfterResume || reviewActive) return;
+    const frame = requestAnimationFrame(() => {
+      input.current?.focus({ preventScroll: true });
+      setFocusAfterResume(false);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [focusAfterResume, reviewActive]);
+
+  useEffect(() => {
+    if (!hasSavedChat && resumeNotice) railHeading.current?.focus({ preventScroll: true });
+  }, [hasSavedChat, resumeNotice]);
+
   async function manageSavedCopy(action: "save" | "resume" | "delete") {
     if (!canSaveChat || inFlight.current) return;
     if (action === "save" && (!exchanges.length || draft.trim())) return;
-    if (action === "resume" && (exchanges.length || draft.trim())) return;
+    if (action === "resume" && (!hasSavedChat || exchanges.length || draft.trim())) return;
     if (action === "delete" && (!confirmDelete || !savedRevision)) return;
 
     inFlight.current = true;
     setStorageBusy(true);
     setSaveNotice("");
+    setResumeNotice("");
     setError("");
     setConfirmDelete(false);
     try {
@@ -172,6 +203,7 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
         }),
       });
       if (!response.ok) {
+        if (action === "resume") setResumeNotice("Couldn’t resume the saved chat. Try again.");
         setError(
           response.status === 401 ? "Your session expired. Sign in again to continue."
             : response.status === 409 ? "Another saved copy exists or has changed. Your current chat is unchanged. To recover the saved copy, clear this tab and use Resume saved chat."
@@ -181,20 +213,26 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
       }
       if (action === "delete") {
         setSavedRevision(null);
+        setHasSavedChat(false);
         setSaveNotice("Saved copy deleted. The conversation in this tab is unchanged.");
         return;
       }
       const { conversation } = await response.json() as { conversation: SavedAssistantConversation | null };
       setSavedRevision(conversation?.revision ?? null);
+      setHasSavedChat(Boolean(conversation));
       if (action === "save") {
         setSaveNotice("Saved to your account. Later messages won’t be saved unless you update the copy.");
       } else if (conversation) {
         setExchanges(conversation.exchanges);
         setSaveNotice("Resumed your saved chat.");
+        rail?.dismissDrawer();
+        setFocusAfterResume(true);
+        if (reviewActive) router.push("/account/assistant#career-conversation");
       } else {
-        setSaveNotice("There’s no saved chat for this account.");
+        setResumeNotice("There’s no saved chat for this account.");
       }
     } catch {
+      if (action === "resume") setResumeNotice("Couldn’t resume the saved chat. Try again.");
       setError("I couldn’t manage the saved copy. Your current chat is unchanged.");
     } finally {
       inFlight.current = false;
@@ -202,8 +240,28 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
     }
   }
 
+  const resumeBlocked = Boolean(pending) || storageBusy || Boolean(exchanges.length) || Boolean(draft.trim());
+
   return (
     <div className={styles.workspace}>
+      {canSaveChat && rail?.mount && createPortal(
+        <section aria-labelledby="saved-thread-heading" className={styles.savedThread}>
+          <h2 id="saved-thread-heading" ref={railHeading} tabIndex={-1}>Your chats</h2>
+          {hasSavedChat ? (
+            <button type="button" className={styles.savedThreadButton} aria-disabled={resumeBlocked}
+              aria-describedby="saved-thread-note" onClick={() => {
+                if (!resumeBlocked) void manageSavedCopy("resume");
+              }}>
+              Resume saved chat
+            </button>
+          ) : <p className={styles.savedThreadEmpty}>No saved chat yet</p>}
+          <p id="saved-thread-note">{hasSavedChat
+            ? resumeBlocked ? "Resume when this tab is empty." : "One copy saved to your account."
+            : "Save a chat to see it here."}</p>
+          {resumeNotice && <p className={styles.savedThreadNotice} role="status">{resumeNotice}</p>}
+        </section>,
+        rail.mount,
+      )}
       <section className={styles.card} aria-label="Career conversation">
         <div className={styles.toolbar}>
           <span className={styles.conversationLabel}>Conversation</span>
@@ -216,7 +274,6 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
             <button type="button" className={styles.subtleButton} disabled={Boolean(pending) || storageBusy || !exchanges.length || Boolean(draft.trim())} onClick={() => void manageSavedCopy("save")}>
               {savedRevision ? "Update saved copy" : "Save chat to account"}
             </button>
-            <button type="button" className={styles.subtleButton} disabled={Boolean(pending) || storageBusy || Boolean(exchanges.length) || Boolean(draft.trim())} onClick={() => void manageSavedCopy("resume")}>Resume saved chat</button>
             {savedRevision && !confirmDelete && (
               <button type="button" className={styles.subtleButton} disabled={Boolean(pending) || storageBusy} onClick={() => setConfirmDelete(true)}>Delete saved copy</button>
             )}

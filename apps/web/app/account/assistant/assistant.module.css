@@ -151,13 +151,21 @@
 .utilityActions > :is(details, section) { margin: 0; padding: 0; border: 0; }
 .utilityActions > details[open], .utilityActions > section:has(> button[aria-expanded="true"]) { flex-basis: 100%; }
 
-.jobMatches { padding: 0; margin: .65rem 0 .28rem; list-style: none; border-block-start: 1px solid var(--kc-edge); }
-.jobMatches li { border-block-end: 1px solid var(--kc-edge); }
+.jobMatches { margin: .65rem 0 .28rem; }
 .shell .jobMatch { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: .6rem; align-items: center; min-height: 56px; padding: .58rem .65rem .58rem 0; color: var(--kc-text); text-decoration: none; line-height: 1.35; }
-.jobMatch strong { font-size: .9rem; font-weight: 680; }
-.jobMatch small { display: block; margin-top: .15rem; font-size: .78rem; color: var(--kc-sub); }
 .jobMatch svg { color: var(--kc-accent); }
 .jobMatch:hover, .jobMatch[aria-current="true"] { background: var(--kc-hover); }
 .jobMatch:focus-visible { outline: 2px solid var(--kc-focus); outline-offset: -2px; }
 .assistant .jobResultsNote { font-size: .78rem; color: var(--kc-sub); }
 .jobResultsHandoff { margin-top: .36rem; font-size: .8rem; }
+
+.savedChatMount:empty { display: none; }
+.savedThread h2 { margin: 0 8px 5px; color: var(--kc-sub); font-size: .78rem; font-weight: 650; }
+.savedThread h2:focus-visible { outline: 2px solid var(--kc-focus); outline-offset: 2px; }
+.savedThread p { margin: .32rem 8px 0; color: var(--kc-sub); font-size: .75rem; }
+.savedThread p.savedThreadEmpty { font-size: .83rem; }
+.savedThreadButton { display: block; width: 100%; min-height: 44px; padding: 8px 9px; border: 0; border-radius: .45rem; background: var(--kc-tint); color: var(--kc-text); font: inherit; font-size: .83rem; font-weight: 660; text-align: start; cursor: pointer; }
+.savedThreadButton[aria-disabled="true"] { cursor: not-allowed; }
+.savedThreadButton[aria-disabled="false"]:hover { background: var(--kc-hover); }
+.savedThreadButton:focus-visible { outline: 2px solid var(--kc-focus); outline-offset: -2px; }
+.savedThread .savedThreadNotice { color: var(--kc-accent); }

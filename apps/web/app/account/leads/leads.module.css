@@ -31,19 +31,19 @@
 .state p { margin: 0; }
 .state p + p { margin-block-start: .15rem; color: var(--kc-sub); }
 
-.list, .sources { list-style: none; padding: 0; margin: 0; }
-.job { border-block-start: 1px solid var(--kc-edge); padding: .9rem 0; min-width: 0; overflow-wrap: anywhere; }
-.job :is(h3, h4) { margin: 0 0 .2rem; font-size: 1.04rem; line-height: 1.4; }
-.job p { margin: 0; font-size: .86rem; line-height: 1.55; }
-.company { font-weight: 650; }
-.location { color: var(--kc-sub); }
-.jobActions { display: flex; flex-wrap: wrap; align-items: center; gap: .26rem .9rem; margin-block-start: .4rem; }
+.sources { list-style: none; padding: 0; margin: 0; }
+.job { display: grid; gap: .25rem .9rem; align-items: center; min-height: 56px; padding-block: .58rem; }
+.jobActions { display: flex; flex-wrap: wrap; align-items: center; gap: .26rem .8rem; }
+@container (min-width: 37rem) {
+  .job { grid-template-columns: minmax(0, 1fr) auto; }
+  .jobActions { justify-content: end; }
+}
 .jobActions a, .sources a { display: inline-flex; align-items: center; gap: .23em; min-height: 44px; }
 .back, .jobActions a, .sources a { color: var(--kc-accent); font-size: .86rem; font-weight: 650; text-decoration: underline; text-underline-offset: .18em; }
 .jobActions .review { padding-inline: .66rem; border-radius: .5rem; background: var(--kc-active); text-decoration: none; }
 .jobActions .review:hover { background: var(--kc-hover); text-decoration: underline; }
 
-.sourceDisclosure { margin-block-start: .45rem; padding-block: .18rem; border-block: 1px solid var(--kc-edge); }
+.sourceDisclosure { margin-block-start: .65rem; padding-block: .18rem; border-block-end: 1px solid var(--kc-edge); }
 .sourceDisclosure summary { width: fit-content; max-width: 100%; box-sizing: border-box; min-height: 44px; padding: .65rem .2rem; cursor: pointer; color: var(--kc-text); font-size: .88rem; font-weight: 700; }
 .sourceDisclosure summary span { margin-inline-start: .42rem; color: var(--kc-sub); font-size: .8rem; font-weight: 500; }
 .sourceDisclosure .hint { margin-block: 0 .4rem; }
