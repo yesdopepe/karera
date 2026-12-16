@@ -256,7 +256,7 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
                 {handoff && action && (
                   <div className={styles.handoffCard}>
                     <span className={styles.handoffEyebrow}>Next step</span>
-                    <Link className={styles.handoff} href={assistantWorkspaceHref(handoff.href, { inlineGreenhouse: true })} prefetch={false}>
+                    <Link className={styles.handoff} href={assistantWorkspaceHref(handoff.href, { inlineApplication: true })} prefetch={false}>
                       {handoff.label} <span aria-hidden="true">→</span>
                     </Link>
                     <p>{action.note}</p>

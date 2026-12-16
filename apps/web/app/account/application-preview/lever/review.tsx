@@ -5,6 +5,7 @@ import { getLeverApplicationForm } from "@/server/leads/lever-form";
 import { getLeverPosting } from "@/server/leads/public-leads";
 
 import { RegisterActiveApplication } from "../../assistant/active-application-context";
+import { InlineReviewCard } from "../../assistant/inline-review";
 import { ApplicationReviewFrame, ReviewProfileLink } from "../review-frame";
 import { CopyAnswer } from "../copy-answer";
 import { reviewCountLabel } from "../review-count-label";
@@ -33,6 +34,11 @@ export async function LeverReview({ board, jobId, workspace = false, activeScope
     {approved ? "Review approved details" : "Approve contact details"}
   </ReviewProfileLink>;
 
+  const unavailableTitle = result.status === "not_found" ? "Posting not available" : "Could not verify posting";
+  const unavailableMessage = result.status === "not_found"
+    ? "This listing may have closed or is not supported by Karera. Return to the leads list and choose another posting."
+    : "The public Lever listing could not be checked. Try again later or return to the leads list.";
+
   return (
     <ApplicationReviewFrame titleId="lever-review-title" navigationLabel="Application preparation navigation" workspace={workspace}>
       {result.status === "ready" ? (
@@ -45,6 +51,19 @@ export async function LeverReview({ board, jobId, workspace = false, activeScope
               outstanding: review.requiredOutstanding,
               unverified: review.unverifiedCount,
             } : null} />}
+          {workspace && <InlineReviewCard title={result.posting.title}>
+            <div className={nextStyles.summary}>
+              <p>{result.posting.company}{result.posting.location ? ` · ${result.posting.location}` : ""}</p>
+              {review ? <>
+                <p>{review.ready} ready to copy
+                  {review.unverifiedCount > 0 && ` · ${reviewCountLabel(review.unverifiedCount, "requirement")} unverified`}</p>
+                {review.nextRequired ? <p>Next required on Lever: <strong>{review.nextRequired.label}</strong>
+                  {` (${review.requiredOutstanding} of ${review.knownRequired} required unanswered)`}</p>
+                  : <p>{review.knownRequired ? "Known required answers are ready to copy." : "No required questions could be confirmed."}</p>}
+              </> : <p>Karera couldn’t verify this form’s questions. Check the official posting.</p>}
+              <p>Nothing entered or submitted.</p>
+            </div>
+          </InlineReviewCard>}
           <header className={styles.hero}>
             <p className={styles.eyebrow}>Lever preparation · Verified public posting</p>
             <Title id="lever-review-title">{result.posting.title}</Title>
@@ -138,10 +157,9 @@ export async function LeverReview({ board, jobId, workspace = false, activeScope
       ) : (
         <header className={styles.hero}>
           <p className={styles.eyebrow}>Lever preparation</p>
-          <Title id="lever-review-title">{result.status === "not_found" ? "Posting not available" : "Could not verify posting"}</Title>
-          <p>{result.status === "not_found"
-            ? "This listing may have closed or is not supported by Karera. Return to the leads list and choose another posting."
-            : "The public Lever listing could not be checked. Try again later or return to the leads list."}</p>
+          <Title id="lever-review-title">{unavailableTitle}</Title>
+          <p>{unavailableMessage}</p>
+          {workspace && <InlineReviewCard title={unavailableTitle}><p>{unavailableMessage}</p></InlineReviewCard>}
         </header>
       )}
     </ApplicationReviewFrame>

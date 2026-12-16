@@ -14,7 +14,7 @@ export function pendingReviewItems(task: ApplicationRunView | null, outreach: Pe
       key: "application:" + task.review.jobId,
       title: task.review.title,
       detail: "Greenhouse · Saved application preview · Not submitted",
-      href: assistantWorkspaceHref("/account/application-preview/greenhouse/" + task.review.jobId, { inlineGreenhouse: true }),
+      href: assistantWorkspaceHref("/account/application-preview/greenhouse/" + task.review.jobId, { inlineApplication: true }),
     });
   }
   for (const draft of outreach?.items ?? []) {

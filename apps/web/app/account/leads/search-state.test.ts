@@ -60,7 +60,7 @@ it("offers the generic Lever checklist only for matching supported listings", ()
   expect(leverApplicationPreviewHref({ ...job, url: job.url.replace("jobs.lever.co", "example.invalid") })).toBeNull();
 });
 
-it("opens scoped Greenhouse search results inline without changing Lever and carries bounded return filters", () => {
+it("opens scoped Greenhouse and Lever search results inline and carries bounded return filters", () => {
   const gh = { id: "greenhouse:gitlab:123", provider: "Greenhouse", url: "https://job-boards.greenhouse.io/gitlab/jobs/123" };
   const id = "a373385d-09ca-46b0-a23e-4a6044956fdd";
   const lever = { id: `lever:getmidas:${id}`, provider: "Lever", url: `https://jobs.lever.co/getmidas/${id}` };
@@ -69,7 +69,10 @@ it("opens scoped Greenhouse search results inline without changing Lever and car
     "/account/assistant?review=application&job=123&search=1&keyword=data+%26+engineering&location=Remote&inline=1",
   );
   expect(workspaceApplicationReviewHref(lever, { keyword: "", location: "" })).toBe(
-    `/account/assistant?review=application&board=getmidas&job=${id}&search=1#career-review`,
+    `/account/assistant?review=application&board=getmidas&job=${id}&search=1&inline=1`,
+  );
+  expect(workspaceApplicationReviewHref(lever, filters)).toBe(
+    `/account/assistant?review=application&board=getmidas&job=${id}&search=1&keyword=data+%26+engineering&location=Remote&inline=1`,
   );
   expect(workspaceApplicationReviewHref({ ...gh, url: gh.url.replace("/123", "/456") }, filters)).toBeNull();
   expect(workspaceApplicationReviewHref({ ...lever, url: lever.url.replace("/getmidas/", "/commencis/") }, filters)).toBeNull();

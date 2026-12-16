@@ -25,10 +25,15 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
   const review = params.review;
   const selection = selectedApplication(params);
   const application = review === "application";
-  if (params.inline === "1" && selection?.provider === "Greenhouse") {
+  const applicationReview = selection?.provider === "Greenhouse"
+    ? <GreenhouseReview key={selection.key} jobId={selection.jobId} workspace activeScope={selection.key} />
+    : selection?.provider === "Lever"
+      ? <LeverReview key={selection.key} board={selection.board} jobId={selection.jobId} workspace activeScope={selection.key} />
+      : null;
+  if (params.inline === "1" && selection) {
     const resultsHref = params.search === "1" ? leadWorkspaceHref(params) : undefined;
-    return <InlineReviewPane key={selection.key} resultsHref={resultsHref}>
-      <GreenhouseReview jobId={selection.jobId} workspace activeScope={selection.key} />
+    return <InlineReviewPane key={selection.key} provider={selection.provider} resultsHref={resultsHref}>
+      {applicationReview}
     </InlineReviewPane>;
   }
   if (review === "outreach" && params.inline === "1") {
@@ -45,10 +50,7 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
       </div>
     : review === "profile" ? <ApplicationProfileWorkspace embedded />
     : review === "preferences" ? <SearchOnboarding existing={await getSearchPreferences(session.user.id)} embedded />
-    : selection?.provider === "Greenhouse"
-      ? <GreenhouseReview key={selection.key} jobId={selection.jobId} workspace activeScope={selection.key} />
-    : selection?.provider === "Lever"
-      ? <LeverReview key={selection.key} board={selection.board} jobId={selection.jobId} workspace activeScope={selection.key} />
+    : applicationReview ? applicationReview
     : application && params.job === undefined && params.board === undefined
       ? <div className={styles.reviewIntro}>
           <h2>Prepare an application</h2>
