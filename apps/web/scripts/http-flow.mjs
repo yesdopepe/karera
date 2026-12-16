@@ -551,6 +551,8 @@ try {
     const recovered = await request(path, { cookie: owner.cookie });
     assert.equal(recovered.data.task.runId, id);
     assert.equal(recovered.data.task.state, "awaiting_location");
+    assert.deepEqual(recovered.data.task.goal, { role: "data engineer", location: null });
+    assert.equal((await request(path, { cookie: other.cookie })).data.task, null);
     const duplicate = await request(path, { method: "POST", cookie: owner.cookie, body: { ...start, runId: randomUUID() } });
     assert.equal(duplicate.status, 409);
     const continueBody = { action: "advance", runId: id, location: "Remote" };
@@ -558,6 +560,7 @@ try {
     const match = await request(path, { method: "POST", cookie: owner.cookie, body: continueBody });
     assert.equal(match.data.task.state, "review_ready");
     assert.equal(match.data.task.review.id, id);
+    assert.deepEqual(match.data.task.goal, { role: "data engineer", location: "Remote" });
     assert.deepEqual(match.data.task.trace, [
       { tool: "job_search", status: "match", sources: [
         { company: "GitLab", provider: "Greenhouse", url: "https://job-boards.greenhouse.io/gitlab", status: "ok" },
@@ -598,6 +601,26 @@ try {
     assert.doesNotMatch(JSON.stringify(blobs.rows), projectCanary);
     assert.equal((await request(path, { method: "POST", cookie: owner.cookie, body: { action: "remove", runId: projectRunId } })).data.task, null);
     console.log("PASS application task reports draft count without persisting the project answer");
+
+    const noMatchId = randomUUID();
+    const noMatchRole = "Fixture role with no supported listing";
+    const noMatchStart = await request(path, { method: "POST", cookie: owner.cookie, body: {
+      action: "start", runId: noMatchId, goal: { role: noMatchRole, location: null },
+    } });
+    assert.equal(noMatchStart.status, 200);
+    assert.deepEqual(noMatchStart.data.task.goal, { role: noMatchRole, location: null });
+    const noMatch = await request(path, { method: "POST", cookie: owner.cookie, body: {
+      action: "advance", runId: noMatchId, location: "",
+    } });
+    assert.equal(noMatch.status, 200);
+    assert.equal(noMatch.data.task.state, "blocked");
+    assert.equal(noMatch.data.task.reason, "no_supported_match");
+    assert.deepEqual(noMatch.data.task.goal, { role: noMatchRole, location: "" });
+    assert.deepEqual(noMatch.data.task.trace.map(({ tool, status }) => [tool, status]), [["job_search", "no_supported_match"]]);
+    assert.deepEqual((await request(path, { cookie: owner.cookie })).data.task, noMatch.data.task);
+    assert.equal((await request(path, { cookie: other.cookie })).data.task, null);
+    assert.equal((await request(path, { method: "POST", cookie: owner.cookie, body: { action: "remove", runId: noMatchId } })).data.task, null);
+    console.log("PASS recovered task retains the exact role and explicit any-location after a terminal no-match");
   }
   await pool.query("update candidate_profiles set profile_data = profile_data - 'kareraApplicationCvFactsV1' where user_id = $1", [owner.id]);
   await checkNoProject(owner.cookie);

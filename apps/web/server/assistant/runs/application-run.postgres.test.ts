@@ -75,7 +75,7 @@ describe.skipIf(!enabled)("resumable application graph with real PostgreSQL", ()
     const runId = randomUUID();
     const first = createApplicationRunService({ ownerPool: pool, checkpointPool: initialCheckpointPool, toolsForOwner });
     const stopped = await first.start(alice, runId, { role: "data engineer", location: null });
-    expect(stopped).toMatchObject({ state: "awaiting_location", trace: [] });
+    expect(stopped).toMatchObject({ state: "awaiting_location", goal: { role: "data engineer", location: null }, trace: [] });
     expect(search).not.toHaveBeenCalled();
     await initialCheckpointPool.end();
 
@@ -99,6 +99,7 @@ describe.skipIf(!enabled)("resumable application graph with real PostgreSQL", ()
         { tool: "application_questions", status: "review_ready", source },
       ],
     });
+    expect(a.goal).toEqual({ role: "data engineer", location: search.mock.calls[0]?.[0].location });
     expect(search).toHaveBeenCalledExactlyOnceWith({ keyword: "data engineer", location: expect.stringMatching(/^(Remote|Istanbul)$/) });
     expect(inspect).toHaveBeenCalledExactlyOnceWith(postingId);
     expect(JSON.stringify(a)).not.toContain(canary);
@@ -134,7 +135,7 @@ describe.skipIf(!enabled)("resumable application graph with real PostgreSQL", ()
 
     const fresh = createApplicationRunService({ ownerPool: pool, checkpointPool: newCheckpointPool, toolsForOwner });
     const interrupted = await fresh.latest(bob);
-    expect(interrupted).toMatchObject({ state: "interrupted", trace: [
+    expect(interrupted).toMatchObject({ state: "interrupted", goal: { role: "data engineer", location: "Remote" }, trace: [
       { tool: "job_search", status: "match", sources: [{ ...available, url: board }] },
       { tool: "application_questions", status: "interrupted", source },
     ] });

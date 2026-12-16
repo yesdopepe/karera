@@ -24,3 +24,40 @@ The browser holds a real signed-in Assistant request until focus moves, then rel
 Both 390×844 and 1440×900 preserve that focus after the delayed reply and restore the
 composer for a user who stayed with Send. Set `KARERA_UI_EVIDENCE_DIR` for screenshots;
 `KARERA_UI_BASELINE=1` reproduces the old focus jump on the parent revision.
+
+## Signed-in CV onboarding privacy and acceptance
+
+Run from a **disposable checkout** with no local `.env` files. Install the
+repository dependencies with `pnpm install --frozen-lockfile`. The launcher
+requires Node 22.13 or newer, Python 3 with Playwright and Chromium, PostgreSQL
+server binaries (`initdb`, `pg_ctl`, `postgres` on PATH), curl and OpenSSL
+(1.1.1 or newer). Use an unprivileged account (for example, Linux or WSL).
+
+```sh
+python -m pip install "playwright>=1.48,<2"
+python -m playwright install chromium
+KARERA_UI_DISPOSABLE=1 bash evaluation/ui/onboarding-local.sh
+```
+
+The launcher creates a separate, password-protected PostgreSQL cluster, builds
+the app from the checkout, and runs it with a fresh auth secret behind ephemeral
+HTTPS on IPv4 loopback. It does not accept an existing database or app origin.
+The browser checks a fixture-only readiness header before creating synthetic
+`example.invalid` accounts. It blocks off-fixture browser requests; the app
+process rejects and records off-fixture fetch attempts. Temporary database,
+TLS material, and app logs are discarded when the run ends. Use a writable
+workspace-backed `TMPDIR` outside the checkout if the system temp mount is small.
+
+The actual browser file picker reads generated PDF and DOCX bytes. The test
+checks Skip, successful import and a failed replacement, editable suggestions,
+explicit Save and Remove, persistence after reload, account isolation, and
+opt-in Find jobs prefill without running a search. It fails if a browser write
+happens before approval, if synthetic CV content or filenames enter a write,
+or if the approved values are missing from the save. This is a local test
+with synthetic files; it does not verify a hosted Preview, external providers,
+or production privacy configuration.
+
+The default matrix is 390×844 light and 1440×900 dark. Set
+`KARERA_UI_FULL_MATRIX=1` for the other two palette/viewport combinations,
+`KARERA_UI_EVIDENCE_DIR` to save screenshots, or `KARERA_UI_CHROMIUM` to use an
+existing compatible Chromium executable instead of Playwright's default.

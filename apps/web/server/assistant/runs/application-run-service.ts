@@ -11,7 +11,7 @@ type ApplicationTraceEntry =
   | { tool: "job_search"; status: "match" | "no_supported_match" | "sources_unavailable" | "interrupted"; sources: ReadSource[] }
   | { tool: "application_questions"; status: "review_ready" | "posting_unavailable" | "interrupted"; source: string };
 
-export type ApplicationRunView = { trace: readonly ApplicationTraceEntry[] } & (
+export type ApplicationRunView = { goal: ApplicationGoal; trace: readonly ApplicationTraceEntry[] } & (
   | { runId: string; state: "awaiting_location"; question: string }
   | { runId: string; state: "review_ready"; review: ReviewArtifact }
   | { runId: string; state: "blocked"; reason: "sources_unavailable" | "no_supported_match" | "posting_unavailable" }
@@ -34,7 +34,7 @@ function waiting(snapshot: Snapshot) {
     Boolean(i.value && typeof i.value === "object" && "type" in i.value && i.value.type === "location")));
 }
 
-function view(runId: string, snapshot: Snapshot): ApplicationRunView {
+function view(runId: string, original: ApplicationGoal, snapshot: Snapshot): ApplicationRunView {
   // Snapshot is produced only by our compiled graph and private checkpointer.
   const v = snapshot.values;
   const trace: ApplicationTraceEntry[] = [];
@@ -48,14 +48,22 @@ function view(runId: string, snapshot: Snapshot): ApplicationRunView {
   } else if (v.selection && snapshot.next.includes("prepare")) {
     trace.push({ tool: "application_questions", status: "interrupted", source: v.selection.source });
   }
-  if (v.review) return { runId, state: "review_ready", review: v.review, trace };
-  if (waiting(snapshot)) return { runId, state: "awaiting_location", question: "Where should I look for jobs?", trace };
+  // The ownership record keeps the original role. Only the user’s location
+  // answer can refine it in the graph; an empty location explicitly means any.
+  const savedGoal = applicationGoal.safeParse(v.goal);
+  const goal = {
+    role: original.role,
+    location: original.location ?? (savedGoal.success ? savedGoal.data.location : null),
+  };
+  const context = { runId, goal, trace };
+  if (v.review) return { ...context, state: "review_ready", review: v.review };
+  if (waiting(snapshot)) return { ...context, state: "awaiting_location", question: "Where should I look for jobs?" };
   for (const reason of [v.searchOutcome, v.prepareOutcome]) {
     if (reason === "sources_unavailable" || reason === "no_supported_match" || reason === "posting_unavailable") {
-      return { runId, state: "blocked", reason, trace };
+      return { ...context, state: "blocked", reason };
     }
   }
-  return { runId, state: v.goal ? "interrupted" : "not_started", trace };
+  return { ...context, state: v.goal ? "interrupted" : "not_started" };
 }
 
 export function createApplicationRunService(deps: {
@@ -109,11 +117,11 @@ export function createApplicationRunService(deps: {
       return owned(ownerId, id, async (graph, original) => {
         if (goal.location !== original.location || goal.role !== original.role) throw new Error("Run ID belongs to a different goal");
         let snapshot = await graph.getState(rawConfig(id));
-        if (view(id, snapshot).state === "not_started") {
+        if (view(id, original, snapshot).state === "not_started") {
           await startApplication(graph, id, original);
           snapshot = await graph.getState(rawConfig(id));
         }
-        return view(id, snapshot);
+        return view(id, original, snapshot);
       });
     },
     async latest(ownerId: string) {
@@ -122,7 +130,7 @@ export function createApplicationRunService(deps: {
       )).rows[0];
       if (!row) return null;
       try {
-        return await owned(ownerId, row.run_id, async (graph) => view(row.run_id, await graph.getState(rawConfig(row.run_id))));
+        return await owned(ownerId, row.run_id, async (graph, goal) => view(row.run_id, goal, await graph.getState(rawConfig(row.run_id))));
       } catch (err) {
         if (err instanceof ApplicationRunNotFound) return null;
         throw err;
@@ -137,25 +145,25 @@ export function createApplicationRunService(deps: {
       )).rowCount);
     },
     async get(ownerId: string, runId: string) {
-      return owned(ownerId, runId, async (graph) => view(runId, await graph.getState(rawConfig(runId))));
+      return owned(ownerId, runId, async (graph, goal) => view(runId, goal, await graph.getState(rawConfig(runId))));
     },
     async advance(ownerId: string, runId: string, location?: string) {
       return owned(ownerId, runId, async (graph, original) => {
         const config = rawConfig(runId);
         let snapshot = await graph.getState(config);
-        const previous = view(runId, snapshot);
+        const previous = view(runId, original, snapshot);
         if (previous.state === "not_started") {
           await startApplication(graph, runId, original);
           snapshot = await graph.getState(config);
         }
         if (waiting(snapshot) && location !== undefined) {
           await resumeApplication(graph, runId, location);
-        } else if (!waiting(snapshot) && view(runId, snapshot).state === "interrupted" && snapshot.next.length) {
+        } else if (!waiting(snapshot) && view(runId, original, snapshot).state === "interrupted" && snapshot.next.length) {
           // Crash recovery can re-execute an unfinished *read*. It never
           // repeats a completed checkpoint or creates a second review ID.
           await graph.invoke(null, config);
         }
-        return view(runId, await graph.getState(config));
+        return view(runId, original, await graph.getState(config));
       });
     },
   };

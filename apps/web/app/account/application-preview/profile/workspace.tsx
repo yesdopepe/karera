@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 
 import { getServerSession } from "@/server/auth/session";
 
+import { workspaceHref } from "../../assistant/workspace-href";
 import styles from "../greenhouse/greenhouse.module.css";
 import { withdrawApplicationContact } from "./actions";
 import { expectedYearWritesEnabled } from "./contact-schema";
@@ -34,7 +35,7 @@ export async function ApplicationProfileWorkspace({ embedded = false }: { embedd
           target={embedded ? "_blank" : undefined} rel={embedded ? "noopener noreferrer" : undefined}>
           Review work facts from a CV{embedded ? " (opens in a new tab)" : ""}
         </Link></p>
-        <p><Link href="/account/onboarding" prefetch={false}>Work preferences</Link><br />
+        <p><Link href={embedded ? workspaceHref("preferences") : "/account/onboarding"} prefetch={false}>Work preferences</Link><br />
           Manage the role, location, and arrangement you choose to reuse in Find jobs. This is separate from approved application details.</p>
         <ProfileForm key={approved?.approvedAt ?? "empty"} approvedContact={approved?.contact ?? null} allowExpectedYear={expectedYearWritesEnabled()} />
         {approved && (

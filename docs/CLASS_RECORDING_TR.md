@@ -1,6 +1,22 @@
-# Karera: 10 dakikalık demo kaydı
+# Karera: sınıf provası ve demo kaydı
 
-Kayda başlamadan önce [prova matrisini](CLASS_REHEARSAL_MATRIX_TR.md), seçilen korunan Preview’ı ve [çevrimdışı alternatifi](CLASS_DEMO_RUNBOOK.md#if-preview-or-the-posting-is-unavailable) hazır tut. Sentetik hesapla oturum açmayı kayıt dışında tamamla. Kişisel CV, parola, anahtar, test oturumu, kayıt kimliği ve gerçek kişilerin iletişim bilgilerini gösterme. Bu metin çekim akışıdır; video kaydı değildir. [`7c0b4c5` üzerindeki geçmiş prova](RELEASE_EVIDENCE.md#integrated-classroom-release-gate) yalnızca o sürümün kanıtıdır. Aday onayı ve sohbet içi Greenhouse incelemesini, seçilen sürümde ayrıca sınamadan canlı özellik olarak sunma.
+Kayda başlamadan önce [prova matrisini](CLASS_REHEARSAL_MATRIX_TR.md), seçilen demo ortamını ve [çevrimdışı alternatifi](CLASS_DEMO_RUNBOOK.md#if-preview-or-the-posting-is-unavailable) hazır tut. Sentetik hesapla oturum açmayı kayıt dışında tamamla. Gerçek CV, parola, anahtar, oturum bilgisi, kayıt kimliği ve gerçek kişilerin iletişim bilgilerini gösterme. Bu metin çekim akışıdır; video kaydı değildir. [`7c0b4c5` üzerindeki geçmiş prova](RELEASE_EVIDENCE.md#integrated-classroom-release-gate) yalnızca o sürümün kanıtıdır. Aday onayı ve sohbet içi Greenhouse incelemesini, seçilen sürümde ayrıca sınamadan canlı özellik olarak sunma.
+
+## Üç dakikalık sınıf provası
+
+Bu kısa akış, önerideki 10–15 dakikalık final sunumunun ve canlı gösterimin yerine geçmez. [Birleştirilmiş sürüm `0d8cf79`](https://github.com/yesdopepe/karera/commit/0d8cf7919fd29642cb1208a4be87edbd93e47dc5), [#125 yerel kabul kontrollerini](https://github.com/yesdopepe/karera/pull/125) ve [#126 CV ile tercih akışını](https://github.com/yesdopepe/karera/pull/126) içerir. Bu sürümün oturumlu tarayıcı kanıtı yereldir; Vercel kotası nedeniyle son sürümü korunan Preview’da canlı diye sunma. Önceden denenmiş [yerel oturumda](CLASS_DEMO_RUNBOOK.md#rehearse-locally) sentetik hesabı, seçilebilir metin içeren sentetik bir PDF veya DOCX dosyasını ve desteklenen Greenhouse örneğini hazır tut. İlan veya yerel ortam açılmazsa [çevrimdışı testi](CLASS_DEMO_RUNBOOK.md#if-preview-or-the-posting-is-unavailable) çalıştır ve ekranda **çevrimdışı tekrar** etiketini kullan.
+
+| Süre | Ekranda yap | Söyle |
+| --- | --- | --- |
+| 0:00–0:15 | Asistanı aç. Ekrana **Yerel demo · sentetik veri · `0d8cf79`** yaz. | “Karera iş aramayı ve başvuru hazırlığını bir araya getiriyor. Son karar adayda; bu demoda dışarıya hiçbir başvuru veya e-posta göndermiyorum.” |
+| 0:15–1:05 | **Search preferences → Choose a CV file** ile sentetik dosyayı seç. Önerilen bir değeri düzelt, **Save preferences** ile kaydet. **Use saved preferences in Find jobs** ile düzenlenebilir rol ve konumu göster. | “Dosya tarayıcıda okunuyor, sunucuya gönderilmiyor. Yalnızca onayladığım rol, konum ve çalışma biçimi hesabımda kalıyor; bunları değiştirebilir ya da kaldırabilirim. Rol ve konum aramaya hazır geliyor ama ben tıklamadan arama başlamıyor. Çalışma biçimi bu ekranda filtre olarak uygulanmıyor.” |
+| 1:05–1:55 | Provası yapılmış filtrelerle **Search openings**’e bas. Bir Greenhouse ilanının başlığını göster ve **Preview answers**’ı aç. Desteklenen soruda **Skip for now** veya **Confirm answer** seç; **Back to job results** ile aynı filtrelere dön. | “Asistan yalnızca seçtiğim ilanın sorularını açıyor. Dayanağı olmayan yanıtı tahmin etmiyor. Desteklenen soruyu yanıtlasam bile bu karar incelemede kalıyor; işveren formuna yazılmıyor.” |
+| 1:55–2:25 | **İsteğe bağlı:** Provası hazırsa ikas kaynak parçasını, taslağı ve **Approve dry run** sonrası **1 saved receipt · 0 emails sent** satırını göster. Hazır değilse başvuru incelemesi ekranında kal. | “Burada kaynağa dayanan taslağı inceliyorum. Bu yalnızca bir kuru çalışma kaydı; doğrulanmış alıcı veya gerçek e-posta teslimi değil.” |
+| 2:25–3:00 | [Q1–Q3 tablosunu](CLASS_REPORT_TR.md#3-değerlendirme-yöntemi-ve-bulgular) aç. | “Q1’de kısmi çevrimdışı deneyde sabit sorular önde; dört yöntemli kıyas tamamlanmadı. Q2’de kaynak pilotu var; 12 vakalık değerlendirme ve kontrollü teslim tamamlanmadı. Q3’te donmuş statik tekrarda 130 zorunlu grubun 55’i tam eşleşti: yüzde 42,31; yüzde 85 hedefinin altında. Demodaki aday onayları bu skora eklenmiyor.” |
+
+Sentetik dosya okunmazsa **Answer manually** ile devam et ve dosya adımını **Koşulmadı** olarak işaretle. Prova sonunda yalnızca bu oturumda oluşturduğun sentetik tercihleri **Remove saved preferences** ile kaldır.
+
+## On dakikalık ayrıntılı kayıt
 
 | Süre | Ekran ve anlatım |
 | --- | --- |

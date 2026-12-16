@@ -5,6 +5,8 @@ import { ApplicationProfileWorkspace } from "../application-preview/profile/work
 import { GreenhouseReview } from "../application-preview/greenhouse/review";
 import { LeverReview } from "../application-preview/lever/review";
 import { LeadSearchWorkspace } from "../leads/workspace";
+import { SearchOnboarding } from "../onboarding/onboarding-client";
+import { getSearchPreferences } from "../onboarding/persistence";
 import { OutreachWorkspace } from "../outreach/workspace";
 import { getServerSession } from "@/server/auth/session";
 import { selectedApplication } from "./active-application";
@@ -15,7 +17,8 @@ import { leadWorkspaceHref, workspaceHref, type WorkspaceParams } from "./worksp
 export default async function AssistantPage({ searchParams }: { searchParams: Promise<WorkspaceParams> }) {
   const params = await searchParams;
   if (params.review === undefined) return null;
-  if (!(await getServerSession())) redirect("/sign-in");
+  const session = await getServerSession();
+  if (!session) redirect("/sign-in");
 
   const review = params.review;
   const selection = selectedApplication(params);
@@ -33,6 +36,7 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
         <p>The sample campaign is retired. You can still <Link href={workspaceHref("outreach")} prefetch={false}>prepare a source-backed outreach draft</Link>.</p>
       </div>
     : review === "profile" ? <ApplicationProfileWorkspace embedded />
+    : review === "preferences" ? <SearchOnboarding existing={await getSearchPreferences(session.user.id)} embedded />
     : selection?.provider === "Greenhouse"
       ? <GreenhouseReview key={selection.key} jobId={selection.jobId} workspace activeScope={selection.key} />
     : selection?.provider === "Lever"

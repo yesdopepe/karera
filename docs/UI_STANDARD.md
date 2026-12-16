@@ -12,11 +12,24 @@ Karera helps a job seeker find roles, prepare an application, and review an outr
 6. **Use motion to explain a change.** Animate only the selected job opening or the affected answer changing. Typical duration is 160–260ms. Do not block clicks, animate layout unnecessarily, hide focus, or show artificial progress. Honor `prefers-reduced-motion`. CSS or the Web Animations API is the default; justify a library for a real coordinated sequence.
 7. **Design the other states.** Loose matches, empty results, source unavailable, processing, unresolved answers, error/retry and saved approval must read honestly. Verify keyboard, semantic labels, visible focus, and useful status announcements. Check WCAG AA text contrast and reflow in the tested views.
 
+## Research and Figma for every feature
+
+1. **Compare patterns, not screenshots.** Before designing a new flow or substantially changing one, find at least two relevant online examples from product or design-system authors. Note the user's actual decision, the pattern you would borrow, one thing you would leave out, and why. Reference the sources in the PR or the existing feature design note. Keep Karera's chat-first shell, approved ivory/sage and slate/mint palettes, and shared component tokens; a reference is not permission to change the whole visual language or install a library.
+2. **Update the matching Figma flow.** Use shared components and color modes. Cover desktop and mobile, the primary task, and meaningful loading/empty/error or approval handoffs. Link real next/back/skip/retry states where the product supports them. Keep synthetic data in every frame, and distinguish a concept or fixture from a live behavior.
+3. **Record parity.** Link the Figma file and affected pages/frames only where the audience is authorized. For a public PR or an audience that differs from the file's, record the frame names and parity status without the URL; share the link privately with authorized reviewers. Verify transitions in Present mode before calling the prototype verified. If the file is inaccessible, update the editable offline kit, record the exact missing Figma step and put it in the follow-up queue; do not say the shared canvas was updated. A critical fix need not wait for file access, but the design handoff still isn't complete.
+
+Starting points to compare with a feature-specific reference:
+
+- **CV intake:** [GOV.UK File upload](https://design-system.service.gov.uk/components/file-upload/) and [Carbon File Uploader](https://www.carbondesignsystem.com/building-blocks/core/components/file-uploader/guidelines) for clear accepted formats, visible selection, and recoverable file errors. Choosing a CV is optional; a failed file doesn't erase editable preferences.
+- **Assistant suggestions and saved preferences:** [Microsoft HAX: Efficient correction](https://www.microsoft.com/en-us/haxtoolkit/guideline/support-efficient-correction/) and [Consequences of user actions](https://www.microsoft.com/en-us/haxtoolkit/guideline/convey-the-consequences-of-user-actions/) for editing suggestions and explaining what Save will reuse. Distinguish past experience from desired work and never blur a confirmed account preference into an application fact.
+- **Application and outreach review:** [GOV.UK Check answers](https://design-system.service.gov.uk/patterns/check-answers/) and [Microsoft HAX: Explain what the system did](https://www.microsoft.com/en-us/haxtoolkit/guideline/make-clear-why-the-system-did-what-it-did/) for reviewing the actual evidence, editing without restarting, and labeling the final action accurately. Show review-only or no-send receipts as such.
+- **Find jobs and navigation:** [Carbon Search](https://v10.carbondesignsystem.com/components/search/usage/) and [Vercel Web Interface Guidelines](https://vercel.com/design/guidelines) for search hierarchy, retained controls, and useful focus. Keep source, job identity, and partial-check status visible; a large table is not a default.
+
 ## Pull request evidence
 
 For changes users can see or operate, include:
 
-- A sentence naming what improved and the exact screen and state.
+- A sentence naming what improved and the exact screen and state, with the relevant reference decisions and Figma parity status.
 - Before/after screenshots at **1440 × 900** and **390 × 844** for the changed task. Add state screenshots where a single shot would conceal the interaction. Use synthetic data only.
 - An actual browser run: enter from the route users open, perform the primary action, exercise keyboard/focus and back/close where relevant, check reduced motion and test at least one empty/error/missing-answer case.
 - Proposed dependencies or new visual tokens, with justification. Write “none” if unchanged.

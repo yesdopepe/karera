@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { assistantWorkspaceHref, isGreenhouseWorkspaceJob, leadWorkspaceHref } from "./workspace-href";
+import { assistantWorkspaceHref, isGreenhouseWorkspaceJob, leadWorkspaceHref, workspaceHref } from "./workspace-href";
 
 describe("assistant workspace handoffs", () => {
+  it("opens search preferences in the existing workspace pane", () => {
+    expect(workspaceHref("preferences")).toBe("/account/assistant?review=preferences#career-review");
+  });
+
   it("reuses the existing allowed review destinations", () => {
     expect(assistantWorkspaceHref("/account/outreach")).toBe("/account/assistant?review=outreach#career-review");
     expect(assistantWorkspaceHref("/account/application-preview/profile")).toBe("/account/assistant?review=profile#career-review");
