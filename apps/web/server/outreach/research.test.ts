@@ -46,6 +46,40 @@ describe("official company research uses static sources and never emits a sendab
   });
 
   it.each([
+    htmlAbout.replace("<footer>", "<footer inert>"),
+    htmlAbout.replace("<a ", '<a aria-hidden="TRUE" '),
+    htmlAbout.replace("<a ", '<a style="display: none" '),
+    '<div style="visibility: hidden">' + htmlAbout + "</div>",
+    htmlAbout.replace("<a ", '<a aria-disabled="true" '),
+    htmlAbout.replace("<a ", '<a aria-label="Sales" '),
+    htmlAbout.replace("<a ", "<a download "),
+    htmlAbout.replace("Kariyer", "<span inert>Kariyer</span>"),
+    htmlAbout.replace("Kariyer", 'Kariyer <span aria-disabled="true">Kapalı</span>'),
+    htmlAbout.replace("Kariyer", "Kariyer <span inert>Kapalı</span>"),
+    htmlAbout.replace("Kariyer", 'Kariyer <span aria-hidden="true">Kapalı</span>'),
+    htmlAbout.replace("</footer>", '<a aria-label="Kariyer" href="https://outside.example.invalid/">Sales</a></footer>'),
+    htmlAbout.replace("<a ", '<a aria-labelledby="other" '),
+    htmlAbout.replace("</footer>", '<a href="https://outside.example.invalid/">Kariyer</a></footer>'),
+    htmlAbout + '<footer><a href="https://outside.example.invalid/">Kariyer</a></footer>',
+  ])("keeps the company evidence but omits an unconfirmed careers link (%#)", async (body) => {
+    const get = vi.fn(async (url: unknown) => html(url === apiUrl ? htmlApi : body));
+    const result = await gatherIkasResearch({ claim: "documented-api", tone: "concise" }, get as typeof fetch);
+    expect(result).toMatchObject({
+      state: "available", factCapture: { url: apiUrl }, channel: null, channelCapture: null,
+    });
+    expect(get.mock.calls.map(([url]) => url)).toEqual([apiUrl, aboutUrl]);
+  });
+
+  it("keeps a visible, consistently labelled careers link despite hidden text and an inert alternate", async () => {
+    const body = htmlAbout.replace("<a ", '<a aria-label="Kariyer" ')
+      .replace("Kariyer</a>", "Kariyer <span hidden>Kapalı</span></a>")
+      .replace("</footer>", '<div inert><a href="https://outside.example.invalid/">Kariyer</a></div></footer>');
+    const get = vi.fn(async (url: unknown) => html(url === apiUrl ? htmlApi : body));
+    expect(await gatherIkasResearch({ claim: "documented-api", tone: "concise" }, get as typeof fetch))
+      .toMatchObject({ state: "available", channel: { url: "https://ikas.hrpanda.co/tr", email: null, canSend: false } });
+  });
+
+  it.each([
     ["api-docs", "<p>We no longer support custom integrations with Private Apps.</p><p>The /api/v1/admin/graphql endpoint has been retired.</p>"],
     ["api-docs", htmlApi.replace("create their", "stop using")],
     ["api-docs", htmlApi.replace("api.myikas.com", "outside.example.invalid")],
