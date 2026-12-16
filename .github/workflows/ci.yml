@@ -59,6 +59,11 @@ jobs:
         env:
           KARERA_DISPOSABLE_TEST_DB: "1"
         run: pnpm --filter @karera/web exec vitest run server/assistant/together-budget.postgres.test.ts
+      - name: Verify private onboarding preferences against disposable PostgreSQL
+        env:
+          KARERA_DISPOSABLE_TEST_DB: "1"
+          KARERA_RUN_ONBOARDING_STORE_TEST: "1"
+        run: pnpm --filter @karera/web exec vitest run app/account/onboarding/persistence.postgres.test.ts
       - name: Verify the read-only Preview evidence tool offline
         working-directory: apps/web
         run: node --import tsx --test scripts/preview-schema-evidence.node.mjs

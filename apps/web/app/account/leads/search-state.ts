@@ -19,6 +19,11 @@ export function parseLeadSearch(params: Params) {
   };
 }
 
+export function shouldPrefillLeadSearch(params: Params) {
+  return params.prefill === "1" && params.search === undefined &&
+    params.keyword === undefined && params.location === undefined;
+}
+
 export function sourceStatus(sources: ReadonlyArray<{ status: "ok" | "unavailable" }>) {
   const available = sources.filter((source) => source.status === "ok").length;
   if (!available) return "unavailable";
