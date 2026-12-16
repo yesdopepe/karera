@@ -259,6 +259,20 @@ function mappingCandidate(input: Element, label: string, source: URL, controls: 
   return null;
 }
 
+// A literal trailing star can decorate a standard Lever input. It is
+// not evidence of requiredness. Check the entire prompt (including small
+// print) rather than trusting the cleaned, possibly truncated display label.
+function plainMarkedInput(group: Element, input: Element, label: string) {
+  if (["aria-label", "aria-labelledby", "aria-describedby", "aria-description", "aria-details", "form", "pattern",
+    "minlength", "maxlength", "list", "multiple", "title", "placeholder"].some(key => attr(input, key) !== undefined)) return false;
+  const text: string[] = [];
+  for (const node of walk(group)) {
+    if (isElement(node) && isHidden(node)) return false;
+    if (node.nodeName === "#text" && "value" in node) text.push(node.value);
+  }
+  return text.join(" ").replace(/\s+/gu, " ").trim() === label;
+}
+
 function reviewedChoiceLabels(select: Element): string[] | undefined {
   const options = enabledOptions(select);
   if (!options.length || options.length > 300) return undefined;
@@ -341,9 +355,11 @@ export function parseLeverApplicationForm(html: string, expectedUrl: string): Le
           !explicitlyConditional(label, nativeLabel ? groupNodes : scope));
         // A conditional or conflicting control won't receive a suggestion,
         // but it still makes an otherwise identical copy target ambiguous.
-        const candidate = !grouped && !consent && !nativeLabel ? mappingCandidate(first, label, source, controls, form) : null;
+        const fieldLabel = first.tagName === "input" ? label.replace(/ ?[✱*]$/u, "") : label;
+        const candidate = !grouped && !consent && !nativeLabel ? mappingCandidate(first, fieldLabel, source, controls, form) : null;
         if (candidate) candidateCounts.set(candidate, 1 + (candidateCounts.get(candidate) ?? 0));
-        const provisionalMapping = known ? candidate : null;
+        const provisionalMapping = known && candidate &&
+          (fieldLabel === label || (required && plainMarkedInput(group, first, label))) ? candidate : null;
         const choiceLabels = provisionalMapping && description.kind === "single choice" ? reviewedChoiceLabels(first) : undefined;
         const mapping = description.kind === "single choice" && !choiceLabels ? null : provisionalMapping;
         const acceptsExpected = mapping === "bachelorGraduationYear" && choiceLabels &&
