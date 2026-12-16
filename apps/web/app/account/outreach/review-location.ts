@@ -14,4 +14,10 @@ export function outreachReviewHref(embedded: boolean, candidate?: string) {
     : "/account/assistant?review=outreach#career-review";
 }
 
+export function outreachResearchHref(inline: boolean, candidate?: string) {
+  if (!inline) return "#official-research";
+  const id = reviewDraftId(candidate);
+  return id ? `/account/assistant?review=outreach&draft=${encodeURIComponent(id)}&research=1#official-research` : null;
+}
+
 export const pendingReviewsChanged = "karera:pending-reviews-changed";

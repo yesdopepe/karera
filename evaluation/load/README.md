@@ -11,7 +11,7 @@ pnpm install --frozen-lockfile
 bash evaluation/load/reproduce.sh
 ```
 
-The runner takes no arguments. It extracts the **committed app at HEAD**, copies the installed workspace dependencies to temporary storage and uses the local `smoke.js`. It isolates environment variables, generates disposable authentication material and starts both services on 127.0.0.1. No API keys, seeded users, external targets, proxy configuration or live database are needed. Both services stop on exit. Run only the wrapper, not k6 directly.
+Without a flag the runner selects the anonymous k6 scenario. It resolves HEAD once, prints its full SHA, and extracts both the **committed app and measurement script at that SHA**. Uncommitted app or scenario edits are not measured; an edited runner itself is refused. It copies installed workspace dependencies to temporary storage, isolates environment variables, generates disposable authentication material and starts both services on 127.0.0.1. No API keys, seeded users, external targets, proxy configuration or live database are needed. Both services stop on exit. Run only the wrapper, not k6 directly.
 
 ## What counts as a pass?
 
@@ -27,7 +27,11 @@ Two untimed preflight GETs warm health and readiness. Three [virtual users](http
 
 ## Recorded run · 2026-12-14
 
-[Captured k6 summary and tool versions](local-k6.txt), app revision `55d6b0219291d9df9f41d81e93a3edcede64e7db`, Linux x86-64. The real local app passed 45/45 checks, zero failed HTTP requests, 7.57 requests/s. HTTP p95 was **255.51 ms overall**: health 304.44 ms, readiness 236.94 ms, signed-out account 86.65 ms. This is a single shared-machine smoke run, not a sustained throughput benchmark.
+[Captured k6 summary and tool versions](local-k6.txt), app revision `55d6b0219291d9df9f41d81e93a3edcede64e7db`, Linux x86-64. The real local app passed 45/45 checks, zero failed HTTP requests, 7.57 requests/s. HTTP p95 was **255.51 ms overall**: health 304.44 ms, readiness 236.94 ms, signed-out account 86.65 ms. This is a single shared-machine smoke run, not a sustained throughput benchmark or a timing result on newer main. Retain the full wrapper output with the SHA and tool versions when reporting a new run. The offline provenance test below validates source selection, not capacity or response times.
+
+```sh
+node --test evaluation/load/provenance.test.mjs
+```
 
 ## Authenticated supplement · local only
 

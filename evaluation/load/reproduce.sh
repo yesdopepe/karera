@@ -3,28 +3,33 @@ set -euo pipefail
 
 # No configurable host, forwarded arguments, config profiles, or inherited app secrets.
 scenario=anonymous
+load_script=evaluation/load/smoke.js
 if [[ $# == 1 && $1 == --signed-in ]]; then
   scenario=signed-in
+  load_script=evaluation/load/signed-in.mjs
 elif (( $# )); then
   echo 'Usage: bash evaluation/load/reproduce.sh [--signed-in]' >&2
   exit 2
 fi
-cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.."
+runner_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+runner="$runner_dir/$(basename -- "${BASH_SOURCE[0]}")"
+cd -- "$runner_dir/../.."
+revision=$(git rev-parse --verify 'HEAD^{commit}')
+if ! git show "$revision:evaluation/load/reproduce.sh" | cmp -s -- - "$runner"; then
+  echo 'Refusing a load runner that does not match the reviewed commit.' >&2
+  exit 2
+fi
 for tool in node git initdb pg_ctl; do command -v "$tool" >/dev/null; done
 if [[ $scenario == anonymous ]]; then command -v k6 >/dev/null; fi
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 mkdir -p "$work/src" "$work/home"
-echo "App revision: $(git rev-parse HEAD)"
-git archive HEAD apps/web packages/contracts package.json pnpm-lock.yaml pnpm-workspace.yaml | tar -xf - -C "$work/src"
+echo "App revision: $revision"
+echo "Scenario source: $load_script at the same commit"
+git archive "$revision" apps/web packages/contracts package.json pnpm-lock.yaml pnpm-workspace.yaml "$load_script" | tar -xf - -C "$work/src"
 for dir in . apps/web packages/contracts; do
   cp -a "$dir/node_modules" "$work/src/$dir/"
 done
-if [[ $scenario == signed-in ]]; then
-  cp evaluation/load/signed-in.mjs "$work/"
-else
-  cp evaluation/load/smoke.js "$work/"
-fi
 cd "$work"
 env -i PATH="$PATH" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}" HOME="$work/home" SCENARIO="$scenario" bash <<'ISOLATED'
 set -euo pipefail
@@ -74,8 +79,8 @@ assert.equal((await (await get("/api/ready")).json()).database, "ready");
 JS
 kill -0 "$web"
 if [[ $SCENARIO == signed-in ]]; then
-  env -i HOME="$work/home" PATH="$PATH" KARERA_DISPOSABLE_LOAD=1 node "$work/signed-in.mjs"
+  env -i HOME="$work/home" PATH="$PATH" KARERA_DISPOSABLE_LOAD=1 node "$work/src/evaluation/load/signed-in.mjs"
 else
-  env -i HOME="$work/home" PATH="$PATH" KARERA_DISPOSABLE_LOAD=1 k6 run --quiet --no-usage-report --summary-time-unit=ms "$work/smoke.js"
+  env -i HOME="$work/home" PATH="$PATH" KARERA_DISPOSABLE_LOAD=1 k6 run --quiet --no-usage-report --summary-time-unit=ms "$work/src/evaluation/load/smoke.js"
 fi
 ISOLATED
