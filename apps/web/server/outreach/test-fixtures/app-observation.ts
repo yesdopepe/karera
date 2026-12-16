@@ -1,4 +1,3 @@
-import { makePilotReview } from "../pilot";
 import { reviewedTopic, type ResearchInput } from "../research";
 import type { ResearchView } from "../research-store";
 
@@ -7,6 +6,20 @@ const caseIds = {
   "documented-theme": "ikas-storefront-engineering",
   "hiring-claim": "ikas-unsupported-hiring-control",
 } as const;
+// Independent review pins the complete synthetic copy, not only the "claims"
+// array produced by the same template. A template change calls for re-review.
+const reviewedFact = {
+  "documented-api": "ikas documents a GraphQL Admin API for private integrations.",
+  "documented-theme": "ikas publishes early-access documentation for building storefront themes.",
+} as const;
+const reviewedTone = {
+  concise: { subject: "Interest in engineering at ikas", opening: "Hello ikas team," },
+  warm: {
+    subject: "A quick introduction from the Karera pilot",
+    opening: "Hi ikas team, I enjoyed reading your developer documentation.",
+  },
+} as const;
+
 const uuid = /^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/;
 
 type CaptureChunk = { id: string; ordinal: number; text: string; hash: string };
@@ -36,9 +49,9 @@ export function exportFixturePilotObservation(input: ResearchInput, view: Resear
   if (view.state !== "available") return unavailable(view.state === "unsupported"
     ? "unsupported-without-reviewed-capture" : "app-unavailable");
   const topic = reviewedTopic(input.claim);
-  const pilot = makePilotReview(input);
+  const fact = input.claim === "hiring-claim" ? null : reviewedFact[input.claim];
   const { evidence, draft } = view;
-  if (!topic || !pilot || view.canSend !== false || evidence.url !== topic.url || evidence.hash !== topic.hash ||
+  if (!topic || !fact || view.canSend !== false || evidence.url !== topic.url || evidence.hash !== topic.hash ||
       !uuid.test(evidence.snapshotId) || evidence.chunks.length !== topic.chunks.length ||
       evidence.chunks.some(({ id, text, hash, ordinal }, i) =>
         !uuid.test(id) || ordinal !== i || text !== topic.chunks[i].text || hash !== topic.chunks[i].hash)) {
@@ -48,11 +61,20 @@ export function exportFixturePilotObservation(input: ResearchInput, view: Resear
   if (new Set([evidence.snapshotId, ...chunkIds]).size !== chunkIds.length + 1) {
     return unavailable("ambiguous-evidence-ids");
   }
-  if (draft.claims.length !== pilot.draft.claims.length ||
-      draft.claims.some(({ text, kind, evidenceIds, portfolioRecordIds }, i) =>
-        text !== pilot.draft.claims[i].text || kind !== "company" ||
+  if (draft.claims.length !== 1 ||
+      draft.claims.some(({ text, kind, evidenceIds, portfolioRecordIds }) =>
+        text !== fact || kind !== "company" ||
         portfolioRecordIds.length !== 0 || evidenceIds.length !== chunkIds.length ||
         evidenceIds.some((id, j) => id !== chunkIds[j]))) return unavailable("unreviewed-claim");
+
+  const { subject, opening } = reviewedTone[input.tone];
+  const body = [
+    opening,
+    fact,
+    "I’m interested in engineering work in this area and would welcome a pointer to your official careers page.",
+    "Thanks,\nKarera test candidate",
+  ].join("\n\n");
+  if (draft.subject !== subject || draft.body !== body) return unavailable("unreviewed-draft-copy");
 
   // Deliberately project fields instead of spreading app objects. Title, body,
   // addresses, portfolio data, ambient metadata and receipts never leave the app.
