@@ -81,7 +81,11 @@ export const workflowRouter = router({
     }),
 
   cancel: protectedProcedure
-    .input(workflowIdInputSchema.strict())
+    .input(workflowIdInputSchema.extend({
+      // A draft action names the version on screen. Keep generic whole-workflow
+      // cancellation available to callers that do not operate on a review.
+      expectedVersion: z.number().int().positive().max(2_147_483_647).optional(),
+    }).strict())
     .mutation(async ({ ctx, input }) => {
       return ctx.db.transaction(async (tx) => {
         const [updated] = await tx
@@ -94,13 +98,15 @@ export const workflowRouter = router({
           .where(and(
             eq(workflows.id, input.workflowId),
             eq(workflows.userId, ctx.session.user.id),
+            // Check in the write itself so a concurrent edit cannot slip past it.
+            input.expectedVersion === undefined ? undefined : eq(workflows.version, input.expectedVersion),
             notInArray(workflows.status, ["completed", "cancelled"]),
           ))
           .returning();
 
         if (!updated) {
           const [existing] = await tx
-            .select({ id: workflows.id, status: workflows.status })
+            .select({ status: workflows.status, version: workflows.version })
             .from(workflows)
             .where(and(
               eq(workflows.id, input.workflowId),
@@ -110,6 +116,14 @@ export const workflowRouter = router({
 
           if (!existing) {
             throw new TRPCError({ code: "NOT_FOUND", message: "Workflow not found" });
+          }
+
+          if (input.expectedVersion !== undefined && input.expectedVersion !== existing.version &&
+              existing.status !== "completed" && existing.status !== "cancelled") {
+            throw new TRPCError({
+              code: "PRECONDITION_FAILED",
+              message: "This draft version changed. Reload before continuing.",
+            });
           }
 
           throw new TRPCError({
