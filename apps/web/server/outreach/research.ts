@@ -83,7 +83,8 @@ export interface ContactDiscoveryProvider<T extends ContactCandidate = ContactCa
   discover(input: { company: "ikas"; evidence: SourceCapture | null }): Promise<readonly T[]>;
 }
 
-const excluded = new Set(["del", "s", "strike", "script", "style", "template", "noscript", "svg", "iframe", "object"]);
+const nonContent = new Set(["script", "style", "template", "noscript", "iframe", "object"]);
+const excluded = new Set([...nonContent, "del", "s", "strike", "svg"]);
 
 function childNodes(node: Node): readonly Node[] {
   return "childNodes" in node ? node.childNodes : [];
@@ -105,12 +106,12 @@ function* elements(root: Node): Generator<DefaultTreeAdapterTypes.Element> {
   }
 }
 
-function sourceText(root: Node) {
+function sourceText(root: Node, skip = ignored) {
   const text: string[] = [];
   const stack = [root];
   while (stack.length) {
     const node = stack.pop()!;
-    if (ignored(node)) continue;
+    if (skip(node)) continue;
     if ("value" in node) text.push(node.value);
     const children = childNodes(node);
     for (let i = children.length - 1; i >= 0; i--) stack.push(children[i]);
@@ -118,16 +119,48 @@ function sourceText(root: Node) {
   return text.join(" ").normalize("NFC").replace(/\s+/gu, " ");
 }
 
+// Only the official footer may confirm a browse-only destination. Check the
+// static markup, not computed CSS; hidden variants are not corroboration.
+function unavailableChannelNode(node: Node) {
+  return ignored(node) || ("tagName" in node && node.attrs.some(({ name, value }) =>
+    name === "inert" || ((name === "aria-hidden" || name === "aria-disabled") && value.trim().toLowerCase() === "true") ||
+    (name === "style" && /\b(?:display\s*:\s*none|visibility\s*:\s*hidden)\b/i.test(value))));
+}
+
+// Inert, ARIA flags, and inline styles must not erase a possibly visible
+// qualifier from the link label. Only omit explicitly hidden or non-content markup.
+function notRenderedChannelText(node: Node) {
+  return "tagName" in node &&
+    (nonContent.has(node.tagName) || node.attrs.some(({ name }) => name === "hidden"));
+}
+
+function confirmedCareersLink(document: Node) {
+  const stack = [{ node: document, inFooter: false }];
+  let confirmed = false;
+  while (stack.length) {
+    const { node, inFooter } = stack.pop()!;
+    if (unavailableChannelNode(node)) continue;
+    if (inFooter && "tagName" in node && node.tagName === "a") {
+      const attr = (name: string) => node.attrs.find((item) => item.name === name)?.value;
+      const text = sourceText(node, unavailableChannelNode).trim();
+      const authoredText = sourceText(node, notRenderedChannelText).trim();
+      const label = attr("aria-label");
+      if (text === "Kariyer" || authoredText === "Kariyer" || label === "Kariyer") {
+        if (text !== "Kariyer" || authoredText !== text || (label !== undefined && label !== text) ||
+            attr("aria-labelledby") !== undefined || attr("download") !== undefined ||
+            attr("href") !== careersUrl) return false;
+        confirmed = true;
+      }
+    }
+    const inside = inFooter || ("tagName" in node && node.tagName === "footer");
+    for (const child of childNodes(node)) stack.push({ node: child, inFooter: inside });
+  }
+  return confirmed;
+}
+
 function collectFragments(id: SourceId, data: Uint8Array): string[] {
   const document = parse(new TextDecoder("utf-8", { fatal: true }).decode(data));
-  if (id === "company-about") {
-    const footer = [...elements(document)].find(({ tagName }) => tagName === "footer");
-    if (!footer) return [];
-    const isLinked = [...elements(footer)].some((node) =>
-      node.tagName === "a" && sourceText(node).trim() === "Kariyer" &&
-      node.attrs.some((attr) => attr.name === "href" && attr.value === careersUrl));
-    return isLinked ? [careersUrl] : [];
-  }
+  if (id === "company-about") return confirmedCareersLink(document) ? [careersUrl] : [];
   const article = [...elements(document)].find(({ tagName }) => tagName === "article");
   if (!article) return [];
   // Persist only the short reviewed fragments, but first require the affirmative
