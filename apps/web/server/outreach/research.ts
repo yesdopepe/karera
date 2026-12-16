@@ -197,7 +197,10 @@ function collectFragments(id: SourceId, data: Uint8Array): string[] {
 async function boundedBytes(response: Response): Promise<Uint8Array | null> {
   const mime = response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
   const length = Number(response.headers.get("content-length"));
-  if (!response.ok || mime !== "text/html" || length > byteLimit || !response.body) {
+  // A byte range can contain the reviewed excerpt but omit a later
+  // withdrawal or conflicting careers link. Only accept a full-page GET.
+  if (response.status !== 200 || response.headers.has("content-range") ||
+      mime !== "text/html" || length > byteLimit || !response.body) {
     await response.body?.cancel();
     return null;
   }

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { gatherIkasResearch, readOfficialSource, researchInput } from "./research";
+import { gatherIkasResearch, gatherReviewedCompanyPreview, readOfficialSource, researchInput } from "./research";
+import { companyHtml, factUrl, factsHtml, target } from "./test-fixtures/reviewed-docker-html";
 
 const apiUrl = "https://ikas.dev/docs/api/getting-started/authentication";
 const aboutUrl = "https://ikas.com/tr/hakkimizda";
@@ -95,6 +96,28 @@ describe("official company research uses static sources and never emits a sendab
   ] as const)("rejects unsupported context around %s anchors (%#)", async (id, body) => {
     const get = async () => html(body.startsWith("<main>") ? body : "<article>" + body + "</article>");
     expect(await readOfficialSource(id, get)).toEqual({ state: "unsupported" });
+  });
+
+  const range = `bytes 0-${htmlApi.length - 1}/${htmlApi.length + 100}`;
+  it.each([
+    [206, { "content-range": range }],
+    [206, {}],
+    [200, { "content-range": range }],
+  ] as const)("withholds evidence from partial documentation despite matching excerpts (%#)", async (status, headers) => {
+    const get = async (url: unknown) => url === apiUrl
+      ? html(htmlApi, { status, headers: { "content-type": "text/html", ...headers } })
+      : html(htmlAbout);
+    expect(await gatherIkasResearch({ claim: "documented-api", tone: "warm" }, get)).toEqual({ state: "unavailable" });
+  });
+
+  it("keeps complete facts but never verifies a careers link from a partial company page", async () => {
+    const get = async (url: unknown) => url === factUrl
+      ? html(factsHtml, { headers: { "content-type": "text/html", "accept-ranges": "bytes" } })
+      : html(companyHtml, { status: 206 });
+    expect(await gatherReviewedCompanyPreview(target, get)).toMatchObject({
+      state: "available", channel: null, canSend: false,
+      sourceCheck: { careersLink: null, companySource: { status: "not-checked" } },
+    });
   });
 
   it("fails closed on status, media type, byte limit and transport failures", async () => {
