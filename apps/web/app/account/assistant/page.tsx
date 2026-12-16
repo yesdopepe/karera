@@ -8,9 +8,11 @@ import { LeadSearchWorkspace } from "../leads/workspace";
 import { SearchOnboarding } from "../onboarding/onboarding-client";
 import { getSearchPreferences } from "../onboarding/persistence";
 import { OutreachWorkspace } from "../outreach/workspace";
+import { OutreachPilot } from "../outreach/pilot-client";
+import { reviewDraftId } from "../outreach/review-location";
 import { getServerSession } from "@/server/auth/session";
 import { selectedApplication } from "./active-application";
-import { InlineReviewPane } from "./inline-review";
+import { InlineOutreachReview, InlineReviewPane } from "./inline-review";
 import styles from "./assistant.module.css";
 import { leadWorkspaceHref, workspaceHref, type WorkspaceParams } from "./workspace-href";
 
@@ -28,6 +30,12 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
     return <InlineReviewPane key={selection.key} resultsHref={resultsHref}>
       <GreenhouseReview jobId={selection.jobId} workspace activeScope={selection.key} />
     </InlineReviewPane>;
+  }
+  if (review === "outreach" && params.inline === "1") {
+    const draftId = reviewDraftId(params.draft);
+    return <InlineOutreachReview key={draftId ?? "invalid"}>
+      {draftId ? <OutreachPilot initialId={draftId} /> : <p>Outreach draft not found.</p>}
+    </InlineOutreachReview>;
   }
   const pane = review === "leads" ? <LeadSearchWorkspace searchParams={params} embedded />
     : review === "outreach" ? <OutreachWorkspace embedded draft={params.draft} />

@@ -16,6 +16,9 @@ import styles from "./assistant.module.css";
 import { ActiveApplicationCard } from "./active-application-context";
 import { InlineReviewSlot } from "./inline-review";
 import { ApplicationTask } from "./application-task";
+import { CampaignPlanner, isCampaignPlannerRequest } from "./campaign-planner";
+import { PendingReviews } from "./pending-reviews";
+import { isPendingReviewsRequest } from "./conversation-utility-request";
 import { KareraMark } from "./karera-mark";
 import { describeReview } from "./review-action";
 import { exampleSearch, searchActions } from "./search-actions";
@@ -33,6 +36,8 @@ const starterNotes: Record<string, string> = {
 export function Conversation({ externalProvider, canSaveChat, canRunTasks = false }: { externalProvider: ProviderName | null; canSaveChat: boolean; canRunTasks?: boolean }) {
   const [exchanges, setExchanges] = useState<AssistantExchange[]>([]);
   const [draft, setDraft] = useState("");
+  const [campaignRequestKey, openCampaign] = useState(0);
+  const [reviewRequestKey, openReviews] = useState(0);
   const [pending, setPending] = useState("");
   const [error, setError] = useState("");
   const [savedRevision, setSavedRevision] = useState<string | null>(null);
@@ -63,6 +68,13 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
   async function submit(value: string) {
     const text = value.trim();
     if (!text || text.length > ASSISTANT_MAX_MESSAGE_LENGTH || inFlight.current || reachedLimit) return;
+    if (isCampaignPlannerRequest(text) || isPendingReviewsRequest(text)) {
+      setError("");
+      if (isCampaignPlannerRequest(text)) openCampaign((n) => n + 1);
+      else openReviews((n) => n + 1);
+      setDraft("");
+      return;
+    }
     const focusAtSend = document.activeElement;
     const locationAtSend = window.location.href;
     let focusMoved = false;
@@ -297,6 +309,10 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
               </li>)}
             </ol>
           </details>}
+          <div className={styles.utilityActions} aria-label="Chat actions">
+            <PendingReviews canRunTasks={canRunTasks} requestKey={reviewRequestKey} />
+            <CampaignPlanner requestKey={campaignRequestKey} />
+          </div>
           {canRunTasks && <ApplicationTask className={styles.taskDisclosure} />}
         </div>
         <InlineReviewSlot onReveal={scrollToLatest} />

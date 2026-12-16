@@ -82,3 +82,23 @@ export function InlineReviewCard({ title, children }: { title?: string; children
     </section>, target.element,
   );
 }
+
+/** The exact source-backed draft stays in the conversation instead of opening a second pane. */
+export function InlineOutreachReview({ children }: { children: ReactNode }) {
+  const target = useContext(InlineTargetContext)?.target;
+  const heading = useRef<HTMLHeadingElement>(null);
+  const id = useId();
+  useEffect(() => {
+    if (!target) return;
+    target.reveal();
+    heading.current?.focus({ preventScroll: true });
+  }, [target]);
+  if (!target) return null;
+  return createPortal(
+    <section className={styles.inlineReview} aria-labelledby={id}>
+      <h2 id={id} ref={heading} tabIndex={-1}>Outreach draft review</h2>
+      {children}
+      <Link className={styles.inlineClose} href={closeToConversation.href} prefetch={false}>Close outreach review</Link>
+    </section>, target.element,
+  );
+}

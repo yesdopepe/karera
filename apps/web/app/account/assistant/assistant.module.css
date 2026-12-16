@@ -136,3 +136,8 @@
 .reviewControls button.reviewBack { background: var(--kc-paper); color: var(--kc-accent); cursor: pointer; }
 .reviewControls button.reviewBack:hover { background: var(--kc-hover); }
 @media (max-width: 760px) { .inlineReviewSlot { width: calc(100% - 22px); } }
+
+.utilityActions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; margin: 12px 0 15px; }
+.utilityActions > * { min-width: 0; max-width: 100%; }
+.utilityActions > :is(details, section) { margin: 0; padding: 0; border: 0; }
+.utilityActions > details[open], .utilityActions > section:has(> button[aria-expanded="true"]) { flex-basis: 100%; }

@@ -116,7 +116,7 @@ async function insertReview(tx: Transaction, workflow: Workflow, review: Review,
   return approval;
 }
 
-async function currentRow(db: TRPCContext["db"] | Transaction, userId: string, workflowId?: string, eligible?: SQL) {
+async function currentRows(db: TRPCContext["db"] | Transaction, userId: string, workflowId?: string, eligible?: SQL, limit = 1) {
   // Match the exact pointer shape to the payload, not just either ID.
   // Mixed or unknown versions must not be interpreted as sample drafts.
   const pointer = sql`${workflows.state} = case
@@ -125,13 +125,17 @@ async function currentRow(db: TRPCContext["db"] | Transaction, userId: string, w
     when not (${approvals.payload} ? 'capture')
       then jsonb_build_object('pilot', true, 'approvalId', ${approvals.id})
     end`;
-  const [current] = await db.select({ workflow: workflows, approval: approvals }).from(workflows)
+  return db.select({ workflow: workflows, approval: approvals }).from(workflows)
     .innerJoin(approvals, and(
       eq(approvals.workflowId, workflows.id), eq(approvals.userId, userId),
       eq(approvals.actionType, pilotAction), pointer,
     )).where(and(eq(workflows.userId, userId), eq(workflows.type, "outreach"),
       workflowId ? eq(workflows.id, workflowId) : undefined, eligible,
-    )).orderBy(desc(workflows.createdAt), desc(workflows.id)).limit(1);
+    )).orderBy(desc(workflows.createdAt), desc(workflows.id)).limit(limit);
+}
+
+async function currentRow(db: TRPCContext["db"] | Transaction, userId: string, workflowId?: string, eligible?: SQL) {
+  const [current] = await currentRows(db, userId, workflowId, eligible);
   return current;
 }
 
@@ -187,6 +191,22 @@ export const outreachRouter = router({
   }),
 
   latest: protectedProcedure.query(({ ctx }) => readCurrent(ctx.db, ctx.session.user.id)),
+
+  pending: protectedProcedure.query(async ({ ctx }) => {
+    const pageSize = 10;
+    const rows = await currentRows(ctx.db, ctx.session.user.id, undefined, and(
+      eq(workflows.status, "waiting_approval"), eq(approvals.status, "pending"),
+      gt(approvals.expiresAt, new Date()), sql`jsonb_typeof(${approvals.payload}->'capture') = 'object'`,
+    ), pageSize + 1);
+    // The full draft, recipient, approval token, and source snapshot are only
+    // returned by the separate exact review endpoint. No provider is called.
+    const items = rows.slice(0, pageSize).flatMap(({ workflow, approval }) => {
+      const subject = z.object({ draft: z.object({ subject: z.string().trim().min(1).max(200) }) }).safeParse(approval.payload);
+      if (!subject.success || hashPayload(approval.payload) !== approval.payloadHash) return [];
+      return [{ workflowId: workflow.id, title: subject.data.draft.subject }];
+    });
+    return { items, hasMore: rows.length > pageSize };
+  }),
 
   edit: protectedProcedure.input(reviewInput.extend({ draft: pilotInput })).mutation(({ ctx, input }) =>
     ctx.db.transaction(async (tx) => {
