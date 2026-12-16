@@ -35,9 +35,6 @@
 .linkButton { border: 0; padding: .15rem .08rem; background: transparent; color: var(--kc-accent); text-decoration: underline; text-underline-offset: .2em; font-weight: 700; }
 .hint { margin: -.35rem 0 0; color: var(--kc-sub); font-size: .82rem; }
 .error { margin: 0; padding: .6rem; border-radius: .5rem; background: var(--kc-error-bg); color: var(--kc-error); font-size: .88rem; line-height: 1.5; }
-.accountDetails { margin: .8rem 0; padding: .75rem; border: 1px solid var(--kc-edge); border-radius: .6rem; background: var(--kc-field); }
-.accountDetails dt { color: var(--kc-sub); font-size: .83rem; }
-.accountDetails dd { margin: .18rem 0 0; overflow-wrap: anywhere; font-weight: 680; }
 .screen :is(a, button, input):focus-visible { outline: 2px solid var(--kc-focus); outline-offset: 2px; }
 .accountTools { display: grid; gap: .3rem; margin-bottom: .8rem; }
 .accountTools p { margin: 0; }

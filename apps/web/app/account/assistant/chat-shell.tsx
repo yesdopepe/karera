@@ -95,7 +95,7 @@ export function ChatShell({ children }: { children: ReactNode }) {
   }}>
     <div className={styles.skipLinks} inert={narrow && opened}>
       <a className={`${styles.skip} ${styles.conversationSkip}`} href="#career-conversation">Skip to conversation</a>
-      <a className={`${styles.skip} ${styles.reviewSkip}`} href="#career-review">Skip to review</a>
+      <a className={`${styles.skip} ${styles.reviewSkip}`} href="#career-review">{view === "account" ? "Skip to account" : "Skip to review"}</a>
     </div>
     <aside ref={sidebar} className={styles.sidebar} id="career-workspace-navigation"
       role={narrow && opened ? "dialog" : undefined} aria-modal={narrow && opened ? true : undefined} aria-label="Workspace navigation">
@@ -112,7 +112,9 @@ export function ChatShell({ children }: { children: ReactNode }) {
           {label}
         </Link>)}
       </nav>
-      <Link ref={last} className={styles.accountLink} href="/account">Your account</Link>
+      <Link ref={last} className={styles.accountLink} href={workspaceHref("account")} prefetch={false}
+        aria-current={view === "account" ? "location" : undefined}
+        onNavigate={narrow ? closeRail : undefined}>Your account</Link>
     </aside>
     <div className={styles.scrim} onClick={closeRail} aria-hidden="true" />
     <div className={styles.frame} inert={narrow && opened}>
