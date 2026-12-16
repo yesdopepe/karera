@@ -4,14 +4,14 @@
 
 Use the protected Preview with an authorized, disposable account that has **no saved contact or work facts**. Sign in off-screen. Never clear another person's profile. Use the synthetic sentence below, not a real CV. The task is a read of a public form and a private review, not a submission. The direct application-review command is handled locally even when job-search AI is enabled.
 
-1. **Start without evidence.** In **Your message**, send `Prepare application for Greenhouse job 8935315002`. Select **Review the Greenhouse application**. Look for GitLab's question about building AI-assisted code review and testing tools. Expect “No matching approved project fact. Karera left this answer blank.” An expired posting or missing question is **not** evidence of abstention. Use the fallback below.
+1. **Start without evidence.** In **Your message**, send `Prepare application for Greenhouse job 8935315002`. Select **Review the Greenhouse application**, then **Full review** in the chat card. Under **Application questions**, look for GitLab's question about building AI-assisted code review and testing tools. Expect “No matching approved project fact. Karera left this answer blank.” An expired posting or missing question is **not** evidence of abstention. Use the fallback below.
 2. **Approve one fact.** Choose **Review approved work facts**. In **Project contribution** only, paste:
 
    > I built an AI-assisted code review and testing tool to prevent regressions. It reduced flaky test failures.
 
    Check the reuse permission and choose **Approve and save work facts**. Wait for “Reviewed work facts are approved for reuse.”
-3. **Repeat the same command** in the assistant. Chat should report **1 project draft** without quoting the fact. Open the review again. Compare the draft with the exact sentence and expand **Show supporting evidence**. The project answer still needs human review. On the rehearsed form the count remained **0 auto-filled, 12 required questions needing attention**.
-4. **Withdraw and recheck.** From **Review approved work facts**, select **Remove approved work facts**. Reopen a fresh review for that job, not a cached tab. The question should be blank again. Sign out. If a fresh review still shows the fact, stop and record the discrepancy without saving any personal data.
+3. **Repeat the same command** after opening the Assistant at `/account/assistant` on the same demo host. Chat should report **1 project draft** without quoting the fact. Select **Review the Greenhouse application → Full review** again. Compare the draft with the exact sentence and expand **Show supporting evidence**. The project answer still needs human review. On the rehearsed form the count remained **0 auto-filled, 12 required questions needing attention**.
+4. **Withdraw and recheck.** From **Review approved work facts**, select **Remove approved work facts**. Open the Assistant afresh at `/account/assistant`, send the same command, and select **Review the Greenhouse application → Full review**. Do not use browser Back or an already-open review as evidence. The question should be blank again. Sign out. If a fresh review still shows the fact, stop and record the discrepancy without saving any personal data.
 
 **What to say:** “Karera copies a matching, approved fact for review. It doesn't infer experience or mark a draft as complete.” The [rehearsal record](RELEASE_EVIDENCE.md) distinguishes hosted observations from tests. See [additional conversation and campaign checks](CONVERSATIONAL_DEMO_RUNBOOK.md) for a longer session.
 
