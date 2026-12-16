@@ -21,7 +21,8 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
   const selection = selectedApplication(params);
   const application = review === "application";
   if (params.inline === "1" && selection?.provider === "Greenhouse") {
-    return <InlineReviewPane key={selection.key}>
+    const resultsHref = params.search === "1" ? leadWorkspaceHref(params) : undefined;
+    return <InlineReviewPane key={selection.key} resultsHref={resultsHref}>
       <GreenhouseReview jobId={selection.jobId} workspace activeScope={selection.key} />
     </InlineReviewPane>;
   }

@@ -86,5 +86,11 @@ export function workspaceApplicationReviewHref(
   const location = searchField(filters.location);
   if (keyword) params.set("keyword", keyword);
   if (location) params.set("location", location);
+  // Inline review focuses its own heading. Its full-review pane is hidden
+  // initially, so do not target that pane's fragment for Greenhouse.
+  if (provider === "greenhouse") {
+    params.set("inline", "1");
+    return `/account/assistant?${params}`;
+  }
   return `/account/assistant?${params}#career-review`;
 }

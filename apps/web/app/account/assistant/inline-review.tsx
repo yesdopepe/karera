@@ -11,8 +11,12 @@ const InlineTargetContext = createContext<{
   target: InlineTarget | null;
   setTarget: (target: InlineTarget | null) => void;
 } | null>(null);
-const InlineReviewContext = createContext<{ inline: boolean; openFull: () => void } | null>(null);
-const closeHref = "/account/assistant#career-conversation";
+const InlineReviewContext = createContext<{
+  inline: boolean;
+  openFull: () => void;
+  exit: { href: string; label: string };
+} | null>(null);
+const closeToConversation = { href: "/account/assistant#career-conversation", label: "Close review" };
 
 export function InlineReviewProvider({ children }: { children: ReactNode }) {
   const [target, setTarget] = useState<InlineTarget | null>(null);
@@ -33,7 +37,7 @@ export function useInlineReview() {
 
 // Both modes share the same mounted server review and job-scoped session.
 // Toggling modes is a client-only presentation change, not a second load.
-export function InlineReviewPane({ children }: { children: ReactNode }) {
+export function InlineReviewPane({ children, resultsHref }: { children: ReactNode; resultsHref?: string }) {
   const [inline, setInline] = useState(true);
   const pane = useRef<HTMLElement>(null);
   const openFull = useCallback(() => setInline(false), []);
@@ -41,11 +45,12 @@ export function InlineReviewPane({ children }: { children: ReactNode }) {
     if (!inline) pane.current?.focus();
   }, [inline]);
 
-  return <InlineReviewContext.Provider value={{ inline, openFull }}>
+  const exit = resultsHref ? { href: resultsHref, label: "Back to job results" } : closeToConversation;
+  return <InlineReviewContext.Provider value={{ inline, openFull, exit }}>
     <section id="career-review" className={styles.reviewPane} ref={pane} tabIndex={-1} aria-label="Career review" hidden={inline}>
       <nav className={styles.reviewControls} aria-label="Review navigation">
         <button className={styles.reviewBack} type="button" onClick={() => setInline(true)}>Back to question</button>
-        <Link className={styles.reviewBack} href={closeHref} prefetch={false}>Close review</Link>
+        <Link className={styles.reviewBack} href={exit.href} prefetch={false}>{exit.label}</Link>
       </nav>
       {children}
     </section>
@@ -72,7 +77,7 @@ export function InlineReviewCard({ title, children }: { title?: string; children
       {children}
       <nav className={styles.inlineReviewActions} aria-label="Application review options">
         <button className={styles.subtleButton} type="button" onClick={review.openFull}>Full review</button>
-        <Link className={styles.inlineClose} href={closeHref} prefetch={false}>Close review</Link>
+        <Link className={styles.inlineClose} href={review.exit.href} prefetch={false}>{review.exit.label}</Link>
       </nav>
     </section>, target.element,
   );
