@@ -11,6 +11,7 @@ This folder is the source of truth for the Karera project.
 - [mockups/](./mockups/) — Figma links, exports, flows, and design notes
 - [adr/](./adr/) — architecture decision records
 
+- [Karera kullanıcı kılavuzu (Türkçe)](./USER_GUIDE_TR.md)
 - [Ders raporu taslağı (Türkçe)](./CLASS_REPORT_TR.md) ve [10 dakikalık demo akışı](./CLASS_RECORDING_TR.md)
 
 ## Working rule

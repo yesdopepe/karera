@@ -43,6 +43,6 @@ Bu metrikler [proje önerisinden](proposal/230291603_YamenKASHKASH.docx) alınm�
 Önerinin final satırı rapor, kullanıcı kılavuzu, video, 10–15 dakikalık sunum, canlı demo ve v1.0 etiketi ister. Aşağıdaki kayıt prototip teslimini belgeler; v1.0 kabulü değildir.
 
 - [ ] Son rapora yukarıdaki Q1–Q3 tablosu, ölçüm türleri ve gerçekleşmeyen hedefler eklendi. [Çevrimdışı kanıt paketinin](RELEASE_EVIDENCE.md#reproduce-the-offline-evidence) revizyonu ve SHA-256 manifesti raporla eşleşiyor.
-- [ ] Kullanıcı kılavuzu, sunum akışı ve gerçekten kaydedilmiş demo videosunun erişilebilir bağlantıları teslim kaydında. Çekim akışı tek başına video sayılmaz.
+- [ ] [Kullanıcı kılavuzu](USER_GUIDE_TR.md), [sunum akışı](CLASS_RECORDING_TR.md) ve gerçekten kaydedilmiş demo videosunun erişilebilir bağlantıları teslim kaydında. Çekim akışı tek başına video sayılmaz.
 - [ ] Canlı provadaki her adımın durumu ve çevrimdışı yedeğe dönülen yerler yukarıda işaretli. Yalnızca kullanılan sürüme ait kanıt gösteriliyor.
 - [ ] Sağlanmayan teslimler açıkça yazıldı. [Kalan kabul koşulları](RELEASE_EVIDENCE.md#remaining-proposal-gates) karşılanmadıkça v1.0 etiketi kullanılmadı.
