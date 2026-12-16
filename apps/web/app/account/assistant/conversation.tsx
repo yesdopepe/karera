@@ -63,6 +63,13 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
   async function submit(value: string) {
     const text = value.trim();
     if (!text || text.length > ASSISTANT_MAX_MESSAGE_LENGTH || inFlight.current || reachedLimit) return;
+    const focusAtSend = document.activeElement;
+    const locationAtSend = window.location.href;
+    let focusMoved = false;
+    const rememberFocus = (event: FocusEvent) => {
+      if (event.target !== focusAtSend) focusMoved = true;
+    };
+    document.addEventListener("focusin", rememberFocus);
     inFlight.current = true;
     setError("");
     setSaveNotice("");
@@ -95,7 +102,13 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
     } finally {
       inFlight.current = false;
       setPending("");
-      input.current?.focus();
+      document.removeEventListener("focusin", rememberFocus);
+      // A disabled Send button can blur to body. Keep its normal return to
+      // the composer, but never steal focus from work opened during the reply.
+      if (!focusMoved && window.location.href === locationAtSend &&
+          (document.activeElement === focusAtSend || document.activeElement === document.body)) {
+        input.current?.focus({ preventScroll: true });
+      }
     }
   }
 
