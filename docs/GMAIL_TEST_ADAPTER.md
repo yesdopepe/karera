@@ -1,6 +1,14 @@
 # Gmail controlled-test adapter (unwired)
 
-This is an isolated contract, not a working Gmail integration. The account campaign and existing pilot are still dry-run only. Nothing imports this module into a route, UI, worker or scheduler. The module has no Gmail credentials, OAuth token exchange, real HTTP implementation, inbox access, automatic retries or follow-up behavior. Its tests inject only fake transports.
+This is an isolated contract, not a working Gmail integration. The signed-in source-backed outreach review is dry-run only; the old sample campaign is an internal fixture. Nothing imports this module into a route, UI, worker or scheduler. The module has no Gmail credentials, OAuth token exchange, real HTTP implementation, inbox access, automatic retries or follow-up behavior. Its tests inject only fake transports.
+
+## When accounts and credentials are needed
+
+| Stage | Requirements |
+| --- | --- |
+| Local implementation and classroom dry run | **No Gmail account or grant.** The product records a no-send receipt. The fake transport and [durable claim fixture](GMAIL_DISPATCH_FIXTURE.md) can verify behavior without real mailboxes. The remaining local gate is a separate, owner-bound Gmail review and approval path against a fake transport; the generic approval endpoint cannot decide it. |
+| Staging OAuth preflight, no send | A dedicated Gmail sender authorizes the staging OAuth client with **only** `https://www.googleapis.com/auth/gmail.send`. No recipient inbox is needed for scope verification. The preflight does not prove which mailbox owns the grant or that Gmail API sending is ready. |
+| One explicitly approved live test | Use the verified dedicated Gmail sender and one **distinct, controlled recipient inbox**. The recipient does not authorize the app or grant mailbox access. An operator checks receipt manually; approval of the exact test message and the durable one-use claim must exist before the real transport is called. |
 
 ## What the contract enforces
 
