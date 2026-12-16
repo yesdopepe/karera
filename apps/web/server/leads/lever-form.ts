@@ -124,13 +124,18 @@ function section(node: Element, form: Element): Element | undefined {
   return undefined;
 }
 
-function container(node: Element, group: Element): Element {
-  let parent = node.parentNode;
-  while (parent !== group && parent && isElement(parent)) {
-    if (hasClass(parent, "application-field")) return parent;
-    parent = parent.parentNode;
+// Required and conditional evidence may sit outside .application-field or
+// inside a nested wrapper. Follow every answer up to its own question, not
+// unrelated siblings. Stop at shared ancestors for grouped choices.
+function fieldScope(inputs: readonly Element[], group: Element): Element[] {
+  const scope = new Set([group]);
+  for (const input of inputs) {
+    for (let cur: Element | null = input; cur && !scope.has(cur);
+      cur = cur.parentNode && isElement(cur.parentNode) ? cur.parentNode : null) {
+      scope.add(cur);
+    }
   }
-  return group;
+  return [...scope];
 }
 
 function isCanonicalUrl(url: string): boolean {
@@ -193,7 +198,7 @@ function educationMapping(input: Element, label: string, source: URL, controls: 
   const yearLabels = walk(yearGroup).filter(isElement).filter((node) => hasClass(node, "application-label"));
   if (yearLabels.length !== 1 || !/^bachelor[’']s graduation year$/i.test(cleanLabel(yearLabels[0])) ||
       !plainEducationPrompt(yearGroup, yearInput[0], bachelorYearLabel) ||
-      explicitlyConditional(cleanLabel(yearLabels[0]), [yearInput[0], yearGroup, container(yearInput[0], yearGroup)])) return null;
+      explicitlyConditional(cleanLabel(yearLabels[0]), fieldScope(yearInput, yearGroup))) return null;
   const name = attr(input, "name"), key = label.toLowerCase();
   const inputGroup = section(input, form);
   if (!inputGroup) return null;
@@ -235,11 +240,11 @@ function separateDegreeQuestion(year: Element, controls: readonly Element[], for
     // A display-only label is insufficient evidence for the sibling field.
     // Do not let its small print or accessible name broaden the year mapping.
     plainEducationPrompt(group, field, completedDegreeLabel) &&
-    !explicitlyConditional(cleanLabel(labels[0]), [field, group, container(field, group)]);
+    !explicitlyConditional(cleanLabel(labels[0]), fieldScope(degree, group));
 }
 
-function approvedMapping(input: Element, label: string, known: boolean, source: URL, controls: readonly Element[], form: Element): LeverMapping | null {
-  if (!known || attr(input, "readonly") !== undefined || attr(input, "aria-disabled") === "true") return null;
+function mappingCandidate(input: Element, label: string, source: URL, controls: readonly Element[], form: Element): LeverMapping | null {
+  if (attr(input, "readonly") !== undefined || attr(input, "aria-disabled") === "true") return null;
   if (input.tagName === "select") return educationMapping(input, label, source, controls, form);
   if (input.tagName !== "input") return null;
   const name = attr(input, "name"), qa = attr(input, "data-qa"), type = inputType(input);
@@ -301,7 +306,7 @@ export function parseLeverApplicationForm(html: string, expectedUrl: string): Le
       }
     }
     const questions: LeverFormQuestion[] = [];
-    const groupedMappings = new Map<LeverMapping, number>();
+    const candidateCounts = new Map<LeverMapping, number>();
     for (const [group, inputs] of groups) {
       const groupNodes = walk(group).filter(isElement);
       const labelNode = groupNodes.find((el) => hasClass(el, "application-label"));
@@ -324,7 +329,8 @@ export function parseLeverApplicationForm(html: string, expectedUrl: string): Le
           ? nativeReviewLabel(first, group, idCounts, labelsForId) : undefined;
         const sourceLabel = labelNode ?? altLabel ?? nativeLabel;
         const label = sourceLabel ? cleanLabel(sourceLabel, Boolean(nativeLabel)) : "Unlabeled form field";
-        const required = markers.length > 0 || hasClass(container(first, group), "required-field") ||
+        const scope = fieldScope(bundle, group);
+        const required = markers.length > 0 || scope.some((el) => hasClass(el, "required-field")) ||
           bundle.some((el) => attr(el, "required") !== undefined || attr(el, "aria-required") === "true");
         const conflict = required && bundle.some((el) => attr(el, "aria-required") === "false");
         const description: Pick<LeverFormQuestion, "kind" | "choiceCount"> = grouped
@@ -332,14 +338,17 @@ export function parseLeverApplicationForm(html: string, expectedUrl: string): Le
           : shape(first);
         const known = (Boolean(sourceLabel) && label.length > 0 && !conflict &&
           (inputs.length === 1 || grouped) && description.kind !== "other" &&
-          !explicitlyConditional(label, nativeLabel ? groupNodes : [group, container(first, group), ...bundle]));
-        const provisionalMapping = !grouped && !consent && !nativeLabel ? approvedMapping(first, label, known, source, controls, form) : null;
+          !explicitlyConditional(label, nativeLabel ? groupNodes : scope));
+        // A conditional or conflicting control won't receive a suggestion,
+        // but it still makes an otherwise identical copy target ambiguous.
+        const candidate = !grouped && !consent && !nativeLabel ? mappingCandidate(first, label, source, controls, form) : null;
+        if (candidate) candidateCounts.set(candidate, 1 + (candidateCounts.get(candidate) ?? 0));
+        const provisionalMapping = known ? candidate : null;
         const choiceLabels = provisionalMapping && description.kind === "single choice" ? reviewedChoiceLabels(first) : undefined;
         const mapping = description.kind === "single choice" && !choiceLabels ? null : provisionalMapping;
         const acceptsExpected = mapping === "bachelorGraduationYear" && choiceLabels &&
           plainEducationPrompt(group, first, bachelorYearLabel) && separateDegreeQuestion(first, controls, form) &&
           enabledOptions(first).every((option, i) => (attr(option, "value") ?? choiceLabels[i]) === choiceLabels[i]);
-        if (mapping) groupedMappings.set(mapping, 1 + (groupedMappings.get(mapping) ?? 0));
         questions.push({
           id: "lever-" + (questions.length + 1), label: label || "Unlabeled form field", ...description,
           requiredness: !known ? "unverified" : required ? "required" : "optional", mapping,
@@ -351,7 +360,7 @@ export function parseLeverApplicationForm(html: string, expectedUrl: string): Le
     if (questions.length > MAX_FIELDS) return { status: "unverified" };
     // Duplicate fields are ambiguous; no copy suggestion on either entry.
     return { status: "ready", url: expectedUrl, questions: questions.map((q) =>
-      q.mapping && groupedMappings.get(q.mapping) !== 1 ? { ...q, mapping: null } : q) };
+      q.mapping && candidateCounts.get(q.mapping) !== 1 ? { ...q, mapping: null } : q) };
   } catch {
     return { status: "unverified" };
   }
