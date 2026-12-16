@@ -1,6 +1,6 @@
 # Karera
 
-Karera is a conversational career agent that learns a job seeker's preferences, researches companies and contacts with traceable evidence, drafts evidence-grounded outreach, and supports controlled job-application workflows.
+Karera is a conversational career assistant. It helps you search supported job boards, prepare answers for application review, check selected official sources and careers links, and prepare outreach drafts for supported ikas topics. It does not discover or verify personal contacts, send email, or submit applications.
 
 ## Project goals
 
