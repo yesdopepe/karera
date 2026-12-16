@@ -394,15 +394,28 @@ try {
   console.log("PASS signed-in outreach: source check, duplicate preparation, isolation, edit/reapproval, one saved receipt, and zero emails");
 
   const cancelledPilot = success(await createOutreachReview(), "create cancellable pilot");
-  success(await rpc("workflow.cancel", { workflowId: cancelledPilot.workflowId }, owner.cookie, true), "cancel before approving");
-  denied(await rpc("outreach.approve", pilotKey(cancelledPilot), owner.cookie, true), 409, "CONFLICT", "cancelled pilot cannot get a receipt");
+  // A second tab saves the same wording again. Even if the content hash is
+  // identical, Cancel draft in the original tab must not cancel the new review.
+  const cancelKey = ({ workflowId, version }) => ({ workflowId, expectedVersion: version });
+  const latestPilot = success(await rpc("outreach.edit", { ...pilotKey(cancelledPilot), draft: topic },
+    owner.cookie, true), "save another version of the draft");
+  assert.equal(latestPilot.payloadHash, cancelledPilot.payloadHash);
+  assert.notEqual(latestPilot.approvalId, cancelledPilot.approvalId);
+  denied(await rpc("workflow.cancel", cancelKey(cancelledPilot), owner.cookie, true),
+    412, "PRECONDITION_FAILED", "a stale tab cannot cancel a later review");
+  const draftLookup = { workflowId: latestPilot.workflowId };
+  assert.deepEqual(success(await rpc("outreach.get", draftLookup, owner.cookie), "reload after stale cancellation"), latestPilot);
+  success(await rpc("workflow.cancel", cancelKey(latestPilot), owner.cookie, true), "cancel the reviewed version");
+  const cancelAudit = await pool.query("select count(*)::int as n from audit_events where workflow_id = $1 and event_type = 'workflow.cancelled'", [latestPilot.workflowId]);
+  assert.equal(cancelAudit.rows[0].n, 1, "only the current review was cancelled");
+  denied(await rpc("outreach.approve", pilotKey(latestPilot), owner.cookie, true), 409, "CONFLICT", "cancelled pilot cannot get a receipt");
   assert.equal(success(await rpc("outreach.get", { workflowId: cancelledPilot.workflowId }, owner.cookie), "cancelled view").receipt, null);
 
   const racing = success(await createOutreachReview(), "create race pilot");
   const raceLookup = { workflowId: racing.workflowId };
   const race = await Promise.all([
     rpc("outreach.approve", pilotKey(racing), owner.cookie, true),
-    rpc("workflow.cancel", raceLookup, owner.cookie, true),
+    rpc("workflow.cancel", cancelKey(racing), owner.cookie, true),
   ]);
   assert.deepEqual(race.map((response) => response.status).sort(), [200, 409], "only one terminal action commits");
   const raced = success(await rpc("outreach.get", raceLookup, owner.cookie), "recover terminal result");

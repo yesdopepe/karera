@@ -55,7 +55,8 @@ export function OutreachPilot({ initialId, inline = false }: { initialId: string
   const locationId = useRef(initialId);
   const draftHeading = useRef<HTMLHeadingElement>(null);
   const receiptHeading = useRef<HTMLHeadingElement>(null);
-  const approvalFocus = useRef<Element | null>(null);
+  const errorMessage = useRef<HTMLParagraphElement>(null);
+  const actionFocus = useRef<Element | null>(null);
 
   useEffect(() => {
     if (initialId && window.location.hash === "#draft-heading" && document.activeElement === document.body) {
@@ -64,10 +65,11 @@ export function OutreachPilot({ initialId, inline = false }: { initialId: string
   }, [initialId]);
 
   useEffect(() => {
-    if (!current?.receipt || !approvalFocus.current) return;
-    focusAfterAction(receiptHeading.current, approvalFocus.current);
-    approvalFocus.current = null;
-  }, [current?.receipt]);
+    if (pending || !actionFocus.current) return;
+    // A stale review can fail below the fold in the inline draft pane.
+    focusAfterAction(error ? errorMessage.current : receiptHeading.current, actionFocus.current);
+    actionFocus.current = null;
+  }, [pending, error, current?.receipt]);
 
   useEffect(() => {
     let active = true;
@@ -93,7 +95,7 @@ export function OutreachPilot({ initialId, inline = false }: { initialId: string
     busy.current = true;
     setPending(true);
     setError("");
-    approvalFocus.current = mode === "approve" ? document.activeElement : null;
+    actionFocus.current = document.activeElement;
     try {
       let view: PilotView;
       if (mode === "reload" && locationId.current) {
@@ -103,7 +105,7 @@ export function OutreachPilot({ initialId, inline = false }: { initialId: string
         const { workflowId, approvalId, payloadHash } = current;
         const approval = { workflowId, approvalId, expectedPayloadHash: payloadHash };
         if (mode === "cancel") {
-          await rpc("workflow.cancel", { workflowId }, true);
+          await rpc("workflow.cancel", { workflowId, expectedVersion: current.version }, true);
           view = await rpc<PilotView>("outreach.get", { workflowId });
         } else if (mode === "edit") {
           view = await rpc<PilotView>("outreach.edit", { ...approval, draft: { tone, claim } }, true);
@@ -115,7 +117,6 @@ export function OutreachPilot({ initialId, inline = false }: { initialId: string
       if (mode !== "reload") window.dispatchEvent(new Event(pendingReviewsChanged));
       setEditing(false);
     } catch (err) {
-      approvalFocus.current = null;
       setError(err instanceof Error ? err.message : "Could not finish. Try again or reload the draft.");
     } finally {
       busy.current = false;
@@ -131,7 +132,7 @@ export function OutreachPilot({ initialId, inline = false }: { initialId: string
   return (
     <section className={styles.card} aria-busy={pending} aria-labelledby="draft-heading">
       <h2 id="draft-heading" ref={draftHeading} tabIndex={-1}>{current && !current.review.capture ? "Earlier sample review" : "Your saved outreach draft"}</h2>
-      {error && <p role="alert" className={styles.error}>{error}</p>}
+      {error && <p role="alert" ref={errorMessage} tabIndex={-1} className={styles.error}>{error}</p>}
       {pending && <p role="status">Working…</p>}
       {!current && !pending && (
         <div className={styles.actions}>
