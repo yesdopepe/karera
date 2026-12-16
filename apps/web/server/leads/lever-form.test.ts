@@ -152,6 +152,81 @@ describe("Lever public form discovery", () => {
     expect(buildLeverFormReview(result.questions, { ...profile, linkedinUrl: "https://www.linkedin.com/company/not-a-person" }).ready).toBe(2);
   });
 
+  it("prepares literal-star labels only with a matching Lever control and independent required evidence", async () => {
+    const body = [
+      group("Full name*", '<input name="name" data-qa="name-input" required>'),
+      group("Email address ✱", '<input name="email" type="email" data-qa="email-input" aria-required="true">'),
+      group("Phone number *", '<div class="required-field"><input type="tel" name="phone" data-qa="phone-input"></div>'),
+      group("Current company✱", '<input name="org" data-qa="org-input" required>'),
+      group("Work authorization *", '<input name="authorization" required>'),
+    ].join("");
+    const fetcher = vi.fn<typeof fetch>().mockImplementation(async () => htmlResponse(doc(body)));
+    const form = await makeLeverApplicationFormReader(fetcher)("getmidas", id);
+    if (form.status !== "ready") throw new Error("Expected metadata");
+    const profile = {
+      firstName: "Test", lastName: "Applicant", email: "test@example.invalid",
+      phone: "+12345678", currentEmployer: "Example Studio",
+    };
+    const review = buildLeverFormReview(form.questions, profile);
+    expect(review.answers.map(q => q.value)).toEqual([
+      "Test Applicant", profile.email, profile.phone, profile.currentEmployer, null,
+    ]);
+    expect(review).toMatchObject({ knownRequired: 5, ready: 4, requiredOutstanding: 1,
+      nextRequired: { label: "Work authorization *" } });
+    expect(review.answers[1].label).toBe("Email address ✱");
+    expect(buildLeverFormReview(form.questions, null).ready).toBe(0);
+    expect(fetcher).toHaveBeenCalledExactlyOnceWith(url, expect.objectContaining({ method: "GET", credentials: "omit" }));
+  });
+
+  it("requires approved URL types even with literal stars on a different Lever board", () => {
+    const source = "https://jobs.lever.co/commencis/761a928c-ab54-4ab1-a988-8a992d01ddba/apply";
+    const body = group("LinkedIn URL *", '<input name="urls[LinkedIn]" type="url" required>') +
+      group("Portfolio URL✱", '<input name="urls[Portfolio]" required>');
+    const parsed = parseLeverApplicationForm(doc(body, source), source);
+    if (parsed.status !== "ready") throw new Error("Expected metadata");
+    const approved = {
+      firstName: "", lastName: "", email: "", phone: "",
+      linkedinUrl: "https://www.linkedin.com/in/synthetic-test", portfolioUrl: "https://portfolio.example.invalid/",
+    };
+    expect(buildLeverFormReview(parsed.questions, approved).answers.map(q => q.value))
+      .toEqual([approved.linkedinUrl, approved.portfolioUrl]);
+    expect(buildLeverFormReview(parsed.questions, {
+      ...approved, linkedinUrl: "https://www.linkedin.com/company/example", portfolioUrl: "",
+    }).ready).toBe(0);
+  });
+
+  it("does not turn a star into permission, drop qualifying text, or resolve duplicates by order", () => {
+    const phone = '<input name="phone" data-qa="phone-input" required>';
+    const profile = { firstName: "", lastName: "", email: "", phone: "+12345678" };
+    const values = (body: string) => {
+      const parsed = parseLeverApplicationForm(doc(body), url);
+      if (parsed.status !== "ready") throw new Error("Expected metadata");
+      return buildLeverFormReview(parsed.questions, profile).answers.map(q => q.value);
+    };
+    for (const field of [
+      group("Phone *", phone.replace(" required", "")),
+      group("Phone *", phone.replace("required", 'required aria-required="false"')),
+      group("Phone *", phone.replace("required", 'required aria-label="Guardian phone"')),
+      group("Phone *", phone.replace("required", 'required maxlength="3"')),
+      group("Phone *", phone.replace("required", 'required placeholder="Guardian phone"')),
+      group("Phone *", phone.replace("required", 'required aria-description="Company phone"')),
+      group("Phone *", phone.replace("required", 'required form="unrelated"')),
+      group("Phone *", phone.replace("required", 'required readonly')),
+      group("Phone *", phone.replace("phone-input", "other-phone")),
+      group("Phone *", phone + "<small>Parent or guardian only</small>"),
+      group("Phone *<small>if applicable</small>", phone),
+      group("Phone **", phone),
+      group("Phone *", '<div data-condition="other">' + phone + "</div>"),
+      group("Medical consent *", phone),
+    ]) expect(values(field)).toEqual([null]);
+
+    const plain = group("Phone", phone);
+    for (const other of [group("Phone *", phone), group("Phone✱", '<div data-show-if="other">' + phone + "</div>")]) {
+      expect(values(plain + other)).toEqual([null, null]);
+      expect(values(other + plain)).toEqual([null, null]);
+    }
+  });
+
   it("reuses approved employer and exact completed bachelor choices only on a verified Midas card", () => {
     const card = "fcdd5f9a-cc55-43de-81da-ead2b56ce9e0";
     const select = (index: number, choices: string) =>
