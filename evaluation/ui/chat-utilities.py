@@ -13,6 +13,66 @@ if (os.environ.get("KARERA_UI_DISPOSABLE") != "1" or parsed.scheme != "https"
     raise SystemExit("A disposable HTTPS loopback fixture is required.")
 
 
+def verify_navigation(page, width, composer):
+    mobile = width <= 760
+    rail = page.locator("#career-workspace-navigation")
+    current = rail.locator("[aria-current=location]")
+    opener = page.get_by_role("button", name="Open workspace navigation")
+    closer = rail.get_by_role("button", name="Close workspace navigation")
+    start = page.url
+    draft = composer.input_value()
+    if mobile:
+        opener.press("Enter")
+        expect(rail).to_have_attribute("aria-modal", "true")
+        expect(closer).to_be_focused()
+        page.keyboard.press("Shift+Tab")
+        expect(rail.get_by_role("link", name="Your account")).to_be_focused()
+        page.keyboard.press("Tab")
+        expect(closer).to_be_focused()
+    expect(current).to_have_text("Conversation")
+    assert rail.bounding_box()["x"] == 0
+    assert rail.bounding_box()["width"] == (min(.75 * width, 260) if mobile else 246)
+
+    if mobile:
+        page.keyboard.press("Escape")
+        expect(opener).to_be_focused()
+        opener.click()
+        expect(closer).to_be_focused()
+        page.mouse.click(width - 5, 180)
+    else:
+        expect(rail).not_to_have_attribute("aria-modal", "true")
+        closer.press("Enter")
+    expect(opener).to_be_focused()
+    expect(page).to_have_url(start)
+    expect(composer).to_have_value(draft)
+    opener.press("Enter")
+    expect(closer).to_be_focused()
+    rail.get_by_role("link", name="Find jobs").press("Enter")
+    expect(page.locator("input[name=keyword]")).to_be_visible()
+    if mobile:
+        expect(rail).not_to_be_visible()
+        opener.click()
+    expect(current).to_have_text("Find jobs")
+    page.go_back()
+    expect(page).to_have_url(start)
+    if mobile:
+        expect(opener).to_be_focused()
+        expect(rail).not_to_be_visible()
+    else:
+        expect(current).to_have_text("Conversation")
+    expect(composer).to_have_value(draft)
+
+    if mobile:
+        # A dismissed mobile drawer must not collapse the desktop sidebar.
+        page.set_viewport_size({"width": 1440, "height": 900})
+        expect(current).to_have_text("Conversation")
+        expect(rail).to_be_visible()
+        expect(rail).not_to_have_attribute("aria-modal", "true")
+        page.set_viewport_size({"width": width, "height": 844})
+        expect(rail).not_to_be_visible()
+        expect(composer).to_have_value(draft)
+
+
 def run(browser, width, height, scheme):
     ctx = browser.new_context(
         viewport={"width": width, "height": height}, color_scheme=scheme,
@@ -46,6 +106,7 @@ def run(browser, width, height, scheme):
     composer.fill("Keep this unsent draft")
     queue.click()
     expect(page.get_by_text("No saved application previews or pending outreach drafts.")).to_be_visible()
+    verify_navigation(page, width, composer)
     expect(composer).to_have_value("Keep this unsent draft")
     queue.click()
     composer.fill("What needs my review?")
@@ -70,7 +131,7 @@ def run(browser, width, height, scheme):
     expect(page.get_by_text(title, exact=True)).to_be_visible()
     assert not external and not app_errors, (external, app_errors)
     ctx.close()
-    print(f"{width}×{height} {scheme}: pending, typed actions, campaign save and reuse passed")
+    print(f"{width}×{height} {scheme}: navigation, pending, typed actions, campaign save and reuse passed")
 
 
 with sync_playwright() as p:
