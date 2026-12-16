@@ -385,6 +385,12 @@ try {
   assert.equal(receiptCount.rows[0].n, 1, "exactly one saved receipt");
   const auditCount = await pool.query("select count(*)::int as n from audit_events where workflow_id = $1 and event_type = 'outreach.dry_run.recorded'", [draft.workflowId]);
   assert.equal(auditCount.rows[0].n, 1, "exactly one receipt audit entry");
+  const { summarizeHttpFixture } = require("tsx/cjs/api").require(
+    "../../../evaluation/outreach/http-fixture.ts", import.meta.url);
+  const fixture = summarizeHttpFixture({ sources, draft, revision, first, retry,
+    savedReceipts: receiptCount.rows[0].n, auditEntries: auditCount.rows[0].n });
+  assert.deepEqual(fixture, require("../../../evaluation/outreach/http-fixture.v1.json"),
+    "The signed-in ikas fixture must match the redacted Q2 regression record");
   console.log("PASS signed-in outreach: source check, duplicate preparation, isolation, edit/reapproval, one saved receipt, and zero emails");
 
   const cancelledPilot = success(await createOutreachReview(), "create cancellable pilot");

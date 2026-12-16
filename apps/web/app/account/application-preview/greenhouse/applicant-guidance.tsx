@@ -90,10 +90,14 @@ function ApplicantGuidanceQuestions({ prompts, outsideCount, officialUrl, compac
   const { decisions, recordDecision } = useApplicantReview();
   const [candidate, setCandidate] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
+  const [lastSkipped, setLastSkipped] = useState<string | null>(null);
   const current = prompts.find(prompt => prompt.id === editing)
     ?? prompts.find(prompt => !Object.hasOwn(decisions, prompt.id));
   const confirmed = prompts.filter(prompt => typeof decisions[prompt.id] === "string");
   const skipped = prompts.filter(prompt => decisions[prompt.id] === null);
+  // Re-skipping a question must not block access to the others. Keep the
+  // cursor by prompt ID so confirming an answer cannot shift it by index.
+  const nextSkipped = skipped[skipped.findIndex(prompt => prompt.id === lastSkipped) + 1] ?? skipped[0];
   const destination = useRef<HTMLFieldSetElement>(null);
   const summary = useRef<HTMLParagraphElement>(null);
   const previousQuestion = useRef(current?.id);
@@ -106,6 +110,7 @@ function ApplicantGuidanceQuestions({ prompts, outsideCount, officialUrl, compac
 
   function decide(answer: string | null) {
     if (!current) return;
+    if (answer === null) setLastSkipped(current.id);
     recordDecision(current.id, answer);
     setCandidate("");
     setEditing(null);
@@ -137,8 +142,8 @@ function ApplicantGuidanceQuestions({ prompts, outsideCount, officialUrl, compac
         setCandidate(decisions[prompt.id]!);
       }}>Change answer</button>
     </li>)}</ul>}
-    {skipped.length > 0 && <p><button className={styles.clear} type="button" onClick={() => {
-      setEditing(skipped[0].id);
+    {nextSkipped && <p><button className={styles.clear} type="button" onClick={() => {
+      setEditing(nextSkipped.id);
       setCandidate("");
     }}>Return to a skipped question</button></p>}
   </>;
