@@ -55,6 +55,7 @@ export function OutreachPilot({ initialId, inline = false }: { initialId: string
   const locationId = useRef(initialId);
   const draftHeading = useRef<HTMLHeadingElement>(null);
   const receiptHeading = useRef<HTMLHeadingElement>(null);
+  const versionStatus = useRef<HTMLParagraphElement>(null);
   const errorMessage = useRef<HTMLParagraphElement>(null);
   const actionFocus = useRef<Element | null>(null);
 
@@ -66,8 +67,9 @@ export function OutreachPilot({ initialId, inline = false }: { initialId: string
 
   useEffect(() => {
     if (pending || !actionFocus.current) return;
-    // A stale review can fail below the fold in the inline draft pane.
-    focusAfterAction(error ? errorMessage.current : receiptHeading.current, actionFocus.current);
+    // Actions can leave their result above the viewport after the button disappears.
+    const result = error ? errorMessage.current : receiptHeading.current ?? versionStatus.current;
+    focusAfterAction(result, actionFocus.current);
     actionFocus.current = null;
   }, [pending, error, current?.receipt]);
 
@@ -148,7 +150,7 @@ export function OutreachPilot({ initialId, inline = false }: { initialId: string
               <p><strong>1 saved receipt · 0 emails sent</strong></p>
               <details><summary>Receipt ID</summary><code>{current.receipt.id}</code></details>
             </section>
-          ) : <p className={styles.meta}>Version {current.version} · {current.status === "cancelled" ? "Cancelled" : "Awaiting your approval"}</p>}
+          ) : <p ref={versionStatus} tabIndex={-1} className={styles.meta}>Version {current.version} · {current.status === "cancelled" ? "Cancelled" : "Awaiting your approval"}</p>}
           <p className={styles.boundary}>No verified recipient or opening. Approval records a receipt only.</p>
           <div className={styles.evidence}>
             <h3>What the reviewed source supports</h3>

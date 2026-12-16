@@ -12,9 +12,10 @@ case "${1:-onboarding}" in
   onboarding) scenario=onboarding ;;
   chat-utilities) scenario=chat-utilities ;;
   job-matches) scenario=job-matches ;;
+  draft-focus) scenario=draft-focus ;;
   saved-chat-rail) scenario=saved-chat-rail ;;
   account-shell) scenario=account-shell ;;
-  *) echo "Choose onboarding, chat-utilities, job-matches, saved-chat-rail, or account-shell." >&2; exit 1 ;;
+  *) echo "Choose onboarding, chat-utilities, job-matches, draft-focus, saved-chat-rail, or account-shell." >&2; exit 1 ;;
 esac
 
 ui=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
@@ -105,8 +106,8 @@ app_env=(
 "${app_env[@]}" node node_modules/drizzle-kit/bin.cjs migrate
 "${app_env[@]}" node node_modules/next/dist/bin/next build --webpack >"$work/build.log" 2>&1
 
-# Never allow external fetches. The job matches scenario additionally mocks
-# the allowlisted public boards at the HTTP boundary.
+# Never allow external fetches. These scenarios also use synthetic job boards
+# and outreach evidence at the HTTP boundary.
 cat >"$work/block-fetch.cjs" <<'JS'
 const { appendFileSync } = require("node:fs");
 const original = globalThis.fetch;
@@ -120,7 +121,7 @@ globalThis.fetch = async (input, init) => {
 };
 JS
 fixtures=()
-if [[ "$scenario" == job-matches ]]; then
+if [[ "$scenario" == job-matches || "$scenario" == draft-focus ]]; then
   fixtures=(--require "$web/scripts/career-agent-http-fixtures.cjs")
 fi
 "${app_env[@]}" node --require "$work/block-fetch.cjs" "${fixtures[@]}" node_modules/next/dist/bin/next \
