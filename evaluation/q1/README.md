@@ -2,6 +2,12 @@
 
 The [issue #7](https://github.com/yesdopepe/karera/issues/7) profile fixture contains 50 invented preference profiles and no applicant/CV data. A separate, partially labeled public capture exercises the offline pipeline. Neither is evidence about real users or a complete benchmark.
 
+## Classroom EDA notebook (Turkish)
+
+Open [eda.ipynb](eda.ipynb) in a full checkout and run all cells from here or the repository root with Python 3.11+. The saved outputs show the exclusions, feature coverage, observation counts, early versus late contributions to the area gap, and a missing-data control. The notebook checks five pinned files and regenerates the offline pilot. It does **not** run the final four-arm experiment or access private test inputs.
+
+To replay and compare the saved text outputs without Jupyter, from the repository root run `python -m unittest discover -s evaluation/q1 -p test_eda.py`.
+
 ## Verify or regenerate
 
 From the repository root with Python 3.11+ (no dependencies):
