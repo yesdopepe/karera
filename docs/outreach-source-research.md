@@ -35,7 +35,10 @@ The approval hash covers the rendered draft and captured evidence. It attests to
 saved snapshot, not to the current contents of the live website.
 
 1. Check that the source date, exact fragments and company claim are shown in the saved
-   review. A failed request can be checked by reopening the latest draft before retrying.
+   review. If the create response is lost, retrying the same source and tone returns
+   the existing draft while its exact version is still pending and unexpired. No second
+   review or audit row is written. A changed tone or snapshot is a different review;
+   a cancelled, completed, expired or replaced version is not reused.
 2. **Edit draft** can change the tone. It replaces the pending approval without
    extending its deadline. Changing the topic requires another source check.
 3. **Approve dry run** and reload. The same receipt reports zero emails sent. If the

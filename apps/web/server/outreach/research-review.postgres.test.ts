@@ -17,6 +17,82 @@ const command = (view: PilotView) => ({
 });
 
 describe.skipIf(!enabled)("official research to persisted dry-run review", () => {
+  it("reuses only an identical active draft for simultaneous and retried preparation", async () => {
+    const url = new URL(process.env.DATABASE_URL ?? "");
+    if (!["127.0.0.1", "localhost", "[::1]"].includes(url.hostname) ||
+      !["/karera", "/karera_test"].includes(url.pathname)) throw new Error("Requires disposable loopback PostgreSQL");
+    const pool = new Pool({ connectionString: url.href, max: 5, connectionTimeoutMillis: 3500 });
+    const retryPool = new Pool({ connectionString: url.href, connectionTimeoutMillis: 3500 });
+    const db = drizzle({ client: pool, schema });
+    const retryDb = drizzle({ client: retryPool, schema });
+    const owner = randomUUID(), peer = randomUUID();
+    const api = (id: string, database = db) => outreachRouter.createCaller({
+      db: database, requestId: randomUUID(), session: { user: { id } } as TRPCContext["session"],
+    });
+    const input = { claim: "documented-theme", tone: "warm" } as const;
+    const get = vi.fn(async () => new Response(
+      "<article><p>Themes are the building block of ikas storefronts.</p><p>This version of the docs is only for early access and beta testers.</p></article>",
+      { headers: { "content-type": "text/html" } },
+    ));
+    try {
+      for (const id of [owner, peer]) await db.insert(schema.user).values({ id, name: "Synthetic", email: id + "@example.invalid" });
+      const result = await prepareSourceBackedResearch(db, input, get);
+      if (result.state !== "available") throw new Error("Missing fixture evidence");
+      const request = { ...input, snapshotId: result.evidence.snapshotId };
+      const firstBatch = await Promise.all(Array.from({ length: 8 }, () => api(owner).createFromResearch(request)));
+      const [first] = firstBatch;
+      expect(first.receipt).toBeNull();
+      expect(firstBatch).toEqual(Array(8).fill(first));
+      // A new connection retries with no previous response or in-memory key.
+      expect(await api(owner, retryDb).createFromResearch(request)).toEqual(first);
+      const counts = await pool.query(`select
+        (select count(*)::int from workflows where user_id=$1) as workflows,
+        (select count(*)::int from approvals where user_id=$1) as approvals,
+        (select count(*)::int from audit_events where user_id=$1 and event_type='outreach.review.created') as creates,
+        (select count(*)::int from audit_events where user_id=$1 and event_type='outreach.dry_run.recorded') as receipts`, [owner]);
+      expect(counts.rows).toEqual([{ workflows: 1, approvals: 1, creates: 1, receipts: 0 }]);
+
+      const peerView = await api(peer).createFromResearch(request);
+      expect(peerView.workflowId).not.toEqual(first.workflowId);
+      expect(peerView.payloadHash).toEqual(first.payloadHash);
+      const differentTone = await api(owner).createFromResearch({ ...request, tone: "concise" });
+      expect(differentTone.workflowId).not.toEqual(first.workflowId);
+      expect(differentTone.payloadHash).not.toEqual(first.payloadHash);
+
+      // A stale digest alone must never return a modified approval.
+      await pool.query("update approvals set payload = payload || $2::jsonb where id=$1",
+        [first.approvalId, { changed: true }]);
+      const afterDrift = await api(owner).createFromResearch(request);
+      expect(afterDrift.workflowId).not.toEqual(first.workflowId);
+      expect(await api(owner).createFromResearch(request)).toEqual(afterDrift);
+
+      await pool.query("update approvals set expires_at = now() - interval '1 second' where id=$1", [afterDrift.approvalId]);
+      const renewed = await api(owner).createFromResearch(request);
+      expect(renewed.workflowId).not.toEqual(afterDrift.workflowId);
+      expect(await api(owner).createFromResearch(request)).toEqual(renewed);
+      const approved = await api(owner).approve(command(renewed));
+      expect(approved.receipt?.emailsSent).toBe(0);
+      const recreated = await api(owner).createFromResearch(request);
+      expect(recreated.workflowId).not.toEqual(renewed.workflowId);
+      expect(recreated.receipt).toBeNull();
+
+      await api(owner).edit({ ...command(recreated), draft: { ...input, tone: "concise" } });
+      const afterEdit = await api(owner).createFromResearch(request);
+      expect(afterEdit.workflowId).not.toEqual(recreated.workflowId);
+
+      await pool.query("update workflows set status='cancelled' where id=$1", [afterEdit.workflowId]);
+      const afterCancel = await api(owner).createFromResearch(request);
+      expect(afterCancel.workflowId).not.toEqual(afterEdit.workflowId);
+      expect(afterCancel.receipt).toBeNull();
+
+      // Preparation never re-fetches sources or dispatches email.
+      expect(get).toHaveBeenCalledTimes(2);
+    } finally {
+      try { await pool.query('delete from "user" where id in ($1,$2)', [owner, peer]); }
+      finally { await Promise.all([pool.end(), retryPool.end()]); }
+    }
+  });
+
   it("binds public evidence to one owner's reviewed version and recovers the same receipt", async () => {
     const url = new URL(process.env.DATABASE_URL ?? "");
     if (!["127.0.0.1", "localhost", "[::1]"].includes(url.hostname) ||
