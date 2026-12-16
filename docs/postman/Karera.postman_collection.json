@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Karera API | Safe smoke checks",
-    "description": "Import and run against a disposable Karera database. No seeded approval or live email provider required. The authenticated folder creates two random synthetic users and a test workflow. It never sends mail or creates live approvals.",
+    "description": "Import and run against a disposable Karera database. No seeded approval or live email provider required. The authenticated folders use synthetic users and a test workflow or local-only campaign draft. They do not send mail, schedule follow-ups, or approve outreach.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [
@@ -11,7 +11,7 @@
         "type": "text/javascript",
         "exec": [
           "const candidate = String(pm.variables.get(\"baseUrl\") || \"\").replace(/\\/$/, \"\");",
-          "const local = /^http:\\/\\/(?:localhost|127\\.0\\.0\\.1)(?::\\d{1,5})?$/.test(candidate);",
+          "const local = /^https?:\\/\\/(?:localhost|127\\.0\\.0\\.1)(?::\\d{1,5})?$/.test(candidate);",
           "const hosted = /^https:\\/\\/[a-z0-9.-]+(?::\\d{1,5})?$/i.test(candidate) && pm.variables.get(\"allowHostedPreview\") === \"YES_TEST_ONLY\";",
           "if (!local && !hosted) {",
           "  pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\");",
@@ -1608,6 +1608,832 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{safeBaseUrl}}"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{ownerCookie}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/auth/sign-out",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 • Local campaign drafts and review queue",
+      "description": "Run this folder in order against a disposable localhost app. It creates two synthetic accounts and one private draft plan only. Follow-up days are planning notes, not a delivery schedule.",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!/^https?:\\/\\/(?:localhost|127\\.0\\.0\\.1)(?::\\d{1,5})?$/.test(String(pm.variables.get(\"safeBaseUrl\") || \"\"))) {",
+              "  pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\");",
+              "  if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest();",
+              "  throw new Error(\"The campaign draft and queue smoke is for disposable localhost only.\");",
+              "}"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "Initialize disposable test run",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "for (const k of [\"ownerCookie\", \"peerCookie\", \"verifiedOwner\", \"workflowId\"]) pm.variables.unset(k);",
+                  "const id = pm.variables.replaceIn(\"{{$guid}}\");",
+                  "pm.variables.set(\"ownerEmail\", \"karera.qa.owner+\" + id + \"@example.com\");",
+                  "pm.variables.set(\"peerEmail\", \"karera.qa.peer+\" + id + \"@example.com\");",
+                  "pm.variables.set(\"fixturePassword\", \"Demo1!\" + id + pm.variables.replaceIn(\"{{$guid}}\"));",
+                  "for (const k of [\"fixtureCampaignId\", \"fixtureCampaignRevision\"]) pm.variables.unset(k);",
+                  "pm.variables.set(\"fixtureCampaignId\", pm.variables.replaceIn(\"{{$guid}}\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/health"
+          },
+          "description": "Initializes random synthetic accounts in runner-local variables."
+        },
+        {
+          "name": "Anonymous campaign list blocked",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => { pm.expect(pm.response.code).to.eql(401); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/assistant/campaign-plans"
+          }
+        },
+        {
+          "name": "Anonymous outreach queue blocked",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => { pm.expect(pm.response.code).to.eql(401); });",
+                  "pm.test(\"tRPC UNAUTHORIZED\", () => { pm.expect(pm.response.json().error.data.code).to.eql(\"UNAUTHORIZED\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/trpc/outreach.pending"
+          }
+        },
+        {
+          "name": "Create synthetic owner",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get(\"ownerEmail\") || !pm.variables.get(\"fixturePassword\")) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Synthetic account created\", () => { pm.expect(pm.response.code).to.be.oneOf([200, 201]); pm.expect(pm.response.json().user.email).to.eql(pm.variables.get(\"ownerEmail\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{safeBaseUrl}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/auth/sign-up/email",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Karera QA owner\",\n  \"email\": \"{{ownerEmail}}\",\n  \"password\": \"{{fixturePassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sign in as owner",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get(\"ownerEmail\") || !pm.variables.get(\"fixturePassword\")) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"Capture only the ephemeral test session\", () => { const headers = pm.response.headers.all().filter((h) => h.key.toLowerCase() === \"set-cookie\");",
+                  "const parts = headers.flatMap((h) => h.value.split(/,\\s*(?=(?:__Secure-)?better-auth\\.)/));",
+                  "const pair = parts.map((s) => s.split(\";\")[0].trim()).find((s) => /^(?:__Secure-)?better-auth\\.session_token=.+$/.test(s));",
+                  "pm.expect(pair, \"Better Auth session Set-Cookie\").to.be.a(\"string\");",
+                  "pm.variables.set(\"ownerCookie\", pair); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{safeBaseUrl}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/auth/sign-in/email",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{ownerEmail}}\",\n  \"password\": \"{{fixturePassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Verify owner session",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"ownerCookie\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"tRPC result is correct\", () => { const result = pm.response.json().result.data; pm.expect(result.email).to.eql(pm.variables.get(\"ownerEmail\")); pm.expect(result.id).to.be.a(\"string\").and.not.empty; pm.variables.set(\"verifiedOwner\", result.id); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{ownerCookie}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/trpc/account.me"
+          }
+        },
+        {
+          "name": "Fresh owner has no campaign drafts",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"ownerCookie\",\"verifiedOwner\",\"fixtureCampaignId\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole local campaign folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"No campaign drafts are visible\", () => { pm.expect(pm.response.json()).to.deep.eql({ drafts: [] }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{ownerCookie}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/assistant/campaign-plans"
+          }
+        },
+        {
+          "name": "Save one synthetic campaign plan, not a send",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"ownerCookie\",\"verifiedOwner\",\"fixtureCampaignId\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole local campaign folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"Only a private draft is returned, no receipt\", () => {",
+                  "const draft = pm.response.json().draft;",
+                  "pm.expect(draft.revision).to.match(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i);",
+                  "pm.expect(draft).to.deep.eql({ id: pm.variables.get(\"fixtureCampaignId\"), revision: draft.revision, name: \"Postman fixture campaign\", audience: \"Synthetic hiring teams\", days: [3, 7] });",
+                  "pm.expect(pm.response.json()).to.deep.eql({ draft });",
+                  "pm.variables.set(\"fixtureCampaignRevision\", draft.revision);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{ownerCookie}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{safeBaseUrl}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/assistant/campaign-plans",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"{{fixtureCampaignId}}\",\n  \"revision\": null,\n  \"plan\": {\n    \"name\": \"Postman fixture campaign\",\n    \"audience\": \"Synthetic hiring teams\",\n    \"days\": [\n      3,\n      7\n    ]\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Owner can reopen the exact plan",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"ownerCookie\",\"verifiedOwner\",\"fixtureCampaignId\",\"fixtureCampaignRevision\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole local campaign folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"Exactly the same saved plan is listed\", () => {",
+                  "pm.expect(pm.response.json()).to.deep.eql({ drafts: [{ id: pm.variables.get(\"fixtureCampaignId\"), revision: pm.variables.get(\"fixtureCampaignRevision\"), name: \"Postman fixture campaign\", audience: \"Synthetic hiring teams\", days: [3, 7] }] });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{ownerCookie}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/assistant/campaign-plans"
+          }
+        },
+        {
+          "name": "Saving a plan does not create an outreach review",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"ownerCookie\",\"verifiedOwner\",\"fixtureCampaignId\",\"fixtureCampaignRevision\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole local campaign folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"Pending outreach queue stays empty\", () => { pm.expect(pm.response.json().result.data).to.deep.eql({ items: [], hasMore: false }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{ownerCookie}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/trpc/outreach.pending"
+          }
+        },
+        {
+          "name": "Create synthetic peer",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get(\"peerEmail\") || !pm.variables.get(\"fixturePassword\")) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Synthetic account created\", () => { pm.expect(pm.response.code).to.be.oneOf([200, 201]); pm.expect(pm.response.json().user.email).to.eql(pm.variables.get(\"peerEmail\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{safeBaseUrl}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/auth/sign-up/email",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Karera QA peer\",\n  \"email\": \"{{peerEmail}}\",\n  \"password\": \"{{fixturePassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sign in as peer",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.variables.get(\"peerEmail\") || !pm.variables.get(\"fixturePassword\")) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"Capture only the ephemeral test session\", () => { const headers = pm.response.headers.all().filter((h) => h.key.toLowerCase() === \"set-cookie\");",
+                  "const parts = headers.flatMap((h) => h.value.split(/,\\s*(?=(?:__Secure-)?better-auth\\.)/));",
+                  "const pair = parts.map((s) => s.split(\";\")[0].trim()).find((s) => /^(?:__Secure-)?better-auth\\.session_token=.+$/.test(s));",
+                  "pm.expect(pair, \"Better Auth session Set-Cookie\").to.be.a(\"string\");",
+                  "pm.variables.set(\"peerCookie\", pair); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{safeBaseUrl}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/auth/sign-in/email",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{peerEmail}}\",\n  \"password\": \"{{fixturePassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Verify peer session",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"peerCookie\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"tRPC result is correct\", () => { const result = pm.response.json().result.data; pm.expect(result.email).to.eql(pm.variables.get(\"peerEmail\")); pm.expect(result.id).to.not.eql(pm.variables.get(\"verifiedOwner\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{peerCookie}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/trpc/account.me"
+          }
+        },
+        {
+          "name": "Peer cannot see the owner’s plan",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"peerCookie\",\"fixtureCampaignId\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole local campaign folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"No campaign drafts are visible\", () => { pm.expect(pm.response.json()).to.deep.eql({ drafts: [] }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{peerCookie}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/assistant/campaign-plans"
+          }
+        },
+        {
+          "name": "Peer outreach queue is empty",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"peerCookie\",\"fixtureCampaignId\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole local campaign folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"Pending outreach queue stays empty\", () => { pm.expect(pm.response.json().result.data).to.deep.eql({ items: [], hasMore: false }); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{peerCookie}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/trpc/outreach.pending"
+          }
+        },
+        {
+          "name": "Sign out peer",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"peerCookie\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{safeBaseUrl}}"
+              },
+              {
+                "key": "Cookie",
+                "value": "{{peerCookie}}"
+              }
+            ],
+            "url": "{{safeBaseUrl}}/api/auth/sign-out",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Sign out owner",
+          "protocolProfileBehavior": {
+            "disableCookies": true,
+            "followRedirects": false
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if ([\"ownerCookie\",\"verifiedOwner\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole smoke folder in order in Collection Runner.\"); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "for (const k of [\"ownerCookie\", \"peerCookie\", \"verifiedOwner\", \"ownerEmail\", \"peerEmail\", \"fixturePassword\", \"fixtureCampaignId\", \"fixtureCampaignRevision\"]) pm.variables.unset(k);"
                 ]
               }
             }

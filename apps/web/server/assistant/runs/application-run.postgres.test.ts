@@ -154,6 +154,63 @@ describe.skipIf(!enabled)("resumable application graph with real PostgreSQL", ()
     await pool.query('delete from "user" where id = $1', [bob]);
   }, 15000);
 
+  it.each(["unavailable", "not_found", "no_questions"] as const)(
+    "treats %s correctly without falling back to another posting after restart", async (status) => {
+      const owner = randomUUID(), runId = randomUUID();
+      const firstPool = new pg.Pool({ connectionString: testUrl, max: 2 });
+      const selected = { ...available, id: "greenhouse:gitlab:" + postingId, title, location: "Remote" };
+      const anotherId = "6543219871";
+      const another = { ...selected, id: "greenhouse:gitlab:" + anotherId,
+        title: "Another role", url: "https://job-boards.greenhouse.io/gitlab/jobs/" + anotherId };
+      const searchJobs = vi.fn<CareerReadTools["searchJobs"]>().mockResolvedValue({
+        jobs: [another, selected], sources: [{ ...available, url: board }], checkedAt: "",
+      }).mockResolvedValueOnce({
+        jobs: [selected, another], sources: [{ ...available, url: board }], checkedAt: "",
+      });
+      const inspectApplication = vi.fn<CareerReadTools["inspectApplication"]>().mockResolvedValue({
+        status: "ready", title, url: source, questions: [{ id: "email", label: "Email", suggest: "email", required: true }],
+      }).mockResolvedValueOnce({ status });
+      const approvedContact = vi.fn<CareerReadTools["approvedContact"]>().mockResolvedValue(null);
+      const localTools = () => ({ searchJobs, inspectApplication, approvedContact });
+      const goal = { role: "data engineer", location: "Remote" };
+      try {
+        await pool.query('insert into "user" (id, name, email) values ($1, $2, $3)', [owner, "Synthetic", owner + "@example.invalid"]);
+        const first = createApplicationRunService({ ownerPool: pool, checkpointPool: firstPool, toolsForOwner: localTools });
+        const start = first.start(owner, runId, goal);
+        if (status === "unavailable") await expect(start).rejects.toThrow("Application questions read interrupted");
+        else await expect(start).resolves.toMatchObject({ state: "blocked", reason: "posting_unavailable" });
+        await firstPool.end();
+
+        const fresh = createApplicationRunService({ ownerPool: pool, checkpointPool: newCheckpointPool, toolsForOwner: localTools });
+        const before = await fresh.get(owner, runId);
+        expect(before).toMatchObject({ goal, trace: [
+          { tool: "job_search", status: "match" },
+          { tool: "application_questions", status: status === "unavailable" ? "interrupted" : "posting_unavailable", source },
+        ] });
+        const [resumed, duplicate] = await Promise.all([fresh.advance(owner, runId), fresh.advance(owner, runId)]);
+        expect(duplicate).toEqual(resumed);
+        if (status === "unavailable") {
+          expect(resumed).toMatchObject({ state: "review_ready", goal,
+            review: { id: runId, jobId: postingId, source, preparedCount: 0, outstandingRequired: ["Email"] } });
+          expect(inspectApplication.mock.calls).toEqual([[postingId], [postingId]]);
+          expect(approvedContact).toHaveBeenCalledTimes(1);
+        } else {
+          expect(resumed).toEqual(before);
+          expect(inspectApplication.mock.calls).toEqual([[postingId]]);
+          expect(approvedContact).not.toHaveBeenCalled();
+        }
+        expect(searchJobs).toHaveBeenCalledExactlyOnceWith({ keyword: goal.role, location: goal.location });
+        expect((await pool.query(`select
+          (select count(*)::int from workflows where user_id=$1) as workflows,
+          (select count(*)::int from approvals where user_id=$1) as approvals`, [owner])).rows)
+          .toEqual([{ workflows: 0, approvals: 0 }]);
+      } finally {
+        if (!firstPool.ending) await firstPool.end();
+        await pool.query('delete from "user" where id = $1', [owner]);
+      }
+    }, 15000,
+  );
+
   it("resumes an owner-bound dry-run approval on a new Postgres saver and serializes competing decisions", async () => {
     const owner = randomUUID();
     const intent = { action: "outreach" as const, reviewId: randomUUID(), revision: 1,
