@@ -11,7 +11,8 @@ fi
 case "${1:-onboarding}" in
   onboarding) scenario=onboarding ;;
   chat-utilities) scenario=chat-utilities ;;
-  *) echo "Choose onboarding or chat-utilities." >&2; exit 1 ;;
+  job-matches) scenario=job-matches ;;
+  *) echo "Choose onboarding, chat-utilities, or job-matches." >&2; exit 1 ;;
 esac
 
 ui=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
@@ -102,8 +103,8 @@ app_env=(
 "${app_env[@]}" node node_modules/drizzle-kit/bin.cjs migrate
 "${app_env[@]}" node node_modules/next/dist/bin/next build --webpack >"$work/build.log" 2>&1
 
-# The selected onboarding path has no external providers. Fail on any attempted
-# non-fixture fetch, even if the app catches it and presents a fallback page.
+# Never allow external fetches. The job matches scenario additionally mocks
+# the allowlisted public boards at the HTTP boundary.
 cat >"$work/block-fetch.cjs" <<'JS'
 const { appendFileSync } = require("node:fs");
 const original = globalThis.fetch;
@@ -116,7 +117,11 @@ globalThis.fetch = async (input, init) => {
   return original(input, init);
 };
 JS
-"${app_env[@]}" node --require "$work/block-fetch.cjs" node_modules/next/dist/bin/next \
+fixtures=()
+if [[ "$scenario" == job-matches ]]; then
+  fixtures=(--require "$web/scripts/career-agent-http-fixtures.cjs")
+fi
+"${app_env[@]}" node --require "$work/block-fetch.cjs" "${fixtures[@]}" node_modules/next/dist/bin/next \
   start -H 127.0.0.1 -p "$app_port" >"$work/next.log" 2>&1 &
 next_pid=$!
 

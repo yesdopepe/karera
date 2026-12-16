@@ -3,10 +3,11 @@ import type { ApplicationDraft } from "../../app/account/application-preview/gre
 import { blankDraft, buildReview } from "../../app/account/application-preview/greenhouse/answers";
 import { summarizeEmployerDrafts } from "../../app/account/application-preview/greenhouse/employer-answer";
 import type { ApprovedCvFacts } from "../../app/account/application-preview/profile/cv/facts";
-import { applicationPreviewHref } from "../../app/account/leads/search-state";
-import type { findPublicLeads } from "../leads/public-leads";
+import { applicationPreviewHref, leverApplicationPreviewHref } from "../../app/account/leads/search-state";
+import { isLeverBoard } from "../leads/lever-boards";
+import type { findPublicLeads, PublicLead } from "../leads/public-leads";
 import type { GreenhouseApplicationResult } from "../leads/greenhouse-questions";
-import { ASSISTANT_MODE, type AssistantReply } from "./contract";
+import { ASSISTANT_MODE, type AssistantJobMatch, type AssistantReply } from "./contract";
 import type { AssistantProvider, AssistantReadTools } from "./provider";
 import { controlTurn, workflowHelpReply } from "./control-turn";
 
@@ -63,6 +64,21 @@ const clear = (text: string) => text.replace(/[\u0000-\u001f\u007f\u202a-\u202e\
 const prepareLabel = (id: string) => "Prepare application for Greenhouse job " + id;
 const response = (text: string, suggestions: string[] = []): AssistantReply => ({ mode: ASSISTANT_MODE, text, suggestions });
 
+function jobMatch(job: PublicLead): AssistantJobMatch | null {
+  const title = clear(job.title).trimEnd();
+  const company = clear(job.company).trimEnd();
+  if (!title || !company) return null;
+  const details = { title, company, location: clear(job.location ?? "").trimEnd() };
+  const greenhouse = applicationPreviewHref(job);
+  if (greenhouse) return {
+    ...details, provider: "Greenhouse", board: "gitlab", postingId: greenhouse.split("/").at(-1)!,
+  };
+  const lever = leverApplicationPreviewHref(job);
+  if (!lever) return null;
+  const [board, postingId] = lever.split("/").slice(-2);
+  return isLeverBoard(board) ? { ...details, provider: "Lever", board, postingId } : null;
+}
+
 async function runPlan(plan: CareerPlan, reply: AssistantReply, tools: CareerReadTools): Promise<AssistantReply> {
   switch (plan.step) {
     case "reply": return reply;
@@ -88,8 +104,14 @@ async function runPlan(plan: CareerPlan, reply: AssistantReply, tools: CareerRea
               text: "I searched the public boards and selected the first supported match, not an eligibility judgment." + partial + " " + prepared.text };
           }
         }
+        const matches = top.map(jobMatch).filter((match): match is AssistantJobMatch => match !== null);
+        const identities = new Set(matches.map(({ provider, board, postingId }) => `${provider}/${board}/${postingId}`));
+        // Keep the original reply as a fallback. Only attach rows when every
+        // displayed match has a unique, supported public-board identity.
         return {
           ...reply,
+          ...(!plan.prepareFirst && matches.length === top.length && identities.size === matches.length
+            ? { jobSearch: { matches, partial: available < sources.length } } : {}),
           text: "I searched the public boards. Here are the first " + (top.length === 1 ? "matching result" : top.length + " matches")
             + ": " + top.map((job) => clear(job.title) + " at " + clear(job.company)
               + (job.location ? " (" + clear(job.location) + ")" : "") + (jobId(job) ? " [job " + jobId(job) + "]" : "")).join("; ")

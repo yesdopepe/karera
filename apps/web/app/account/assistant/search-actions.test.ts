@@ -20,6 +20,20 @@ describe("assistant search actions", () => {
     expect(choices?.refinements).toEqual(expect.arrayContaining(["Any role", "Any location", "Search again"]));
   });
 
+  it("keeps structured matches in the turn and suppresses only redundant legacy preview commands", () => {
+    const reply: AssistantReply = {
+      mode: "deterministic", text: "A matching opening",
+      handoff: { href: "/account/leads?search=1&keyword=data+engineer&location=remote", label: "Review" },
+      suggestions: ["Prepare application for Greenhouse job 8123", "Draft outreach"],
+      jobSearch: { matches: [{
+        provider: "Greenhouse", board: "gitlab", postingId: "8123", title: "Data Engineer", company: "GitLab", location: "Remote",
+      }], partial: false },
+    };
+    expect(searchActions(reply)).toMatchObject({ hasMatches: true, previews: [], other: ["Draft outreach"] });
+    expect(searchActions({ ...reply, jobSearch: undefined })).toMatchObject({ hasMatches: false,
+      previews: [{ id: "8123", message: "Prepare application for Greenhouse job 8123" }] });
+  });
+
   it("does not present search controls during clarification or on the generic application handoff", () => {
     const reply: AssistantReply = { mode: "deterministic", text: "Choose", suggestions: ["Backend", "Data engineer"] };
     expect(searchActions(reply)).toBeNull();
@@ -37,7 +51,7 @@ describe("assistant search actions", () => {
     expect(choices?.refinements).toContain("Search again");
   });
 
-  it("takes a newcomer from the starter through a narrower search to the chosen preview only", async () => {
+  it("keeps the legacy controls usable from the starter through a narrower search to the chosen preview only", async () => {
     const job = { title: "Backend Engineer", company: "GitLab", provider: "Greenhouse" as const, location: "Remote" };
     const jobs = ["101", "202"].map((id) => ({
       ...job, id: "greenhouse:gitlab:" + id, url: "https://job-boards.greenhouse.io/gitlab/jobs/" + id,
@@ -56,7 +70,7 @@ describe("assistant search actions", () => {
     }
     const start = searchActions(await ask(exampleSearch));
     expect(searchJobs).toHaveBeenLastCalledWith({ keyword: "backend", location: "" });
-    const narrowed = searchActions(await ask(start!.refinements.find((msg) => msg === "Remote")!));
+    const narrowed = searchActions({ ...await ask(start!.refinements.find((msg) => msg === "Remote")!), jobSearch: undefined });
     expect(searchJobs).toHaveBeenLastCalledWith({ keyword: "backend", location: "remote" });
     expect(inspectApplication).not.toHaveBeenCalled();
     const result = await ask(narrowed!.previews[1].message);

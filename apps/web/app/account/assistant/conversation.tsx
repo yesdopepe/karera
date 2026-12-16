@@ -19,6 +19,7 @@ import { ApplicationTask } from "./application-task";
 import { CampaignPlanner, isCampaignPlannerRequest } from "./campaign-planner";
 import { PendingReviews } from "./pending-reviews";
 import { isPendingReviewsRequest } from "./conversation-utility-request";
+import { JobMatches } from "./job-matches";
 import { KareraMark } from "./karera-mark";
 import { describeReview } from "./review-action";
 import { exampleSearch, searchActions } from "./search-actions";
@@ -244,6 +245,7 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
           {exchanges.map((turn, index) => {
             const handoff = turn.assistant.handoff;
             const action = handoff && describeReview(handoff);
+            const matches = action?.kind === "search" && turn.assistant.jobSearch;
             return <div className={styles.exchange} key={index} id={`career-exchange-${index}`} tabIndex={-1}>
               <article className={styles.user}>
                 <p className={styles.speaker}>You</p>
@@ -251,15 +253,15 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
               </article>
               <article className={styles.assistant}>
                 <p className={styles.speaker}><span className={styles.srOnly}>Karera</span><KareraMark /></p>
-                <p>{turn.assistant.text}</p>
+                {matches ? <JobMatches search={matches} /> : <p>{turn.assistant.text}</p>}
                 {turn.assistant.leadInterpretation && <p className={styles.interpreted}>{externalProvider ?? "The model provider"} helped interpret the job filters.</p>}
                 {handoff && action && (
-                  <div className={styles.handoffCard}>
-                    <span className={styles.handoffEyebrow}>Next step</span>
+                  <div className={matches ? styles.jobResultsHandoff : styles.handoffCard}>
+                    {!matches && <span className={styles.handoffEyebrow}>Next step</span>}
                     <Link className={styles.handoff} href={assistantWorkspaceHref(handoff.href, { inlineApplication: true })} prefetch={false}>
-                      {handoff.label} <span aria-hidden="true">→</span>
+                      {matches ? "View full job results" : handoff.label} <span aria-hidden="true">→</span>
                     </Link>
-                    <p>{action.note}</p>
+                    {!matches && <p>{action.note}</p>}
                   </div>
                 )}
               </article>
@@ -285,7 +287,7 @@ export function Conversation({ externalProvider, canSaveChat, canRunTasks = fals
                 <p className={styles.disclosure}>Choose the matching job number above. Karera prepares answers for review without submitting them.</p>
               </>
             )}
-            <details key={exchanges.length} open={!search.previews.length}>
+            <details key={exchanges.length} open={!search.hasMatches && !search.previews.length}>
               <summary>Refine search · {search.role} · {search.location}</summary>
               <p>Choose one change to search again, or type a new request like “Find design jobs in Berlin”.</p>
               <div className={styles.suggestions}>{search.refinements.map((message) => suggestionButton(message))}</div>

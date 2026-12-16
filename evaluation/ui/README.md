@@ -17,6 +17,16 @@ build must keep the draft and composer visible when opening the exact job’s
 first prompt from a longer conversation. Include the read-only full fallback,
 confirmation, skip/change, keyboard, and cross-job/provider reset checks in review.
 
+## Source-backed job results in chat
+
+With the same disposable prerequisites as CV onboarding below, run
+`KARERA_UI_DISPOSABLE=1 bash evaluation/ui/onboarding-local.sh job-matches`.
+This stubs public providers and checks both palettes at 1440×900 and 390×844.
+The browser opens an exact Greenhouse or Lever row, then checks selection,
+focus, the unsent composer draft and saved-chat restoration. It must not
+issue external requests or submit an application. Set `KARERA_UI_EVIDENCE_DIR`
+to save screenshots. No provider key is needed.
+
 ## Pending chat keyboard focus
 
 With the same disposable HTTPS fixture, run `python evaluation/ui/pending-chat-focus.py`.
