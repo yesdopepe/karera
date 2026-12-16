@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { test } from "vitest";
 import { buildReview, type ApplicationDraft } from "../../apps/web/app/account/application-preview/greenhouse/answers";
 import { buildLeverFormReview } from "../../apps/web/app/account/application-preview/lever/form-review";
 import { makeGreenhouseQuestionReader } from "../../apps/web/server/leads/greenhouse-questions";
 import { makeLeverApplicationFormReader } from "../../apps/web/server/leads/lever-form";
+import { verifyReplayCheckout, writeFreshReplayReport } from "./replay-provenance.mjs";
 
 type Provider = "greenhouse" | "lever";
 type Group = { id: string; label: string };
@@ -20,7 +21,8 @@ const output = process.env.KARERA_Q3_REPLAY_OUTPUT;
 const canonical = (label: string) => label.normalize("NFC").trim().replace(/\s+/gu, " ");
 
 test.skipIf(!rawFolder)("replays both real adapters from digest-checked public snapshots, without a network call", async () => {
-  assert.match(revision ?? "", /^[0-9a-f]{40}$/u, "set the exact adapter revision");
+  const repoRoot = new URL("../../", import.meta.url);
+  const checkedRevision = verifyReplayCheckout(repoRoot, revision);
   assert.ok(output, "set the path for the aggregate observation JSON");
   const corpora = (["greenhouse", "lever"] as const).map((provider) =>
     JSON.parse(readFileSync(new URL(`real-corpus-${provider}.json`, import.meta.url), "utf8")) as Corpus);
@@ -81,6 +83,7 @@ test.skipIf(!rawFolder)("replays both real adapters from digest-checked public s
     }
   }
   assert.equal(observations.length, 15);
-  writeFileSync(output, JSON.stringify({ version: 1, kind: "read-only-adapter-observations", revision,
-    liveWrites: 0, applicationsSubmitted: 0, forms: observations }, null, 2) + "\n");
+  assert.equal(verifyReplayCheckout(repoRoot, revision), checkedRevision, "checkout changed during replay");
+  writeFreshReplayReport(output, { version: 1, kind: "read-only-adapter-observations", revision: checkedRevision,
+    liveWrites: 0, applicationsSubmitted: 0, forms: observations });
 });
