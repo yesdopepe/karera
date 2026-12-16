@@ -38,6 +38,58 @@ describe("Lever public form discovery", () => {
     expect(JSON.stringify(result)).not.toContain("not-part-of-a-review");
   });
 
+  it("follows only the answer's wrappers for required and conditional evidence", () => {
+    const result = parseLeverApplicationForm(doc([
+      group("Resume/CV", '<div class="required-field"><input type="file" name="resume" hidden></div>'),
+      group("Current location", '<input name="location" data-qa="location-input">')
+        .replace('class="application-question"', 'class="application-question required-field"'),
+      group("Area", '<input type="radio" name="area"><label class="required-field"><input type="radio" name="area"></label>'),
+      group("Current company", '<div data-show-if="employed"><input name="org" data-qa="org-input" required></div>'),
+      group("Phone", '<div class="required-field"><input name="phone" data-qa="phone-input" aria-required="false"></div>'),
+      group("Other", '<div class="required-field" hidden></div><input name="other">'),
+    ].join("")), url);
+    if (result.status !== "ready") throw new Error("Expected metadata");
+    const review = buildLeverFormReview(result.questions, {
+      firstName: "", lastName: "", email: "", phone: "+12345678", currentEmployer: "Synthetic Lab",
+    });
+    expect(review.answers.map(({ requiredness }) => requiredness)).toEqual([
+      "required", "required", "required", "unverified", "unverified", "optional",
+    ]);
+    expect(review).toMatchObject({ ready: 0, knownRequired: 3, requiredOutstanding: 3, unverifiedCount: 2,
+      nextRequired: { label: "Resume/CV" } });
+  });
+
+  it("keeps matching copy targets ambiguous when one question becomes unverified", () => {
+    const phone = '<input name="phone" data-qa="phone-input">';
+    const profile = { firstName: "", lastName: "", email: "", phone: "+12345678" };
+    const review = (body: string) => {
+      const parsed = parseLeverApplicationForm(doc(body), url);
+      if (parsed.status !== "ready") throw new Error("Expected metadata");
+      return buildLeverFormReview(parsed.questions, profile);
+    };
+    const ordinary = group("Phone", phone);
+    const variants = [
+      [ordinary, "optional"],
+      ...["data-condition", "data-show-if", "data-conditional", "data-depends-on"].map((key) =>
+        [group("Phone", `<div ${key}="other">${phone}</div>`), "unverified"] as const),
+      [group("Phone", '<div class="required-field">' +
+        phone.replace(">", ' aria-required="false">') + '</div>'), "unverified"],
+    ] as const;
+    for (const [duplicate, requiredness] of variants) {
+      const expected = [
+        { requiredness: "optional", mapping: null, value: null },
+        { requiredness, mapping: null, value: null },
+      ];
+      expect(review(ordinary + duplicate).answers).toMatchObject(expected);
+      expect(review(duplicate + ordinary).answers).toMatchObject([expected[1], expected[0]]);
+    }
+    const unrelated = group("Work authorization", `<div data-condition="other">${phone}</div>`);
+    expect(review(ordinary + unrelated).answers).toMatchObject([
+      { requiredness: "optional", mapping: "phone", value: profile.phone },
+      { requiredness: "unverified", mapping: null, value: null },
+    ]);
+  });
+
   it("counts explicitly labeled native controls for manual review, never as copy suggestions", () => {
     const field = (id: string, label: string, attributes = "required", labelAttributes = "") =>
       `<li class="application-question"><label for="${id}" ${labelAttributes}>${label}</label>` +
@@ -104,11 +156,12 @@ describe("Lever public form discovery", () => {
     const card = "fcdd5f9a-cc55-43de-81da-ead2b56ce9e0";
     const select = (index: number, choices: string) =>
       `<select name="cards[${card}][field${index}]" required><option value="">Select…</option>${choices}</select>`;
+    const yearSelect = select(4, '<option>2025</option><option>2026</option>');
     const body = [
       group("Current company", '<input type="text" name="org" data-qa="org-input" required>'),
       group("University", select(0, '<option>FIRAT ÜNİVERSİTESİ</option><option disabled>Inactive University</option><option>Other</option>')),
       group("Major", select(2, '<option>Computer Engineering</option>')),
-      group("Bachelor’s Graduation Year", select(4, '<option>2025</option><option>2026</option>')),
+      group("Bachelor’s Graduation Year", yearSelect),
       group("University (If Other)", `<input name="cards[${card}][field1]" type="text">`),
       group("Graduation Year", '<input name="another-card-year" required>'),
       group("Work authorization", '<input type="text" name="org" data-qa="org-input" required>'),
@@ -128,6 +181,8 @@ describe("Lever public form discovery", () => {
     ]);
     expect(good).toMatchObject({ ready: 4, requiredOutstanding: 2, unverifiedCount: 1 });
     for (const [markup, expected] of [
+      [body.replace(yearSelect, '<div data-condition="alumni">' + yearSelect + '</div>'),
+        ["Synthetic Lab", null, null, null]],
       [body.replace(">University<", ">University<small>Graduate programs only</small><"),
         ["Synthetic Lab", null, "Computer Engineering", "2025"]],
       [body.replace("Bachelor’s Graduation Year", "Bachelor’s Graduation Year<small>Postgraduate graduates only</small>"),
@@ -140,6 +195,11 @@ describe("Lever public form discovery", () => {
       expect(markup).not.toBe(body);
       expect(answers(markup).answers.slice(0, 4).map(({ value }) => value)).toEqual(expected);
     }
+    const duplicateMajor = group("Major", '<div data-depends-on="degree">' +
+      select(2, '<option>Computer Engineering</option>') + '</div>');
+    expect(answers(body + duplicateMajor).answers.map(({ value }) => value)).toEqual([
+      "Synthetic Lab", "FIRAT ÜNİVERSİTESİ", null, "2025", null, null, null, null,
+    ]);
     expect(answers(body, url, { ...applicant, bachelorUniversity: "Other", bachelorMajor: "Computer Science" }).ready).toBe(2);
     expect(answers(body, url, { ...applicant, bachelorUniversity: "Inactive University", bachelorGraduationYear: "2099" }).ready).toBe(2);
     expect(answers(body.replace("<option>Computer Engineering</option>", "<option>Computer Engineering</option><option>Computer Engineering</option>")).ready).toBe(3);
@@ -200,6 +260,7 @@ describe("Lever public form discovery", () => {
       form.replace(option, option.replace(year, "2020")),
       form.replace("required", 'required aria-required="false"'), graduation + degree.replace("required", "multiple required"),
       graduation + degree.replace("required", 'required data-show-if="other"'),
+      graduation + degree.replace("<select", '<div data-conditional="graduate"><select').replace("</select>", "</select></div>"),
       graduation + degree.replace("required", "hidden required"),
     ]) expect(review(invalid).ready).toBe(0);
   });
