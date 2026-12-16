@@ -43,10 +43,14 @@ export function buildLeverFormReview(questions: readonly LeverFormQuestion[], co
     const expectedYear = question.mapping === "bachelorGraduationYear" && !!contact?.expectedBachelorGraduationYear;
     return { ...question, value, expectedYear };
   });
+  const required = answers.filter((answer) => answer.requiredness === "required");
+  const outstanding = required.filter((answer) => answer.value === null);
   return {
     answers,
     ready: answers.filter((answer) => answer.value !== null).length,
-    requiredOutstanding: answers.filter((answer) => answer.requiredness === "required" && answer.value === null).length,
+    knownRequired: required.length,
+    requiredOutstanding: outstanding.length,
+    nextRequired: outstanding[0] ? { id: outstanding[0].id, label: outstanding[0].label } : null,
     unverifiedCount: answers.filter((answer) => answer.requiredness === "unverified").length,
   };
 }
