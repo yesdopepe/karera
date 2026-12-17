@@ -294,8 +294,8 @@ export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedC
               <span className={styles.welcomeIcon} aria-hidden="true"><KareraMark /></span>
               <div>
                 <h3>What are you working on today?</h3>
-                <p>Tell me the role and where you want to work. I’ll search public listings, then you can pick a supported job for an application preview.</p>
-                <p><Link href={workspaceHref("preferences")} prefetch={false}>Set search preferences</Link> <span>(optional)</span></p>
+                <p>Tell me what kind of job you want. I’ll find openings and help you prepare an application for a job you choose.</p>
+                <p><Link href={workspaceHref("profile")} prefetch={false}>Set up application facts</Link>{" · "}<Link href={workspaceHref("preferences")} prefetch={false}>Set search preferences</Link> <span>(optional)</span></p>
               </div>
             </article>
           )}
