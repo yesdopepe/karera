@@ -778,9 +778,11 @@ try {
     assert.equal((signedIn.html.match(/<main\b/g) ?? []).length, 1, "embedded review shares the workspace landmark");
   }
   const profileReturn = await browserPage("/account/assistant?review=profile&job=6543219870&facts=work", owner.cookie);
-  assert.match(profileReturn.html, /Reopen Greenhouse posting/);
-  assert.match(profileReturn.html, /\/account\/assistant\?review=application&amp;job=6543219870/);
-  assert.match(profileReturn.html, /Review work facts from a CV/);
+  assert.equal(profileReturn.status, 200);
+  // React inserts comment nodes between interpolated text runs in server HTML.
+  const profileMarkup = profileReturn.html.replace(/<!-- -->/g, "");
+  assert.match(profileMarkup, /<a\b[^>]*\shref="\/account\/assistant\?review=application&amp;job=6543219870#career-review"[^>]*>Reopen Greenhouse posting #6543219870<\/a>/);
+  assert.match(profileMarkup, /<details\b[^>]*\sopen=""[^>]*>\s*<summary\b[^>]*>Review work facts from a CV<\/summary>/);
   const embeddedLeads = await browserPage("/account/assistant?review=leads&search=1&keyword=data+engineer&location=remote", owner.cookie);
   assert.match(embeddedLeads.html, /\/account\/assistant\?review=application&amp;job=6543219870/);
   const embeddedOwner = await browserPage("/account/assistant?review=application&job=6543219870", owner.cookie);
