@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { WorkspaceProfileLink } from "./workspace-profile-link";
 import styles from "./greenhouse/greenhouse.module.css";
 
 export function ApplicationReviewFrame({ titleId, navigationLabel, workspace = false, children }: {
@@ -26,9 +27,6 @@ export function ApplicationReviewFrame({ titleId, navigationLabel, workspace = f
 }
 
 export function ReviewProfileLink({ href, workspace, children }: { href: string; workspace?: boolean; children: ReactNode }) {
-  return (
-    <Link href={href} prefetch={false} {...(workspace ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
-      {children}{workspace ? " (new tab)" : ""}
-    </Link>
-  );
+  if (workspace) return <WorkspaceProfileLink work={href === "/account/application-preview/profile/cv"}>{children}</WorkspaceProfileLink>;
+  return <Link href={href} prefetch={false}>{children}</Link>;
 }

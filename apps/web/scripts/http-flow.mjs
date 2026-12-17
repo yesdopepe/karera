@@ -219,7 +219,7 @@ try {
   assert.ok(secondAccount.html.includes(other.email) && !secondAccount.html.includes(owner.email), "second user's account stays isolated");
   const signedInForm = await browserPage("/sign-in", owner.cookie);
   assert.equal(signedInForm.status, 307, "existing session skips the sign-in screen");
-  assert.equal(signedInForm.location, "/account");
+  assert.equal(signedInForm.location, "/account/assistant", "an existing session opens chat directly");
   const reloadedAccount = await browserPage("/account", owner.cookie);
   assert.equal(reloadedAccount.status, 200, "account remains available on reload");
   assert.ok(reloadedAccount.html.includes(owner.email));
@@ -763,7 +763,7 @@ try {
     ["leads&search=1&keyword=data+engineer&location=remote", /Data Engineer \(HTTP fixture\)/],
     ["application&job=6543219870", /Application questions/],
     ["application&board=getmidas&job=5934d4a2-14d7-4056-a336-b470b60df581", /Product Analyst \(Lever HTTP fixture\)/],
-    ["profile", /Approve details for application previews/],
+    ["profile", /Choose what Karera can reuse/],
     ["outreach", /Check official company evidence/],
   ];
   for (const [view, heading] of workspacePanes) {
@@ -777,6 +777,12 @@ try {
     assert.match(signedIn.html, /aria-label="Career conversation"/);
     assert.equal((signedIn.html.match(/<main\b/g) ?? []).length, 1, "embedded review shares the workspace landmark");
   }
+  const profileReturn = await browserPage("/account/assistant?review=profile&job=6543219870&facts=work", owner.cookie);
+  assert.equal(profileReturn.status, 200);
+  // React inserts comment nodes between interpolated text runs in server HTML.
+  const profileMarkup = profileReturn.html.replace(/<!-- -->/g, "");
+  assert.match(profileMarkup, /<a\b[^>]*\shref="\/account\/assistant\?review=application&amp;job=6543219870#career-review"[^>]*>Reopen Greenhouse posting #6543219870<\/a>/);
+  assert.match(profileMarkup, /<details\b[^>]*\sopen=""[^>]*>\s*<summary\b[^>]*>Review work facts from a CV<\/summary>/);
   const embeddedLeads = await browserPage("/account/assistant?review=leads&search=1&keyword=data+engineer&location=remote", owner.cookie);
   assert.match(embeddedLeads.html, /\/account\/assistant\?review=application&amp;job=6543219870/);
   const embeddedOwner = await browserPage("/account/assistant?review=application&job=6543219870", owner.cookie);
