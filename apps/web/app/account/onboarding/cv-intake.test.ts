@@ -69,3 +69,18 @@ describe("CV file intake entry boundary", () => {
     await expect(readCvText(new File([new Uint8Array([0xff, 0])], "resume.txt"))).rejects.toThrow("Could not read selectable text");
   });
 });
+
+describe("tab-separated employment rows", () => {
+  const text = "Experience\nSenior AI Developer\tJan 2024 – Present";
+  it("uses only the ongoing title and stops at section boundaries", () => {
+    const cv = text + "\nML Engineer\t2021–2023\nVolunteering\nWeb Developer\t2023 – Present";
+    expect(suggestFromCv(cv).values).toEqual({ role: "Senior AI Developer" });
+    expect(suggestFromCv(cv + "\nPreferred role: Data Analyst").values).toEqual({ role: "Data Analyst" });
+  });
+
+  it("abstains with conflicting or unknown current positions", () => {
+    expect(suggestFromCv(text + "\nData Engineer\t2022 – Present").values).toEqual({});
+    expect(suggestFromCv("Experience\nPrivate Person\t2023 – Present").values).toEqual({});
+    expect(suggestFromCv("Education\nML Engineer\t2023 – Present").values).toEqual({});
+  });
+});

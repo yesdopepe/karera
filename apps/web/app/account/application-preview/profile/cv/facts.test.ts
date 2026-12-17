@@ -47,3 +47,20 @@ describe("approved experience dry run", () => {
     });
   });
 });
+
+describe("structured resume sections", () => {
+  it("extracts whole recognized terms from skill groups without contact data", () => {
+    const input = [
+      "Work Experience", "Software Developer\tJan 2024 – Present", "SKILLS",
+      "Programming Languages: Java, sample@example.invalid, SQL",
+      "Tools: Docker, java", "Education", "Tools: Kubernetes",
+    ].join("\n");
+    expect(extractCvFactDraft(input).facts).toEqual({
+      role: "Software Developer", skills: "Java, Docker, SQL", project: "",
+    });
+  });
+  it("does not treat unrelated tool mentions as skills or override explicit entries", () => {
+    expect(extractCvFactDraft("Summary\nTools: Java").facts).toEqual(blankCvFacts);
+    expect(extractCvFactDraft("Skills: Java\nTechnical skills\nTools: Docker").facts.skills).toBe("Java");
+  });
+});

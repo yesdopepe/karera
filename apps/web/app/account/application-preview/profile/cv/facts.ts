@@ -1,3 +1,4 @@
+import { currentEmploymentTitle } from "../../../onboarding/cv-intake";
 import { z } from "zod";
 
 export const cvTextLimit = 16_000;
@@ -47,6 +48,36 @@ function labelKey(label: string): CvFactKey | undefined {
   return Object.hasOwn(labels, normalized) ? labels[normalized] : undefined;
 }
 
+// Keep whole, recognized skills only. Prioritize breadth across categories
+// when the source section is longer than the review field.
+const skillNames = new Set([
+  "python", "javascript", "typescript", "c", "c++", "java", "go", "rust", "sql", "react", "react.js",
+  "next.js", "node.js", "fastapi", "django", "flask", "pandas", "numpy", "matplotlib", "scikit-learn",
+  "transformers", "pytorch", "tensorflow", "langchain", "rag", "postgresql", "mongodb", "mysql",
+  "redis", "docker", "kubernetes", "aws", "azure", "git", "linux", "jupyter notebook", "mcp",
+]);
+
+function groupedSkills(text: string) {
+  const groups: string[][] = [];
+  let active = false;
+  for (const line of text.split(/\r?\n/)) {
+    if (/^\s*(?:technical )?skills\s*:?\s*$/i.test(line)) { active = true; continue; }
+    if (!active || !line.trim()) continue;
+    const match = /^\s*(?:programming(?: & web)?|programming languages|ai, data science & ml|databases(?: & infrastructure)?|tools(?: & frameworks)?|frameworks|cloud|libraries)\s*:\s*(.+)$/i.exec(line);
+    if (!match) { active = false; continue; }
+    groups.push(match[1].split(/[,;]/).map(v => v.trim()).filter(v => skillNames.has(v.toLowerCase())));
+  }
+  const result = new Map<string, string>();
+  for (let i = 0; i < Math.max(0, ...groups.map(group => group.length)); i++) {
+    for (const group of groups) {
+      const skill = group[i];
+      if (!skill || result.has(skill.toLowerCase())) continue;
+      if ([...result.values(), skill].join(", ").length <= cvFactFields.skills.limit) result.set(skill.toLowerCase(), skill);
+    }
+  }
+  return [...result.values()].join(", ");
+}
+
 export function extractCvFactDraft(text: string): { facts: CvFactDraft; ambiguous: CvFactKey[] } {
   const facts = { ...blankCvFacts };
   const accepted = { role: new Set<string>(), skills: new Set<string>(), project: new Set<string>() };
@@ -57,6 +88,12 @@ export function extractCvFactDraft(text: string): { facts: CvFactDraft; ambiguou
     if (!key) continue;
     const result = factString(key).safeParse(match[2]);
     if (result.success && result.data) accepted[key].add(result.data);
+  }
+  if (text.length <= cvTextLimit) {
+    const role = currentEmploymentTitle(text);
+    if (!accepted.role.size && role) accepted.role.add(role);
+    const skills = groupedSkills(text);
+    if (!accepted.skills.size && skills && factString("skills").safeParse(skills).success) accepted.skills.add(skills);
   }
   const ambiguous: CvFactKey[] = [];
   for (const key of cvFactKeys) {
@@ -80,3 +117,4 @@ export function experienceDryRun(approved: ApprovedCvFacts | null): ExperienceDr
   ].filter(Boolean).join(" ");
   return { answer, sources: cvFactKeys.flatMap((key) => facts[key] ? [{ label: cvFactFields[key].label, value: facts[key] }] : []) };
 }
+
