@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { AccountTools } from "../account-tools";
 import { ApplicationProfileWorkspace } from "../application-preview/profile/workspace";
 import { GreenhouseReview } from "../application-preview/greenhouse/review";
 import { LeverReview } from "../application-preview/lever/review";
@@ -23,6 +24,13 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
   if (!session) redirect("/sign-in");
 
   const review = params.review;
+  if (review === "account") {
+    return (
+      <section id="career-review" className={styles.accountPane} tabIndex={-1} aria-labelledby="account-heading">
+        <AccountTools email={session.user.email} embedded />
+      </section>
+    );
+  }
   const selection = selectedApplication(params);
   const application = review === "application";
   const applicationReview = selection?.provider === "Greenhouse"
