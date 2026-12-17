@@ -80,6 +80,30 @@ def run(browser, palette, width, height):
     capture(page, width, palette, "empty-account")
     close_rail()
 
+    find_jobs = thread.get_by_role("button", name="Find jobs", exact=True)
+    setup_link = thread.get_by_role("link", name="Set up application facts")
+    start_over = page.get_by_role("button", name="Start over", exact=True)
+    expect(find_jobs).to_have_count(1)
+    expect(setup_link).to_have_attribute("href", "/account/assistant?review=profile#career-review")
+    expect(start_over).to_have_count(0)
+    expect(saved).to_have_count(0)
+    expect(composer).to_be_editable()
+    capture(page, width, palette, "empty-chat")
+    setup_link.press("Enter")
+    expect(page.locator("#career-review").get_by_role("heading", name="Choose what Karera can reuse")).to_be_visible()
+    page.get_by_role("link", name="Back to conversation").press("Enter")
+    expect(find_jobs).to_be_visible()
+    find_jobs.press("Enter")
+    expect(thread.get_by_text("Find job leads", exact=True)).to_be_visible()
+    expect(start_over).to_be_enabled()
+    expect(composer).to_be_focused()
+    start_over.press("Enter")
+    expect(find_jobs).to_be_enabled()
+    expect(start_over).to_have_count(0)
+    expect(saved).to_have_count(0)
+    expect(composer).to_be_focused()
+    assert saved_api == []
+
     sent = "Show me the workflow. Fixture " + uuid4().hex
     draft = "Unsent fixture " + uuid4().hex
     composer.fill(sent)

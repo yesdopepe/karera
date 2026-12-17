@@ -61,6 +61,11 @@
 .welcomeIcon svg, .assistant .speaker svg { width: 16px; height: 16px; }
 .welcome h3 { margin: 0; font-size: clamp(1.2rem, 3vw, 1.68rem); letter-spacing: -.04em; line-height: 1.24; }
 .welcome p { margin: .35rem 0 0; color: var(--kc-sub); max-width: 50ch; font-size: .9rem; }
+.welcomeActions { display: flex; flex-wrap: wrap; gap: .3rem .72rem; align-items: center; margin-top: .75rem; font-size: .86rem; color: var(--kc-sub); }
+.welcomeFindJobs { min-height: 44px; padding: .45rem .85rem; border: 1px solid var(--kc-accent); border-radius: .55rem; background: var(--kc-accent); color: var(--kc-primary-ink); font: inherit; font-weight: 680; cursor: pointer; }
+.welcomeFindJobs:enabled:hover { background: var(--kc-primary-hover); }
+.welcomeFindJobs:disabled { color: var(--kc-disabled-ink); background: var(--kc-disabled); border-color: var(--kc-edge); }
+.welcomeActions a { display: inline-flex; align-items: center; min-height: 44px; }
 .exchange { display: grid; justify-items: start; margin-bottom: 18px; scroll-margin-top: 10px; }
 .exchange:target { outline: 2px solid var(--kc-focus); outline-offset: 3px; }
 .assistant, .user { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.55; }
@@ -81,8 +86,6 @@
 .suggestions button, .subtleButton { border: 1px solid var(--kc-edge); border-radius: .55rem; background: var(--kc-paper); color: var(--kc-accent); min-height: 34px; padding: .37rem .61rem; font: inherit; font-size: .8rem; font-weight: 650; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
 .suggestions button:enabled:hover, .subtleButton:enabled:hover { background: var(--kc-hover); }
 .suggestions button:disabled, .subtleButton:disabled { color: var(--kc-disabled-ink); background: var(--kc-field); }
-.starters button { display: flex; flex-direction: column; justify-content: center; gap: 1px; }
-.starterNote { color: var(--kc-sub); font-size: .71rem; font-weight: 500; }
 .searchActions details, .activity, .taskDisclosure { margin-top: 8px; border-block-start: 1px solid var(--kc-edge); padding-top: 7px; }
 .searchActions summary, .activity summary, .taskDisclosure summary { cursor: pointer; color: var(--kc-accent); font-size: .82rem; font-weight: 650; }
 .searchActions details p, .activityList p { margin: .25rem 0; color: var(--kc-sub); font-size: .79rem; }
@@ -174,3 +177,15 @@
 .savedThreadButton[aria-disabled="false"]:hover { background: var(--kc-hover); }
 .savedThreadButton:focus-visible { outline: 2px solid var(--kc-focus); outline-offset: -2px; }
 .savedThread .savedThreadNotice { color: var(--kc-accent); }
+
+.compose .attachCvButton { background: transparent; color: var(--kc-accent); }
+.compose .attachCvButton:enabled:hover { background: var(--kc-hover); }
+.compose .attachCvButton:disabled { color: var(--kc-disabled-ink); }
+.chatCvHost { min-inline-size: 0; overflow-wrap: anywhere; scroll-margin-block: .6rem; margin-block: .55rem .85rem; }
+.chatCvIntake { border: 1px solid var(--kc-edge); background: var(--kc-field); border-radius: .65rem; padding: .75rem; }
+.chatCvIntake :is(h3,h4) { margin: 0; }
+.chatCvIntake p { margin: .35rem 0; }
+.chatCvIntake button { min-height: 44px; }
+.chatCvFacts { margin-block-start: .8rem; border-block-start: 1px solid var(--kc-edge); padding-block-start: .65rem; }
+.chatCvFacts blockquote { border-inline-start: 2px solid var(--kc-edge); margin: .4rem 0; padding-inline-start: .55rem; }
+.composeAttachment { width: fit-content; max-width: 100%; margin: 0 0 .4rem .42rem; border: 1px solid var(--kc-edge); border-radius: .45rem; padding: .2rem .45rem; background: var(--kc-field); color: var(--kc-sub); font-size: .76rem; }

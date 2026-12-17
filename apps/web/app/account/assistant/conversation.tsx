@@ -25,23 +25,20 @@ import { SavedChatRailContext } from "./chat-shell";
 import { JobMatches } from "./job-matches";
 import { KareraMark } from "./karera-mark";
 import { describeReview } from "./review-action";
-import { exampleSearch, searchActions } from "./search-actions";
+import { searchActions } from "./search-actions";
 import { assistantWorkspaceHref, workspaceHref } from "./workspace-href";
+import { cvFileAccept, readCvText } from "../onboarding/cv-intake";
+import { ChatCvIntake } from "./chat-cv-intake";
 
-const starters = ["Find job leads", exampleSearch, "Prepare an application", "Draft outreach", "Check my profile"];
+type Attachment = { state: "reading" | "error"; revision: number } |
+  { state: "ready"; revision: number; text: string };
 
-const starterNotes: Record<string, string> = {
-  "Find job leads": "Pick a role and location",
-  [exampleSearch]: "Try a one-step search",
-  "Prepare an application": "Open the review workspace",
-  "Draft outreach": "Review or edit a draft",
-};
-
-export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedChat, canRunTasks = false }: {
+export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedChat, canRunTasks = false, canAttachCv = false }: {
   externalProvider: ProviderName | null;
   canSaveChat: boolean;
   initiallyHasSavedChat: boolean;
   canRunTasks?: boolean;
+  canAttachCv?: boolean;
 }) {
   const rail = useContext(SavedChatRailContext);
   const router = useRouter();
@@ -63,9 +60,41 @@ export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedC
   const inFlight = useRef(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const messages = useRef<HTMLDivElement>(null);
+  const upload = useRef<HTMLInputElement>(null);
+  const attachmentTrigger = useRef<HTMLButtonElement>(null);
+  const attachmentStatus = useRef<HTMLDivElement>(null);
+  const attachmentRevision = useRef(0);
+  const [attachment, setAttachment] = useState<Attachment | null>(null);
+
+  useEffect(() => () => { attachmentRevision.current++; }, []);
+
+  useEffect(() => {
+    if (attachment && (document.activeElement === attachmentTrigger.current || document.activeElement === document.body)) {
+      attachmentStatus.current?.focus();
+    }
+  }, [attachment]);
+
+  async function addAttachment(file: File) {
+    const revision = ++attachmentRevision.current;
+    setAttachment({ state: "reading", revision });
+    try {
+      const text = await readCvText(file);
+      if (revision === attachmentRevision.current) setAttachment({ state: "ready", revision, text });
+    } catch {
+      if (revision === attachmentRevision.current) setAttachment({ state: "error", revision });
+    }
+  }
+
+  function removeAttachment() {
+    attachmentRevision.current++;
+    setAttachment(null);
+  }
   const lastReply = exchanges.at(-1)?.assistant;
   const search = searchActions(lastReply);
-  const suggestions = search?.other ?? lastReply?.suggestions ?? starters;
+  const suggestions = search?.other ?? lastReply?.suggestions ?? [];
+  const hasChatText = Boolean(exchanges.length || draft || pending);
+  const hasThreadWork = hasChatText || Boolean(attachment);
+  const canManageSavedCopy = canSaveChat && (hasChatText || Boolean(savedRevision) || Boolean(saveNotice));
   const reachedLimit = exchanges.length >= ASSISTANT_MAX_TURNS;
   const activity = exchanges.flatMap(({ assistant }, index) => {
     if (!assistant.handoff) return [];
@@ -144,8 +173,7 @@ export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedC
     return (
       <button type="button" key={message} aria-label={label} aria-describedby="career-provider-disclosure"
         disabled={Boolean(pending) || storageBusy || Boolean(draft.trim())} onClick={() => void submit(message)}>
-        <span>{label}</span>
-        {!lastReply && starterNotes[message] && <span className={styles.starterNote}>{starterNotes[message]}</span>}
+        {label}
       </button>
     );
   }
@@ -158,6 +186,7 @@ export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedC
   function clear() {
     if (inFlight.current) return;
     setExchanges([]);
+    removeAttachment();
     setDraft("");
     setError("");
     setConfirmDelete(false);
@@ -183,7 +212,7 @@ export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedC
   async function manageSavedCopy(action: "save" | "resume" | "delete") {
     if (!canSaveChat || inFlight.current) return;
     if (action === "save" && (!exchanges.length || draft.trim())) return;
-    if (action === "resume" && (!hasSavedChat || exchanges.length || draft.trim())) return;
+    if (action === "resume" && (!hasSavedChat || exchanges.length || draft.trim() || attachment)) return;
     if (action === "delete" && (!confirmDelete || !savedRevision)) return;
 
     inFlight.current = true;
@@ -240,7 +269,7 @@ export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedC
     }
   }
 
-  const resumeBlocked = Boolean(pending) || storageBusy || Boolean(exchanges.length) || Boolean(draft.trim());
+  const resumeBlocked = Boolean(pending) || storageBusy || Boolean(exchanges.length) || Boolean(draft.trim()) || Boolean(attachment);
 
   return (
     <div className={styles.workspace}>
@@ -265,10 +294,10 @@ export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedC
       <section className={styles.card} aria-label="Career conversation">
         <div className={styles.toolbar}>
           <span className={styles.conversationLabel}>Conversation</span>
-          <button type="button" className={styles.subtleButton} disabled={Boolean(pending) || storageBusy || (!exchanges.length && !draft)} onClick={clear}>Start over</button>
+          {hasThreadWork && <button type="button" className={styles.subtleButton} disabled={Boolean(pending) || storageBusy} onClick={clear}>Start over</button>}
         </div>
         <ActiveApplicationCard />
-        {canSaveChat && <details className={styles.storage}>
+        {canManageSavedCopy && <details className={styles.storage}>
           <summary>Saved chat</summary>
           <div className={styles.storageControls} aria-label="Saved chat controls">
             <button type="button" className={styles.subtleButton} disabled={Boolean(pending) || storageBusy || !exchanges.length || Boolean(draft.trim())} onClick={() => void manageSavedCopy("save")}>
@@ -295,7 +324,15 @@ export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedC
               <div>
                 <h3>What are you working on today?</h3>
                 <p>Tell me what kind of job you want. I’ll find openings and help you prepare an application for a job you choose.</p>
-                <p><Link href={workspaceHref("profile")} prefetch={false}>Set up application facts</Link>{" · "}<Link href={workspaceHref("preferences")} prefetch={false}>Set search preferences</Link> <span>(optional)</span></p>
+                <div className={styles.welcomeActions}>
+                  <button type="button" className={styles.welcomeFindJobs} aria-describedby="career-provider-disclosure"
+                    disabled={storageBusy || Boolean(draft.trim())} onClick={() => {
+                      // The clicked starter disappears while the request runs.
+                      input.current?.focus({ preventScroll: true });
+                      void submit("Find job leads");
+                    }}>Find jobs</button>
+                  <span><Link href={workspaceHref("profile")} prefetch={false}>Set up application facts</Link> (optional)</span>
+                </div>
               </div>
             </article>
           )}
@@ -353,8 +390,8 @@ export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedC
         )}
         {!reachedLimit && suggestions.length > 0 && (
           <div className={styles.suggestionBlock}>
-            <p className={styles.cardKicker}>{lastReply ? "Suggested replies" : "Quick start"}</p>
-            <div className={`${styles.suggestions} ${!lastReply ? styles.starters : ""}`} aria-label="Suggested messages">
+            <p className={styles.cardKicker}>Suggested replies</p>
+            <div className={styles.suggestions} aria-label="Suggested messages">
               {suggestions.map((message) => suggestionButton(message))}
             </div>
           </div>
@@ -368,6 +405,15 @@ export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedC
               </li>)}
             </ol>
           </details>}
+          {attachment && <div ref={attachmentStatus} tabIndex={-1} className={`${styles.assistant} ${styles.chatCvHost}`}>
+            <span className={styles.speaker} aria-hidden="true"><KareraMark /></span>
+            {attachment.state === "ready" ? <ChatCvIntake key={attachment.revision} text={attachment.text} onRemove={() => {
+              removeAttachment();
+              attachmentTrigger.current?.focus({ preventScroll: true });
+            }} /> : attachment.state === "reading"
+              ? <p role="status">Reading your CV in this tab…</p>
+              : <p role="alert">Couldn’t read this CV. Try an unlocked DOCX, a text-based PDF, or a TXT file.</p>}
+          </div>}
           <div className={styles.utilityActions} aria-label="Chat actions">
             <PendingReviews canRunTasks={canRunTasks} requestKey={reviewRequestKey} />
             <CampaignPlanner requestKey={campaignRequestKey} />
@@ -384,7 +430,20 @@ export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedC
               <label htmlFor="career-message">Your message</label>
               <span aria-hidden="true">{draft.length} / {ASSISTANT_MAX_MESSAGE_LENGTH}</span>
             </div>
+            {attachment?.state === "ready" && <p className={styles.composeAttachment}>CV attached in this tab</p>}
             <div className={styles.composeRow}>
+              {canAttachCv && <>
+                <input ref={upload} hidden type="file" accept={cvFileAccept} onChange={event => {
+                  const file = event.currentTarget.files?.[0];
+                  event.currentTarget.value = "";
+                  if (file) void addAttachment(file);
+                }} />
+                <button ref={attachmentTrigger} type="button" className={styles.attachCvButton}
+                  aria-label={attachment ? "Replace attached CV" : "Attach a CV"} disabled={storageBusy}
+                  onClick={() => upload.current?.click()}>
+                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>
+                </button>
+              </>}
               <textarea
                 id="career-message"
                 ref={input}
