@@ -219,7 +219,7 @@ try {
   assert.ok(secondAccount.html.includes(other.email) && !secondAccount.html.includes(owner.email), "second user's account stays isolated");
   const signedInForm = await browserPage("/sign-in", owner.cookie);
   assert.equal(signedInForm.status, 307, "existing session skips the sign-in screen");
-  assert.equal(signedInForm.location, "/account");
+  assert.equal(signedInForm.location, "/account/assistant", "an existing session opens chat directly");
   const reloadedAccount = await browserPage("/account", owner.cookie);
   assert.equal(reloadedAccount.status, 200, "account remains available on reload");
   assert.ok(reloadedAccount.html.includes(owner.email));
