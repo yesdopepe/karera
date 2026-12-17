@@ -3,54 +3,27 @@
 import { useActionState, useState } from "react";
 
 import styles from "../../greenhouse/greenhouse.module.css";
+import { CvAiExtractionReview } from "./ai-extraction-review";
 import { approveCvFacts, type CvActionState } from "./actions";
-import { blankCvFacts, cvFactFields, cvFactKeys, cvTextLimit, extractCvFactDraft, type CvFactDraft } from "./facts";
+import { blankCvFacts, cvFactFields, cvFactKeys, type CvFactDraft } from "./facts";
 
 const initial: CvActionState = { status: "idle", message: "" };
 
-export function CvReview({ saved }: { saved: CvFactDraft | null }) {
-  const [raw, setRaw] = useState("");
+export function CvReview({ saved, embedded = false }: { saved: CvFactDraft | null; embedded?: boolean }) {
   const [review, setReview] = useState<CvFactDraft>(saved ?? blankCvFacts);
   const [approved, setApproved] = useState(false);
-  const [scanMessage, setScanMessage] = useState("");
-  const [state, action, pending] = useActionState(approveCvFacts, initial);
-
-  function extract() {
-    const { facts, ambiguous } = extractCvFactDraft(raw);
-    setReview(facts);
-    setRaw("");
+  const [showSaveResult, setShowSaveResult] = useState(false);
+  const [state, action, pending] = useActionState(approveCvFacts.bind(null, embedded), initial);
+  function stage(field: keyof CvFactDraft, value: string) {
+    setReview(current => ({ ...current, [field]: value }));
     setApproved(false);
-    const count = cvFactKeys.filter((key) => facts[key]).length;
-    setScanMessage(count
-      ? `${count} possible ${count === 1 ? "fact" : "facts"} found. Review and edit below before approving.${ambiguous.length ? " Conflicting repeated labels were left blank." : ""}`
-      : "No unambiguous labelled entries found. Enter your work facts below, or try a shorter labelled excerpt.");
+    setShowSaveResult(false);
   }
 
   return (
     <>
-      <section className={styles.details} aria-labelledby="cv-paste-heading">
-        <h2 id="cv-paste-heading">1. Paste a CV excerpt</h2>
-        <p id="cv-paste-help">This runs only in this browser tab. Use lines such as <code>Role: Data Analyst</code>, <code>Skills: SQL, Python</code> and <code>Project: Built a sample dashboard</code>. Unclear or unlabeled lines are omitted. You can also skip this step and enter facts yourself.</p>
-        <label className={styles.detailsLabel}>
-          CV text (stays in this tab)
-          <textarea
-            aria-describedby="cv-paste-help"
-            autoComplete="off"
-            maxLength={cvTextLimit}
-            onChange={(event) => setRaw(event.target.value)}
-            rows={6}
-            spellCheck={false}
-            value={raw}
-          />
-        </label>
-        <button className={styles.clear} type="button" disabled={pending || !raw.trim()} onClick={extract}>Extract possible facts</button>
-        {scanMessage && <p role="status">{scanMessage}</p>}
-      </section>
-      {/*
-        The pasted textarea lives outside this form, has no name, and is cleared
-        after extraction. Only the three reviewed field values and opt-in submit.
-      */}
-      <form className={styles.details} action={action} aria-labelledby="cv-review-heading">
+      <CvAiExtractionReview disabled={pending} current={review} onSelect={stage} />
+      <form className={styles.details} action={action} aria-labelledby="cv-review-heading" onSubmit={() => setShowSaveResult(true)}>
         <h2 id="cv-review-heading">2. Review the facts to reuse</h2>
         <p id="cv-review-help">Correct or remove anything you don’t want saved. Keep only work facts. Do not enter contact details, identity numbers, or sensitive information.</p>
         <fieldset className={styles.plainFieldset} disabled={pending}>
@@ -69,6 +42,7 @@ export function CvReview({ saved }: { saved: CvFactDraft | null }) {
                     const value = event.target.value;
                     setReview((current) => ({ ...current, [key]: value }));
                     setApproved(false);
+                    setShowSaveResult(false);
                   }}
                 />
               </label>
@@ -79,7 +53,7 @@ export function CvReview({ saved }: { saved: CvFactDraft | null }) {
           </p>
           <button className={styles.clear} type="submit">{pending ? "Saving…" : "Approve and save work facts"}</button>
         </fieldset>
-        {state.message && <p role="alert">{state.message}</p>}
+        {showSaveResult && !pending && state.message && <p role={state.status === "saved" ? "status" : "alert"}>{state.message}</p>}
       </form>
     </>
   );

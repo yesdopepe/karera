@@ -23,7 +23,7 @@ const owner = "fixture-owner";
 const project = "Built a dashboard for community garden scheduling.";
 const question = "Describe a project you built.";
 const sensitive = "Do you require visa sponsorship for this role?";
-const work = { facts: { project, skills: "TypeScript" } };
+const work = { approvedAt: "2026-12-17T00:00:00Z", facts: { project, skills: "TypeScript" } };
 const plan = { steps: [{ index: 0, fields: ["project"] }] };
 const selection = { drafts: [{ index: 0, sources: ["project"] }] };
 const initial = { message: "", drafts: [] };
@@ -102,14 +102,14 @@ it("skips unsupported questions and makes no model call without approved facts",
   expect(ContextualReview({ ownerId: owner, labels: [sensitive] })).toBeNull();
   f.work.mockResolvedValue(null);
   expect(await panel().prepare(initial, form("once"))).toMatchObject({
-    drafts: [], message: expect.stringContaining("Approve work or education facts"),
+    drafts: [], clarificationAvailable: true, message: expect.stringContaining("Approve work or education facts"),
   });
   expect(f.claim).not.toHaveBeenCalled();
   expect(f.send).not.toHaveBeenCalled();
 });
 
 it("stops before the second call if approved facts were withdrawn", async () => {
-  f.work.mockResolvedValueOnce(work).mockResolvedValueOnce(work).mockResolvedValueOnce(null);
+  f.work.mockResolvedValueOnce(work).mockResolvedValueOnce(work).mockResolvedValueOnce(work).mockResolvedValueOnce(null);
   f.send.mockResolvedValueOnce(completion(plan));
   expect(await panel().prepare(initial, form("once"))).toEqual(unavailable);
   expect(f.claim).toHaveBeenCalledTimes(1);
@@ -117,7 +117,7 @@ it("stops before the second call if approved facts were withdrawn", async () => 
 });
 
 it("discards returned drafts when the approved facts change during the second call", async () => {
-  f.work.mockResolvedValueOnce(work).mockResolvedValueOnce(work).mockResolvedValueOnce(work).mockResolvedValueOnce(null);
+  f.work.mockResolvedValueOnce(work).mockResolvedValueOnce(work).mockResolvedValueOnce(work).mockResolvedValueOnce(work).mockResolvedValueOnce(work).mockResolvedValueOnce(null);
   f.send.mockResolvedValueOnce(completion(plan)).mockResolvedValueOnce(completion(selection));
   expect(await panel().prepare(initial, form("once"))).toEqual(unavailable);
   expect(f.send).toHaveBeenCalledTimes(2);
@@ -128,4 +128,21 @@ it("reports provider failure without drafts or a second attempt", async () => {
   expect(await panel().prepare(initial, form("once"))).toEqual(unavailable);
   expect(f.claim).toHaveBeenCalledTimes(1);
   expect(f.send).toHaveBeenCalledTimes(1);
+});
+
+
+it("withholds evidence when approval changes during quota admission", async () => {
+  f.claim.mockResolvedValueOnce(true).mockImplementationOnce(async () => {
+    f.work.mockResolvedValue({ ...work, approvedAt: "2026-12-17T01:00:00Z" });
+    return true;
+  });
+  f.send.mockResolvedValueOnce(completion(plan));
+  expect(await panel().prepare(initial, form("once"))).toEqual(unavailable);
+  expect(f.claim).toHaveBeenCalledTimes(2);
+  expect(f.send).toHaveBeenCalledTimes(1);
+});
+
+it("asks only after a valid no-evidence response, not a provider failure", async () => {
+  f.send.mockResolvedValueOnce(completion(plan)).mockResolvedValueOnce(completion({ drafts: [] }));
+  expect(await panel().prepare(initial, form("once"))).toMatchObject({ drafts: [], clarificationAvailable: true });
 });

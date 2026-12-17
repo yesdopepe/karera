@@ -116,6 +116,22 @@ def run(browser, palette, width, height):
     text_group = guide.get_by_role("group", name="What is your primary programming language and/or framework?")
     expect(text_group).to_be_focused()
     guide.get_by_role("textbox", name="Your answer").fill(SYNTHETIC_ANSWER)
+    scoped_url = page.url
+    pause_requests = len(requests)
+    card.get_by_role("button", name="Pause review").press("Enter")
+    expect(initial_heading).to_be_focused()
+    expect(card.get_by_text("Review paused in this tab.", exact=False)).to_be_visible()
+    expect(text_group).to_have_count(0)
+    expect(card.locator("[data-application-draft-slot]")).to_have_count(0)
+    expect(composer).to_have_value("Unsent fixture note")
+    expect(composer).to_be_editable()
+    capture(page, width, palette, "greenhouse-paused")
+    card.get_by_role("button", name="Continue application").press("Enter")
+    expect(text_group).to_be_visible()
+    expect(card.locator("[data-application-draft-slot]")).to_have_count(1)
+    expect(text_group.get_by_role("textbox")).to_have_value(SYNTHETIC_ANSWER)
+    assert page.url == scoped_url
+    assert not requests[pause_requests:], "Pause/resume is the same mounted review, with no network"
     confirm.press("Enter")
     expect(guide.get_by_role("group", name=NEXT_QUESTION)).to_be_focused()
     guide.get_by_role("button", name="Skip for now").press("Enter")
@@ -224,6 +240,15 @@ def run(browser, palette, width, height):
     expect(review.get_by_role("link", name="Open official Lever form")).to_have_attribute(
         "href", "https://jobs.lever.co/getmidas/5934d4a2-14d7-4056-a336-b470b60df581/apply")
     expect(review.get_by_text(SYNTHETIC_ANSWER, exact=False)).to_have_count(0)
+    lever_url = page.url
+    review.get_by_role("button", name="Pause review").press("Enter")
+    expect(heading).to_be_focused()
+    expect(lever.get_by_text("Next required on Lever:", exact=False)).to_have_count(0)
+    expect(lever.get_by_text("Review paused in this tab.", exact=False)).to_be_visible()
+    lever.get_by_role("button", name="Continue application").press("Enter")
+    expect(lever.get_by_text("Next required on Lever:", exact=False)).to_be_visible()
+    assert page.url == lever_url
+    lever.get_by_role("button", name="Full review").press("Enter")
     review.get_by_role("button", name="Back to summary").press("Enter")
     expect(heading).to_be_focused()
     lever.get_by_role("link", name="Back to job results").click()

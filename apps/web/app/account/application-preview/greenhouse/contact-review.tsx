@@ -87,7 +87,7 @@ export function ContactReview({ questions, approvedContact, approvedWork, offici
           <p>Only published questions are shown. Conditional requirements on the employer’s form may differ.</p>
           <RecheckQuestions workspace={workspace} />
         </div>
-        <ContextualReview ownerId={ownerId} labels={questions.filter(q =>
+        <ContextualReview ownerId={ownerId} jobTitle={activeJob?.title} labels={questions.filter(q =>
           !q.suggest && !q.requirementUnverified && !q.applicantPrompt && projects.get(q.id)?.state !== "draft" &&
           q.controls?.length === 1 && ["text", "long text"].includes(q.controls[0].kind)
         ).map(q => q.label)} />

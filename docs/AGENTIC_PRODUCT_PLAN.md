@@ -54,3 +54,28 @@ Use one schema for the provider response and server validation. Allow the server
 Use the [LangGraph separation of short-term task state and long-term memory](https://docs.langchain.com/oss/javascript/langgraph/add-memory): store task/posting/next question and approved fact references in task state, not the raw CV. For later application answering fetch only active approved facts useful to the question and keep citations; ask when evidence is weak. Explicitly authorize any separate model egress for the application task. No vector database is needed for the first small profile; prove retrieval quality before adding one.
 
 **Evaluation gate:** Freeze synthetic CVs and gold claims across English/Turkish, unlabelled work history, multiple roles/projects, conflicting dates, and missing outcomes. Score supported fact precision and recall by category, unsupported fact count, provenance match rate, abstention, cost and latency separately. Seed instruction-like text into a synthetic CV and ensure it remains source text, never an instruction. Verify no facts persist without approval and revoked facts never reach later drafts. Compare the legacy parser against one structured extraction call on the same examples, without conflating this experiment with the historical ATS score.
+
+### Chat-first application increment
+
+- **Information shown before action:** The exact posting stays in the conversation.
+  Draft answers are clearly separate from applicant-confirmed answers; an
+  unsupported question is shown as needing the applicant’s answer. The official
+  handoff opens only an already-validated public posting/form link. Karera does
+  not write to that form, upload a résumé, or claim a submission receipt.
+- **CV evidence:** An explicit, one-request consent sends only the displayed
+  professional excerpt to Together. Local PDF/DOCX/TXT reading extracts characters,
+  not facts. Returned facts carry exact source quotes and stay pending review.
+  Users can stage selected values in the existing work-facts approval form.
+  This compatibility step saves only explicitly approved legacy values; it does
+  **not** persist the structured proposal, link it to the saved original, or
+  authorize future CV sharing. The multi-record memory approval store is separate.
+- **Interaction references:** [GOV.UK Check answers](https://design-system.service.gov.uk/patterns/check-answers/)
+  informed review before the final action; [Microsoft HAX](https://www.microsoft.com/en-us/haxtoolkit/guideline/make-clear-why-the-system-did-what-it-did/)
+  informed the source next to an answer. Reuse Karera’s existing chat/card system
+  instead of introducing a wizard. No new dependencies. Figma parity for the
+  combined sourced-CV-to-draft journey is not yet verified.
+- **Verification boundary:** The disposable browser story in
+  `evaluation/ui/chat-application-flow.py` uses a model-transport fixture and a
+  published-question fixture; it rejects external browser traffic. It is not a
+  live-model quality result or an application receipt. Confirm a protected
+  deployment independently before claiming the workflow is live.

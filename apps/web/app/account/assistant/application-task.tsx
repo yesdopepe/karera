@@ -206,7 +206,7 @@ export function ApplicationTask({ className }: { className?: string }) {
           <div className={styles.result}>
             <p><strong>{task.review.title}</strong></p>
             <p>{task.review.preparedCount} answer(s) prepared. {task.review.outstandingRequired.length} confirmed required question(s) still need review.</p>
-            <Link className={styles.reviewAction} href={assistantWorkspaceHref(`/account/application-preview/greenhouse/${task.review.jobId}`)}
+            <Link className={styles.reviewAction} href={assistantWorkspaceHref(`/account/application-preview/greenhouse/${task.review.jobId}`, { inlineApplication: true })}
               prefetch={false}>Review application answers</Link>
             {(task.review.projectDraftCountAtPreparation ?? 0) > 0 && <p>
               At preparation, Karera also found {task.review.projectDraftCountAtPreparation} project {task.review.projectDraftCountAtPreparation === 1 ? "draft" : "drafts"} for review.
