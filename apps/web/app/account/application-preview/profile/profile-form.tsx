@@ -64,7 +64,7 @@ export function ProfileForm({ approvedContact, allowExpectedYear }: { approvedCo
 
       <details className={styles.group} open={hasWork}>
         <summary>Work and links</summary>
-        <p className={styles.hint} id={description.work}>Use current facts, not desired locations or employers. Leave employer blank if you don’t have one. Use public HTTPS links without tracking parameters.</p>
+        <p className={styles.hint} id={description.work}>Use current facts, not desired locations or employers. Greenhouse previews can match USA, UK or UAE to a full country name when only one option matches. Leave employer blank if you don’t have one. Use public HTTPS links without tracking parameters.</p>
         <div className={styles.fields}>{fields(work, description.work)}</div>
       </details>
 
