@@ -17,14 +17,18 @@ export function workspaceHref(view: WorkspaceView, fields: Record<string, string
   return `/account/assistant?review=${view}${extra ? "&" + extra : ""}#career-review`;
 }
 
-export function leadWorkspaceHref(params: WorkspaceParams) {
-  if (params.search !== "1") return workspaceHref("leads");
+export function leadSearchFields(params: WorkspaceParams): Record<string, string> {
+  if (params.search !== "1") return {};
   const fields: Record<string, string> = { search: "1" };
   for (const key of ["keyword", "location"] as const) {
     const value = params[key];
     if (typeof value === "string" && value.trim()) fields[key] = value.slice(0, 100).trim();
   }
-  return workspaceHref("leads", fields);
+  return fields;
+}
+
+export function leadWorkspaceHref(params: WorkspaceParams) {
+  return workspaceHref("leads", leadSearchFields(params));
 }
 
 export function assistantWorkspaceHref(href: string, { inlineApplication = false } = {}) {

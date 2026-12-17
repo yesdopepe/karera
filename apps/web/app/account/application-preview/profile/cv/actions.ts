@@ -8,15 +8,17 @@ import { getServerSession } from "@/server/auth/session";
 import { approvedCvFactsSchema } from "./facts";
 import { removeApprovedCvFacts, writeApprovedCvFacts } from "./persistence";
 
-export type CvActionState = { status: "idle" | "error"; message: string };
+export type CvActionState = { status: "idle" | "error" | "saved"; message: string };
 const cvProfilePath = "/account/application-preview/profile/cv";
 
 function refreshCvViews() {
   revalidatePath(cvProfilePath);
+  revalidatePath("/account/assistant");
+  revalidatePath("/account/application-preview/lever/[board]/[jobId]", "page");
   revalidatePath("/account/application-preview/greenhouse/[jobId]", "page");
 }
 
-export async function approveCvFacts(_previous: CvActionState, formData: FormData): Promise<CvActionState> {
+export async function approveCvFacts(embedded: boolean, _previous: CvActionState, formData: FormData): Promise<CvActionState> {
   const session = await getServerSession();
   if (!session) redirect("/sign-in");
   if (formData.get("approval") !== "reuse-reviewed-work-facts") {
@@ -42,13 +44,14 @@ export async function approveCvFacts(_previous: CvActionState, formData: FormDat
   }
 
   refreshCvViews();
-  redirect(cvProfilePath);
+  if (embedded !== true) redirect(cvProfilePath);
+  return { status: "saved", message: "Reviewed work facts saved." };
 }
 
-export async function withdrawCvFacts(): Promise<void> {
+export async function withdrawCvFacts(embedded: boolean): Promise<void> {
   const session = await getServerSession();
   if (!session) redirect("/sign-in");
   await removeApprovedCvFacts(session.user.id);
   refreshCvViews();
-  redirect(cvProfilePath);
+  if (embedded !== true) redirect(cvProfilePath);
 }

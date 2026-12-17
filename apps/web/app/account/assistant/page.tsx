@@ -56,7 +56,7 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
         <h2>Live campaigns aren’t connected yet</h2>
         <p>The sample campaign is retired. You can still <Link href={workspaceHref("outreach")} prefetch={false}>prepare a source-backed outreach draft</Link>.</p>
       </div>
-    : review === "profile" ? <ApplicationProfileWorkspace embedded />
+    : review === "profile" ? <ApplicationProfileWorkspace embedded params={params} />
     : review === "preferences" ? <SearchOnboarding existing={await getSearchPreferences(session.user.id)} embedded />
     : applicationReview ? applicationReview
     : application && params.job === undefined && params.board === undefined

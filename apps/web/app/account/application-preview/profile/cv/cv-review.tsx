@@ -8,12 +8,12 @@ import { blankCvFacts, cvFactFields, cvFactKeys, cvTextLimit, extractCvFactDraft
 
 const initial: CvActionState = { status: "idle", message: "" };
 
-export function CvReview({ saved }: { saved: CvFactDraft | null }) {
+export function CvReview({ saved, embedded = false }: { saved: CvFactDraft | null; embedded?: boolean }) {
   const [raw, setRaw] = useState("");
   const [review, setReview] = useState<CvFactDraft>(saved ?? blankCvFacts);
   const [approved, setApproved] = useState(false);
   const [scanMessage, setScanMessage] = useState("");
-  const [state, action, pending] = useActionState(approveCvFacts, initial);
+  const [state, action, pending] = useActionState(approveCvFacts.bind(null, embedded), initial);
 
   function extract() {
     const { facts, ambiguous } = extractCvFactDraft(raw);
@@ -30,7 +30,9 @@ export function CvReview({ saved }: { saved: CvFactDraft | null }) {
     <>
       <section className={styles.details} aria-labelledby="cv-paste-heading">
         <h2 id="cv-paste-heading">1. Paste a CV excerpt</h2>
-        <p id="cv-paste-help">This runs only in this browser tab. Use lines such as <code>Role: Data Analyst</code>, <code>Skills: SQL, Python</code> and <code>Project: Built a sample dashboard</code>. Unclear or unlabeled lines are omitted. You can also skip this step and enter facts yourself.</p>
+        <p id="cv-paste-help">{embedded
+          ? <>Use lines like <code>Role: Data analyst</code> or <code>Project: Built a dashboard</code>. Only the facts you approve are saved.</>
+          : <>This runs only in this browser tab. Use lines such as <code>Role: Data Analyst</code>, <code>Skills: SQL, Python</code> and <code>Project: Built a sample dashboard</code>. Unclear or unlabeled lines are omitted. You can also skip this step and enter facts yourself.</>}</p>
         <label className={styles.detailsLabel}>
           CV text (stays in this tab)
           <textarea
@@ -38,7 +40,7 @@ export function CvReview({ saved }: { saved: CvFactDraft | null }) {
             autoComplete="off"
             maxLength={cvTextLimit}
             onChange={(event) => setRaw(event.target.value)}
-            rows={6}
+            rows={embedded ? 3 : 6}
             spellCheck={false}
             value={raw}
           />
@@ -79,7 +81,7 @@ export function CvReview({ saved }: { saved: CvFactDraft | null }) {
           </p>
           <button className={styles.clear} type="submit">{pending ? "Saving…" : "Approve and save work facts"}</button>
         </fieldset>
-        {state.message && <p role="alert">{state.message}</p>}
+        {state.message && <p role={state.status === "saved" ? "status" : "alert"}>{state.message}</p>}
       </form>
     </>
   );
