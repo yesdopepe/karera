@@ -12,13 +12,17 @@ import { getApprovedCvFacts } from "./cv/persistence";
 import { WorkFactsReview } from "./cv/work-facts-review";
 import { getApprovedApplicationContact } from "./persistence";
 import { ProfileForm } from "./profile-form";
+import { getSavedResumeMetadata, resumeVaultEnabled } from "./resume/persistence";
+import { ResumeSettings } from "./resume/resume-settings";
 
 export async function ApplicationProfileWorkspace({ embedded = false, params = {} }: { embedded?: boolean; params?: WorkspaceParams }) {
   const session = await getServerSession();
   if (!session) redirect("/sign-in");
-  const [approved, work] = await Promise.all([
+  const vaultEnabled = resumeVaultEnabled();
+  const [approved, work, resume] = await Promise.all([
     getApprovedApplicationContact(session.user.id),
     embedded ? getApprovedCvFacts(session.user.id) : null,
+    vaultEnabled ? getSavedResumeMetadata(session.user.id).catch(() => "unavailable" as const) : null,
   ]);
   const review = embedded ? reviewFromProfile(params) : null;
 
@@ -50,6 +54,12 @@ export async function ApplicationProfileWorkspace({ embedded = false, params = {
         </details> : <p><Link href="/account/application-preview/profile/cv" prefetch={false}>Review work facts from a CV</Link></p>}
         <p><Link href={embedded ? workspaceHref("preferences") : "/account/onboarding"} prefetch={false}>Work preferences</Link><br />
           Manage the role, location, and arrangement you choose to reuse in Find jobs. This is separate from approved application details.</p>
+        {vaultEnabled && (resume === "unavailable" ? (
+          <section className={styles.details}>
+            <h2>Saved CV file</h2>
+            <p>Saved CV storage is temporarily unavailable. Your approved facts are unchanged.</p>
+          </section>
+        ) : <ResumeSettings initial={resume && { ...resume, updatedAt: resume.updatedAt.toISOString() }} />)}
         <ProfileForm key={approved?.approvedAt ?? "empty"} approvedContact={approved?.contact ?? null} allowExpectedYear={expectedYearWritesEnabled()} />
         {approved && (
           <section className={styles.details} aria-labelledby="withdraw-details">
