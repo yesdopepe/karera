@@ -1,10 +1,13 @@
 "use client";
 
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 
 import { campaignPlanInput, type CampaignPlan, type CampaignPlanWrite } from "@/server/outreach/campaign-plan-contract";
 
 import styles from "./campaign-planner.module.css";
+import { workspaceHref } from "./workspace-href";
 
 export const isCampaignPlannerRequest = (text: string) =>
   /^(?:please )?(?:start|create|plan|draft)\s+(?:a\s+)?(?:new\s+)?(?:outreach\s+)?campaign[.!?]*$/iu
@@ -20,6 +23,10 @@ function fieldsFrom(plan: CampaignPlan): Fields {
 
 export function CampaignPlanner({ requestKey = 0 }: { requestKey?: number }) {
   const identifier = useId();
+  const router = useRouter();
+  const views = useSearchParams().getAll("review");
+  const isCampaignRoute = views.length === 1 && views[0] === "campaign";
+  // Keep the form closed until the route effect runs after hydration.
   const [open, setOpen] = useState(false);
   const [fields, setFields] = useState<Fields>(blank);
   const [current, setCurrent] = useState<CampaignPlan | null>(null);
@@ -33,6 +40,7 @@ export function CampaignPlanner({ requestKey = 0 }: { requestKey?: number }) {
   const saveBusy = useRef(false);
   const requestId = useRef<string | null>(null);
   const ignoredKey = useRef(0);
+  const panel = useRef<HTMLElement>(null);
   const focusName = useRef<HTMLInputElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
 
@@ -42,6 +50,13 @@ export function CampaignPlanner({ requestKey = 0 }: { requestKey?: number }) {
     setOpen(true);
     requestAnimationFrame(() => focusName.current?.focus());
   }
+
+  useEffect(() => {
+    if (!isCampaignRoute) return;
+    setOpen(true);
+    const frame = requestAnimationFrame(() => panel.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [isCampaignRoute]);
 
   useEffect(() => {
     if (!requestKey || ignoredKey.current === requestKey) return;
@@ -121,10 +136,12 @@ export function CampaignPlanner({ requestKey = 0 }: { requestKey?: number }) {
   function close() {
     if (saveBusy.current) return;
     setOpen(false);
+    if (isCampaignRoute) router.replace("/account/assistant#career-conversation", { scroll: false });
     toggle.current?.focus();
   }
 
-  return <section className={styles.planner} aria-label="Campaign planner">
+  return <section ref={panel} id={isCampaignRoute ? "career-review" : undefined}
+    tabIndex={isCampaignRoute ? -1 : undefined} className={styles.planner} aria-label="Campaign planner">
     <button ref={toggle} className={styles.textButton} type="button" aria-expanded={open}
       aria-controls={identifier + "-planner"} onClick={open ? close : openPlanner}>
       Start a campaign
@@ -132,7 +149,11 @@ export function CampaignPlanner({ requestKey = 0 }: { requestKey?: number }) {
     <div id={identifier + "-planner"} hidden={!open}>
       {open && <>
         <h3>{current ? "Edit campaign draft" : "Plan an outreach campaign"}</h3>
-        <p>Save a plan here. Karera won’t find recipients, send email, or schedule follow-ups from this form.</p>
+        <p>Save your audience and follow-up preferences as a draft. This won’t find recipients, send email or schedule follow-ups.</p>
+        <nav className={styles.actions} aria-label="Campaign next steps">
+          <Link className={styles.textButton} href={workspaceHref("outreach", { research: "1" })} prefetch={false}>Research a company for an outreach draft</Link>
+          <Link className={styles.textButton} href="/account/assistant?pending=1#career-pending-reviews" prefetch={false}>See pending drafts</Link>
+        </nav>
         <form onSubmit={save}>
           <fieldset disabled={busy}>
             <label>Campaign name
@@ -154,7 +175,7 @@ export function CampaignPlanner({ requestKey = 0 }: { requestKey?: number }) {
                   value={fields.second} onChange={(event) => setFields({ ...fields, second: event.target.value })} />
               </label>
             </div>
-            <p id={identifier + "-days"}>Optional. Days after the first email, if there’s no reply. Leave blank for no follow-ups.</p>
+            <p id={identifier + "-days"}>Optional planning notes for days after the first email if there’s no reply. Leave blank for no follow-ups.</p>
             {error && <p role="alert" className={styles.error}>{error}</p>}
             <div className={styles.actions}>
               <button type="submit" className={styles.primary} disabled={loading}>{busy ? "Saving…" : "Save campaign draft"}</button>

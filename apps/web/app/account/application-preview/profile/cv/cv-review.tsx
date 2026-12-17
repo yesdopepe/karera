@@ -9,11 +9,11 @@ import { blankCvFacts, cvFactFields, cvFactKeys, type CvFactDraft } from "./fact
 
 const initial: CvActionState = { status: "idle", message: "" };
 
-export function CvReview({ saved }: { saved: CvFactDraft | null }) {
+export function CvReview({ saved, embedded = false }: { saved: CvFactDraft | null; embedded?: boolean }) {
   const [review, setReview] = useState<CvFactDraft>(saved ?? blankCvFacts);
   const [approved, setApproved] = useState(false);
   const [showSaveResult, setShowSaveResult] = useState(false);
-  const [state, action, pending] = useActionState(approveCvFacts, initial);
+  const [state, action, pending] = useActionState(approveCvFacts.bind(null, embedded), initial);
   function stage(field: keyof CvFactDraft, value: string) {
     setReview(current => ({ ...current, [field]: value }));
     setApproved(false);
@@ -53,7 +53,7 @@ export function CvReview({ saved }: { saved: CvFactDraft | null }) {
           </p>
           <button className={styles.clear} type="submit">{pending ? "Saving…" : "Approve and save work facts"}</button>
         </fieldset>
-        {showSaveResult && !pending && state.message && <p role="alert">{state.message}</p>}
+        {showSaveResult && !pending && state.message && <p role={state.status === "saved" ? "status" : "alert"}>{state.message}</p>}
       </form>
     </>
   );

@@ -62,7 +62,7 @@ export function AuthForm() {
       }
 
       // Re-read from the server with the new cookie, not a prefetched route.
-      window.location.replace("/account");
+      window.location.replace("/account/assistant");
       navigating = true;
     } catch {
       setError("Could not reach Karera. Check your connection and try again.");
@@ -77,7 +77,7 @@ export function AuthForm() {
   return (
     <div className={entry.entry}>
       <h1 id="karera-sign-in-heading">{signingUp ? "Create an account" : "Sign in to Karera"}</h1>
-      <p className={entry.lead}>{signingUp ? "Create a test account with your email and a unique password." : "Use your email and password to open your career workspace."}</p>
+      <p className={entry.lead}>{signingUp ? "Create an account with your email to start using Karera." : "Use your email and password to open your career workspace."}</p>
       <noscript><p className={styles.error}>Enable JavaScript to use email and password sign-in.</p></noscript>
       <form ref={formElement} className={entry.form} method="post" onSubmit={submit} aria-busy={pending}>
         {error && <p ref={errorMessage} className={`${styles.error} ${entry.status}`} role="alert" tabIndex={-1}>{error}</p>}

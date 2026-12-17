@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 export default async function SignInPage() {
-  if (await getServerSession()) redirect("/account");
+  if (await getServerSession()) redirect("/account/assistant");
 
   return (
     <main className={styles.screen}>

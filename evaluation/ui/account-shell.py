@@ -34,6 +34,63 @@ def check_header(page, palette):
     return switch
 
 
+def check_workspace(page, width, palette, email):
+    tools = page.get_by_role("navigation", name="Career tools")
+    for label, view in (("Find job leads", "leads"), ("Preview application answers", "application"),
+                        ("Manage application facts", "profile"), ("Review source-backed outreach", "outreach")):
+        expect(tools.get_by_role("link", name=label, exact=True)).to_have_attribute(
+            "href", f"/account/assistant?review={view}#career-review")
+
+    page.get_by_role("link", name="Open career workspace").press("Enter")
+    composer = page.get_by_role("textbox", name="Your message")
+    draft = "Keep this unsent message"
+    composer.fill(draft)
+    rail = page.locator("#career-workspace-navigation")
+    opener = page.get_by_role("button", name="Open workspace navigation")
+
+    def open_account():
+        if width == 390:
+            opener.press("Enter")
+            expect(rail.get_by_role("button", name="Close workspace navigation")).to_be_focused()
+        rail.get_by_role("link", name="Your account").press("Enter")
+        expect(page.get_by_role("heading", name="Your account")).to_be_visible()
+        expect(page.get_by_text(email, exact=True)).to_be_visible()
+        expect(rail.locator("[aria-current=location]")).to_have_text("Your account")
+        if width == 390:
+            expect(rail).to_be_hidden()
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+    open_account()
+    capture(page, "workspace-account", width, palette)
+    page.get_by_role("link", name="Open career workspace").press("Enter")
+    expect(composer).to_have_value(draft)
+    open_account()
+    tools.get_by_role("link", name="Manage application facts").press("Enter")
+    expect(page.get_by_role("heading", name="Approve details for application previews")).to_be_visible()
+    expect(rail.locator("[aria-current=location]")).to_have_text("Application facts")
+    capture(page, "profile", width, palette)
+    page.get_by_role("link", name="Work preferences").press("Enter")
+    expect(page.get_by_role("heading", name="Search preferences", exact=True)).to_be_visible()
+    expect(rail.locator("[aria-current=location]")).to_have_text("Search preferences")
+    capture(page, "preferences", width, palette)
+    page.get_by_role("link", name="Skip for now").press("Enter")
+    expect(composer).to_have_value(draft)
+    capture(page, "return", width, palette)
+    open_account()
+    page.get_by_role("button", name="Sign out", exact=True).press("Enter")
+    expect(page).to_have_url(origin + "/sign-in")
+    page.goto(origin + "/account/assistant?review=account")
+    expect(page).to_have_url(origin + "/sign-in")
+    expect(page.get_by_text(email, exact=True)).to_have_count(0)
+
+
+def expect_chat_entry(page):
+    expect(page).to_have_url(origin + "/account/assistant")
+    expect(page.get_by_role("textbox", name="Your message")).to_be_visible()
+    expect(page.get_by_role("link", name="Set up application facts")).to_be_visible()
+    expect(page.get_by_role("link", name="Set search preferences")).to_be_visible()
+
+
 def run(browser, width, height, palette):
     ctx = browser.new_context(viewport={"width": width, "height": height}, color_scheme=palette,
                               reduced_motion="reduce", ignore_https_errors=True, service_workers="block")
@@ -64,7 +121,13 @@ def run(browser, width, height, palette):
     page.get_by_role("textbox", name="Email address").fill(email)
     page.get_by_label("Password", exact=True).fill(password)
     page.get_by_role("button", name="Create account", exact=True).press("Enter")
-    expect(page).to_have_url(origin + "/account")
+    expect_chat_entry(page)
+    capture(page, "chat-entry", width, palette)
+    page.get_by_role("link", name="Set up application facts").press("Enter")
+    expect(page.get_by_role("heading", name="Approve details for application previews")).to_be_visible()
+    page.get_by_role("link", name="Back to conversation").press("Enter")
+    expect(page.get_by_role("textbox", name="Your message")).to_be_visible()
+    page.goto(origin + "/account")
     expect(page.get_by_text(email, exact=True)).to_be_visible()
     expect(page.get_by_role("link", name="Open career workspace")).to_have_attribute("href", "/account/assistant")
     capture(page, "account", width, palette)
@@ -73,7 +136,8 @@ def run(browser, width, height, palette):
     check_header(page, opposite)
 
     page.goto(origin + "/sign-in")
-    expect(page).to_have_url(origin + "/account")
+    expect_chat_entry(page)
+    page.goto(origin + "/account")
     check_header(page, opposite)
     page.get_by_role("button", name="Sign out", exact=True).click()
     expect(page).to_have_url(origin + "/sign-in")
@@ -81,8 +145,10 @@ def run(browser, width, height, palette):
     page.get_by_role("textbox", name="Email address").fill(email)
     page.get_by_label("Password", exact=True).fill(password)
     page.get_by_role("button", name="Sign in", exact=True).press("Enter")
-    expect(page).to_have_url(origin + "/account")
+    expect_chat_entry(page)
+    page.goto(origin + "/account")
     check_header(page, opposite)
+    check_workspace(page, width, opposite, email)
     assert not external and not errors, (external, errors)
     ctx.close()
     print(f"{width}×{height} {palette}: same wordmark, auth boundaries, keyboard theme and sign-out passed")

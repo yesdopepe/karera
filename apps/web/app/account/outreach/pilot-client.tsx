@@ -10,6 +10,8 @@ import type { ResearchView } from "@/server/outreach/research-store";
 import type { PilotView } from "@/server/trpc/routers/outreach";
 import styles from "./pilot.module.css";
 import { pendingReviewsChanged, outreachResearchHref, outreachReviewHref } from "./review-location";
+import { confirmedHunterResearchKey } from "./hunter-contact-lookup";
+import { HunterContactLookup } from "./hunter-contact-lookup-panel";
 
 async function rpc<T>(name: string, input?: object, mutation = false): Promise<T> {
   const query = !mutation && input ? `?input=${encodeURIComponent(JSON.stringify(input))}` : "";
@@ -289,6 +291,8 @@ export function OutreachResearch({ embedded = false, reviewingDraft = false }: {
   const failed = company?.state === "unsupported" || company?.state === "unavailable" ||
     result?.state === "unsupported" || result?.state === "unavailable";
 
+  const hunterResearchKey = confirmedHunterResearchKey(company);
+
   return (
     <section className={styles.card} aria-labelledby="official-research">
       <h2 id="official-research" ref={researchHeading} tabIndex={-1}>Check official company evidence</h2>
@@ -343,6 +347,7 @@ export function OutreachResearch({ embedded = false, reviewingDraft = false }: {
           ) : <p>{company.sourceCheck.companySource.status === "not-checked"
             ? "The official company page could not be checked."
             : "No official careers link was confirmed."}</p>}
+          {hunterResearchKey && <HunterContactLookup key={hunterResearchKey} />}
           <p><a download="karera-docker-source-check.json"
             href={"data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(company.sourceCheck, null, 2))}>
             Download source check (JSON)

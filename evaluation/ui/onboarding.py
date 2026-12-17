@@ -104,7 +104,7 @@ def check(browser, width, height, palette, check_peer=False):
             blocked.append("synthetic CV marker in a URL")
             return route.abort()
         if request.method not in {"GET", "HEAD"}:
-            if request.method != "POST" or url.path != "/account/onboarding" or phase is None:
+            if request.method != "POST" or (url.path, url.query) != ("/account/assistant", "review=preferences") or phase is None:
                 blocked.append("unexpected browser write")
                 return route.abort()
             body = request.post_data_buffer or b""
