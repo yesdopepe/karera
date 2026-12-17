@@ -2,6 +2,8 @@
 
 Karera is a conversational career assistant. It helps you search supported job boards, prepare answers for application review, check selected official sources and careers links, and prepare outreach drafts for supported ikas topics. It does not discover or verify personal contacts, send email, or submit applications.
 
+Optional [contextual drafts](docs/APPLICATION_AGENT.md) let signed-in applicants request source-backed answers to unresolved work questions on Greenhouse and Lever. This is a separate, opt-in Together integration.
+
 ## Project goals
 
 - Active preference learning with expected information gain
@@ -71,3 +73,4 @@ Sign in and open `/account/assistant`. Start in the conversation, open filtered 
 Greenhouse confirmations are temporary and rechecking clears them. Supported application answers are prepared for copying, not sent to employers. Source-backed outreach reviews do not send or schedule email. Live controlled delivery, expanded contact research, general application automation and the full proposal evaluation remain open.
 
 For the tool loop and authority boundaries, see [Career agent architecture](./docs/CAREER_AGENT_ARCHITECTURE.md).
+

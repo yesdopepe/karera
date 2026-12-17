@@ -1,3 +1,4 @@
+import { ContextualReview } from "../contextual-review";
 import { createHash } from "node:crypto";
 
 import { ReviewProfileLink } from "../review-frame";
@@ -86,6 +87,10 @@ export function ContactReview({ questions, approvedContact, approvedWork, offici
           <p>Only published questions are shown. Conditional requirements on the employer’s form may differ.</p>
           <RecheckQuestions workspace={workspace} />
         </div>
+        <ContextualReview ownerId={ownerId} labels={questions.filter(q =>
+          !q.suggest && !q.requirementUnverified && !q.applicantPrompt && projects.get(q.id)?.state !== "draft" &&
+          q.controls?.length === 1 && ["text", "long text"].includes(q.controls[0].kind)
+        ).map(q => q.label)} />
         <ol className={styles.questions}>
           {answers.map((answer) => {
             const project = projects.get(answer.id);
@@ -119,3 +124,4 @@ export function ContactReview({ questions, approvedContact, approvedWork, offici
     </ApplicantReviewSession>
   );
 }
+
