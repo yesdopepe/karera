@@ -16,6 +16,7 @@ const labels: Record<string, string> = {
 };
 
 type Cited = { value: string; evidence: { quote: string } };
+export type CvFactCitation = { recordId: string; quote: string };
 
 function destination(kind: string, field: string): keyof CvFactDraft | null {
   if (kind === "experience" && field === "role") return "role";
@@ -24,15 +25,17 @@ function destination(kind: string, field: string): keyof CvFactDraft | null {
   return null;
 }
 
-export function CvAiExtractionReview({ disabled, current, onSelect }: {
+export function CvAiExtractionReview({ disabled, current, onSelect, initialSource, onClearSource }: {
   disabled: boolean;
   current: CvFactDraft;
-  onSelect: (field: keyof CvFactDraft, value: string) => void;
+  onSelect: (field: keyof CvFactDraft, value: string, citation: CvFactCitation) => void;
+  initialSource?: string;
+  onClearSource?: () => void;
 }) {
   const id = useId();
   const readVersion = useRef(0);
   const localText = useRef<HTMLTextAreaElement>(null);
-  const [source, setSource] = useState("");
+  const [source, setSource] = useState(initialSource ?? "");
   const [excerpt, setExcerpt] = useState("");
   const [consent, setConsent] = useState(false);
   const [showResult, setShowResult] = useState(false);
@@ -82,16 +85,19 @@ export function CvAiExtractionReview({ disabled, current, onSelect }: {
   return <section className={styles.details} aria-labelledby={id + "-heading"}>
     <h2 id={id + "-heading"}>1. Review a CV excerpt with AI</h2>
     <p>The file opens only in this browser. Select or paste work, projects, skills or education. Remove personal details you don’t want to share.</p>
-    <label className={styles.detailsLabel}>Import a CV for fact review
+    {initialSource === undefined && <label className={styles.detailsLabel}>Import a CV for fact review
       <input type="file" accept={cvFileAccept} disabled={busy} onChange={readFile} />
-    </label>
+    </label>}
     {reading && <p role="status">Reading CV in this browser…</p>}
     {source && <>
       <label className={styles.detailsLabel}>Local CV text (not sent)
         <textarea ref={localText} readOnly value={source} disabled={busy} rows={5} spellCheck={false} />
       </label>
       <button type="button" className={styles.clear} disabled={busy} onClick={selectExcerpt}>Use highlighted text</button>{" "}
-      <button type="button" className={styles.clear} disabled={busy} onClick={() => { setSource(""); editExcerpt(""); }}>Clear imported CV and excerpt</button>
+      <button type="button" className={styles.clear} disabled={busy} onClick={() => {
+        if (onClearSource) onClearSource();
+        else { setSource(""); editExcerpt(""); }
+      }}>Clear imported CV and excerpt</button>
     </>}
     <form action={action} onSubmit={() => setShowResult(true)}>
       <fieldset className={styles.plainFieldset} disabled={busy}>
@@ -121,7 +127,7 @@ export function CvAiExtractionReview({ disabled, current, onSelect }: {
             <dt>{labels[field] ?? field}</dt>
             <dd>{item.value}<blockquote>{item.evidence.quote}</blockquote>
               {target && item.value.length <= cvFactFields[target].limit && <button type="button"
-                className={styles.clear} disabled={disabled || alreadySelected} onClick={() => onSelect(target, item.value)}>
+                className={styles.clear} disabled={disabled || alreadySelected} onClick={() => onSelect(target, item.value, { recordId, quote: item.evidence.quote })}>
                 {alreadySelected ? "In review below" : current[target] ? "Replace " + cvFactFields[target].label.toLowerCase() + " in review below"
                   : "Use " + cvFactFields[target].label.toLowerCase() + " in review below"}
               </button>}
@@ -130,6 +136,8 @@ export function CvAiExtractionReview({ disabled, current, onSelect }: {
         })}</dl>
       </article>;
     })}
-    {showResult && !pending && state.records.length > 0 && <p>Compare each proposed value with its quote. Choosing a value moves it to your review below; only the separate approval saves it.</p>}
+    {showResult && !pending && state.records.length > 0 && <p>{initialSource === undefined
+      ? "Compare each proposed value with its quote. Choosing a value moves it to your review below; only the separate approval saves it."
+      : "Compare each proposed value with its quote. Choose only the facts you want to review in this tab."}</p>}
   </section>;
 }

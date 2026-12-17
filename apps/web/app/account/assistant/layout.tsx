@@ -24,13 +24,15 @@ export default async function AssistantLayout({ children }: { children: ReactNod
   const session = await getServerSession();
   if (!session) redirect("/sign-in");
   const externalProvider = getAssistantIntentProviderName();
+  const canAttachCv = process.env.KARERA_CHAT_CV_EXCERPT === "1" &&
+    process.env.KARERA_APPLICATION_AGENT === "together" && !!process.env.KARERA_ASSISTANT_TOGETHER_API_KEY;
   const [savedChat, canRunTasks] = await Promise.all([savedChatRailStatus(session.user.id), applicationRunsAvailable()]);
 
   return (
     <ActiveApplicationProvider>
       <InlineReviewProvider><ChatShell>
         <div id="career-conversation" className={styles.workspaceAnchor} tabIndex={-1}>
-          <Conversation externalProvider={externalProvider} canSaveChat={savedChat.available} initiallyHasSavedChat={savedChat.hasCopy} canRunTasks={canRunTasks} />
+          <Conversation externalProvider={externalProvider} canSaveChat={savedChat.available} initiallyHasSavedChat={savedChat.hasCopy} canRunTasks={canRunTasks} canAttachCv={canAttachCv} />
         </div>
         {children}
       </ChatShell></InlineReviewProvider>
