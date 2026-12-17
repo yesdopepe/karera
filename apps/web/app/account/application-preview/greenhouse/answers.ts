@@ -95,10 +95,17 @@ function isPlaceholder(value: string): boolean {
   return /^(?:[-–—]+|n[./ ]?a\.?|none|unknown|unemployed|other(?:\b.*)?|not applicable|not currently employed|select(?:\b.*)?|please select(?:\b.*)?)$/iu.test(value.trim());
 }
 
+// Whole labels only. Keep regions, nationalities and partial matches distinct.
+const countryNames = [
+  ["turkey", "türkiye", "turkiye"],
+  ["united states", "united states of america", "us", "u.s.", "usa", "u.s.a."],
+  ["united kingdom", "uk", "u.k.", "united kingdom of great britain and northern ireland"],
+  ["united arab emirates", "uae", "u.a.e."],
+];
+
 function countryKey(value: string) {
-  const key = value.normalize("NFC").trim().toLowerCase();
-  // Explicit spelling equivalence only, never a guess based on another fact.
-  return key === "türkiye" ? "turkey" : key;
+  const key = value.normalize("NFC").trim().replaceAll("İ", "i").toLowerCase();
+  return countryNames.find((names) => names.includes(key))?.[0] ?? key;
 }
 
 export function buildReview(questions: readonly ApplicationQuestion[], contact: ApplicationDraft) {
@@ -122,9 +129,12 @@ export function buildReview(questions: readonly ApplicationQuestion[], contact: 
       return { ...question, state: "invalid", note: `Check ${applicationFields[key].label.toLowerCase()} in your application profile.` };
     }
     if (key === "residenceCountry") {
-      const matches = question.residenceOptions?.filter((option) => countryKey(option) === countryKey(value));
+      const country = countryKey(value);
+      const matches = question.residenceOptions?.filter((option) => countryKey(option) === country);
       if (matches?.length !== 1) {
-        return { ...question, state: "manual", note: "No unique employer option matches your approved country of residence." };
+        return { ...question, state: "manual", note: matches?.length
+          ? "Multiple options match your approved country of residence. Choose one on Greenhouse."
+          : "No option matches your approved country of residence. Check your profile or choose on Greenhouse." };
       }
       return { ...question, state: "ready", value: matches[0] };
     }

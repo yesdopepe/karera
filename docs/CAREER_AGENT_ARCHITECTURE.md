@@ -1,6 +1,6 @@
 # Karera career agent: runtime and next milestones
 
-The model, when enabled, interprets a narrow slice of a message. It is not the
+The search interpreter handles a narrow slice of a message. A separate [application review agent](APPLICATION_AGENT.md) can plan evidence lookups and select approved facts for draft answers. It is not the
 executor. The server translates interpreted preferences into a typed plan and
 runs tools it owns. The default implementation needs no model key.
 
@@ -64,3 +64,4 @@ job from Job Leads and select its preparation suggestion.
 This change does not add persistent task runs, retries, background workers,
 external writes, or the full evaluation suite. Saved transcript functionality
 continues to use its separate existing migration.
+
