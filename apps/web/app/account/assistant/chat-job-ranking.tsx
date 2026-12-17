@@ -31,10 +31,11 @@ export function ChatJobRanking({ proposalCapability, selected }: {
   const active = useRef<AbortController | null>(null);
   const approvedCapability = useRef<string | null>(null);
   const preferenceControl = useRef<HTMLSelectElement>(null);
+  const searchControl = useRef<HTMLInputElement>(null);
   const approvedButton = useRef<HTMLButtonElement>(null);
   const outcome = useRef<HTMLHeadingElement>(null);
   const focusAfter = useRef<HTMLElement | null>(null);
-  const focusPreference = useRef(false);
+  const focusPreference = useRef<"kind" | "search" | null>(null);
   const [field, setField] = useState<"role" | "location" | "remote">("role");
   const [search, setSearch] = useState("");
   // Only the human-readable confirmed preference is rendered. Capabilities
@@ -48,20 +49,27 @@ export function ChatJobRanking({ proposalCapability, selected }: {
   useEffect(() => () => { active.current?.abort(); approvedCapability.current = null; }, []);
   useEffect(() => {
     if (focusPreference.current && !confirmed && !result) {
-      focusPreference.current = false;
-      preferenceControl.current?.focus();
+      const target = focusPreference.current === "search" ? searchControl.current : null;
+      focusPreference.current = null;
+      if (target) {
+        target.focus();
+        target.select();
+      } else preferenceControl.current?.focus();
     }
     const from = focusAfter.current;
     if (!from) return;
     focusAfter.current = null;
     if (document.activeElement !== from && document.activeElement !== document.body) return;
     if (confirmed) approvedButton.current?.focus();
-    else if (result) outcome.current?.focus();
+    else if (result && outcome.current) {
+      outcome.current.focus({ preventScroll: true });
+      outcome.current.scrollIntoView({ block: "start" });
+    }
   }, [confirmed, result]);
 
-  function clearApproval() {
+  function clearApproval(focus: "kind" | "search" = "kind") {
     setNotice(pending === "ranking" ? "Stopped waiting. The request you approved may still finish, but its results won’t be shown here." : "");
-    focusPreference.current = true;
+    focusPreference.current = focus;
     active.current?.abort();
     active.current = null;
     approvedCapability.current = null;
@@ -165,7 +173,7 @@ export function ChatJobRanking({ proposalCapability, selected }: {
         </select>
       </label>
       {field !== "remote" && <label>{field === "role" ? "What role should I look for?" : "Where should I look?"}
-        <input name={field} autoComplete="off" maxLength={100} required disabled={Boolean(pending)}
+        <input ref={searchControl} name={field} autoComplete="off" maxLength={80} required disabled={Boolean(pending)}
           value={search} onChange={event => { setSearch(event.target.value); setError(""); }}
           placeholder={field === "role" ? "e.g. Data engineer" : "e.g. Istanbul"} />
       </label>}
@@ -177,7 +185,7 @@ export function ChatJobRanking({ proposalCapability, selected }: {
       <div className={styles.inlineReviewActions}>
         <button ref={approvedButton} type="button" className={styles.welcomeFindJobs} aria-disabled={Boolean(pending)}
           aria-describedby={id + "-consent"} onClick={() => void rank()}>Rank openings with Together AI</button>
-        <button type="button" className={styles.subtleButton} onClick={clearApproval}>
+        <button type="button" className={styles.subtleButton} onClick={() => clearApproval()}>
           {pending === "ranking" ? "Stop waiting" : "Change preference"}
         </button>
       </div>
@@ -185,31 +193,38 @@ export function ChatJobRanking({ proposalCapability, selected }: {
     {pending && <p role="status">{pending === "ranking" ? "Checking public postings and ranking supported matches…" : "Checking your selected facts and preference…"}</p>}
     {result && <>
       <div aria-live="polite">
-        <h5 tabIndex={-1} ref={outcome}>{result.status === "ranked" ? "Ranked public openings" : "No ranked openings to show"}</h5>
+        <h5 tabIndex={-1} ref={outcome}>{result.status === "ranked" ? "Ranked public openings"
+          : result.status === "no-matches" ? "No openings matched this search"
+            : result.status === "abstained" ? "No recommendations supported by the evidence" : "Couldn’t rank openings"}</h5>
         {"message" in result ? <p>{result.message}</p> : result.status === "abstained"
           ? <p>Karera checked {result.considered} {result.considered === 1 ? "posting" : "postings"} but could not support a recommendation with the available evidence.</p>
-          : <p>Showing {result.jobs.length} of {result.considered} checked {result.considered === 1 ? "opening" : "openings"}. This is relevance, not an eligibility check.</p>}
-        {result.partial && <p>Only part of the supported boards could be checked. Other openings may be missing.</p>}
+          : <p>Ranked {result.jobs.length} of {result.considered} checked {result.considered === 1 ? "opening" : "openings"}.</p>}
+        {result.partial && <p className={styles.jobResultsNote}>Partial results: some boards or listings couldn’t be checked.</p>}
       </div>
       {result.status === "ranked" && <ol className={styles.chatRankingJobs}>
         {result.jobs.map(job => <li key={job.key}>
           <article>
             <h6>{job.title}</h6>
             <p>{job.company}{job.location && <> · {job.location}</>} · {job.provider}</p>
+            <div className={styles.inlineReviewActions}>
+              <Link className={styles.chatRankingReview} href={job.reviewHref} prefetch={false}
+                aria-label={"Review application for " + job.title}>Review application</Link>
+              <a href={job.sourceUrl} target="_blank" rel="noreferrer" aria-label={"Official posting for " + job.title + " (opens in new tab)"}>Official posting</a>
+            </div>
+            <p className={styles.jobResultsNote}>{job.unknowns.join(" · ")}</p>
             <details>
               <summary>Why this is shown</summary>
               <ul>{job.reasons.map(({ label, quote }, index) =>
                 <li key={index}>{label}: <q>{quote}</q></li>)}</ul>
             </details>
-            <p className={styles.jobResultsNote}>{job.unknowns.join(" · ")}</p>
-            <div className={styles.inlineReviewActions}>
-              <Link href={job.reviewHref} prefetch={false} aria-label={"Review application for " + job.title}>Review application</Link>
-              <a href={job.sourceUrl} target="_blank" rel="noreferrer" aria-label={"Official posting for " + job.title + " (opens in new tab)"}>Official posting</a>
-            </div>
           </article>
         </li>)}
       </ol>}
-      <button type="button" className={styles.subtleButton} onClick={clearApproval}>Choose a search preference</button>
+      {result.status === "no-matches" && <p>Try a broader role, a nearby city, or remote work.</p>}
+      <button type="button" className={result.status === "no-matches" ? styles.welcomeFindJobs : styles.subtleButton}
+        onClick={() => clearApproval(result.status === "no-matches" ? "search" : "kind")}>
+        {result.status === "no-matches" ? "Broaden search" : "Change search preference"}
+      </button>
     </>}
     {notice && <p role="status">{notice}</p>}
     {error && <p role="alert">{error}</p>}
