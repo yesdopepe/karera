@@ -18,14 +18,22 @@ async function getData<T>(url: string, signal: AbortSignal): Promise<T> {
 }
 
 export function PendingReviews({ canRunTasks = false, requestKey = 0 }: { canRunTasks?: boolean; requestKey?: number }) {
-  const route = useSearchParams().toString();
+  const params = useSearchParams();
+  const route = params.toString();
+  const openFromRoute = params.get("pending") === "1" && !params.has("review");
   const id = useId();
   const summary = useRef<HTMLElement>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(openFromRoute);
   const [run, setRun] = useState(0);
   const [data, setData] = useState<PendingState | null>(null);
   const check = JSON.stringify([run, route, canRunTasks]);
   const fresh = open && data?.check === check ? data : null;
+
+  useEffect(() => {
+    if (!openFromRoute) return;
+    setOpen(true);
+    summary.current?.focus();
+  }, [openFromRoute]);
 
   useEffect(() => {
     if (!requestKey) return;
@@ -71,7 +79,7 @@ export function PendingReviews({ canRunTasks = false, requestKey = 0 }: { canRun
     setOpen(next);
     if (next) setRun(v => v + 1);
   }}>
-    <summary ref={summary}>Pending reviews</summary>
+    <summary id="career-pending-reviews" ref={summary}>Pending reviews</summary>
     <div aria-busy={open && !fresh}>
       {!fresh ? <p role="status">Checking your reviews…</p> : <>
         {fresh.failed.length > 0 && <p role="status">Couldn’t check {fresh.failed.join(" or ")}.</p>}

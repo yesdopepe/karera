@@ -745,9 +745,13 @@ try {
   const campaign = await ask(["Plan a campaign"]);
   assert.equal(campaign.data.handoff?.href, "/account/outreach");
   assert.match(campaign.data.text, /Live campaigns and follow-ups aren’t connected/);
-  const legacyWorkspace = await browserPage("/account/assistant?review=campaign", owner.cookie);
-  assert.match(legacyWorkspace.html, /Live campaigns aren.t connected yet/);
-  assert.doesNotMatch(legacyWorkspace.html, /Prepare drafts|Approve dry run/);
+  const campaignWorkspace = await browserPage("/account/assistant?review=campaign", owner.cookie);
+  assert.equal(campaignWorkspace.status, 200);
+  // The direct route renders a single, initially closed planner. The signed-in
+  // browser fixture verifies hydration opens it and a save makes no outbound requests.
+  assert.equal((campaignWorkspace.html.match(/aria-label="Campaign planner"/g) ?? []).length, 1);
+  assert.match(campaignWorkspace.html, /Start a campaign/);
+  assert.doesNotMatch(campaignWorkspace.html, /Prepare drafts|Approve dry run/);
   assert.equal((await browserPage("/account/outreach/campaign", owner.cookie)).status, 404);
   const retiredRoute = await fetch(origin + "/account/outreach/campaign/review", {
     method: "POST",
