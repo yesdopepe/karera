@@ -1,10 +1,11 @@
 import { readBoundedJson } from "../http/read-bounded-json";
-import { campaignPlanWrite, type CampaignPlan, type CampaignPlanWrite } from "./campaign-plan-contract";
+import { campaignPlanId, campaignPlanWrite, type CampaignPlan, type CampaignPlanWrite } from "./campaign-plan-contract";
 
 type Dependencies = {
   getUserId(request: Request): Promise<string | null>;
   trustedOrigins(): readonly string[];
   list(userId: string): Promise<CampaignPlan[]>;
+  read(userId: string, id: string): Promise<CampaignPlan | null>;
   write(userId: string, input: CampaignPlanWrite): Promise<CampaignPlan | null>;
 };
 
@@ -21,7 +22,22 @@ export function createCampaignPlanHandlers(deps: Dependencies) {
       if ((origin && !deps.trustedOrigins().includes(origin)) || (!origin && writing)) {
         return json({ error: "This request did not come from an allowed workspace origin." }, 403);
       }
-      if (!writing) return json({ drafts: await deps.list(userId) });
+      if (!writing) {
+        const params = new URL(request.url).searchParams;
+        const ids = params.getAll("id");
+        const summaries = params.getAll("summary");
+        if (ids.length) {
+          const id = ids.length === 1 && !summaries.length ? campaignPlanId.safeParse(ids[0]) : null;
+          if (!id?.success) return json({ error: "Choose one campaign draft." }, 400);
+          const draft = await deps.read(userId, id.data.toLowerCase());
+          return draft ? json({ draft }) : json({ error: "Campaign draft unavailable." }, 404);
+        }
+        if (summaries.length && (summaries.length !== 1 || summaries[0] !== "1"))
+          return json({ error: "Invalid campaign draft list." }, 400);
+        const drafts = await deps.list(userId);
+        // The drawer does not need draft audience, follow-up notes, or revisions.
+        return json({ drafts: summaries.length ? drafts.map(({ id, name }) => ({ id, name })) : drafts });
+      }
       if (request.headers.get("Content-Type")?.split(";")[0]?.trim().toLowerCase() !== "application/json") {
         return json({ error: "Send a JSON campaign plan." }, 415);
       }

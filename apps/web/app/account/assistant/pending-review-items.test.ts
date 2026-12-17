@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ApplicationRunView } from "@/server/assistant/runs/application-run-service";
-import { pendingReviewItems } from "./pending-review-items";
+import { campaignPlanRouteSelection, pendingReviewItems, savedCampaignPlanItems } from "./pending-review-items";
 
 const runId = "4734ab70-2235-4580-a224-a80e5ad1783e";
 const workflowId = "2c47fb97-1952-47a5-acf0-027993c36c18";
@@ -36,6 +36,19 @@ describe("pending review links", () => {
       detail: "Outreach draft · Awaiting review · Not sent",
       href: "/account/assistant?review=outreach&draft=" + workflowId + "&inline=1",
     }]);
+  });
+
+  it("keeps saved plans distinct and links exactly one named plan", () => {
+    expect(savedCampaignPlanItems([{ id: workflowId, name: "Prospective engineering teams" }])).toEqual([{
+      key: "campaign:" + workflowId, title: "Prospective engineering teams",
+      detail: "Saved plan · No delivery approval or schedule",
+      href: "/account/assistant?review=campaign&plan=" + workflowId + "#career-review",
+    }]);
+    expect(savedCampaignPlanItems([{ id: "invalid", name: "Unknown" }, { id: workflowId, name: " " }])).toEqual([]);
+    expect(campaignPlanRouteSelection([])).toEqual({ kind: "none" });
+    expect(campaignPlanRouteSelection([workflowId, workflowId])).toEqual({ kind: "invalid" });
+    expect(campaignPlanRouteSelection([workflowId + "&id=another"])).toEqual({ kind: "invalid" });
+    expect(campaignPlanRouteSelection([workflowId.toUpperCase()])).toEqual({ kind: "plan", id: workflowId });
   });
 
   it("omits unusable identities rather than constructing an alternative route", () => {

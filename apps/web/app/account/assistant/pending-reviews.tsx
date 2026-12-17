@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import type { ApplicationRunView } from "@/server/assistant/runs/application-run-service";
-import { pendingOutreachRequestPath, pendingReviewItems, type PendingOutreach, type PendingReviewItem } from "./pending-review-items";
+import { campaignPlanSummaryList } from "@/server/outreach/campaign-plan-contract";
+import { campaignPlanSummaryPath, pendingOutreachRequestPath, pendingReviewItems, savedCampaignPlanItems,
+  type PendingOutreach, type PendingReviewItem } from "./pending-review-items";
 import { pendingReviewsChanged } from "../outreach/review-location";
 import styles from "./pending-reviews.module.css";
 import assistant from "./assistant.module.css";
 
-type PendingState = { check: string; items: PendingReviewItem[]; hasMore: boolean; failed: string[] };
+type PendingState = { check: string; items: PendingReviewItem[]; plans: PendingReviewItem[]; hasMore: boolean; failed: string[] };
 
 async function getData<T>(url: string, signal: AbortSignal): Promise<T> {
   const response = await fetch(url, { cache: "no-store", signal, credentials: "same-origin" });
@@ -62,13 +64,16 @@ export function PendingReviews({ canRunTasks = false, requestKey = 0 }: { canRun
       }
       return r.result.data;
     });
-    void Promise.allSettled([application, outreach]).then(([app, out]) => {
+    const campaigns = getData<unknown>(campaignPlanSummaryPath, signal).then(value => campaignPlanSummaryList.parse(value).drafts);
+    void Promise.allSettled([application, outreach, campaigns]).then(([app, out, plans]) => {
       if (signal.aborted) return;
       const items = pendingReviewItems(app.status === "fulfilled" ? app.value : null, out.status === "fulfilled" ? out.value : null);
       const failed: string[] = [];
       if (app.status === "rejected") failed.push("saved applications");
       if (out.status === "rejected") failed.push("outreach drafts");
-      setData({ check, items, hasMore: out.status === "fulfilled" && out.value.hasMore, failed });
+      if (plans.status === "rejected") failed.push("saved campaign plans");
+      setData({ check, items, plans: savedCampaignPlanItems(plans.status === "fulfilled" ? plans.value : []),
+        hasMore: out.status === "fulfilled" && out.value.hasMore, failed });
     });
     return () => controller.abort();
   }, [canRunTasks, check, open]);
@@ -90,6 +95,15 @@ export function PendingReviews({ canRunTasks = false, requestKey = 0 }: { canRun
           </li>)}
         </ul> : fresh.failed.length === 0 && <p>No saved application previews or pending outreach drafts.</p>}
         {fresh.hasMore && <p>Older pending outreach drafts aren’t shown here.</p>}
+        {fresh.plans.length > 0 && <section aria-labelledby={id + "-campaign-plans"}>
+          <h3 id={id + "-campaign-plans"}>Saved campaign plans</h3>
+          <ul aria-label="Saved campaign plans">
+            {fresh.plans.map((item, index) => <li key={item.key}>
+              <Link href={item.href} aria-describedby={id + "-plan-" + index} prefetch={false}>{item.title}</Link>
+              <p id={id + "-plan-" + index}>{item.detail}</p>
+            </li>)}
+          </ul>
+        </section>}
       </>}
       <button className={assistant.subtleButton} type="button" aria-disabled={!fresh} onClick={() => { if (fresh) setRun(v => v + 1); }}>{fresh?.failed.length ? "Try again" : "Refresh reviews"}</button>
     </div>
