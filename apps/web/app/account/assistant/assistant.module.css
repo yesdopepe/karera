@@ -195,10 +195,13 @@
 .chatRankingForm label { display: grid; gap: .18rem; width: min(100%, 21rem); font-size: .86rem; }
 .chatRankingForm :is(input, select) { width: 100%; min-height: 44px; min-width: 0; padding: .32rem .5rem; border: 1px solid var(--kc-edge); border-radius: .45rem; background: var(--kc-paper); color: var(--kc-text); font: inherit; }
 .chatRanking [aria-disabled="true"] { opacity: .7; cursor: not-allowed; }
-.chatRanking h5 { margin: .55rem 0 .25rem; font-size: 1rem; }
+.chatRanking h5 { margin: .55rem 0 .25rem; font-size: 1rem; scroll-margin-block-start: .5rem; }
 .chatRanking h5:focus-visible { outline: 2px solid var(--kc-focus); outline-offset: 2px; }
 .chatRankingJobs { display: grid; gap: .6rem; margin-block: .5rem; padding-inline-start: 1.3rem; }
 .chatRankingJobs article { min-width: 0; padding: .5rem .6rem; border: 1px solid var(--kc-edge); border-radius: .45rem; }
 .chatRankingJobs h6 { margin: 0; font-size: .92rem; }
-.chatRankingJobs summary { width: fit-content; min-height: 34px; color: var(--kc-accent); cursor: pointer; }
+.chatRankingJobs summary { width: fit-content; min-height: 44px; padding-block: .55rem; color: var(--kc-accent); cursor: pointer; }
 .chatRankingJobs .inlineReviewActions a { display: inline-flex; align-items: center; min-height: 44px; }
+
+.shell a.chatRankingReview { border: 1px solid var(--kc-accent); border-radius: .45rem; padding-inline: .65rem; background: var(--kc-accent); color: var(--kc-primary-ink); font-size: .85rem; font-weight: 680; text-decoration: none; }
+.shell a.chatRankingReview:hover { background: var(--kc-primary-hover); }
