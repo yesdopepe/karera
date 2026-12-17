@@ -36,6 +36,21 @@ describe("chat ranking response boundary", () => {
     ] });
   });
 
+  it("keeps optional opaque application evidence separate from exact review URL", () => {
+    const sample = "fixture_" + "x".repeat(52);
+    const actual = readRankingResult(result({ ...first, applicationEvidence: sample }, { ...second, applicationEvidence: sample }));
+    expect(actual).toMatchObject({ status: "ranked", jobs: [
+      { applicationEvidence: { scope: "greenhouse/1234567", capability: sample } },
+      { applicationEvidence: { scope: "lever/getmidas/12345678-1234-1234-1234-123456789abc", capability: sample } },
+    ] });
+    if (actual.status === "ranked") expect(actual.jobs.every(job => !job.reviewHref.includes(sample))).toBe(true);
+    for (const applicationEvidence of ["https://example.invalid?proof=" + sample, "abc", "x".repeat(65_537), {}]) {
+      const malformed = readRankingResult(result({ ...first, applicationEvidence }));
+      expect(malformed.status).toBe("ranked");
+      if (malformed.status === "ranked") expect(malformed.jobs[0].applicationEvidence).toBeUndefined();
+    }
+  });
+
   it("refuses contradictory ids, foreign links and unsolicited routes", () => {
     for (const invalid of [
       { ...first, sourceUrl: "https://not-a-job-board.invalid/gitlab/jobs/1234567" },

@@ -3,7 +3,9 @@ import { createCipheriv, createDecipheriv, createHash, hkdfSync, randomBytes, ra
 import { z } from "zod";
 import { searchPreferencesSchema } from "../../app/account/onboarding/preferences";
 import type { verifyCandidateMemoryProposal } from "./candidate-memory-contract";
-import { jobRankingLimits, type JobRankingInput } from "./job-ranking-contract";
+import { jobRankingLimits, type JobRankingInput, type JobRankPostingIdentity } from "./job-ranking-contract";
+import { workSources, type Sources } from "./application-agent";
+import { isLeverBoard, isLeverPostingId } from "../leads/lever-boards";
 
 const id = z.uuid();
 const recordId = z.string().regex(/^[a-f0-9]{64}$/u);
@@ -11,7 +13,9 @@ const shortText = (max: number) => z.string().min(1).max(max).refine(s => s.trim
 export const rankingProofLimit = 65_536;
 export const jobRankField = z.enum(["role", "contribution", "outcome", "name", "qualification", "field"]);
 export const jobRankSelection = z.strictObject({ recordId, field: jobRankField });
-const workFact = jobRankSelection.extend({ value: shortText(320) });
+const workFact = jobRankSelection.extend({
+  value: shortText(320), recordKind: z.enum(["experience", "project", "skill", "education"]),
+});
 const obviousContact = /@|https?:\/\/|www\.|(?:\+?\d[ ().-]*){10,}/iu;
 const confirmedPreferences = searchPreferencesSchema.refine(input =>
   !obviousContact.test(input.role) && !obviousContact.test(input.location));
@@ -24,6 +28,39 @@ const approvalProof = z.strictObject({
   preferences: confirmedPreferences,
   items: z.array(workFact).min(1).max(jobRankingLimits.contextItems),
 });
+const applicationSources = z.strictObject({
+  role: shortText(240).optional(), skills: shortText(240).optional(), project: shortText(240).optional(),
+});
+const applicationProof = z.strictObject({
+  ...base,
+  kind: z.literal("application-evidence"),
+  applicationId: id,
+  postingScope: z.string().min(1).max(96),
+  facts: applicationSources,
+});
+export type RankedApplicationEvidenceProof = z.infer<typeof applicationProof>;
+
+export function verifiedPostingScope(posting: JobRankPostingIdentity): string | null {
+  if (posting.provider === "Greenhouse") {
+    return posting.board === "gitlab" && /^[1-9][0-9]{0,17}$/u.test(posting.postingId)
+      ? "greenhouse/" + posting.postingId : null;
+  }
+  return posting.provider === "Lever" && isLeverBoard(posting.board) && isLeverPostingId(posting.postingId)
+    ? "lever/" + posting.board + "/" + posting.postingId : null;
+}
+
+// Conservative bridge to the existing #159 model. No synthesized or guessed
+// fact: ambiguous roles or projects stay unanswered. No education, eligibility
+// or private identifiers can be inferred from this projection.
+function applicationFacts(items: WorkFact[]): Sources {
+  const distinct = (values: string[]) => [...new Set(values)];
+  const roles = distinct(items.filter(item => item.recordKind === "experience" && item.field === "role").map(item => item.value));
+  const skills = distinct(items.filter(item => item.recordKind === "skill" && item.field === "name").map(item => item.value)).join(", ");
+  const contributions = items.filter(item => item.recordKind === "project" && item.field === "contribution");
+  const project = contributions.length === 1 ? contributions[0].value : undefined;
+  return workSources({ role: roles.length === 1 ? roles[0] : undefined, skills, project });
+}
+
 export const approveRankingRequest = z.strictObject({
   action: z.literal("approve"),
   decision: z.literal("approve-exact-ranking-context"),
@@ -63,7 +100,7 @@ function chooseItems(verified: CheckedProposal) {
       // Only candidate-reviewed professional values. Refuse obvious contact
       // strings here rather than silently changing the selected evidence.
       if (!value || obviousContact.test(value)) continue;
-      const parsed = workFact.safeParse({ recordId: entry.recordId, field, value });
+      const parsed = workFact.safeParse({ recordId: entry.recordId, field, value, recordKind: entry.fact.kind });
       if (parsed.success) items.push(parsed.data);
     }
   }
@@ -125,6 +162,25 @@ export function createRankingCapabilityCodec(secret: string, clock = Date.now) {
       });
       return { approvalCapability: seal(verified), expiresAt: new Date(expiresAtMs).toISOString() };
     },
+    // This does not grant transmission. The application action requires a
+    // separate visible consent and a purpose-specific atomic receipt claim.
+    issueApplicationEvidence(proof: RankingProof, exactPosting: JobRankPostingIdentity, ownerId: string) {
+      const postingScope = verifiedPostingScope(exactPosting);
+      if (!postingScope || proof.ownerId !== ownerId || proof.expiresAtMs <= clock()) return null;
+      const facts = applicationFacts(proof.items);
+      if (!Object.keys(facts).length) return null;
+      const validated = applicationProof.safeParse({
+        kind: "application-evidence", ownerId, documentRevision: proof.documentRevision,
+        applicationId: randomUUID(), postingScope, facts, expiresAtMs: proof.expiresAtMs,
+      });
+      return validated.success ? seal(validated.data) : null;
+    },
+    readApplicationEvidence(ownerId: string, postingScope: string, token: unknown): RankedApplicationEvidenceProof | null {
+      const verified = applicationProof.safeParse(open(token));
+      if (!verified.success || verified.data.ownerId !== ownerId || verified.data.postingScope !== postingScope ||
+          verified.data.expiresAtMs <= clock()) return null;
+      return verified.data;
+    },
     readApproval(ownerId: string, token: unknown): RankingProof | null {
       const verified = approvalProof.safeParse(open(token));
       if (!verified.success || verified.data.ownerId !== ownerId || verified.data.expiresAtMs <= clock()) return null;
@@ -138,7 +194,7 @@ export function rankingContext(proof: RankingProof): {
 } {
   const { role, location, workMode } = proof.preferences;
   const confirmedPreferencesVersion = createHash("sha256").update(JSON.stringify([role, location, workMode]), "utf8").digest("hex");
-  const context: JobRankingInput["context"] = proof.items.map(item => ({ kind: "fact", ...item }));
+  const context: JobRankingInput["context"] = proof.items.map(({ recordId, field, value }) => ({ kind: "fact", recordId, field, value }));
   if (role) context.push({ kind: "preference", field: "role", value: role });
   if (location) context.push({ kind: "preference", field: "location", value: location });
   if (workMode !== "any") context.push({ kind: "preference", field: "work_mode", value: workMode });

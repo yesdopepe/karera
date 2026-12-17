@@ -12,6 +12,7 @@ import { Conversation } from "./conversation";
 import styles from "./assistant.module.css";
 import { ChatShell } from "./chat-shell";
 import { InlineReviewProvider } from "./inline-review";
+import { RankedApplicationEvidenceProvider } from "./ranked-application-evidence";
 
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -30,12 +31,12 @@ export default async function AssistantLayout({ children }: { children: ReactNod
 
   return (
     <ActiveApplicationProvider>
-      <InlineReviewProvider><ChatShell>
+      <RankedApplicationEvidenceProvider><InlineReviewProvider><ChatShell>
         <div id="career-conversation" className={styles.workspaceAnchor} tabIndex={-1}>
           <Conversation externalProvider={externalProvider} canSaveChat={savedChat.available} initiallyHasSavedChat={savedChat.hasCopy} canRunTasks={canRunTasks} canAttachCv={canAttachCv} />
         </div>
         {children}
-      </ChatShell></InlineReviewProvider>
+      </ChatShell></InlineReviewProvider></RankedApplicationEvidenceProvider>
     </ActiveApplicationProvider>
   );
 }

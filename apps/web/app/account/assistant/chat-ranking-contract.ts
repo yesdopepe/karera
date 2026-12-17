@@ -37,6 +37,7 @@ type Job = {
   location: string | null;
   sourceUrl: string;
   reviewHref: string;
+  applicationEvidence?: { scope: string; capability: string };
   reasons: { label: string; quote: string }[];
   unknowns: string[];
 };
@@ -49,6 +50,8 @@ const object = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 const bounded = (value: unknown, max: number): value is string =>
   typeof value === "string" && Boolean(value.trim()) && value.length <= max;
+const rankApplicationEvidence = (value: unknown): value is string =>
+  typeof value === "string" && value.length >= 40 && value.length <= 65_536 && /^[A-Za-z0-9_-]+$/u.test(value);
 const count = (value: unknown): value is number =>
   typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 12;
 
@@ -91,6 +94,9 @@ function readJob(value: unknown): Job | null {
   return {
     key, provider, title: value.title, company: value.company, location: value.location, reasons,
     sourceUrl: source.href, reviewHref: assistantWorkspaceHref(review, { inlineApplication: true }), unknowns: [...unknowns],
+    ...(rankApplicationEvidence(value.applicationEvidence) ? {
+      applicationEvidence: { scope: review.slice("/account/application-preview/".length), capability: value.applicationEvidence },
+    } : {}),
   };
 }
 

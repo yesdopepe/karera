@@ -4,6 +4,7 @@ import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Draft } from "@/server/assistant/application-agent";
 import { useInlineApplicationDraftTarget } from "../assistant/inline-review";
+import { useRankedApplicationEvidence } from "../assistant/ranked-application-evidence";
 import { CopyAnswer } from "./copy-answer";
 import styles from "./contextual-panel.module.css";
 
@@ -13,16 +14,30 @@ type LocalAnswer = { text: string; confirmed: boolean };
 const labels = { role: "Role", skills: "Skills", project: "Project", currentEmployer: "Employer",
   bachelorMajor: "Major", bachelorUniversity: "University", bachelorGraduationYear: "Graduation year" };
 
-export function ContextualPanel({ questions, jobTitle, prepare }: {
+export function ContextualPanel({ questions, jobTitle, postingScope, prepare }: {
   questions: string[];
   jobTitle?: string;
+  postingScope?: string;
   prepare: (previous: DraftState, form: FormData) => Promise<DraftState>;
 }) {
-  const [result, action, pending] = useActionState(prepare, { message: "", drafts: [] });
   const target = useInlineApplicationDraftTarget();
+  const { evidence } = useRankedApplicationEvidence();
+  const capability = evidence?.scope === postingScope ? evidence?.capability ?? null : null;
+  const [result, action, pending] = useActionState(async (previous: DraftState, submitted: FormData) => {
+    const decisions = submitted.getAll("share");
+    // Keep the proof in memory until the user deliberately submits this
+    // consent. It never appears as an input value, URL or saved chat field.
+    if (capability && decisions.length === 1 && decisions[0] === "ranked-once") {
+      submitted.append("applicationEvidence", capability);
+    }
+    return prepare(previous, submitted);
+  }, { message: "", drafts: [] });
+
+  const [requestedFor, setRequestedFor] = useState<string | null>(null);
+  const currentResult = requestedFor === capability;
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const requested = useRef(false);
-  const hasResult = !pending && result.clarificationAvailable === true;
+  const hasResult = !pending && currentResult && result.clarificationAvailable === true;
   const [localAnswers, setLocalAnswers] = useState(() => new Map<string, LocalAnswer>());
   const promptId = useId();
   const answered = new Set(result.drafts.map(draft => draft.question));
@@ -36,7 +51,7 @@ export function ContextualPanel({ questions, jobTitle, prepare }: {
   }
 
   useEffect(() => {
-    if (pending || !result.message || !requested.current) return;
+    if (pending || !currentResult || !result.message || !requested.current) return;
     requested.current = false;
     const heading = resultHeading.current;
     const active = document.activeElement;
@@ -45,17 +60,20 @@ export function ContextualPanel({ questions, jobTitle, prepare }: {
       heading.focus({ preventScroll: true });
       heading.scrollIntoView({ block: "start" });
     }
-  }, [hasResult, pending, result]);
+  }, [currentResult, hasResult, pending, result]);
 
   const reviewForm = <>
     <ul>{questions.map(q => <li key={q}>{q}</li>)}</ul>
-    <form action={action} onSubmit={() => { requested.current = true; }}>
-      <label><input type="checkbox" name="share" value="once" required disabled={pending} />
-        Send these questions and relevant approved role, skills, project, employer or degree facts to Together AI for this run.
+    {(!capability || requestedFor !== capability || pending) ? <form key={capability ?? "saved-facts"} action={action}
+      onSubmit={() => { requested.current = true; setRequestedFor(capability); }}>
+      <label><input type="checkbox" name="share" value={capability ? "ranked-once" : "once"} required disabled={pending} />
+        {capability
+          ? "Use the supported CV facts you approved in this tab to answer these questions for this posting. Send them to Together AI for this one draft run."
+          : "Send these questions and relevant approved role, skills, project, employer or degree facts to Together AI for this run."}
       </label>
       <button type="submit" disabled={pending}>{pending ? "Checking evidence…" : "Prepare drafts"}</button>
-    </form>
-    {!hasResult && <p role="status">{pending ? "Looking up supporting facts…" : result.message}</p>}
+    </form> : <p>This approval can’t be retried here. Run ranking again to get a new permission, or answer here.</p>}
+    {!hasResult && <p role="status">{pending ? "Looking up supporting facts…" : currentResult ? result.message : ""}</p>}
   </>;
   const content = hasResult ? <section className={styles.panel} aria-label="Application answer drafts">
     <h3 ref={resultHeading} tabIndex={-1} className={styles.resultHeading}>{result.drafts.length ? "Review draft answers" : "Your answer is needed"}</h3>
@@ -84,8 +102,8 @@ export function ContextualPanel({ questions, jobTitle, prepare }: {
       </>}
     </section>}
     <p><small>Nothing is entered on the employer’s form or submitted.</small></p>
-    <details><summary>Draft again</summary>{reviewForm}</details>
-  </section> : <details className={styles.panel} open={pending || result.message ? true : undefined}>
+    {!capability && <details><summary>Draft again</summary>{reviewForm}</details>}
+  </section> : <details className={styles.panel} open={pending || (currentResult && result.message) ? true : undefined}>
     <summary>Draft answers with approved facts ({questions.length})</summary>
     {reviewForm}
     <small>Review before using a draft. Nothing is entered on the employer’s form or submitted.</small>

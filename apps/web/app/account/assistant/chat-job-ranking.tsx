@@ -6,6 +6,7 @@ import {
   rankIssue, readRankingApproval, readRankingResult, type RankingChoice, type RankingPreferences, type RankingResult,
 } from "./chat-ranking-contract";
 import styles from "./assistant.module.css";
+import { useRankedApplicationEvidence } from "./ranked-application-evidence";
 
 const api = "/api/assistant/ranked-jobs";
 type Pending = "approval" | "ranking";
@@ -28,6 +29,7 @@ export function ChatJobRanking({ proposalCapability, selected }: {
   selected: readonly RankingChoice[];
 }) {
   const id = useId();
+  const { setApplicationEvidence, clearApplicationEvidence } = useRankedApplicationEvidence();
   const active = useRef<AbortController | null>(null);
   const approvedCapability = useRef<string | null>(null);
   const preferenceControl = useRef<HTMLSelectElement>(null);
@@ -46,7 +48,11 @@ export function ChatJobRanking({ proposalCapability, selected }: {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  useEffect(() => () => { active.current?.abort(); approvedCapability.current = null; }, []);
+  useEffect(() => () => {
+    active.current?.abort();
+    approvedCapability.current = null;
+    clearApplicationEvidence();
+  }, [clearApplicationEvidence]);
   useEffect(() => {
     if (focusPreference.current && !confirmed && !result) {
       const target = focusPreference.current === "search" ? searchControl.current : null;
@@ -70,6 +76,7 @@ export function ChatJobRanking({ proposalCapability, selected }: {
   function clearApproval(focus: "kind" | "search" = "kind") {
     setNotice(pending === "ranking" ? "Stopped waiting. The request you approved may still finish, but its results won’t be shown here." : "");
     focusPreference.current = focus;
+    clearApplicationEvidence();
     active.current?.abort();
     active.current = null;
     approvedCapability.current = null;
@@ -125,6 +132,7 @@ export function ChatJobRanking({ proposalCapability, selected }: {
     if (!approval || active.current) return;
     // Never retry automatically or reuse a possibly spent permission.
     approvedCapability.current = null;
+    clearApplicationEvidence();
     const from = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const controller = new AbortController();
     active.current = controller;
@@ -208,7 +216,12 @@ export function ChatJobRanking({ proposalCapability, selected }: {
             <p>{job.company}{job.location && <> · {job.location}</>} · {job.provider}</p>
             <div className={styles.inlineReviewActions}>
               <Link className={styles.chatRankingReview} href={job.reviewHref} prefetch={false}
-                aria-label={"Review application for " + job.title}>Review application</Link>
+                onNavigate={() => {
+                  // Transfer only to the matched in-tab workspace. Modified
+                  // clicks and new tabs have no capability and fall back safely.
+                  if (job.applicationEvidence) setApplicationEvidence(job.applicationEvidence.scope, job.applicationEvidence.capability);
+                  else clearApplicationEvidence();
+                }} aria-label={"Review application for " + job.title}>Review application</Link>
               <a href={job.sourceUrl} target="_blank" rel="noreferrer" aria-label={"Official posting for " + job.title + " (opens in new tab)"}>Official posting</a>
             </div>
             <p className={styles.jobResultsNote}>{job.unknowns.join(" · ")}</p>

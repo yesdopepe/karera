@@ -94,6 +94,13 @@ export function createRankedJobsHandler(deps: Dependencies) {
       const verified = verifyJobRankingResult(snapshot, { ...base, listings: latest.listings, scopePartial: latest.partial }, result);
       if (verified.status === "stale_context") return json({ status: "stale-context" }, 409);
       if (verified.status === "invalid_output") return json({ status: "provider-unavailable" }, 503);
+      if (verified.status === "ranked") return json({
+        ...verified,
+        recommendations: verified.recommendations.map(recommendation => {
+          const applicationEvidence = codec.issueApplicationEvidence(proof, recommendation.posting, owner);
+          return applicationEvidence ? { ...recommendation, applicationEvidence } : recommendation;
+        }),
+      });
       return json(verified);
     } catch {
       // Never include provider errors, raw excerpts, private facts, keys,

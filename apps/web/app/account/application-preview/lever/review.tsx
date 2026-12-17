@@ -102,7 +102,7 @@ export async function LeverReview({ board, jobId, workspace = false, activeScope
                 <h2 id="lever-form-heading">Employer questions from Lever’s public form</h2>
                 {profileLink}
               </div>
-              <ContextualReview ownerId={session.user.id} jobTitle={result.posting.title} labels={review.answers.filter(q =>
+              <ContextualReview ownerId={session.user.id} jobTitle={result.posting.title} postingScope={activeScope} labels={review.answers.filter(q =>
                 !q.mapping && q.requiredness !== "unverified" && (q.kind === "text" || q.kind === "long text")
               ).map(q => q.label)} />
               <ol className={styles.questions}>
