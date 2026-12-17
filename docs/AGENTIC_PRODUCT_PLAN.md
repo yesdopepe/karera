@@ -1,0 +1,38 @@
+# Karera: agentic product release plan
+
+This plan implements the submitted proposal without treating a rules-only demo as the product. It does not replace the submitted DOCX or alter its success criteria.
+
+## 1. Ship one real signed-in flow first (R1, R2, R7)
+
+1. **Import and confirm.** Read the CV locally as data. With explicit permission, send the minimum work-related text required for an LLM to propose typed facts with source spans. Show each proposed fact and its evidence; let the candidate edit, reject, or approve. Persist the approved revision and separately confirmed work preferences. An old job title is not a preference. Do not infer a degree, work authorization, or sensitive answer.
+2. **Plan and read.** From chat, use the model to plan and select from typed read tools for profile, jobs, application questions, and sources. Show tool status and sources. Keep task/selected posting state on reload. Do not require English keywords or canned phrasing for legitimate supported tasks.
+3. **Draft and clarify.** Use the model to write answers in context, grounded in approved facts and the actual posting. Require cited source references for factual claims. If the facts do not support the answer, ask a specific follow-up in chat. Return a distinct provider-unavailable state on model failure; don't label a local substitute as AI.
+4. **Review in chat.** Show pending reviews with the exact posting and draft revision; returning from review preserves the conversation. Draft, Needs input, and Ready are distinct. Only a human confirms a proposed answer. The first release gate stops before employer-side interactivity, email, and submission.
+
+**Code owns checks, not interpretation or writing.** Validate schemas, source IDs, fact approval freshness, field type and choice, task/account ownership, and provider limits. Pin read adapters to allowed destinations. Treat CVs, postings, and source text as untrusted data. Consequential tools remain disabled until an explicit user approval can be bound to the exact destination and payload and claimed once. The model must never self-approve.
+
+### First release gate
+
+- One protected, signed-in Preview at a pinned commit serves a synthetic CV, shows editable evidence, and reloads the approved facts.
+- One natural chat request resolves a supported Greenhouse or Lever job, opens the exact posting, and produces grounded candidate-specific prose, not a concatenated list of facts. Test “Tell us about a time you improved a slow API” and a supported Turkish paraphrase with the same synthetic evidence.
+- Missing outcome facts, manual/sensitive questions, withdrawn consent, and provider errors do not produce invented or silently substituted answers. Verify reload and return to the same pending review. Confirm zero outbound activity.
+- Repeat against the other ATS before claiming both providers. Measure one real model run separately from mocked runs. Record app commit, model, request count, latency, citations, abstentions, and outcome; use no personal CV for the shared evidence.
+- The existing #159 path proves only bounded model evidence selection; the server still assembles exact values and does not persist contextual drafts. Keep that distinction in release notes and the academic report.
+
+## 2. Complete preference learning and job storage (R3, R4)
+
+Use the LLM to propose the proposal's 6–8 typed questions, interpret natural replies, and explain which confirmed preference changed the shortlist. Expected information gain stays the mathematical selector among these questions, not a canned-question engine. Persist the preference state and keep source IDs, fetch times and content versions for job evidence. Benchmark the four original policies using the same job pool, profiles, turn budget and held-out pairs. Report learning-curve area and round-10 accuracy with uncertainty; the 0.75 target remains.
+
+## 3. Complete outreach and controlled actions (R5, R6, R7, R8)
+
+Read official company sources and verified channels; let the model draft sourced outreach, not guess recipients. Keep edits, review and pending campaign state in chat. First validate approval, deduplication, configurable follow-ups, and reply/bounce cancellation with fake transport. Real mail and applications are not enabled by this plan and are outside the current verification authorization. A campaign plan is not a scheduled or sent campaign.
+
+## 4. Keep release evidence comparable
+
+- **Q1:** 50 synthetic profiles per prespecified cohort; compare static/CV, fixed form, LLM-only, and LLM + EIG. Require an improvement over at least one strong baseline and round-10 mean pair accuracy ≥0.75.
+- **Q2:** freeze 12 company–role cases; ≥90% supported checkable claims, ≥10/12 correct first channel suggestions, zero duplicate first sends. Record controlled failure and cancellation separately.
+- **Q3:** at least 15 frozen Greenhouse and Lever forms; exact correct required answers divided by all labeled required fields (≥85%), no automatic submission when fields are unknown. Report abstentions separately. The existing 55/130 replay, offline DOM transfer, and synthetic LLM pilot are different evidence tiers. The proposal's <5-minute follow-up cancellation target belongs to the campaign test, not the ATS denominator.
+
+## Preview configuration for the first gate
+
+Use the existing Preview database and authentication configuration; verify migrations and sign-in on the deployed revision. Model credentials are server-only in Vercel. For the current branch the draft flag is `KARERA_APPLICATION_AGENT=together`; `KARERA_APPLICATION_MODEL` is an optional exact provider ID. `KARERA_ASSISTANT_TOGETHER_API_KEY` is the existing shared Preview secret entry; replace exposed values directly in Vercel, never in code or chat. The chat interpreter has separate Preview settings and does not yet implement the general planner above. `PREFERENCE_SERVICE_URL` is needed when testing the hosted preference service, not for the first model-backed application test. No Gmail, contact-finder credentials, or personal CV are necessary for that gate. Keep Preview protected and Production unchanged while the gate is being verified.
