@@ -35,9 +35,10 @@ const attemptSchema = z.object({ approval: approvalSchema, payload: payloadSchem
 
 const policySchema = z.object({
   mode: z.literal("controlled-test"),
+  ownerId: approvalSchema.shape.ownerId.optional(),
   senderMailbox: mailbox,
   allowedRecipient: mailbox,
-  // Verified grant metadata from a trusted future credential adapter, never
+  // Verified grant metadata from a trusted credential adapter, never
   // browser input. Wider grants are not accepted by this isolated client.
   grantedScopes: z.array(z.string()).max(20),
   timeoutMs: z.number().int().min(1).max(30_000).default(8_000),
@@ -146,6 +147,9 @@ export function createGmailTestClient(config: Policy, transport: GmailTestTransp
       const attempt = attemptSchema.safeParse(input);
       if (!attempt.success) return { outcome: "blocked", reason: "invalid-input" };
       const { approval, payload } = attempt.data;
+      if (policy.data.ownerId !== undefined && approval.ownerId !== policy.data.ownerId) {
+        return { outcome: "blocked", reason: "invalid-input" };
+      }
       if (payload.from !== senderMailbox || payload.to !== allowedRecipient) {
         return { outcome: "blocked", reason: "mailbox" };
       }
