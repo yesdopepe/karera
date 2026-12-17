@@ -13,6 +13,21 @@ function record(value: unknown) {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
 }
 
+// From this page's server-owned source check, not Hunter's result. An
+// official site fetch establishes the company for lookup, not a vacancy.
+export function confirmedHunterResearchKey(company: unknown): string | null {
+  const preview = record(company);
+  const check = record(preview?.sourceCheck);
+  const source = record(check?.companySource);
+  if (preview?.state !== "available" || preview.id !== reviewedHunterCompany ||
+      check?.schema !== "karera-public-source-check/v1" || check.targetId !== reviewedHunterCompany ||
+      typeof check.checkedAt !== "string" || !Number.isFinite(Date.parse(check.checkedAt)) ||
+      source?.url !== "https://www.docker.com/company/" ||
+      (source?.status !== "careers-link-confirmed" && source?.status !== "careers-link-unconfirmed") ||
+      typeof source.responseSha256 !== "string" || !/^[0-9a-f]{64}$/.test(source.responseSha256)) return null;
+  return check.checkedAt + ":" + source.responseSha256;
+}
+
 function sourceLink(input: unknown) {
   if (typeof input !== "string" || input.length > 2048 || /[\p{Cc}\p{Cf}]/u.test(input)) return null;
   try {

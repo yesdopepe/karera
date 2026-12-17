@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { hunterLookupRoute, requestHunterContacts } from "./hunter-contact-lookup";
+import { confirmedHunterResearchKey, hunterLookupRoute, requestHunterContacts } from "./hunter-contact-lookup";
 
 const target = { companyId: "docker-container-tooling", domain: "docker.com" };
 const candidate = {
@@ -55,4 +55,25 @@ describe("explicit Hunter contact lookup UI contract", () => {
       expect(send).toHaveBeenCalledTimes(1);
     }
   });
+});
+
+it("offers lookups after the exact Docker site was checked regardless of careers-link outcome", () => {
+  const checkedAt = "2026-12-17T02:00:00.000Z";
+  const responseSha256 = "ab".repeat(32);
+  const companySource = { url: "https://www.docker.com/company/", status: "careers-link-unconfirmed", responseSha256 };
+  const sourceCheck = { schema: "karera-public-source-check/v1", targetId: target.companyId, checkedAt, companySource };
+  const company = { state: "available", id: target.companyId, sourceCheck };
+  expect(confirmedHunterResearchKey(company)).toBe(checkedAt + ":" + responseSha256);
+  expect(confirmedHunterResearchKey({ ...company, sourceCheck: { ...sourceCheck,
+    companySource: { ...companySource, status: "careers-link-confirmed" },
+  } })).not.toBeNull();
+  for (const sourceOverride of [
+    { status: "not-checked" }, { url: "https://docs.docker.com/engine/" }, { url: "https://docker.com.example.invalid/company/" },
+    { responseSha256: "" }, { responseSha256: "not-a-digest" },
+  ]) {
+    expect(confirmedHunterResearchKey({ ...company, sourceCheck: { ...sourceCheck, companySource: { ...companySource, ...sourceOverride } } })).toBeNull();
+  }
+  expect(confirmedHunterResearchKey({ ...company, state: "unsupported" })).toBeNull();
+  expect(confirmedHunterResearchKey({ ...company, id: "another-company" })).toBeNull();
+  expect(confirmedHunterResearchKey({ ...company, sourceCheck: { ...sourceCheck, targetId: "another-company" } })).toBeNull();
 });
