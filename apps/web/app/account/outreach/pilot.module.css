@@ -41,3 +41,8 @@
 .card summary { min-height: 44px; padding-block: .62rem; width: fit-content; color: var(--kc-accent); font-weight: 650; cursor: pointer; }
 .maintenance { margin-block-start: .5rem; border-block-start: 1px solid var(--kc-edge); font-size: .83rem; }
 @media (max-width: 550px) { .researchForm { grid-template-columns: minmax(0, 1fr); justify-items: start; } .researchForm label { width: 100%; } }
+
+.card .contactCandidates { list-style: none; padding-inline-start: 0; }
+.contactCandidates li { border-block-start: 1px solid var(--kc-edge); padding-block: .55rem; }
+.contactCandidates li a { display: inline-flex; align-items: center; min-height: 44px; }
+.card .contactLookup summary { box-sizing: border-box; }
