@@ -1,0 +1,61 @@
+import { describe, expect, it } from "vitest";
+import { readRankingApproval, readRankingResult } from "./chat-ranking-contract";
+
+const first = {
+  posting: { provider: "Greenhouse", board: "gitlab", postingId: "1234567" },
+  title: "Data engineer",
+  company: "GitLab",
+  location: null,
+  sourceUrl: "https://job-boards.greenhouse.io/gitlab/jobs/1234567",
+  reviewHref: "/account/application-preview/greenhouse/1234567",
+  reasons: [{ relationship: "related_experience", listingQuote: "Build reporting pipelines." }],
+  unknowns: ["requirements"],
+};
+const second = {
+  ...first, posting: { provider: "Lever", board: "getmidas", postingId: "12345678-1234-1234-1234-123456789abc" },
+  title: "Software engineer", company: "Midas",
+  sourceUrl: "https://jobs.lever.co/getmidas/12345678-1234-1234-1234-123456789abc",
+  reviewHref: "/account/application-preview/lever/getmidas/12345678-1234-1234-1234-123456789abc",
+};
+const result = (...recommendations: unknown[]) =>
+  ({ status: "ranked", recommendations, considered: recommendations.length + 1, partial: true, unranked: 1 });
+
+describe("chat ranking response boundary", () => {
+  it("only uses a nonexpired opaque approval", () => {
+    const options = { status: "context-approved", approvalCapability: "opaque", expiresAt: new Date(Date.now() + 60_000).toISOString() };
+    expect(readRankingApproval(options)).toBe("opaque");
+    expect(readRankingApproval({ ...options, expiresAt: new Date(0).toISOString() })).toBeNull();
+    expect(readRankingApproval({ ...options, approvalCapability: { value: "opaque" } })).toBeNull();
+  });
+
+  it("derives the exact in-chat posting routes and reports uncertainty", () => {
+    const actual = readRankingResult(result(first, second));
+    expect(actual).toMatchObject({ status: "ranked", considered: 3, unranked: 1, partial: true, jobs: [
+      { reviewHref: "/account/assistant?review=application&job=1234567&inline=1", unknowns: ["Other requirements not verified", "Eligibility not determined"] },
+      { reviewHref: "/account/assistant?review=application&board=getmidas&job=12345678-1234-1234-1234-123456789abc&inline=1" },
+    ] });
+  });
+
+  it("refuses contradictory ids, foreign links and unsolicited routes", () => {
+    for (const invalid of [
+      { ...first, sourceUrl: "https://not-a-job-board.invalid/gitlab/jobs/1234567" },
+      { ...first, sourceUrl: "https://job-boards.greenhouse.io/gitlab/jobs/42" },
+      { ...first, sourceUrl: first.sourceUrl + "?q=unknown" },
+      { ...first, reviewHref: "/account/assistant?review=campaign" },
+      { ...second, posting: { ...second.posting, board: "unknown" } },
+    ]) expect(readRankingResult(result(invalid)).status).toBe("unavailable");
+  });
+
+  it("refuses duplicate rows and malformed reasons", () => {
+    expect(readRankingResult(result(first, first)).status).toBe("unavailable");
+    expect(readRankingResult(result({ ...first, reasons: [] })).status).toBe("unavailable");
+    expect(readRankingResult(result({ ...first, reasons: [{ relationship: "unreviewed-note", listingQuote: "My email" }] })).status).toBe("unavailable");
+  });
+
+  it("does not collapse no matches, partial evidence and provider error", () => {
+    expect(readRankingResult({ status: "abstained", partial: false, considered: 3 })).toEqual({ status: "abstained", partial: false, considered: 3 });
+    expect(readRankingResult({ status: "no-matches", partial: true })).toMatchObject({ status: "no-matches", partial: true });
+    expect(readRankingResult({ status: "provider-unavailable" })).toMatchObject({ status: "provider-unavailable", partial: false });
+    expect(readRankingResult({ status: "ranked", partial: true, considered: 0, unranked: 0, recommendations: [] }).status).toBe("unavailable");
+  });
+});
