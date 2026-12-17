@@ -38,12 +38,13 @@ const modelResult = { schemaVersion: 1, recommendations: [{
   jobRef: "j1", reasons: [{ relationship: "related_experience", candidateRef: "c1", field: "description",
     quote: "uses PostgreSQL" }], uncertainties: ["requirements"],
 }] };
+const fixtureProviderToken = "synthetic-not-a-key"; // Network is intercepted in this fixture.
 const deps = {
   getOwner: async () => owner || null,
   authConfig: () => ({ secret, trustedOrigins: [origin] }),
   readSources, claimReceipt, claimModel, send, clock: () => now,
   env: { VERCEL_ENV: "preview", KARERA_JOB_RANKING: "1", KARERA_APPLICATION_AGENT: "together",
-    KARERA_ASSISTANT_TOGETHER_API_KEY: "synthetic-not-a-key" } satisfies RankingEnv,
+    KARERA_ASSISTANT_TOGETHER_API_KEY: fixtureProviderToken } satisfies RankingEnv,
 };
 const handler = createRankedJobsHandler(deps);
 const preferences = { role: "Data Engineer", location: "", workMode: "any" };
