@@ -16,7 +16,8 @@ const labels: Record<string, string> = {
 };
 
 type Cited = { value: string; evidence: { quote: string } };
-export type CvFactCitation = { recordId: string; quote: string };
+export type CvFactCitation = { recordId: string; quote: string; ranking?: { proposal: string; field: string } };
+type RankingProposal = { rankingProposal?: string; rankingOptions?: { recordId: string; field: string }[] };
 
 function destination(kind: string, field: string): keyof CvFactDraft | null {
   if (kind === "experience" && field === "role") return "role";
@@ -25,12 +26,14 @@ function destination(kind: string, field: string): keyof CvFactDraft | null {
   return null;
 }
 
-export function CvAiExtractionReview({ disabled, current, onSelect, initialSource, onClearSource }: {
+export function CvAiExtractionReview({ disabled, current, onSelect, initialSource, onClearSource, onRankingProposal, isSelected }: {
   disabled: boolean;
   current: CvFactDraft;
   onSelect: (field: keyof CvFactDraft, value: string, citation: CvFactCitation) => void;
   initialSource?: string;
   onClearSource?: () => void;
+  onRankingProposal?: (proposal: string | undefined) => void;
+  isSelected?: (field: keyof CvFactDraft, value: string, citation: CvFactCitation) => boolean;
 }) {
   const id = useId();
   const readVersion = useRef(0);
@@ -43,6 +46,9 @@ export function CvAiExtractionReview({ disabled, current, onSelect, initialSourc
   const [localError, setLocalError] = useState("");
   const [state, action, pending] = useActionState(prepareCvAiReview, initial);
   const busy = disabled || pending || reading;
+  const ranking = state as CvAiReviewState & RankingProposal;
+  const proposal = onRankingProposal && showResult && !pending && state.status === "ready" ? ranking.rankingProposal : undefined;
+  useEffect(() => { onRankingProposal?.(proposal); }, [onRankingProposal, proposal]);
   useEffect(() => () => { readVersion.current++; }, []);
   useEffect(() => { if (state.status !== "idle") setConsent(false); }, [state]);
 
@@ -50,6 +56,7 @@ export function CvAiExtractionReview({ disabled, current, onSelect, initialSourc
     setExcerpt(text);
     setConsent(false);
     setShowResult(false);
+    onRankingProposal?.(undefined);
     setLocalError("");
   }
 
@@ -99,7 +106,8 @@ export function CvAiExtractionReview({ disabled, current, onSelect, initialSourc
         else { setSource(""); editExcerpt(""); }
       }}>Clear imported CV and excerpt</button>
     </>}
-    <form action={action} onSubmit={() => setShowResult(true)}>
+    <form action={action} onSubmit={() => { onRankingProposal?.(undefined); setShowResult(true); }}>
+      {onRankingProposal && <input type="hidden" name="rankingContext" value="chat" />}
       <fieldset className={styles.plainFieldset} disabled={busy}>
         <label className={styles.detailsLabel}>Exact excerpt Together AI will receive
           <textarea id={id + "-excerpt"} name="excerpt" autoComplete="off" rows={4} maxLength={max} value={excerpt}
@@ -122,12 +130,16 @@ export function CvAiExtractionReview({ disabled, current, onSelect, initialSourc
         <dl>{(Object.entries(fields) as Array<[string, Cited | undefined]>).map(([field, item]) => {
           if (!item) return null;
           const target = destination(kind, field);
-          const alreadySelected = target ? current[target] === item.value : false;
+          const citation: CvFactCitation = { recordId, quote: item.evidence.quote };
+          if (proposal && ranking.rankingOptions?.some(option => option.recordId === recordId && option.field === field)) {
+            citation.ranking = { proposal, field };
+          }
+          const alreadySelected = target ? isSelected?.(target, item.value, citation) ?? current[target] === item.value : false;
           return <div key={field}>
             <dt>{labels[field] ?? field}</dt>
             <dd>{item.value}<blockquote>{item.evidence.quote}</blockquote>
               {target && item.value.length <= cvFactFields[target].limit && <button type="button"
-                className={styles.clear} disabled={disabled || alreadySelected} onClick={() => onSelect(target, item.value, { recordId, quote: item.evidence.quote })}>
+                className={styles.clear} disabled={disabled || alreadySelected} onClick={() => onSelect(target, item.value, citation)}>
                 {alreadySelected ? "In review below" : current[target] ? "Replace " + cvFactFields[target].label.toLowerCase() + " in review below"
                   : "Use " + cvFactFields[target].label.toLowerCase() + " in review below"}
               </button>}

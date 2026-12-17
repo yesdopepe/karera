@@ -1,6 +1,10 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
+import { getAuthRuntimeConfig } from "../../../../../server/auth/config";
+import { createRankingCapabilityCodec, type jobRankField } from "../../../../../server/assistant/job-ranking-capability";
+import { rankedJobsEnabled } from "../../../../../server/assistant/job-ranking-http";
+import type { z } from "zod";
 import { getServerSession } from "@/server/auth/session";
 import { db } from "@/server/db/client";
 import {
@@ -13,6 +17,8 @@ export type CvAiReviewState = {
   status: "idle" | "error" | "ready";
   message: string;
   records: Extract<CandidateExtractionResult, { status: "ready" }>["verified"]["records"];
+  rankingProposal?: string;
+  rankingOptions?: { recordId: string; field: z.infer<typeof jobRankField> }[];
 };
 
 function error(message: string): CvAiReviewState {
@@ -48,13 +54,26 @@ export async function prepareCvAiReview(_state: CvAiReviewState, form: FormData)
         currentConsent.decision === consent.decision && currentConsent.documentRevision === consent.documentRevision &&
         currentConsent.sourceDigest === consent.sourceDigest && (await getServerSession())?.user.id === ownerId,
     });
-    if (result.status === "ready") return {
-      status: "ready",
-      message: result.verified.records.length
-        ? "Draft facts are ready to check. Nothing was saved."
-        : "No supported facts were found in this excerpt. Nothing was saved.",
-      records: result.verified.records,
-    };
+    if (result.status === "ready") {
+      const review: CvAiReviewState = {
+        status: "ready",
+        message: result.verified.records.length
+          ? "Draft facts are ready to check. Nothing was saved."
+          : "No supported facts were found in this excerpt. Nothing was saved.",
+        records: result.verified.records,
+      };
+      const rankingMode = form.getAll("rankingContext");
+      if (rankedJobsEnabled() && rankingMode.length === 1 && rankingMode[0] === "chat" && review.records.length) {
+        try {
+          // Proof only identifies a vetted proposal. Approval and separate
+          // ranking consent are handled by the authenticated ranking route.
+          const codec = createRankingCapabilityCodec(getAuthRuntimeConfig().secret);
+          const prepared = codec.issueProposal(ownerId, result.verified);
+          if (prepared) return { ...review, rankingProposal: prepared.capability, rankingOptions: prepared.options };
+        } catch { /* Protect the local review even if optional ranking cannot be configured. */ }
+      }
+      return review;
+    }
     if (result.status === "rate_limited") return error("AI usage is limited right now. Your review is unchanged.");
     if (result.status === "consent_stale" || result.status === "consent_required") {
       return error("Consent changed. Review the excerpt before requesting another extraction.");
