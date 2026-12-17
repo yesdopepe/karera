@@ -31,6 +31,9 @@ export async function LeverReview({ board, jobId, workspace = false, activeScope
     : [null, null];
   const checklist = buildLeverContactChecklist(approved?.contact ?? null);
   const review = form?.status === "ready" ? buildLeverFormReview(form.questions, approved?.contact ?? null) : null;
+  const officialUrl = result.status === "ready"
+    ? form?.status === "ready" ? form.url : result.posting.url
+    : undefined;
   const profileLink = <ReviewProfileLink href="/account/application-preview/profile" workspace={workspace}>
     {approved ? "Review approved details" : "Approve contact details"}
   </ReviewProfileLink>;
@@ -63,13 +66,17 @@ export async function LeverReview({ board, jobId, workspace = false, activeScope
                   : <p>{review.knownRequired ? "Known required answers are ready to copy." : "No required questions could be confirmed."}</p>}
               </> : <p>Karera couldn’t verify this form’s questions. Check the official posting.</p>}
               <p>Nothing entered or submitted.</p>
+              {officialUrl && <p>
+                <a href={officialUrl} target="_blank" rel="noopener noreferrer">Continue on Lever (new tab)</a><br />
+                Review and submit on the employer’s site.
+              </p>}
             </div>
           </InlineReviewCard>}
           <header className={styles.hero}>
             <p className={styles.eyebrow}>Lever preparation · Verified public posting</p>
             <Title id="lever-review-title">{result.posting.title}</Title>
             <p>{result.posting.company}{result.posting.location ? ` · ${result.posting.location}` : ""}</p>
-            <a className={styles.jobLink} href={form?.status === "ready" ? form.url : result.posting.url} target="_blank" rel="noopener noreferrer">
+            <a className={styles.jobLink} href={officialUrl} target="_blank" rel="noopener noreferrer">
               Open official Lever {form?.status === "ready" ? "form" : "posting"} <span aria-hidden="true">↗</span><span className={styles.srOnly}> (new tab)</span>
             </a>
           </header>
@@ -95,7 +102,7 @@ export async function LeverReview({ board, jobId, workspace = false, activeScope
                 <h2 id="lever-form-heading">Employer questions from Lever’s public form</h2>
                 {profileLink}
               </div>
-              <ContextualReview ownerId={session.user.id} labels={review.answers.filter(q =>
+              <ContextualReview ownerId={session.user.id} jobTitle={result.posting.title} labels={review.answers.filter(q =>
                 !q.mapping && q.requiredness !== "unverified" && (q.kind === "text" || q.kind === "long text")
               ).map(q => q.label)} />
               <ol className={styles.questions}>

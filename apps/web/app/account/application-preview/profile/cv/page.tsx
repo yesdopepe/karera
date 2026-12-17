@@ -30,7 +30,7 @@ export default async function CvFactsPage() {
         <header className={styles.hero}>
           <p className={styles.eyebrow}>Application review · Private CV intake</p>
           <h1 id="cv-facts-heading">Review work facts from your CV</h1>
-          <p>Paste and review once. Karera saves only the short facts you approve, not your pasted CV text. Nothing is sent to an external provider or employer.</p>
+          <p>Open a CV locally or paste a work excerpt. With your consent, Together AI receives only the excerpt shown below. Karera saves only the facts you separately approve and sends nothing to an employer.</p>
         </header>
         <WorkFactsReview approved={approved} />
       </div>

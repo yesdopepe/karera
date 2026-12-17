@@ -2,8 +2,13 @@
 .panel summary { cursor: pointer; min-height: 44px; padding-block: .65rem; font-weight: 650; }
 .panel label { display: flex; align-items: baseline; gap: .55rem; cursor: pointer; }
 .panel button { display: block; cursor: pointer; font: inherit; margin-block: .9rem; min-height: 44px; padding: .5rem 1rem; background: var(--kc-accent); color: var(--kc-primary-ink); border: 0; border-radius: .5rem; }
-.panel button:disabled { cursor: wait; }
+.panel button:disabled { cursor: not-allowed; }
 .panel article { border-inline-start: 3px solid var(--kc-accent); padding-inline-start: 1rem; margin-block: 1rem; }
 .panel p { white-space: pre-line; }
 .panel small { color: var(--kc-sub); }
 .panel :focus-visible { outline: 3px solid var(--kc-focus); outline-offset: 2px; }
+.resultHeading { margin-block: .25rem .35rem; scroll-margin-block-start: 1rem; }
+.resultPosting { margin-block: 0 .5rem; color: var(--kc-sub); font-size: .9rem; }
+.clarification { border-block-start: 1px solid var(--kc-edge); margin-block-start: .85rem; padding-block-start: .7rem; }
+.clarification h3 { font-size: 1rem; margin: 0; }
+.clarification textarea { box-sizing: border-box; color: var(--kc-text); background: var(--kc-paper); font: inherit; padding: .55rem .65rem; border: 1px solid var(--kc-control); border-radius: .35rem; inline-size: 100%; resize: vertical; }

@@ -11,10 +11,16 @@ const InlineTargetContext = createContext<{
   target: InlineTarget | null;
   setTarget: (target: InlineTarget | null) => void;
 } | null>(null);
+type ReviewPresentation = "inline" | "full" | "paused";
 const InlineReviewContext = createContext<{
+  presentation: ReviewPresentation;
+  draftTarget: HTMLDivElement | null;
+  setDraftTarget: (target: HTMLDivElement | null) => void;
   inline: boolean;
   provider: "Greenhouse" | "Lever";
   openFull: () => void;
+  pause: () => void;
+  resume: () => void;
   exit: { href: string; label: string };
 } | null>(null);
 const closeToConversation = { href: "/account/assistant#career-conversation", label: "Close review" };
@@ -36,25 +42,36 @@ export function useInlineReview() {
   return useContext(InlineReviewContext);
 }
 
-// Both modes share the same mounted server review and job-scoped session.
-// Toggling modes is a client-only presentation change, not a second load.
+export function useInlineApplicationDraftTarget(): HTMLDivElement | null {
+  const review = useInlineReview();
+  return review?.presentation === "inline" ? review.draftTarget : null;
+}
+
+// All presentations share the same mounted server review and job-scoped
+// session. Pausing hides form controls, not the ApplicantReviewSession.
+// A different selected posting still remounts the pane via the page’s key.
 export function InlineReviewPane({ children, provider, resultsHref }: {
   children: ReactNode;
   provider: "Greenhouse" | "Lever";
   resultsHref?: string;
 }) {
-  const [inline, setInline] = useState(true);
+  const [presentation, setPresentation] = useState<ReviewPresentation>("inline");
+  const [draftTarget, setDraftTarget] = useState<HTMLDivElement | null>(null);
+  const inline = presentation !== "full";
   const pane = useRef<HTMLElement>(null);
-  const openFull = useCallback(() => setInline(false), []);
+  const openFull = useCallback(() => setPresentation("full"), []);
+  const pause = useCallback(() => setPresentation("paused"), []);
+  const resume = useCallback(() => setPresentation("inline"), []);
   useEffect(() => {
     if (!inline) pane.current?.focus();
   }, [inline]);
 
   const exit = resultsHref ? { href: resultsHref, label: "Back to job results" } : closeToConversation;
-  return <InlineReviewContext.Provider value={{ inline, provider, openFull, exit }}>
+  return <InlineReviewContext.Provider value={{ presentation, draftTarget, setDraftTarget, inline, provider, openFull, exit, pause, resume }}>
     <section id="career-review" className={styles.reviewPane} ref={pane} tabIndex={-1} aria-label="Career review" hidden={inline}>
       <nav className={styles.reviewControls} aria-label="Review navigation">
-        <button className={styles.reviewBack} type="button" onClick={() => setInline(true)}>{provider === "Lever" ? "Back to summary" : "Back to question"}</button>
+        <button className={styles.reviewBack} type="button" onClick={resume}>{provider === "Lever" ? "Back to summary" : "Back to question"}</button>
+        <button className={styles.reviewBack} type="button" onClick={pause}>Pause review</button>
         <Link className={styles.reviewBack} href={exit.href} prefetch={false}>{exit.label}</Link>
       </nav>
       {children}
@@ -72,18 +89,23 @@ export function InlineReviewCard({ title, children }: { title?: string; children
       target.reveal();
       heading.current?.focus({ preventScroll: true });
     }
-  }, [review?.inline, target, title]);
+  }, [review?.inline, review?.presentation, target, title]);
   if (!review?.inline || !target) return null;
 
+  const paused = review.presentation === "paused";
   return createPortal(
     <section className={styles.inlineReview} aria-labelledby={id}>
       <p className={styles.cardKicker}>{review.provider} · Application review</p>
       <h2 id={id} ref={heading} tabIndex={-1}>{title ?? "Application review unavailable"}</h2>
-      {children}
+      {paused ? <p role="status">Review paused in this tab. Closing or reloading it clears unsaved answers.</p> : children}
       <nav className={styles.inlineReviewActions} aria-label="Application review options">
-        <button className={styles.subtleButton} type="button" onClick={review.openFull}>Full review</button>
+        {paused ? <button className={styles.subtleButton} type="button" onClick={review.resume}>Continue application</button> : <>
+          <button className={styles.subtleButton} type="button" onClick={review.openFull}>Full review</button>
+          <button className={styles.subtleButton} type="button" onClick={review.pause}>Pause review</button>
+        </>}
         <Link className={styles.inlineClose} href={review.exit.href} prefetch={false}>{review.exit.label}</Link>
       </nav>
+      {!paused && <div ref={review.setDraftTarget} data-application-draft-slot />}
     </section>, target.element,
   );
 }

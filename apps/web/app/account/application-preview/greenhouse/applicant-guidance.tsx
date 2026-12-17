@@ -160,6 +160,8 @@ function ApplicantGuidanceQuestions({ prompts, outsideCount, officialUrl, compac
         {history}
       </details>}
       {!current && outsideCount > 0 && <p>Check the full review for other required items.</p>}
+      <p><a href={officialUrl} target="_blank" rel="noopener noreferrer">Continue on Greenhouse (new tab)</a><br />
+        Review and submit on the employer’s site.</p>
     </div>
   </InlineReviewCard>;
 
