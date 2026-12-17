@@ -16,7 +16,7 @@ function known(entries: readonly string[]) {
 // A reviewed vocabulary is intentionally conservative. Never echo arbitrary
 // role/location strings, which could contain names, employers or addresses.
 const roles = known([
-  "AI Engineer", "AI & Data Engineer", "Application Developer", "Backend Developer", "Backend Engineer",
+  "AI Developer", "AI Engineer", "AI & Data Engineer", "Application Developer", "Backend Developer", "Backend Engineer",
   "Business Analyst", "Cloud Engineer", "Cybersecurity Analyst", "Data Analyst", "Data Engineer",
   "Data Scientist", "Data Engineering Intern", "Data Science Intern", "Database Administrator",
   "DevOps Engineer", "Front-end Developer", "Frontend Developer", "Frontend Engineer",
@@ -98,11 +98,30 @@ const modes = new Map<string, WorkMode>([
 ]);
 const historicalHeadings = new Set(["experience", "work experience", "employment history", "professional experience", "is deneyimi", "deneyim"]);
 const otherHeadings = new Set(["education", "skills", "projects", "certifications", "summary", "interests", "references",
-  "contact", "languages", "volunteering", "egitim", "beceriler", "projeler", "sertifikalar", "iletisim", "diller"]);
+  "contact", "languages", "volunteering", "selected projects", "activity and leadership", "technical skills", "egitim", "beceriler", "projeler", "sertifikalar", "iletisim", "diller"]);
 
 function unanimous<T>(values: (T | undefined)[]) {
   const [first] = values;
   return first !== undefined && values.every(value => value === first) ? first : undefined;
+}
+
+// Only a single ongoing employment title in a dated, tab-separated row.
+// A company address, prior job or volunteer title is not a job preference.
+export function currentEmploymentTitle(text: string) {
+  const titles: (string | undefined)[] = [];
+  let experience = false;
+  for (const raw of text.split(/\r?\n|\r/)) {
+    const line = raw.trim();
+    const heading = fold(line.replace(/:$/, ""));
+    if (historicalHeadings.has(heading)) { experience = true; continue; }
+    if (otherHeadings.has(heading)) { experience = false; continue; }
+    if (!experience || line.length > 180) continue;
+    const parts = line.split(/\t+/);
+    if (parts.length === 2 && /^(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec) )?(?:19|20)\d{2} *[-—] *(?:present|current)$/u.test(fold(parts[1]))) {
+      titles.push(approvedRole(parts[0]));
+    }
+  }
+  return unanimous(titles);
 }
 
 /** No I/O, inferred address, skills-based guess or copying arbitrary CV text. */
@@ -146,7 +165,7 @@ export function suggestFromCv(text: string): Suggestions {
   }
   const values: Suggestions["values"] = {};
   const reasons: Suggestions["reasons"] = {};
-  const role = unanimous(targets.length ? targets : history);
+  const role = targets.length || history.length ? unanimous(targets.length ? targets : history) : currentEmploymentTitle(text);
   const location = unanimous(locations);
   const workMode = unanimous(workModes);
   if (role) {
@@ -205,3 +224,4 @@ export async function readCvText(file: File): Promise<string> {
     throw new Error("Could not read selectable text from this CV. Try an unlocked document, a text-based PDF, or enter preferences manually.");
   }
 }
+

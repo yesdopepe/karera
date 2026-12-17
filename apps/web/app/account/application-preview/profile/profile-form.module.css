@@ -103,3 +103,17 @@
 }
 .standalone > main > div > nav { margin-block-end: .35rem; }
 .standalone > main > div > section > form button { min-block-size: 44px; }
+
+.importer { min-inline-size: 0; }
+.importer label { display: grid; gap: .4rem; font-weight: 650; }
+.importer input { color: inherit; font: inherit; font-weight: 400; max-inline-size: 100%; min-inline-size: 0; }
+.importer input::file-selector-button {
+  min-block-size: 44px;
+  margin-inline-end: .65rem;
+  padding-inline: .85rem;
+  cursor: pointer;
+  border: 1px solid var(--kc-edge);
+  border-radius: .6rem;
+  background: var(--kc-tint);
+  color: var(--kc-text);
+}

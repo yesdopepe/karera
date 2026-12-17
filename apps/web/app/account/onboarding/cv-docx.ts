@@ -33,9 +33,9 @@ export function readDocxCv(bytes: Uint8Array): string {
   let length = 0;
   for (const p of sections[0].getElementsByTagNameNS(ns, "p")) {
     if (excluded(p, sections[0], ns)) continue;
-    const texts = Array.from(p.getElementsByTagNameNS(ns, "t"))
-      .filter(t => !excluded(t, p, ns))
-      .map(t => t.textContent ?? "");
+    const texts = Array.from(p.getElementsByTagNameNS(ns, "*"))
+      .filter(t => ["t", "tab", "br", "cr"].includes(t.localName) && !excluded(t, p, ns))
+      .map(t => t.localName === "t" ? t.textContent ?? "" : t.localName === "tab" ? "\t" : "\n");
     const line = texts.join("");
     if (!line.trim()) continue;
     length += line.length + 1;
@@ -55,3 +55,4 @@ function excluded(el: Element, stop: Element, ns: string) {
   }
   return false;
 }
+

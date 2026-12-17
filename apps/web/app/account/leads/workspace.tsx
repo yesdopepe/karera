@@ -5,8 +5,9 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "@/server/auth/session";
 import { findPublicLeads } from "@/server/leads/public-leads";
 
-import { JobResultIdentity, JobResultsList } from "../job-results";
+import { JobResultIdentity } from "../job-results";
 import { getSearchPreferences } from "../onboarding/persistence";
+import { PreferenceResults } from "./preference-results";
 import styles from "./leads.module.css";
 import { applicationPreviewHref, MAX_DISPLAY_JOBS, MAX_SEARCH_LENGTH, leverApplicationPreviewHref, officialBoardHref, parseLeadSearch, shouldPrefillLeadSearch, sourceStatus, workspaceApplicationReviewHref } from "./search-state";
 
@@ -120,7 +121,7 @@ export async function LeadSearchWorkspace({ searchParams, embedded = false }: {
             </>
           )}
           {jobs.length > 0 && (
-            <JobResultsList label="Matching openings">
+            <PreferenceResults jobs={jobs}>
               {jobs.map((job) => {
                 const href = officialBoardHref(job.url);
                 const reviewHref = embedded
@@ -147,7 +148,7 @@ export async function LeadSearchWorkspace({ searchParams, embedded = false }: {
                   </li>
                 );
               })}
-            </JobResultsList>
+            </PreferenceResults>
           )}
           {results && sources.length > 0 && (
             <details className={styles.sourceDisclosure}>
