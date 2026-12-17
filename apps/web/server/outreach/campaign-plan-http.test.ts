@@ -8,13 +8,14 @@ const payload = { id: randomUUID(), revision: null, plan: { name: " ML teams ", 
 const url = origin + "/api/assistant/campaign-plans";
 
 function build() {
-  const list = vi.fn(async () => []);
+  const list = vi.fn(async (_userId: string): Promise<import("./campaign-plan-contract").CampaignPlan[]> => []);
+  const read = vi.fn(async (_userId: string, _id: string): Promise<import("./campaign-plan-contract").CampaignPlan | null> => null);
   const write = vi.fn(async (_userId: string, data: import("./campaign-plan-contract").CampaignPlanWrite) => ({
     id: data.id, revision: randomUUID(), ...data.plan,
   }));
   const handlers = createCampaignPlanHandlers({ getUserId: async (request) => request.headers.get("X-Fixture-User"),
-    trustedOrigins: () => [origin], list, write });
-  return { ...handlers, list, write };
+    trustedOrigins: () => [origin], list, read, write });
+  return { ...handlers, list, read, write };
 }
 
 function put(body: unknown = payload, headers: Record<string, string> = {}) {
@@ -43,6 +44,41 @@ describe("campaign plans in chat", () => {
     expect((await PUT(put(undefined, { "X-Fixture-User": "" }))).status).toBe(401);
     expect((await PUT(put(undefined, { Origin: "https://untrusted.invalid" }))).status).toBe(403);
     expect((await PUT(put(undefined, { "Content-Type": "text/plain" }))).status).toBe(415);
+    expect(list).not.toHaveBeenCalled();
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it("summarizes only titles and IDs in the review drawer without mutating a campaign", async () => {
+    const { GET, list, read, write } = build();
+    const draft = { ...payload.plan, id: payload.id, revision: randomUUID() };
+    list.mockResolvedValueOnce([draft]);
+    const result = await GET(new Request(url + "?summary=1", { headers: { "X-Fixture-User": "owner" } }));
+    expect(result.status).toBe(200);
+    expect(result.headers.get("Cache-Control")).toBe("no-store");
+    expect(await result.json()).toEqual({ drafts: [{ id: draft.id, name: draft.name }] });
+    expect(list).toHaveBeenCalledExactlyOnceWith("owner");
+    expect(read).not.toHaveBeenCalled();
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  it("reads only the exact owner's draft and treats stale and foreign IDs the same", async () => {
+    const { GET, read, list, write } = build();
+    const draft = { ...payload.plan, id: payload.id, revision: randomUUID() };
+    const stale = randomUUID();
+    read.mockImplementation(async (ownerId, id) => ownerId === "owner" && id === draft.id ? draft : null);
+    const request = (ownerId: string, id: string) => new Request(url + "?id=" + id, { headers: { "X-Fixture-User": ownerId } });
+    const selected = await GET(request("owner", draft.id));
+    expect(await selected.json()).toEqual({ draft });
+    expect(read).toHaveBeenCalledWith("owner", draft.id);
+    const other = await GET(request("peer", draft.id));
+    const missing = await GET(request("owner", stale));
+    expect(other.status).toBe(404);
+    expect(missing.status).toBe(404);
+    expect(await other.json()).toEqual(await missing.json());
+    expect((await GET(request("owner", "bad-id"))).status).toBe(400);
+    expect((await GET(request("owner", draft.id + "&id=" + stale))).status).toBe(400);
+    expect((await GET(request("owner", draft.id + "&summary=1"))).status).toBe(400);
+    expect(read).toHaveBeenCalledTimes(3);
     expect(list).not.toHaveBeenCalled();
     expect(write).not.toHaveBeenCalled();
   });

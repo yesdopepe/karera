@@ -35,6 +35,11 @@ export async function listCampaignPlans(ownerId: string) {
   });
 }
 
+export async function readCampaignPlan(ownerId: string, id: string) {
+  const [row] = await db.select(columns).from(campaigns).where(filter(ownerId, id)).limit(1);
+  return row ? present(row) : null;
+}
+
 export async function writeCampaignPlan(ownerId: string, input: CampaignPlanWrite): Promise<CampaignPlan | null> {
   const { id, revision, plan } = input;
   // Follow-up preferences are planning notes, never scheduler configuration.

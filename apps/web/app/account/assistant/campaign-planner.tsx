@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 
-import { campaignPlanInput, type CampaignPlan, type CampaignPlanWrite } from "@/server/outreach/campaign-plan-contract";
+import { campaignPlanInput, campaignPlanRead, type CampaignPlan, type CampaignPlanWrite } from "@/server/outreach/campaign-plan-contract";
 
+import { pendingReviewsChanged } from "../outreach/review-location";
+import { campaignPlanRouteSelection } from "./pending-review-items";
 import styles from "./campaign-planner.module.css";
 import { workspaceHref } from "./workspace-href";
 
@@ -24,8 +26,11 @@ function fieldsFrom(plan: CampaignPlan): Fields {
 export function CampaignPlanner({ requestKey = 0 }: { requestKey?: number }) {
   const identifier = useId();
   const router = useRouter();
-  const views = useSearchParams().getAll("review");
+  const params = useSearchParams();
+  const views = params.getAll("review");
   const isCampaignRoute = views.length === 1 && views[0] === "campaign";
+  const routePlan = campaignPlanRouteSelection(isCampaignRoute ? params.getAll("plan") : []);
+  const linkedPlan = routePlan.kind === "plan" ? routePlan.id : null;
   // Keep the form closed until the route effect runs after hydration.
   const [open, setOpen] = useState(false);
   const [fields, setFields] = useState<Fields>(blank);
@@ -33,10 +38,13 @@ export function CampaignPlanner({ requestKey = 0 }: { requestKey?: number }) {
   const [drafts, setDrafts] = useState<CampaignPlan[]>([]);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [saveConflict, setSaveConflict] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [listError, setListError] = useState(false);
   const [listKey, refreshList] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [linkedAttempt, retryLinked] = useState(0);
+  const [linkedResult, setLinkedResult] = useState<{ key: string; state: "ready" | "unavailable" | "missing" } | null>(null);
   const saveBusy = useRef(false);
   const requestId = useRef<string | null>(null);
   const ignoredKey = useRef(0);
@@ -45,6 +53,43 @@ export function CampaignPlanner({ requestKey = 0 }: { requestKey?: number }) {
   const toggle = useRef<HTMLButtonElement>(null);
 
   const dirty = Object.entries(current ? fieldsFrom(current) : blank).some(([key, value]) => fields[key as keyof Fields] !== value);
+
+  const linkedKey = linkedPlan ? linkedPlan + ":" + linkedAttempt : null;
+  const activeLink = linkedKey && linkedResult?.key === linkedKey ? linkedResult.state : null;
+  const deferLink = Boolean(linkedPlan && dirty && current?.id !== linkedPlan);
+  const linkedConflict = Boolean(linkedPlan && current?.id === linkedPlan && saveConflict === linkedPlan);
+  const exactVisible = routePlan.kind === "none" || deferLink ||
+    (routePlan.kind === "plan" && current?.id === linkedPlan && (activeLink === "ready" || dirty));
+
+  useEffect(() => { setLinkedResult(null); }, [linkedKey]);
+
+  useEffect(() => {
+    if (!linkedPlan || !linkedKey || activeLink || dirty || busy) return;
+    const controller = new AbortController();
+    void fetch(endpoint + "?id=" + encodeURIComponent(linkedPlan), {
+      cache: "no-store", credentials: "same-origin", signal: controller.signal,
+    }).then(async (response) => {
+      if (response.status === 404) {
+        if (!controller.signal.aborted) setLinkedResult({ key: linkedKey, state: "missing" });
+        return;
+      }
+      if (!response.ok) throw new Error();
+      const { draft: value } = await response.json() as { draft?: unknown };
+      const draft = campaignPlanRead.parse(value);
+      if (draft.id !== linkedPlan) throw new Error();
+      if (controller.signal.aborted) return;
+      setCurrent(draft);
+      setFields(fieldsFrom(draft));
+      requestId.current = null;
+      setNotice("");
+      setError("");
+      setSaveConflict(null);
+      setLinkedResult({ key: linkedKey, state: "ready" });
+    }).catch(() => {
+      if (!controller.signal.aborted) setLinkedResult({ key: linkedKey, state: "unavailable" });
+    });
+    return () => controller.abort();
+  }, [linkedPlan, linkedKey, activeLink, dirty, busy]);
 
   function openPlanner() {
     setOpen(true);
@@ -80,18 +125,21 @@ export function CampaignPlanner({ requestKey = 0 }: { requestKey?: number }) {
     return () => controller.abort();
   }, [open, listKey]);
 
-  function select(plan: CampaignPlan | null) {
+  function select(plan: CampaignPlan | null, keepLinkedRoute = false) {
+    if (linkedPlan && !keepLinkedRoute) router.replace(workspaceHref("campaign"), { scroll: false });
     setCurrent(plan);
     setFields(plan ? fieldsFrom(plan) : blank);
     requestId.current = null;
     setNotice("");
     setError("");
+    setSaveConflict(null);
     requestAnimationFrame(() => focusName.current?.focus());
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saveBusy.current) return;
+    setSaveConflict(null);
     setError("");
     setNotice("");
     if (!fields.first && fields.second) {
@@ -114,9 +162,14 @@ export function CampaignPlanner({ requestKey = 0 }: { requestKey?: number }) {
         body: JSON.stringify(payload),
       });
       if (!response.ok) {
-        if (response.status === 409) refreshList((value) => value + 1);
+        if (response.status === 409) {
+          if (linkedPlan && current?.id === linkedPlan) setSaveConflict(linkedPlan);
+          else refreshList((value) => value + 1);
+        }
         setError(response.status === 401 ? "Your session expired. Sign in again to save this draft."
-          : response.status === 409 ? "The saved draft changed or is unavailable. Check the recent drafts before saving again."
+          : response.status === 409 ? linkedPlan && current?.id === linkedPlan
+            ? "This saved plan changed elsewhere. Your edits are still here."
+            : "The saved draft changed or is unavailable. Check the recent drafts before saving again."
             : "Couldn’t confirm the draft was saved. Your edits are still here; try again.");
         return;
       }
@@ -125,12 +178,22 @@ export function CampaignPlanner({ requestKey = 0 }: { requestKey?: number }) {
       setCurrent(draft);
       setFields(fieldsFrom(draft));
       setNotice("Campaign draft saved. Nothing was sent or scheduled.");
+      window.dispatchEvent(new Event(pendingReviewsChanged));
     } catch {
       setError("Couldn’t confirm the draft was saved. Your edits are still here; try again.");
     } finally {
       saveBusy.current = false;
       setBusy(false);
     }
+  }
+
+  function reloadLinkedPlan() {
+    if (!linkedConflict || !current || saveBusy.current) return;
+    setFields(fieldsFrom(current));
+    setError("");
+    setNotice("");
+    setSaveConflict(null);
+    retryLinked((value) => value + 1);
   }
 
   function close() {
@@ -148,13 +211,22 @@ export function CampaignPlanner({ requestKey = 0 }: { requestKey?: number }) {
     </button>
     <div id={identifier + "-planner"} hidden={!open}>
       {open && <>
-        <h3>{current ? "Edit campaign draft" : "Plan an outreach campaign"}</h3>
+        <h3>{exactVisible && current ? "Edit campaign draft" : "Plan an outreach campaign"}</h3>
         <p>Save your audience and follow-up preferences as a draft. This won’t find recipients, send email or schedule follow-ups.</p>
         <nav className={styles.actions} aria-label="Campaign next steps">
           <Link className={styles.textButton} href={workspaceHref("outreach", { research: "1" })} prefetch={false}>Research a company for an outreach draft</Link>
-          <Link className={styles.textButton} href="/account/assistant?pending=1#career-pending-reviews" prefetch={false}>See pending drafts</Link>
+          <Link className={styles.textButton} href="/account/assistant?pending=1#career-pending-reviews" prefetch={false}>See pending reviews and saved plans</Link>
         </nav>
-        <form onSubmit={save}>
+        {deferLink && <p role="status">Save or discard your edits before opening the linked campaign plan.</p>}
+        {!exactVisible && <div role="status">
+          {routePlan.kind === "invalid" ? <p>This campaign link is invalid.</p>
+            : activeLink === "missing" ? <p>This campaign plan is unavailable.</p>
+            : activeLink === "unavailable" ? <p>Couldn’t open this campaign plan. <button type="button"
+              className={styles.textButton} onClick={() => retryLinked((value) => value + 1)}>Try again</button></p>
+            : <p>Opening the saved campaign plan…</p>}
+          <Link className={styles.textButton} href={workspaceHref("campaign")} prefetch={false}>Open campaign planner</Link>
+        </div>}
+        {exactVisible && <form onSubmit={save}>
           <fieldset disabled={busy}>
             <label>Campaign name
               <input ref={focusName} required maxLength={80} autoComplete="off" value={fields.name}
@@ -178,15 +250,18 @@ export function CampaignPlanner({ requestKey = 0 }: { requestKey?: number }) {
             <p id={identifier + "-days"}>Optional planning notes for days after the first email if there’s no reply. Leave blank for no follow-ups.</p>
             {error && <p role="alert" className={styles.error}>{error}</p>}
             <div className={styles.actions}>
-              <button type="submit" className={styles.primary} disabled={loading}>{busy ? "Saving…" : "Save campaign draft"}</button>
-              {dirty && <button type="button" className={styles.textButton} onClick={() => select(current)}>Discard unsaved edits</button>}
+              <button type="submit" className={styles.primary} disabled={loading || linkedConflict}>{busy ? "Saving…" : "Save campaign draft"}</button>
+              {linkedConflict && <button type="button" className={styles.textButton} onClick={reloadLinkedPlan}>
+                Discard edits and reload this plan
+              </button>}
+              {dirty && !linkedConflict && <button type="button" className={styles.textButton} onClick={() => select(current, true)}>Discard unsaved edits</button>}
             </div>
           </fieldset>
           {notice && <p role="status">{notice}</p>}
-        </form>
+        </form>}
         {loading && <p role="status">Loading recent campaign drafts…</p>}
         {listError && <p role="status">Recent campaign drafts aren’t available right now. Close and reopen to retry.</p>}
-        {drafts.length > 0 && <section className={styles.recent} aria-label="Recent campaign drafts">
+        {exactVisible && drafts.length > 0 && <section className={styles.recent} aria-label="Recent campaign drafts">
           <h4>Recent campaign drafts</h4>
           {dirty && <p>Save or discard your edits before opening another draft.</p>}
           <ul>{drafts.map((plan) => <li key={plan.id}>

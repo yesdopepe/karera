@@ -1,6 +1,6 @@
 import { auth } from "@/server/auth";
 import { getAuthRuntimeConfig } from "@/server/auth/config";
-import { listCampaignPlans, writeCampaignPlan } from "@/server/outreach/campaign-plan-db";
+import { listCampaignPlans, readCampaignPlan, writeCampaignPlan } from "@/server/outreach/campaign-plan-db";
 import { createCampaignPlanHandlers } from "@/server/outreach/campaign-plan-http";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +12,7 @@ const handlers = createCampaignPlanHandlers({
   },
   trustedOrigins: () => getAuthRuntimeConfig().trustedOrigins,
   list: listCampaignPlans,
+  read: readCampaignPlan,
   write: writeCampaignPlan,
 });
 
