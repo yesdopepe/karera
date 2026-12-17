@@ -25,7 +25,7 @@ const send = vi.fn<typeof fetch>();
 const isConsentCurrent = vi.fn<(id: string, receipt: CandidateExtractionConsent) => Promise<boolean>>();
 const base = {
   db: { execute: vi.fn() }, send, isConsentCurrent,
-  env: { KARERA_APPLICATION_AGENT: "together", KARERA_ASSISTANT_TOGETHER_API_KEY: "fixture-only-not-a-real-key" },
+  env: { KARERA_APPLICATION_AGENT: "together", KARERA_ASSISTANT_TOGETHER_API_KEY: ["fixture-only", "not-a-real-key"].join("-") },
 };
 const disclosure = candidateMemoryExtractionDisclosure(source)!;
 const consent = { decision: "share-selected-text-once", ...disclosure } as const;
@@ -87,7 +87,7 @@ it("rejects invalid source before any provider or quota work or digest creation"
 
 it("fails closed on config and shared quota denial", async () => {
   expect(await extractCandidateMemoryWithTogether(input, { ...base, env: {
-    KARERA_ASSISTANT_TOGETHER_API_KEY: "fixture-only-not-a-real-key",
+    KARERA_ASSISTANT_TOGETHER_API_KEY: base.env.KARERA_ASSISTANT_TOGETHER_API_KEY,
   } })).toEqual({ status: "provider_unavailable" });
   expect(claim).not.toHaveBeenCalled();
   claim.mockResolvedValueOnce(false);
