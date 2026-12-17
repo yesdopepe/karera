@@ -19,7 +19,8 @@ import { leadWorkspaceHref, workspaceHref, type WorkspaceParams } from "./worksp
 
 export default async function AssistantPage({ searchParams }: { searchParams: Promise<WorkspaceParams> }) {
   const params = await searchParams;
-  if (params.review === undefined) return null;
+  // Campaign planning stays in the conversation; the route opens its existing panel.
+  if (params.review === undefined || params.review === "campaign") return null;
   const session = await getServerSession();
   if (!session) redirect("/sign-in");
 
@@ -52,10 +53,6 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
   }
   const pane = review === "leads" ? <LeadSearchWorkspace searchParams={params} embedded />
     : review === "outreach" ? <OutreachWorkspace embedded draft={params.draft} researchFirst={params.research === "1"} />
-    : review === "campaign" ? <div className={styles.reviewIntro}>
-        <h2>Live campaigns aren’t connected yet</h2>
-        <p>The sample campaign is retired. You can still <Link href={workspaceHref("outreach")} prefetch={false}>prepare a source-backed outreach draft</Link>.</p>
-      </div>
     : review === "profile" ? <ApplicationProfileWorkspace embedded params={params} />
     : review === "preferences" ? <SearchOnboarding existing={await getSearchPreferences(session.user.id)} embedded />
     : applicationReview ? applicationReview
@@ -75,6 +72,7 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
     <section id="career-review" className={styles.reviewPane} tabIndex={-1} aria-label="Career review">
       <nav className={styles.reviewControls} aria-label="Review navigation">
         <Link className={styles.reviewBack} href="/account/assistant#career-conversation" prefetch={false}>Back to conversation</Link>
+        {review === "outreach" && <Link className={styles.reviewBack} href={workspaceHref("campaign")} prefetch={false}>Back to campaign planner</Link>}
         {application && params.search === "1" &&
           <Link className={styles.reviewBack} href={leadWorkspaceHref(params)} prefetch={false}>Back to job results</Link>}
       </nav>
