@@ -71,13 +71,18 @@ export type OpenAIIntentInterpreter = (
 ) => Promise<OpenAIIntentResult>;
 
 function validConfig(env: RuntimeEnv): Config | null {
-  if (typeof window !== "undefined" || env.KARERA_ASSISTANT_MODE?.trim() !== "openai") return null;
-  const endpoint = env.KARERA_ASSISTANT_ENDPOINT?.trim() || openAIEndpoint;
+  if (typeof window !== "undefined") return null;
+  const mode = env.KARERA_ASSISTANT_MODE?.trim() || "auto";
+  if (mode !== "auto" && mode !== "openai") return null;
+  const endpoint = env.KARERA_ASSISTANT_ENDPOINT?.trim() || (mode === "auto" ? togetherEndpoint : openAIEndpoint);
+  // Auto only selects Together with its scoped key. Other providers require
+  // explicit configuration; never switch providers on configuration errors.
+  if (mode === "auto" && endpoint !== togetherEndpoint) return null;
   // Exact server-admin allowlist protects provider credentials and blocks
   // arbitrary hosts, URL parameters and browser-supplied destinations.
   if (endpoint !== openAIEndpoint && endpoint !== openRouterEndpoint && endpoint !== togetherEndpoint) return null;
   const providerName = endpoint === openAIEndpoint ? "OpenAI" : endpoint === openRouterEndpoint ? "OpenRouter" : "Together AI";
-  const model = env.KARERA_ASSISTANT_OPENAI_MODEL?.trim() ?? "";
+  const model = env.KARERA_ASSISTANT_OPENAI_MODEL?.trim() || (mode === "auto" ? "Qwen/Qwen3.5-9B" : "");
   const apiKey = (providerName === "OpenAI"
     ? env.KARERA_ASSISTANT_OPENAI_API_KEY
     : providerName === "OpenRouter" ? env.KARERA_ASSISTANT_ENDPOINT_API_KEY : env.KARERA_ASSISTANT_TOGETHER_API_KEY)?.trim() ?? "";

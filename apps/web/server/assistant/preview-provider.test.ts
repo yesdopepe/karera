@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { createAssistantPost } from "./http";
-import { getOpenAIIntentInterpreter } from "./openai-intent";
-import { createPreviewAssistantProvider } from "./preview-provider";
+import { getAssistantIntentProviderName, getOpenAIIntentInterpreter } from "./openai-intent";
+import { createMeteredPreviewAssistantProvider, createPreviewAssistantProvider } from "./preview-provider";
 import { deterministicAssistantProvider } from "./provider";
 
 const testConfig = {
@@ -10,6 +10,8 @@ const testConfig = {
   KARERA_ASSISTANT_OPENAI_MODEL: "synthetic-structured-model",
   KARERA_ASSISTANT_OPENAI_API_KEY: "fake-key-for-tests-only",
 };
+const fixtureTogetherCredential = "together-fixture-key";
+const fixtureOtherCredential = "generic-test-key";
 const origin = "https://workspace.example.test";
 const roleMessage = "Veri mühendisi işi arıyorum";
 const leadIntent = { intent: "search_leads", role: "data_engineer", location: "unspecified" };
@@ -43,6 +45,62 @@ function setup(transport: typeof fetch, userId: string | null = "test-account", 
 }
 
 describe("configured lead interpretation", () => {
+  it.each([undefined, "auto"])("selects metered Together for eligible searches in %s mode", async (mode) => {
+    const claim = vi.fn<() => Promise<boolean>>().mockResolvedValueOnce(true).mockResolvedValue(false);
+    const transport = vi.fn<typeof fetch>().mockResolvedValueOnce(Response.json({
+      choices: [{ finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(leadIntent) } }],
+    }));
+    try {
+      vi.stubEnv("KARERA_ASSISTANT_MODE", mode);
+      vi.stubEnv("KARERA_ASSISTANT_ENDPOINT", "");
+      vi.stubEnv("KARERA_ASSISTANT_OPENAI_MODEL", "");
+      vi.stubEnv("KARERA_ASSISTANT_TOGETHER_API_KEY", fixtureTogetherCredential);
+      vi.stubGlobal("fetch", transport);
+      expect(getAssistantIntentProviderName()).toBe("Together AI");
+      const handler = createAssistantPost({
+        getUserId: async () => "test-account",
+        trustedOrigins: () => [origin],
+        provider: () => createMeteredPreviewAssistantProvider(claim),
+        hasSavedProfile: async () => false,
+      });
+      const turns = [roleMessage];
+      await handler(request({ turns, allowExternalInterpretation: false }));
+      await handler(request({ turns: ["Find jobs and review my CV"] }));
+      expect(claim).not.toHaveBeenCalled();
+      expect(await (await handler(request({ turns }))).json()).toMatchObject({ leadInterpretation: leadIntent });
+      expect(await (await handler(request({ turns }))).json()).not.toHaveProperty("leadInterpretation");
+      expect(claim).toHaveBeenCalledTimes(2);
+      expect(transport).toHaveBeenCalledOnce();
+      const [url, init] = transport.mock.calls[0];
+      expect(url).toBe("https://api.together.ai/v1/chat/completions");
+      const payload = JSON.parse(String(init?.body));
+      expect(payload.model).toBe("Qwen/Qwen3.5-9B");
+      expect(payload.messages[1].content).toBe("veri muhendisi isi ariyorum");
+    } finally {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("does not auto-select other providers or override invalid or offline settings", () => {
+    const network = vi.fn<typeof fetch>();
+    const claim = vi.fn<() => Promise<boolean>>();
+    const together = { KARERA_ASSISTANT_TOGETHER_API_KEY: fixtureTogetherCredential };
+    for (const env of [
+      { ...together, KARERA_ASSISTANT_MODE: "deterministic" },
+      { ...together, KARERA_ASSISTANT_MODE: "typo" },
+      { ...together, KARERA_ASSISTANT_OPENAI_MODEL: "bad model" },
+      { ...together, KARERA_ASSISTANT_ENDPOINT: "https://api.together.ai.invalid/v1/chat/completions" },
+      { ...together, ...testConfig, KARERA_ASSISTANT_MODE: "auto", KARERA_ASSISTANT_ENDPOINT: "https://api.openai.com/v1/responses" },
+      { KARERA_ASSISTANT_MODE: "auto", TOGETHER_API_KEY: fixtureOtherCredential },
+    ]) {
+      expect(getOpenAIIntentInterpreter(env, network, undefined, claim)).toBeNull();
+    }
+    expect(getOpenAIIntentInterpreter(together, network)).toBeNull();
+    expect(claim).not.toHaveBeenCalled();
+    expect(network).not.toHaveBeenCalled();
+  });
+
   it("answers workflow help locally while preserving an interpreted search across the detour", async () => {
     const remoteIntent = { ...leadIntent, role: "unspecified", location: "remote" };
     const transport = vi.fn<typeof fetch>().mockResolvedValueOnce(fakeResponse(leadIntent))

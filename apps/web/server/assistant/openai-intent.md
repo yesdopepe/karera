@@ -2,20 +2,20 @@
 
 On a configured workspace, signed-in chat automatically interprets eligible job searches, including suggested replies. The UI identifies the provider and what it receives. There is no per-message switch. Without valid provider settings, the assistant runs locally.
 
-Configure these **server-only** variables:
+For the default Together search setup, set only `KARERA_ASSISTANT_TOGETHER_API_KEY` on the server. The local template uses `auto`; older setups with `deterministic` must change it explicitly. Configure these **server-only** variables:
 
 | Setting | Purpose |
 | --- | --- |
-| `KARERA_ASSISTANT_MODE=openai` | Enables interpretation only when the endpoint, model and provider key are valid. Use `deterministic` for local-only testing. |
-| `KARERA_ASSISTANT_OPENAI_MODEL` | Model ID with Structured Outputs: e.g. `gpt-4.1-mini` with OpenAI or `openai/gpt-4.1-mini` with OpenRouter. |
+| `KARERA_ASSISTANT_MODE` | `auto` (also blank or unset) selects Together when its dedicated key is configured. `openai` preserves explicit endpoint/model/key selection, including OpenRouter or Together. `deterministic` keeps chat search local. |
+| `KARERA_ASSISTANT_OPENAI_MODEL` | Optional Together override in `auto`, which otherwise uses `Qwen/Qwen3.5-9B`. Required in explicit `openai` mode; the model must support JSON Schema output. |
 | `KARERA_ASSISTANT_OPENAI_API_KEY` | A scoped OpenAI project key, used only with the OpenAI endpoint. |
-| `KARERA_ASSISTANT_ENDPOINT` | Optional full HTTPS endpoint. Blank defaults to `https://api.openai.com/v1/responses`. Alternatives: `https://openrouter.ai/api/v1/chat/completions` and `https://api.together.ai/v1/chat/completions`. |
+| `KARERA_ASSISTANT_ENDPOINT` | `auto` accepts a blank endpoint or the exact Together endpoint. In explicit `openai` mode it defaults to `https://api.openai.com/v1/responses`, or can be one of `https://openrouter.ai/api/v1/chat/completions` and `https://api.together.ai/v1/chat/completions`. |
 | `KARERA_ASSISTANT_ENDPOINT_API_KEY` | An OpenRouter key, used only with the OpenRouter endpoint. |
 | `KARERA_ASSISTANT_TOGETHER_API_KEY` | A Together AI key, used only with the Together AI endpoint. Choose a Together model supporting JSON Schema structured output; start with `Qwen/Qwen3.5-9B`. |
 
 The authenticated, trusted-origin `POST /api/assistant` defaults an omitted `allowExternalInterpretation` to true. Explicit false from older clients is respected. Each eligible turn makes at most one inference request. Short location replies such as `Remote` are eligible only in search context. Recomputing a prior search never makes a second call.
 
-The adapter does not receive earlier turns, user identifiers, profile/CV data, application answers, or outreach drafts. The adapter recognizes only a closed vocabulary and sends that projection rather than the raw message. It may omit facts or choose not to request interpretation. OpenAI requests use `store: false`; OpenRouter requests require structured-output support and set `data_collection: deny`. Review the provider’s data controls rather than assuming zero retention. Set keys as server-only Preview secrets, never as `NEXT_PUBLIC_*`.
+The adapter does not receive earlier turns, user identifiers, profile/CV data, application answers, or outreach drafts. The adapter recognizes only a closed vocabulary and sends that projection rather than the raw message. It may omit facts or choose not to request interpretation. OpenAI requests use `store: false`; OpenRouter requests require structured-output support and set `data_collection: deny`. Review the provider’s data controls rather than assuming zero retention. Set keys in an ignored local `.env` or as server-only deployment secrets, never as `NEXT_PUBLIC_*`.
 
 Grounded `search_leads` and `clarify_roles` interpretations can enrich the local rules. For two recognized roles joined by “or”, the model can request clarification, but Karera builds both choices from the user’s words and waits for a selection before searching. A failed or unsupported interpretation falls back to local behavior. Prior grounded lead filters can travel with conversation state to resolve later follow-up messages; they are locally revalidated against their original turns and are not sent to the provider. The interpreter cannot choose URLs, tools, requests, or side effects. Only the three exact supported API URLs are accepted; arbitrary URLs and key fallback to another provider are disabled. Redirects are disabled and timeout/errors never surface external diagnostics.
 

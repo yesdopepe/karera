@@ -25,8 +25,10 @@ expiry and source versions again before returning. Exact citations demonstrate
 provenance, not the truth of a matching model interpretation. Do not claim
 eligibility, certainty, or market-wide coverage. Missing metadata stays unknown.
 
-Requires `KARERA_JOB_RANKING=1` on an intentionally protected Preview plus
-the existing `KARERA_APPLICATION_AGENT=together` and server-only Together
-key. No new provider credentials. Hosted Production is disabled in code.
+Requires `KARERA_JOB_RANKING=1`, `KARERA_APPLICATION_AGENT=together` and the
+server-only `KARERA_ASSISTANT_TOGETHER_API_KEY` in local development or an
+intentionally protected Preview. Enable `KARERA_CHAT_CV_EXCERPT=1` for the entry
+point in chat. A Together key used for ranking does not approve any transfer;
+the individual controls above still apply. Hosted Production is disabled in code.
 Tests use synthetic inputs, mocked transport and disposable PostgreSQL only;
 no provider, employer, or user CV is accessed. This API cannot upload or submit.
