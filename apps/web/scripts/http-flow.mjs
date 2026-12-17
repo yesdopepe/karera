@@ -763,7 +763,7 @@ try {
     ["leads&search=1&keyword=data+engineer&location=remote", /Data Engineer \(HTTP fixture\)/],
     ["application&job=6543219870", /Application questions/],
     ["application&board=getmidas&job=5934d4a2-14d7-4056-a336-b470b60df581", /Product Analyst \(Lever HTTP fixture\)/],
-    ["profile", /Approve details for application previews/],
+    ["profile", /Choose what Karera can reuse/],
     ["outreach", /Check official company evidence/],
   ];
   for (const [view, heading] of workspacePanes) {
@@ -777,6 +777,10 @@ try {
     assert.match(signedIn.html, /aria-label="Career conversation"/);
     assert.equal((signedIn.html.match(/<main\b/g) ?? []).length, 1, "embedded review shares the workspace landmark");
   }
+  const profileReturn = await browserPage("/account/assistant?review=profile&job=6543219870&facts=work", owner.cookie);
+  assert.match(profileReturn.html, /Reopen Greenhouse posting/);
+  assert.match(profileReturn.html, /\/account\/assistant\?review=application&amp;job=6543219870/);
+  assert.match(profileReturn.html, /Review work facts from a CV/);
   const embeddedLeads = await browserPage("/account/assistant?review=leads&search=1&keyword=data+engineer&location=remote", owner.cookie);
   assert.match(embeddedLeads.html, /\/account\/assistant\?review=application&amp;job=6543219870/);
   const embeddedOwner = await browserPage("/account/assistant?review=application&job=6543219870", owner.cookie);
