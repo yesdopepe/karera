@@ -39,7 +39,7 @@ Optional [contextual drafts](docs/APPLICATION_AGENT.md) let signed-in applicants
 Prerequisites: Node 22+, pnpm 10.22.0, and Docker. Start Docker Desktop first on Windows.
 
 1. Run `pnpm install --frozen-lockfile` and `docker compose -f infra/docker-compose.yml up -d --wait postgres` from the repo root.
-2. Copy `.env.example` to `apps/web/.env` on a fresh setup (`Copy-Item .env.example apps/web/.env` in PowerShell). Don't overwrite an existing file. Generate the local authentication secret with `node -p "require('node:crypto').randomBytes(32).toString('hex')"`.
+2. Copy `.env.example` to `apps/web/.env` on a fresh setup (`Copy-Item .env.example apps/web/.env` in PowerShell). Don't overwrite an existing file. Run `node -p "require('node:crypto').randomBytes(32).toString('hex')"` and use the result as the value of `BETTER_AUTH_SECRET` in that file.
 3. Set these local values in `apps/web/.env`. Make sure neither database URL points to a hosted database before running migrations.
 
 ```dotenv
@@ -47,7 +47,6 @@ DATABASE_URL=postgresql://karera:karera@localhost:5432/karera
 DATABASE_MIGRATION_URL=postgresql://karera:karera@localhost:5432/karera
 BETTER_AUTH_URL=http://localhost:3000
 NEXT_PUBLIC_APP_URL=http://localhost:3000
-BETTER_AUTH_SECRET=<paste generated value>
 ```
 
 4. Run `pnpm --filter @karera/web db:migrate` and `pnpm dev`. Check [readiness](http://localhost:3000/api/ready), then [open Karera](http://localhost:3000/account/assistant) and create a local account.
