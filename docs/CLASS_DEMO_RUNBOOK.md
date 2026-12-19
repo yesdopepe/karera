@@ -1,5 +1,17 @@
 # Karera classroom demo and staging runbook
 
+## Live-model rehearsal: from CV in chat to one posting
+
+Use a local checkout or protected Preview that actually contains the [ranking and evidence handoff](RANKED_APPLICATION_EVIDENCE.md). Record the commit first. An older Preview can show the four-minute direct-form flow below, but that does not exercise the ranked path. Enable the server settings in the [ranking runbook](RANKED_JOB_RECOMMENDATIONS.md); do not show keys. Use an empty authorized test account and a fictional CV whose work facts and preferences fit the same search. Recheck that at least one supported posting is open; do not assume a particular job will rank.
+
+1. Sign in and stage the fictional CV before filming. In the Assistant, attach it, review the excerpt, and allow extraction. Do not pre-approve ranking or open an application review off camera.
+2. In **Find openings with these facts**, select the facts to use and confirm role, location, and work mode as applicable. Approve the exact selection, then choose **Rank openings with Together AI**. The one-use approval lasts at most five minutes.
+3. Use **Review application** on the exact ranked card in the same tab, without refreshing. A bookmark, direct chat command, or another tab cannot carry the ranked evidence. The application proof inherits the original approval expiry; the clock does not restart here.
+4. In that review, approve Together separately. If the model drafts a supported answer, show the evidence and any required question it leaves blank. Record what actually happened rather than promising both outcomes. No employer receives the CV or an application.
+5. If the approval or proof expires, start again from an explicit approval. If the posting closes, sources fail, or the provider does not run, label that step accurately. Do not substitute another posting or splice a local direct-form flow into the recording as if Together drafted the answer.
+
+Keep the evidence separate: a successful live search is not live drafting, the direct local form is not this path, and the earlier eight-question synthetic pilot is not a hosted end-to-end run. The [application agent evaluation](APPLICATION_AGENT.md) describes the pilot. Archived static field coverage is not a model score.
+
 ## Four minutes: when should Karera leave an answer blank?
 
 Use the protected Preview with an authorized, disposable account that has **no saved contact or work facts**. Sign in off-screen. Never clear another person's profile. Use the synthetic sentence below, not a real CV. The task is a read of a public form and a private review, not a submission. The direct application-review command is handled locally even when job-search AI is enabled.
