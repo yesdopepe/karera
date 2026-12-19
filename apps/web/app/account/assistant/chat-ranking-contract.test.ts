@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readRankingApproval, readRankingResult } from "./chat-ranking-contract";
 
 const first = {
@@ -26,6 +26,30 @@ describe("chat ranking response boundary", () => {
     expect(readRankingApproval(options)).toBe("opaque");
     expect(readRankingApproval({ ...options, expiresAt: new Date(0).toISOString() })).toBeNull();
     expect(readRankingApproval({ ...options, approvalCapability: { value: "opaque" } })).toBeNull();
+  });
+
+  it("requires a fresh ranking approval exactly at expiry, without discarding the public review route", () => {
+    const expiresAt = new Date("2026-12-18T18:00:00.000Z");
+    const approval = { status: "context-approved", approvalCapability: "fictional_approval", expiresAt: expiresAt.toISOString() };
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(expiresAt.getTime() - 1);
+      expect(readRankingApproval(approval)).toBe("fictional_approval");
+      vi.setSystemTime(expiresAt);
+      expect(readRankingApproval(approval)).toBeNull();
+      expect(readRankingApproval({ ...approval, expiresAt: "unknown" })).toBeNull();
+      expect(readRankingResult({ status: "approval-invalid", partial: false })).toMatchObject({
+        status: "approval-invalid",
+        message: "This CV review expired or changed. Check the excerpt again before ranking.",
+      });
+      const publicOnly = readRankingResult(result(first));
+      expect(publicOnly).toMatchObject({ status: "ranked", jobs: [
+        { reviewHref: "/account/assistant?review=application&job=1234567&inline=1" },
+      ] });
+      if (publicOnly.status === "ranked") expect(publicOnly.jobs[0].applicationEvidence).toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("derives the exact in-chat posting routes and reports uncertainty", () => {

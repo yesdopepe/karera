@@ -33,6 +33,30 @@ describe("public Greenhouse application questions", () => {
     expect(fetcher.mock.calls[0][1]?.body).toBeUndefined();
   });
 
+  it("keeps a closed posting separate from a similarly titled live listing and a transient outage", async () => {
+    const liveId = "8916232003";
+    let unavailable = false;
+    const fetcher = vi.fn<typeof fetch>(async (request) => {
+      const requested = new URL(String(request)).pathname.split("/").at(-1);
+      if (requested === id) return new Response(null, { status: unavailable ? 503 : 410 });
+      if (requested === liveId) return json(body([question("Describe your accounting experience", [field("question_124", "textarea")])], {
+        id: Number(liveId), absolute_url: `https://job-boards.greenhouse.io/gitlab/jobs/${liveId}`,
+      }));
+      throw new Error("Unexpected job request");
+    });
+    const read = makeGreenhouseQuestionReader(fetcher);
+    await expect(read(id)).resolves.toEqual({ status: "not_found" });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    await expect(read(liveId)).resolves.toMatchObject({
+      status: "ready", url: `https://job-boards.greenhouse.io/gitlab/jobs/${liveId}`,
+      questions: [expect.objectContaining({ label: "Describe your accounting experience" })],
+    });
+    unavailable = true;
+    await expect(read(id)).resolves.toEqual({ status: "unavailable" });
+    expect(fetcher.mock.calls.map(([request]) => new URL(String(request)).pathname.split("/").at(-1)))
+      .toEqual([id, liveId, id]);
+  });
+
   it("maps four known singleton fields, normalizes URLs, and groups alternatives as one question", async () => {
     const read = reader(body([
       question(" First  Name ", [field("first_name")]),
