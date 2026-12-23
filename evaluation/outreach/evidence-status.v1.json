@@ -3,7 +3,7 @@
   "scope": "Offline readiness only. Fixture regression counts and public annotation counts are not product scores.",
   "syntheticRegression": {
     "source": "offline-preflight.json",
-    "sha256": "1cb7570496cf3371f2ca2322bb0d47bbf808446090124107f24034b4e6928626",
+    "sha256": "e0b1bf67ff09d16680326a140dd5849e65c8823c881f4b3929cdf4046e9dd40c",
     "scope": "Synthetic HTML, one company, two templates, one shared careers URL. Not Q2 acceptance.",
     "supportedCompanyClaims": {
       "numerator": 2,

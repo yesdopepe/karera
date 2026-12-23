@@ -74,8 +74,9 @@ export function emailStatus(email: Pick<Email, "status" | "repliedAt" | "bounced
   }
 }
 
-export function emailNote(email: Pick<Email, "status" | "stopReason" | "failureCode" | "bouncedAt">): string | null {
+export function emailNote(email: Pick<Email, "status" | "stopReason" | "failureCode" | "repliedAt" | "bouncedAt">): string | null {
   if (email.bouncedAt) return "Their mail server returned this email. Karera will not write to this address again.";
+  if (email.repliedAt) return "Read the reply in Gmail. If they asked you to stop, choose “Do not contact again”.";
   if (email.status === "failed") return email.failureCode === "not_sent" ? "You told Karera that this was not sent." : "Google did not accept this email. It was not sent.";
   if (email.status === "queued" && email.failureCode) return "Google did not take it yet, so it was not sent. Karera will try again.";
   if (email.status === "skipped" || email.status === "cancelled") return emailReasons[email.stopReason as MessageStopReason] ?? null;

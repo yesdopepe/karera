@@ -144,13 +144,14 @@ async function confirmSent(db: Database, userId: string, messageId: string, head
 }
 
 async function usersToSync(db: Database, now: Date) {
-  const rows = await db.selectDistinct({ userId: campaigns.userId }).from(messages).innerJoin(campaigns, eq(campaigns.id, messages.campaignId))
+  const rows = await db.selectDistinct({ userId: campaigns.userId, syncedAt: gmailConnections.syncedAt }).from(messages).innerJoin(campaigns, eq(campaigns.id, messages.campaignId))
     .innerJoin(gmailConnections, eq(gmailConnections.userId, campaigns.userId))
     .where(and(
       eq(gmailConnections.reconnectRequired, false), isNotNull(messages.claimedAt), gt(messages.claimedAt, new Date(now.getTime() - watchDays * dayMs)),
       isNull(messages.repliedAt), isNull(messages.bouncedAt), inArray(messages.status, ["sent", "sending", "outcome_unknown"]),
     ));
-  return rows.map(({ userId }) => userId);
+  // Taken from the end, so whoever waited longest goes first when time runs out.
+  return rows.sort((a, b) => (b.syncedAt?.getTime() ?? 0) - (a.syncedAt?.getTime() ?? 0)).map(({ userId }) => userId);
 }
 
 /** Runs every minute: settle interrupted sends, read replies and bounces, then queue what is due. */

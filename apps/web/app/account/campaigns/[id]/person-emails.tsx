@@ -65,11 +65,11 @@ function PersonActions({ campaign, person, editing, onEdit, act }: { campaign: C
   return <>
     {campaign.editable
       ? !editing && <Actions>
-        <Button onClick={() => onEdit(person.messageId)} aria-label={`Edit the email to ${person.name}`}>Edit email</Button>
+        <Button onClick={() => onEdit(person.messageId)} aria-label={`Edit email to ${person.name}`}>Edit email</Button>
         {campaign.people.length > 1 && <Button variant="quiet" aria-label={`Remove ${person.name}`} onClick={() => { setError(""); setAsking("remove"); }}>Remove</Button>}
       </Actions>
       : person.suppressed ? <StatusTag>Do not contact</StatusTag>
-        : <Button variant="quiet" aria-label={`Do not contact ${person.name} again`} onClick={() => { setError(""); setAsking("block"); }}>Do not contact again</Button>}
+        : <Button variant="quiet" aria-label={`Do not contact again: ${person.name}`} onClick={() => { setError(""); setAsking("block"); }}>Do not contact again</Button>}
     <ConfirmDialog open={asking !== null} pending={pending} error={error || undefined} onCancel={() => setAsking(null)} onConfirm={() => void confirm()} tone="danger" pendingLabel="Saving…"
       title={asking === "remove" ? `Remove ${person.name}?` : `Stop contacting ${person.name}?`}
       confirmLabel={asking === "remove" ? "Remove this email" : "Do not contact again"}
