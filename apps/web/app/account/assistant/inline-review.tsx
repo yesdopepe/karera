@@ -79,6 +79,10 @@ export function InlineReviewPane({ children, provider, resultsHref }: {
   </InlineReviewContext.Provider>;
 }
 
+function DraftSlot({ onMount }: { onMount: (element: HTMLDivElement | null) => void }) {
+  return <div ref={onMount} data-application-draft-slot />;
+}
+
 export function InlineReviewCard({ title, children }: { title?: string; children: ReactNode }) {
   const review = useInlineReview();
   const target = useContext(InlineTargetContext)?.target;
@@ -105,7 +109,7 @@ export function InlineReviewCard({ title, children }: { title?: string; children
         </>}
         <Link className={styles.inlineClose} href={review.exit.href} prefetch={false}>{review.exit.label}</Link>
       </nav>
-      {!paused && <div ref={review.setDraftTarget} data-application-draft-slot />}
+      {!paused && <DraftSlot onMount={review.setDraftTarget} />}
     </section>, target.element,
   );
 }

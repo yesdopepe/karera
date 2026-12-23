@@ -4,7 +4,7 @@ import "./base.css";
 
 export const metadata = {
   title: "Karera",
-  description: "Evidence-grounded conversational career agent"
+  description: "Karera finds jobs, prepares applications and writes outreach. You approve everything it sends."
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
