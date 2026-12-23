@@ -7,8 +7,6 @@ import { z } from "zod";
 export const queues = {
   // One email. No retry: after a claim, a failed call may still have been sent.
   "outreach.send": { payload: z.object({ messageId: z.uuid() }).strict(), options: { retryLimit: 0, expireInSeconds: 120 } },
-  // Finds replies and bounces for active campaigns and cancels follow-ups.
-  "outreach.sync": { payload: z.object({}).strict(), options: { retryLimit: 0, expireInSeconds: 240 } },
   // Fills an employer form and stops. Changes nothing outside Karera. The person can start it again.
   "application.prepare": { payload: z.object({ applicationId: z.uuid() }).strict(), options: { retryLimit: 0, expireInSeconds: 420 } },
   // Finds replies and bounces for active campaigns and cancels follow-ups. Only
