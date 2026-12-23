@@ -1,4 +1,4 @@
-.shell { position: relative; display: grid; grid-template-columns: 246px minmax(0, 1fr); block-size: 100dvh; margin: -8px; color: var(--kc-text); background: var(--kc-paper); font: 15px/1.55 system-ui, sans-serif; color-scheme: var(--kc-scheme); }
+.shell { position: relative; display: grid; grid-template-columns: 246px minmax(0, 1fr); block-size: 100dvh; color: var(--kc-text); background: var(--kc-paper); font: 15px/1.55 system-ui, sans-serif; color-scheme: var(--kc-scheme); }
 .shell, .shell * { box-sizing: border-box; }
 :global(html):has(.shell) { overflow: hidden; }
 .shell a { color: var(--kc-accent); text-underline-offset: .18em; }
