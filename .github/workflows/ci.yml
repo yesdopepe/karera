@@ -38,8 +38,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Verify the Gmail grant preflight offline
-        run: node --test scripts/check-gmail-grant.test.mjs
       - run: pnpm install --frozen-lockfile
       - name: Verify Drizzle migration snapshots are current
         working-directory: apps/web
@@ -85,15 +83,10 @@ jobs:
         env:
           KARERA_RUN_CHECKPOINT_TEST: "1"
         run: pnpm --filter @karera/web exec vitest run server/assistant/runs/application-run.postgres.test.ts
-      - name: Verify synthetic campaign cancellation against disposable PostgreSQL
-        env:
-          KARERA_RUN_CAMPAIGN_SIMULATION_TEST: "1"
-        run: pnpm --filter @karera/web exec vitest run server/outreach/campaign-simulation.postgres.test.ts
-      - name: Verify fake Gmail dispatch claims against disposable PostgreSQL
+      - name: Verify campaigns and Gmail delivery against PostgreSQL and a local Google
         env:
           KARERA_DISPOSABLE_TEST_DB: "1"
-          KARERA_RUN_GMAIL_DISPATCH_FIXTURE_TEST: "1"
-        run: pnpm --filter @karera/web exec vitest run server/outreach/gmail-dispatch-claim.postgres.test.ts
+        run: pnpm --filter @karera/web exec vitest run server/campaigns server/mail
       - name: Verify authenticated HTTP approval flow against disposable PostgreSQL
         env:
           KARERA_DISPOSABLE_TEST_DB: "1"

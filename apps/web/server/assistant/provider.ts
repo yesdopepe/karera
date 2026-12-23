@@ -242,8 +242,8 @@ export async function replyFromLocalRules(
       );
     case "campaign":
       return reply(
-        "Live campaigns and follow-ups aren’t connected yet. You can prepare one source-backed outreach draft for review. Nothing is sent or scheduled.",
-        ["Find job leads", "Draft outreach"], { label: "Open outreach drafts", href: "/account/outreach" },
+        "A campaign sends your outreach drafts from your own Gmail, with follow-ups that stop when someone replies. Write a draft in Outreach first, then open Campaigns to read every email and approve them. Nothing is sent before you approve.",
+        ["Draft outreach", "Find job leads"], { label: "Open campaigns", href: "/account/campaigns" },
       );
     case "outreach":
       return reply(

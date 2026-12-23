@@ -19,8 +19,9 @@ import { leadWorkspaceHref, workspaceHref, type WorkspaceParams } from "./worksp
 
 export default async function AssistantPage({ searchParams }: { searchParams: Promise<WorkspaceParams> }) {
   const params = await searchParams;
-  // Campaign planning stays in the conversation; the route opens its existing panel.
-  if (params.review === undefined || params.review === "campaign") return null;
+  if (params.review === undefined) return null;
+  // Links saved before campaigns had their own page.
+  if (params.review === "campaign") redirect("/account/campaigns");
   const session = await getServerSession();
   if (!session) redirect("/sign-in");
 
@@ -72,7 +73,6 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
     <section id="career-review" className={styles.reviewPane} tabIndex={-1} aria-label="Career review">
       <nav className={styles.reviewControls} aria-label="Review navigation">
         <Link className={styles.reviewBack} href="/account/assistant#career-conversation" prefetch={false}>Back to conversation</Link>
-        {review === "outreach" && <Link className={styles.reviewBack} href={workspaceHref("campaign")} prefetch={false}>Back to campaign planner</Link>}
         {application && params.search === "1" &&
           <Link className={styles.reviewBack} href={leadWorkspaceHref(params)} prefetch={false}>Back to job results</Link>}
       </nav>

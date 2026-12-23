@@ -1,4 +1,4 @@
-"""Exercise the in-chat pending queue and campaign planner on an isolated app."""
+"""Exercise the in-chat pending queue on an isolated app."""
 import os
 from urllib.parse import urlsplit
 from uuid import uuid4
@@ -114,24 +114,12 @@ def run(browser, width, height, scheme):
     expect(page.get_by_text("No saved application previews or pending outreach drafts.")).to_be_visible()
     expect(composer).to_have_value("")
 
-    composer.fill("Start a campaign")
-    page.get_by_role("button", name="Send message").click()
-    name = page.get_by_role("textbox", name="Campaign name")
-    expect(name).to_be_focused()
-    title = "ML internship outreach"
-    name.fill(title)
-    page.get_by_role("textbox", name="Target audience").fill("Recruiting teams at verified ML companies")
-    page.get_by_role("button", name="Save campaign draft").click()
-    expect(page.get_by_text("Campaign draft saved. Nothing was sent or scheduled.")).to_be_visible()
     assert ("POST", "/api/assistant") not in calls, "These actions must not call the model."
     assert not [path for method, path in calls if method == "POST" and "outreach." in path], calls
 
-    page.reload()
-    page.get_by_text("Start a campaign", exact=True).click()
-    expect(page.get_by_text(title, exact=True)).to_be_visible()
     assert not external and not app_errors, (external, app_errors)
     ctx.close()
-    print(f"{width}×{height} {scheme}: navigation, pending, typed actions, campaign save and reuse passed")
+    print(f"{width}×{height} {scheme}: navigation, pending, typed actions passed")
 
 
 with sync_playwright() as p:

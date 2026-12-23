@@ -137,7 +137,7 @@ describe("bounded Karera agent loop", () => {
       label: "Review a campaign dry run", href: "/account/outreach/campaign",
     } };
     expect(parseSavedExchanges([{ user, assistant: legacy }])).toEqual([{ user, assistant: {
-      ...legacy, handoff: { label: "Open outreach drafts", href: "/account/outreach" },
+      ...legacy, handoff: { label: "Open campaigns", href: "/account/campaigns" },
     } }]);
     const bad = { ...legacy, handoff: { ...legacy.handoff, href: "/account/outreach/campaign?user=peer" } };
     expect(parseSavedExchanges([{ user, assistant: bad }])).toBeNull();

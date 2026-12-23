@@ -5,7 +5,7 @@ import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import * as schema from "../../db/schema";
-import { gmailControlledPurpose } from "../../outreach/approval-purpose";
+import { campaignApprovalAction } from "../../campaigns/contract";
 import { pilotAction } from "../../outreach/pilot";
 import { hashPayload } from "../../security/payload-hash";
 import type { TRPCContext } from "../context";
@@ -79,7 +79,7 @@ describe.skipIf(!enabled)("generic approval eligibility in disposable PostgreSQL
     ]);
     const blocked = await Promise.all([
       seed("completed"), seed("failed"), seed("cancelled"),
-      seed("waiting_approval", pilotAction), seed("waiting_approval", gmailControlledPurpose),
+      seed("waiting_approval", pilotAction), seed("waiting_approval", campaignApprovalAction),
     ]);
     const expired = await seed("waiting_approval", "application.review", new Date(Date.now() - 60_000));
 

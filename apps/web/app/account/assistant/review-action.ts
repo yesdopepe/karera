@@ -20,6 +20,9 @@ export function describeReview(handoff: AssistantHandoff): ReviewAction | null {
   if (href === "/account/outreach") {
     return { kind: "outreach", title: "Outreach draft", note: "Open the draft workspace to review or edit it. No email has been sent." };
   }
+  if (href === "/account/campaigns") {
+    return { kind: "outreach", title: "Campaigns", note: "Read every email before you approve it. Nothing is sent from this chat." };
+  }
   if (href === "/account/application-preview/profile") {
     return { kind: "profile", title: "Career profile", note: "Check what you’ve approved for use in application previews." };
   }
