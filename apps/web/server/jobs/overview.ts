@@ -16,10 +16,10 @@ import { findBoard, storeFeed } from "./store";
 
 export type JobSources = {
   openJobs: number; boards: number; checkedAt: string | null; languages: string[];
-  listed: { id: string; company: string; provider: string; url: string; openJobs: number; checkedAt: string | null; status: "ok" | "waiting" | "failed"; mine: boolean }[];
+  listed: { id: string; company: string; provider: string; url: string; openJobs: number; checkedAt: string | null; status: "ok" | "waiting" | "failed" }[];
 };
 
-export async function jobSources(db: Database, userId: string): Promise<JobSources> {
+export async function jobSources(db: Database): Promise<JobSources> {
   const [totals, boards, languages] = await Promise.all([
     db.execute<{ count: number }>(sql`select count(*)::int as count from jobs where is_active`),
     db.select().from(jobBoards).where(eq(jobBoards.enabled, true)).orderBy(jobBoards.company, jobBoards.id),
@@ -32,7 +32,7 @@ export async function jobSources(db: Database, userId: string): Promise<JobSourc
     checkedAt: times.length ? new Date(Math.max(...times)).toISOString() : null,
     listed: boards.map((board) => ({
       id: board.id, company: board.company, provider: providerName(board.provider), url: boardPage(boardRef(board)), openJobs: board.openJobs,
-      checkedAt: board.lastSucceededAt?.toISOString() ?? null, mine: board.addedByUserId === userId,
+      checkedAt: board.lastSucceededAt?.toISOString() ?? null,
       status: board.lastStatus === "ok" ? "ok" as const : board.lastStatus ? "failed" as const : "waiting" as const,
     })),
   };
