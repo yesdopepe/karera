@@ -1,4 +1,4 @@
-.page { color-scheme: var(--kc-scheme); min-height: 100dvh; background: var(--kc-field); color: var(--kc-text); font-family: system-ui, sans-serif; }
+.page { color-scheme: var(--kc-scheme); min-height: 100dvh; background: var(--kc-field); color: var(--kc-text); font-family: var(--kc-font); }
 .embedded { color: var(--kc-text); border-radius: .85rem; background: var(--kc-field); }
 .embeddedFrame { padding: clamp(.8rem, 3vw, 2rem); }
 .frame { max-width: 52rem; margin: auto; padding: clamp(1.1rem, 4vw, 3.15rem); }

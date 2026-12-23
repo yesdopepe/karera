@@ -1,5 +1,5 @@
 .page, .embedded { color-scheme: var(--kc-scheme); color: var(--kc-text); }
-.page { min-height: 100dvh; background: var(--kc-paper); font-family: system-ui, sans-serif; }
+.page { min-height: 100dvh; background: var(--kc-paper); font-family: var(--kc-font); }
 .frame { max-width: 61rem; margin: 0 auto; padding: clamp(1rem, 4vw, 3.25rem); }
 .frame, .embedded { container-type: inline-size; }
 .embedded { min-width: 0; }

@@ -1,4 +1,4 @@
-.page { color-scheme: var(--kc-scheme); min-height: 100dvh; background: var(--kc-paper); color: var(--kc-text); font-family: system-ui, sans-serif; }
+.page { color-scheme: var(--kc-scheme); min-height: 100dvh; background: var(--kc-paper); color: var(--kc-text); font-family: var(--kc-font); }
 .frame { max-width: 51rem; margin: 0 auto; padding: clamp(1.25rem, 5vw, 3.5rem); }
 .back { color: var(--kc-accent); font-weight: 700; text-underline-offset: .18em; }
 .heading { margin: 2rem 0; }
