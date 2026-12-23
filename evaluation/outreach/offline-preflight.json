@@ -92,28 +92,10 @@
       }
     ]
   },
-  "simulation": [
-    {
-      "kind": "reply",
-      "wouldCancel": 2,
-      "stillHypothetical": 2
-    },
-    {
-      "kind": "bounce",
-      "wouldCancel": 2,
-      "stillHypothetical": 2
-    },
-    {
-      "kind": "disabled",
-      "wouldCancel": 0,
-      "stillHypothetical": 0
-    }
-  ],
   "contextDiagnostic": {
     "id": "synthetic-negated-api",
     "expected": "unsupported",
     "observed": "unsupported",
     "passed": true
-  },
-  "liveDeliveryAndStopLatency": null
+  }
 }

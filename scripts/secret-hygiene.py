@@ -21,8 +21,6 @@ ENV_SECRET = re.compile(
     r"""GMAIL_REFRESH_TOKEN|KARERA_ASSISTANT_(?:OPENAI|ENDPOINT|TOGETHER)_API_KEY)\s*[:=]\s*(["']?)([^\s"'#,]+)"""
 )
 LITERALS = {
-    ("scripts/check-gmail-grant.test.mjs", "GMAIL_CLIENT_SECRET", "synthetic-secret"),
-    ("scripts/check-gmail-grant.test.mjs", "GMAIL_REFRESH_TOKEN", "synthetic-refresh-token"),
     (".github/workflows/ci.yml", "BETTER_AUTH_SECRET", "ci-only-karera-auth-secret-0123456789abcdef"),
     ("apps/web/server/assistant/openai-intent.test.ts", "KARERA_ASSISTANT_OPENAI_API_KEY", "test-only-placeholder-key"),
     ("apps/web/server/assistant/openai-intent.test.ts", "KARERA_ASSISTANT_ENDPOINT_API_KEY", "openrouter-fixture-key"),

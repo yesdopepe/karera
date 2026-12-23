@@ -57,7 +57,6 @@ template evidence ID, exact company claim and body against fixed expectations.
 | Positive templates (2) | 2/2 claims supported; 2/2 fully supported drafts; 2/2 top-1 link matches | Two ikas topics, **one shared synthetic careers link**. Not contact discovery or confirmation of a vacancy. |
 | Fact controls (4) | Hiring, incomplete and hidden evidence unsupported; HTTP 503 unavailable | An outage is not a correct abstention. |
 | Channel controls (3) | No channel for a wrong destination, hidden link or HTTP 503 | The independently available technical facts remain usable. |
-| Simulation (3) | Reply and bounce each mark two follow-ups for cancellation, leaving two for another recipient; disabled produces none | In-memory, before either due date. No queue, dispatch, inbox or timing measurement. |
 
 **Separate diagnostic:** a synthetic statement retracts both API fragments
 while keeping their exact text. The test requires `unsupported` independently

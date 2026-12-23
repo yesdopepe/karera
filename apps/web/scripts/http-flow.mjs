@@ -225,26 +225,10 @@ try {
   assert.equal(reloadedAccount.status, 200, "account remains available on reload");
   assert.ok(reloadedAccount.html.includes(owner.email));
   console.log("PASS signed-in pages, reload, and account separation");
-  const planPath = "/api/assistant/campaign-plans";
-  const planInput = { id: randomUUID(), revision: null, plan: {
-    name: "Fixture outreach", audience: "ML recruiting teams", days: [3, 7],
-  } };
-  const createPlan = (cookie, body = planInput) => request(planPath, { method: "PUT", cookie, body });
-  assert.equal((await request(planPath)).status, 401);
-  assert.equal((await createPlan(undefined)).status, 401);
-  const planned = await createPlan(owner.cookie);
-  assert.equal(planned.status, 200);
-  assert.deepEqual((await createPlan(owner.cookie)).data, planned.data);
-  assert.deepEqual((await request(planPath, { cookie: other.cookie })).data, { drafts: [] });
-  assert.equal((await createPlan(other.cookie)).status, 409, "peer cannot reuse another user's draft");
-  const updated = await createPlan(owner.cookie, {
-    ...planInput, revision: planned.data.draft.revision, plan: { ...planInput.plan, days: [] },
-  });
-  assert.equal(updated.status, 200);
-  assert.deepEqual((await request(planPath, { cookie: owner.cookie })).data.drafts, [updated.data.draft]);
-  const planRow = await pool.query("select status, follow_up_enabled from campaigns where id = $1", [planInput.id]);
-  assert.deepEqual(planRow.rows, [{ status: "draft", follow_up_enabled: false }]);
-  console.log("PASS authenticated campaign planning: private persistence, idempotent save, and no active follow-ups");
+  assert.equal((await request("/api/trpc/campaign.list")).status, 401);
+  assert.equal((await request("/api/trpc/mail.status")).status, 401);
+  assert.deepEqual((await request("/api/trpc/campaign.list", { cookie: owner.cookie })).data.result.data, []);
+  console.log("PASS campaigns need a signed-in owner and start empty");
 
   const guestLeads = await browserPage("/account/leads?search=1&keyword=engineer", undefined);
   assert.equal(guestLeads.status, 307, "job search requires signed-in session before provider reads");
@@ -744,26 +728,11 @@ try {
   assert.doesNotMatch((await ask([projectCommand])).data.text, /1 project draft/);
 
   const campaign = await ask(["Plan a campaign"]);
-  assert.equal(campaign.data.handoff?.href, "/account/outreach");
-  assert.match(campaign.data.text, /Live campaigns and follow-ups aren’t connected/);
-  const campaignWorkspace = await browserPage("/account/assistant?review=campaign", owner.cookie);
-  assert.equal(campaignWorkspace.status, 200);
-  // The direct route renders a single, initially closed planner. The signed-in
-  // browser fixture verifies hydration opens it and a save makes no outbound requests.
-  assert.equal((campaignWorkspace.html.match(/aria-label="Campaign planner"/g) ?? []).length, 1);
-  assert.match(campaignWorkspace.html, /Start a campaign/);
-  assert.doesNotMatch(campaignWorkspace.html, /Prepare drafts|Approve dry run/);
-  assert.equal((await browserPage("/account/outreach/campaign", owner.cookie)).status, 404);
-  const retiredRoute = await fetch(origin + "/account/outreach/campaign/review", {
-    method: "POST",
-    headers: { Origin: origin, Cookie: owner.cookie, "Content-Type": "application/json" },
-    body: JSON.stringify({ operation: "prepare" }),
-    redirect: "error",
-    signal: AbortSignal.timeout(10_000),
-  });
-  await retiredRoute.body?.cancel();
-  assert.equal(retiredRoute.status, 404, "signed-in requests cannot reach the retired campaign test API");
-  console.log("PASS signed-in chat and outreach fallback; campaign fixture page and API are absent");
+  assert.equal(campaign.data.handoff?.href, "/account/campaigns");
+  assert.match(campaign.data.text, /Nothing is sent before you approve/);
+  assert.equal((await browserPage("/account/campaigns", owner.cookie)).status, 200);
+  assert.equal((await browserPage("/account/campaigns", undefined)).status, 307);
+  console.log("PASS chat hands campaigns to their own page, and approval stays there");
   const workspacePanes = [
     ["leads&search=1&keyword=data+engineer&location=remote", /Data Engineer \(HTTP fixture\)/],
     ["application&job=6543219870", /Application questions/],

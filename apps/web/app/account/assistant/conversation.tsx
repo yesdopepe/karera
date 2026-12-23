@@ -17,7 +17,6 @@ import styles from "./assistant.module.css";
 import { ActiveApplicationCard } from "./active-application-context";
 import { InlineReviewSlot } from "./inline-review";
 import { ApplicationTask } from "./application-task";
-import { CampaignPlanner, isCampaignPlannerRequest } from "./campaign-planner";
 import { PendingReviews } from "./pending-reviews";
 import { isPendingReviewsRequest } from "./conversation-utility-request";
 import { JobMatches } from "./job-matches";
@@ -49,7 +48,6 @@ export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedC
   const [focusAfterResume, setFocusAfterResume] = useState(false);
   const [exchanges, setExchanges] = useState<AssistantExchange[]>(() => memory.read().exchanges);
   const [draft, setDraft] = useState(() => memory.read().draft);
-  const [campaignRequestKey, openCampaign] = useState(0);
   const [reviewRequestKey, openReviews] = useState(0);
   const [pending, setPending] = useState("");
   const [error, setError] = useState("");
@@ -114,10 +112,9 @@ export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedC
   async function submit(value: string) {
     const text = value.trim();
     if (!text || text.length > ASSISTANT_MAX_MESSAGE_LENGTH || inFlight.current || reachedLimit) return;
-    if (isCampaignPlannerRequest(text) || isPendingReviewsRequest(text)) {
+    if (isPendingReviewsRequest(text)) {
       setError("");
-      if (isCampaignPlannerRequest(text)) openCampaign((n) => n + 1);
-      else openReviews((n) => n + 1);
+      openReviews((n) => n + 1);
       setDraft("");
       return;
     }
@@ -396,7 +393,6 @@ export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedC
           </div>}
           <div className={styles.utilityActions} aria-label="Chat actions">
             <PendingReviews canRunTasks={canRunTasks} requestKey={reviewRequestKey} />
-            <CampaignPlanner requestKey={campaignRequestKey} />
           </div>
           {canRunTasks && <ApplicationTask className={styles.taskDisclosure} />}
         </div>

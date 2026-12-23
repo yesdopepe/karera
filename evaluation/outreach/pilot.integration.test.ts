@@ -1,13 +1,10 @@
 import { offlinePreflight } from "./preflight";
 import { describe, expect, it, vi } from "vitest";
-import { createCampaign, transitionCampaign } from "../../apps/web/server/outreach/campaign";
 import { makePilotReview, type PilotInput } from "../../apps/web/server/outreach/pilot";
 import { ikasGold, sourceLabels } from "./ikas-gold.mjs";
 import { scoreOutreach } from "./score.mjs";
 
 const topics = ["documented-api", "documented-theme", "hiring-claim"] as const;
-const owner = "offline-q2-check";
-const at = new Date("2026-12-09T10:00:00Z");
 
 describe("offline outreach evaluation", () => {
   it("checks the actual pilot against the narrow independent case labels", () => {
@@ -45,22 +42,9 @@ describe("offline outreach evaluation", () => {
       blockedFetch.mockRestore();
     }
   });
-
-  it("deduplicates the dry-run receipt and blocks approval after pre-approval cancellation", () => {
-    const input = { recipients: ["sample-1"], tone: "concise", followUpDays: [3, 8] };
-    const record = createCampaign(owner, input, at);
-    const ref = { reviewId: record.review.reviewId, expectedPayloadHash: record.review.payloadHash };
-    const first = transitionCampaign(record, owner, { type: "approve", ...ref }, at);
-    const retry = transitionCampaign(first.record, owner, { type: "approve", ...ref }, new Date(at.getTime() + 60_000));
-    expect(retry).toEqual({ changed: false, record: first.record });
-    expect(first.record.review.receipt).toMatchObject({ emailsSent: 0, scheduledJobs: 0, hypotheticalFollowUps: 2 });
-    const cancelled = transitionCampaign(record, owner, { type: "cancel", ...ref }, at);
-    expect(cancelled.record.review.receipt).toBeNull();
-    expect(() => transitionCampaign(cancelled.record, owner, { type: "approve", ...ref }, at)).toThrow();
-  });
 });
 
-it("replays the synthetic evidence and stop matrix without network or delivery", async () => {
+it("replays the synthetic evidence matrix without network or delivery", async () => {
   const blocked = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("No network in offline evaluation"));
   try {
     const report = await offlinePreflight();

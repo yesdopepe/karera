@@ -17,6 +17,7 @@ const acceptableHandoffs = new Set([
   "/account/application-preview",
   "/account/application-preview/profile",
   "/account/outreach",
+  "/account/campaigns",
 ]);
 
 const retiredCampaignHandoff = "/account/outreach/campaign";
@@ -85,7 +86,7 @@ export function parseSavedExchanges(value: unknown): AssistantExchange[] | null 
   for (const exchange of parsed.data) {
     const { handoff, leadInterpretation, ...safeReply } = exchange.assistant;
     const allowed: AssistantHandoff | undefined = handoff?.href === retiredCampaignHandoff
-      ? { label: "Open outreach drafts", href: "/account/outreach" }
+      ? { label: "Open campaigns", href: "/account/campaigns" }
       : handoff && isAllowedHandoff(handoff.href) ? { label: handoff.label, href: handoff.href } : undefined;
     const lead = validateLeadInterpretation(exchange.user, leadInterpretation);
     exchanges.push({

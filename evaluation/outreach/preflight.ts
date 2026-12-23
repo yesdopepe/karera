@@ -1,8 +1,6 @@
 import { createHash } from "node:crypto";
 import { expect } from "vitest";
 
-import { createCampaign, transitionCampaign } from "../../apps/web/server/outreach/campaign";
-import { campaignSimulation } from "../../apps/web/server/outreach/campaign-simulation";
 import { makePilotReview } from "../../apps/web/server/outreach/pilot";
 import { gatherIkasResearch, type ResearchInput } from "../../apps/web/server/outreach/research";
 import { ikasGold, sourceLabels } from "./ikas-gold.mjs";
@@ -118,45 +116,11 @@ async function contextDiagnostic() {
   };
 }
 
-function checkStops() {
-  const owner = "q2-synthetic";
-  const at = new Date("2026-12-09T10:00:00Z");
-  const results = [];
-  for (const kind of ["reply", "bounce", "disabled"] as const) {
-    const record = createCampaign(owner, {
-      recipients: ["sample-1", "sample-2"], tone: "concise", followUpDays: kind === "disabled" ? [] : [3, 8],
-    }, at);
-    const { review } = transitionCampaign(record, owner, {
-      type: "approve", reviewId: record.review.reviewId, expectedPayloadHash: record.review.payloadHash,
-    }, at).record;
-    if (review.status !== "approved") throw new Error("Expected an inert dry-run receipt");
-    const plan = campaignSimulation(review, kind === "disabled" ? [] : [{
-      kind, recipientId: "sample-1", receiptId: review.receipt.id,
-      eventId: "23937c98-e3be-4268-85fb-0087c9a5a64d", recordedAt: "2026-12-10T10:00:00Z",
-    }]);
-    expect(plan).toMatchObject({ emailsSent: 0, scheduledJobs: 0 });
-    const decisions = plan.followUps.map(({ recipientId, daysAfterInitial, status, reason }) =>
-      [recipientId, daysAfterInitial, status, reason ?? null]);
-    expect(decisions).toEqual(kind === "disabled" ? [] : [
-      ["sample-1", 3, "would-cancel", kind], ["sample-1", 8, "would-cancel", kind],
-      ["sample-2", 3, "hypothetical", null], ["sample-2", 8, "hypothetical", null],
-    ]);
-    results.push({
-      kind,
-      wouldCancel: plan.followUps.filter(({ status }) => status === "would-cancel").length,
-      stillHypothetical: plan.followUps.filter(({ status }) => status === "hypothetical").length,
-    });
-  }
-  return results;
-}
-
 export async function offlinePreflight() {
   return {
     scope: "Synthetic HTML, one company, two templates, one shared careers URL. Not Q2 acceptance.",
     positives: await scorePositives(),
     controls: await checkControls(),
-    simulation: checkStops(),
     contextDiagnostic: await contextDiagnostic(),
-    liveDeliveryAndStopLatency: null,
   };
 }

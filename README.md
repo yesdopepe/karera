@@ -93,7 +93,7 @@ Use the configured local setup above or a **protected Preview with CV attachment
 
 See [ranking setup and limitations](./docs/RANKED_JOB_RECOMMENDATIONS.md) and [application handoff](./docs/RANKED_APPLICATION_EVIDENCE.md). Hosted Production does not enable ranking. Local checks use disposable data and fixture transports; they do not verify a hosted provider.
 
-For outreach, **Pending reviews** also lists **Saved campaign plans** separately. These are planning notes, not approval to send or schedule. On a separately configured Preview, [Hunter contact research](./docs/HUNTER_CONTACT_DISCOVERY.md) shows provider-reported candidates and sources, not verified recipients or consent to contact them.
+To send drafts from your own Gmail, see [Campaigns and Gmail](./docs/CAMPAIGNS.md). On a separately configured Preview, [Hunter contact research](./docs/HUNTER_CONTACT_DISCOVERY.md) shows provider-reported candidates and sources, not verified recipients or consent to contact them.
 
 For the tool loop and authority boundaries, see [Career agent architecture](./docs/CAREER_AGENT_ARCHITECTURE.md).
 
