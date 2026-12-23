@@ -38,6 +38,27 @@ describe("checking every sentence", () => {
     expect(result.body).toBe("");
     expect(result.removed).toHaveLength(1);
   });
+  it.each([
+    ["Avrupa'daki ofislerinizde LLM kullanıyorsunuz.", true],
+    ["Şirketiniz Almanya'da çalışıyor.", true],
+    ["Şirketiniz Fransa'da çalışıyor.", false],
+    ["Şirketiniz Asya'da çalışıyor.", false],
+  ])("compares names of places across languages: %s", async (sentence, kept) => {
+    const model = fakeLlm(({ data }) => ({ results: items(data.sentences).map(({ id }) => ({ id, ...(id === "s0" ? noFact : supportedBy("e1")) })) }));
+    const result = await checkText(model.llm, {
+      subject: "Merhaba", body: sentence, language: "tr", known: [], fixedLines: [],
+      evidence: [{ kind: "company", text: "We run LLMs in our offices in Germany and the rest of Europe.", evidenceChunkId: "chunk-1" }],
+    });
+    expect(result.body).toBe(kept ? sentence : "");
+  });
+  it("separates a sentence that starts with a company name in lower case", async () => {
+    const model = fakeLlm(({ data }) => ({ results: items(data.sentences).map(({ id, text }) => ({ id, ...(text?.startsWith("ikas") ? { verdict: "unsupported", evidence: [] } : noFact) })) }));
+    const result = await checkText(model.llm, { subject: "Merhaba", body: "Could we talk? ikas is the market leader.", language: "en", evidence, known: ["ikas"], fixedLines: [] });
+    expect(result.body).toBe("Could we talk?");
+  });
+  it("keeps a question about hiring, which claims nothing", async () => {
+    expect((await check("Could you tell me more about the hiring process?", () => noFact)).removed).toEqual([]);
+  });
   it("removes invented timing about the person", async () => {
     const result = await check("I built a job queue with PostgreSQL last term.", ({ id }) => id === "s0" ? noFact : supportedBy("e2"));
     expect(result.removed).toHaveLength(1);
@@ -75,6 +96,12 @@ describe("writing a draft", () => {
     const never = model(["Could we talk?", "Could we talk?", "You build arms for bakeries."]);
     await expect(writeDraft(never.llm, context, options)).rejects.toMatchObject({ code: "nothing_supported" });
     expect(never.sent).toHaveLength(4);
+  });
+  it("does not accept the chosen job posting as the only company fact", async () => {
+    const posting: Evidence[] = [...evidence, { kind: "company", text: "Backend engineer, Izmir", evidenceChunkId: "job-1", posting: true }];
+    const { llm } = fakeLlm(({ schema, data }) => schema === "outreach_email" ? { subject: "Backend role", paragraphs: ["You are hiring a backend engineer."] }
+      : { results: items(data.sentences).map(({ id, text }) => ({ id, ...(text?.includes("hiring") ? supportedBy("e3") : noFact) })) });
+    await expect(writeDraft(llm, { ...context, evidence: posting }, options)).rejects.toMatchObject({ code: "nothing_supported" });
   });
   it("does not start without company evidence", async () => {
     const { llm, sent } = model(["x"]);

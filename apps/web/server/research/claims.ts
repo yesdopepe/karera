@@ -72,7 +72,7 @@ export async function extractClaims(llm: Llm, company: string, pages: StoredPage
     // Only the lines the model was shown count, so part of a removed line cannot be quoted.
     if (!containsQuote(withoutInstructions(source.chunk.text), quote) || seen.has(quote)) continue;
     // Contact details come from the page itself, never through the model.
-    if (/@|https?:\/\/|www\./i.test(text) || looksLikeInstruction(quote) || looksLikeInstruction(text)) continue;
+    if (/@|https?:\/\/|www\.|\+?\d[\d ().-]{8,}\d/i.test(text) || looksLikeInstruction(quote) || looksLikeInstruction(text)) continue;
     const known = figures(quote);
     if (figures(text).some((figure) => !known.includes(figure))) continue;
     seen.add(quote);

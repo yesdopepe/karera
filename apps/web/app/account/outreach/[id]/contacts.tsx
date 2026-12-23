@@ -60,7 +60,7 @@ export function Contacts({ research, selected, onChange, onWrite }: Shared & { s
       {research.canFindContacts ? "Use Find people to search for work addresses, or add one you already have." : "Add a work address you already have."}
     </EmptyState> : <RecordList label="Contacts">
       {(all ? contacts : contacts.slice(0, shownFirst)).map((contact) => {
-        const status = contactStatus(contact);
+        const status = contactStatus(contact, research.canFindContacts);
         const usable = !contact.blocked && contact.verification !== "invalid";
         const draft = research.drafts.find((item) => item.contactId === contact.id);
         return <RecordItem key={contact.id} title={contact.name} current={contact.id === selected}
@@ -79,7 +79,7 @@ export function Contacts({ research, selected, onChange, onWrite }: Shared & { s
         </RecordItem>;
       })}
     </RecordList>}
-    {contacts.length > shownFirst && <Button variant="quiet" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${contacts.length} contacts`}</Button>}
+    {contacts.length > shownFirst && <Button variant="quiet" className={styles.outdent} aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${contacts.length} contacts`}</Button>}
     <AddContact open={adding} onClose={() => setAdding(false)} research={research} onChange={onChange} />
   </Section>;
 }

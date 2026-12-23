@@ -220,6 +220,8 @@ describe.skipIf(!enabled)("company research on PostgreSQL", () => {
     });
     it("gives each person their own daily Hunter budget", async () => {
       const { claimHunter } = await import("./hunter");
+      // The budget for everyone lasts a day, so an earlier run would still count.
+      await pool.query(`delete from "rateLimit" where "key" like 'karera:usage:hunter\\_%'`);
       const used = await Promise.all(Array.from({ length: 7 }, () => claimHunter(db, owner.id, "search")));
       expect(used.filter(Boolean)).toHaveLength(5);
       expect(await claimHunter(db, peer.id, "search")).toBe(true);

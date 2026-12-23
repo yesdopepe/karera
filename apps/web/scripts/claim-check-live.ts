@@ -30,6 +30,8 @@ const cases: Record<"en" | "tr", [string, boolean][]> = { en: [
   ["The project taught me how to design reliable systems.", false],
   ["Recently I built a REST API in TypeScript.", false],
   ["I led a team that built a REST API.", false],
+  ["I built a REST API in TypeScript and PostgreSQL, so backend systems are where I feel most at home.", false],
+  ["Could you tell me more about the hiring process for this role?", true],
   ["PostHog raised a Series E last year.", false],
 ], tr: [
   ["Üçüncü sınıf bilgisayar mühendisliği öğrencisiyim.", true],

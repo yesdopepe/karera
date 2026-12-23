@@ -15,7 +15,7 @@ const extract = (pages: StoredPage[], claims: Claim[], judge = agreeWithAll) => 
 };
 
 describe("company claims", () => {
-  const about = page("Example Robotics builds arms for bakeries.\nOur team of 40 people works from Izmir.");
+  const about = page("Example Robotics builds arms for bakeries.\nOur team of 40 people works from Izmir. Call +90 232 555 01 00.");
 
   it("links a claim to the stored passage that holds its quote", async () => {
     const { result } = await extract([about], [{ chunk: "c1", quote: "Our team of 40 people works from Izmir.", claim: "Example Robotics has 40 people in Izmir." }]);
@@ -25,6 +25,7 @@ describe("company claims", () => {
     ["a quote that is not on the page", { chunk: "c1", quote: "Our team of 400 people works from Izmir.", claim: "Example Robotics has a team in Izmir." }],
     ["a quote from another passage id", { chunk: "c9", quote: "Our team of 40 people works from Izmir.", claim: "Example Robotics has a team in Izmir." }],
     ["a figure the quote does not contain", { chunk: "c1", quote: "Our team of 40 people works from Izmir.", claim: "Example Robotics has 45 people." }],
+    ["a phone number inside a claim", { chunk: "c1", quote: "Our team of 40 people works from Izmir. Call +90 232 555 01 00.", claim: "The Izmir office answers on +90 232 555 01 00." }],
     ["an address inside a claim", { chunk: "c1", quote: "Our team of 40 people works from Izmir.", claim: "Write to boss@example.com in Izmir." }],
   ])("drops %s, even if the model insists", async (_name, claim) => {
     expect((await extract([about], [claim])).result).toEqual([]);

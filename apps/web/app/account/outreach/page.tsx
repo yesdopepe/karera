@@ -22,7 +22,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ j
     jobId.success ? findJob(db, jobId.data) : null, savedJobs(db, session.user.id), listResearch(db, session.user.id),
   ]);
   return <>
-    <PageHeader title="Outreach" description="Karera reads a company's own website, shows what it found with sources, and helps you write a short email. You decide what is sent, later, in a campaign." />
+    <PageHeader title="Outreach" description="Karera reads a company's own website, shows what it found with sources, and helps you write a short email. Nothing is sent from this page." />
     <StartForm initialJob={job} savedJobs={saved} />
     {recent.length > 0 && <Section id="recent" title="Your companies">
       <RecordList label="Your companies">

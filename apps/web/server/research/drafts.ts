@@ -32,10 +32,10 @@ async function draftContext(db: Database, owner: DraftOwner, researchId: string,
   if (jobPage) {
     const chunks = await db.select({ id: evidenceChunks.id, text: evidenceChunks.text }).from(evidenceChunks)
       .where(eq(evidenceChunks.sourceSnapshotId, jobPage.snapshotId)).orderBy(evidenceChunks.ordinal).limit(6);
-    evidence.push(...chunks.map((chunk) => ({ kind: "company" as const, text: chunk.text, evidenceChunkId: chunk.id })));
+    evidence.push(...chunks.map((chunk) => ({ kind: "company" as const, text: chunk.text, evidenceChunkId: chunk.id, posting: true })));
   }
   const facts = await listFacts(db, owner.id);
-  evidence.push(...facts.map((fact) => ({ kind: "candidate" as const, text: `${fact.label}: ${fact.text}`, portfolioRecordId: fact.id })));
+  evidence.push(...facts.map((fact) => ({ kind: "candidate" as const, text: fact.fromCv ? `${fact.label}: ${fact.text}` : fact.text, portfolioRecordId: fact.id })));
   return { ok: true, value: {
     company: row.company, roleTitle: row.research.roleTitle, language, evidence, sender: owner.name,
     // A mailbox is not a person, and its printed form is not a name to greet.

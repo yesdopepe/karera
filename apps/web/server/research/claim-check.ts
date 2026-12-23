@@ -2,10 +2,12 @@ import { z } from "zod";
 
 import type { DraftSentence, RemovedSentence } from "../db/schema";
 import type { Llm } from "../llm/client";
+import { sameRegion } from "./place-names";
 import { foldWords, looksLikeInstruction, normalizeText, splitSentences } from "./text";
 
 export type Evidence =
-  | { kind: "company"; text: string; evidenceChunkId: string }
+  /** posting marks the job the person chose, as the company published it. */
+  | { kind: "company"; text: string; evidenceChunkId: string; posting?: boolean }
   | { kind: "candidate"; text: string; portfolioRecordId: string };
 
 export type CheckedText = { subject: string; body: string; sentences: DraftSentence[]; removed: RemovedSentence[] };
@@ -27,14 +29,15 @@ const instructions = "You check an email from a job seeker to a company before i
   + "Naming the role the job seeker is interested in is not a claim. "
   + "List the ids of all evidence that is needed. A claim about the job seeker needs candidate evidence. A claim about the company needs company evidence. "
   + "unsupported: anything else, including claims that exaggerate, generalise or combine evidence into something new, conclusions about the company "
-  + "('this shows you care about quality', 'you are a product-focused team'), claims you know to be true from elsewhere, "
-  + "when or how long something happened if the evidence does not say so ('last term', 'recently', 'for years'), what the job seeker learned, gained or felt during past work, "
-  + "and things the job seeker says they did, such as following the company, reading its pages or searching its openings. "
+  + "('this shows you care about quality', 'you are a product-focused team', 'bu, çalışma şekliniz hakkında net bir fikir veriyor'), claims you know to be true from elsewhere, "
+  + "when or how long something happened if the evidence does not say so ('last term', 'recently', 'for years'), what the job seeker learned, gained or felt during past work, what they are good at or most comfortable with, "
+  + "and things the job seeker says they did, such as following the company, reading its pages, or finding or not finding an opening. "
+  + "Evidence with source job posting proves that the company is hiring for that job. "
   + "The sentence may be in another language than the evidence. Return one result for every sentence id.";
 
 const figures = (value: string) => value.match(/\d+(?:[.,]\d+)*/g)?.map((item) => item.replace(/[.,]/g, "")) ?? [];
 const words = (value: string) => new Set(foldWords(normalizeText(value)).match(/[\p{L}\p{N}+#]+/gu) ?? []);
-const hiringClaim = /\b(?:hiring|recruiting for|open (?:role|position|vacanc)|opening for|vacanc(?:y|ies))|ise al[iı]m yap|acik pozisyon|aradiginiz/;
+const hiringClaim = /\b(?:(?:is|are|re|currently|now|actively) hiring|hiring (?:for|an?|new|more)\b|recruiting for|open (?:role|position|vacanc)|opening for|vacanc(?:y|ies))|ise al[iı]m yap|acik pozisyon|aradiginiz/;
 
 /** Names written in the middle of a sentence. The first word is capitalised anyway. */
 function namesIn(sentence: string): string[] {
@@ -58,7 +61,9 @@ function contradicts(sentence: string, cited: Evidence[], known: Set<string>): b
   if (hiringClaim.test(foldWords(sentence)) && !cited.some((item) => item.kind === "company")) return true;
   if (cited.some((item) => item.kind === "candidate") && timing.test(foldWords(sentence)) && !timing.test(foldWords(text))) return true;
   const evidenceWords = words(text);
-  return namesIn(sentence).some((name) => [...words(name)].some((word) => !evidenceWords.has(word) && !known.has(word)));
+  // "LLM" is proven by "LLMs", and "Avrupa" by "Europe".
+  const proven = (word: string) => known.has(word) || [word, word + "s", word.replace(/s$/, ""), ...sameRegion(word)].some((form) => evidenceWords.has(form));
+  return namesIn(sentence).some((name) => [...words(name)].some((word) => !proven(word)));
 }
 
 /**
@@ -77,13 +82,13 @@ export async function checkText(llm: Llm, input: {
   const fixed = new Set(input.fixedLines.map(normalizeText));
   const known = words(input.known.join(" "));
   const lines = input.body.replace(/\r\n?/g, "\n").split("\n").map((line) =>
-    !line.trim() || fixed.has(normalizeText(line)) ? line.trim() : splitSentences(line.trim(), input.language));
+    !line.trim() || fixed.has(normalizeText(line)) ? line.trim() : splitSentences(line.trim(), input.language, known));
   const subject = normalizeText(input.subject);
   const all = [subject, ...lines.flatMap((line) => typeof line === "string" ? [] : line)];
   const { results } = await llm.json({
     instructions, schema: verdicts, schemaName: "sentence_checks", maxTokens: 4_000,
     data: {
-      evidence: [...evidence].map(([id, { kind, text }]) => ({ id, kind, text })),
+      evidence: [...evidence].map(([id, item]) => ({ id, kind: item.kind, text: item.text, ...(item.kind === "company" && item.posting ? { source: "job posting" } : {}) })),
       sentences: all.map((text, index) => ({ id: "s" + index, text })),
     },
   });

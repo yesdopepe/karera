@@ -40,9 +40,20 @@ export function looksLikeInstruction(value: string): boolean {
 }
 
 const segmenters = new Map<string, Intl.Segmenter>();
-/** Sentences of one line. Text is preserved apart from surrounding spaces. */
-export function splitSentences(line: string, language: "en" | "tr"): string[] {
+/**
+ * Sentences of one line. Text is preserved apart from surrounding spaces.
+ * `names` holds folded words, such as "iyzico", that may start a sentence in lower case.
+ */
+export function splitSentences(line: string, language: "en" | "tr", names: ReadonlySet<string> = new Set()): string[] {
   let segmenter = segmenters.get(language);
   if (!segmenter) segmenters.set(language, segmenter = new Intl.Segmenter(language, { granularity: "sentence" }));
-  return [...segmenter.segment(line)].map(({ segment }) => segment.trim()).filter(Boolean);
+  const startsWithName = (value: string) => names.has(foldWords(/^[\p{L}\p{N}]+/u.exec(value)?.[0] ?? ""));
+  return [...segmenter.segment(line)].flatMap(({ segment }) => {
+    const parts: string[] = [];
+    for (const part of segment.split(/(?<=[.!?])\s+/)) {
+      if (parts.length && !startsWithName(part)) parts[parts.length - 1] += " " + part;
+      else parts.push(part);
+    }
+    return parts;
+  }).map((part) => part.trim()).filter(Boolean);
 }

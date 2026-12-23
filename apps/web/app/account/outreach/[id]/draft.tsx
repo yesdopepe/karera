@@ -24,7 +24,7 @@ export function DraftSection({ research, contact, onChange, headingRef }: Shared
       : !research.claims.length ? <p className={styles.quiet}>Karera needs at least one company fact with a source before it can write an email.</p>
         : !contact ? <p className={styles.quiet}>Choose who to write to above. Karera then writes a short email from the facts on this page.</p>
           : <>
-            <AboutYou research={research} onChange={onChange} />
+            <AboutYou key={draft ? "written" : "new"} research={research} onChange={onChange} />
             {!draft && <WriteForm research={research} contact={contact} draft={null} onChange={onChange} />}
             {draft && <DraftEditor key={draft.revision} research={research} contact={contact} draft={draft} onChange={onChange} />}
           </>}
@@ -72,7 +72,7 @@ function DraftEditor({ research, contact, draft, onChange }: Shared & { contact:
   const [saving, setSaving] = useState(false);
   const edited = subject !== draft.subject || body !== draft.body;
   const inCampaign = draft.campaignId !== null;
-  const recipient = contactStatus(contact);
+  const recipient = contactStatus(contact, research.canFindContacts);
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -95,16 +95,16 @@ function DraftEditor({ research, contact, draft, onChange }: Shared & { contact:
       action={<LinkButton href={"/account/campaigns/" + draft.campaignId} variant="primary">Open campaign</LinkButton>}>
       Nothing has been sent. Read and approve it there.
     </Notice>}
-    {draft.removed.length > 0 && <Notice tone="warning" className={styles.gap}
+    {!inCampaign && draft.removed.length > 0 && <Notice tone="warning" className={styles.gap}
       title={draft.removed.length === 1 ? "1 sentence was removed" : `${draft.removed.length} sentences were removed`}>
-      <p>No source on this page supports them, so they are not in the email.</p>
+      <p>Nothing on this page or in your facts supports {draft.removed.length === 1 ? "it" : "them"}.</p>
       <ul className={styles.removed}>{draft.removed.map((sentence, index) => <li key={index}>{sentence.text}</li>)}</ul>
     </Notice>}
     <div className={styles.review}>
       <form className={styles.form} onSubmit={save}>
         <p className={styles.to}><span className={styles.quiet}>To</span> {contact.email}</p>
         <TextField label="Subject" value={subject} onChange={(event) => setSubject(event.target.value)} maxLength={200} readOnly={inCampaign} required />
-        <TextArea label="Email" value={body} onChange={(event) => setBody(event.target.value)} rows={15} maxLength={6_000} readOnly={inCampaign} required />
+        <TextArea label="Email" value={body} onChange={(event) => setBody(event.target.value)} rows={13} maxLength={6_000} readOnly={inCampaign} required />
         {error && <Notice tone="danger" live>{error}</Notice>}
         {!inCampaign && <div className={styles.buttons}>
           {edited ? <>

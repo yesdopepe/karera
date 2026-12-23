@@ -32,11 +32,13 @@ export function CompanyFacts({ research }: { research: ResearchView }) {
     {claims.length > 0 && <ol className={styles.claims}>
       {(all ? claims : claims.slice(0, shownFirst)).map((claim) => <li key={claim.id}>
         <p>{claim.text}</p>
-        <details><summary>Exact words</summary><blockquote cite={claim.url}>{claim.quote}</blockquote></details>
-        <SourceLink url={claim.url} />
+        <div className={styles.claimSource}>
+          <SourceLink url={claim.url} />
+          <details><summary>Exact words</summary><blockquote cite={claim.url}>{claim.quote}</blockquote></details>
+        </div>
       </li>)}
     </ol>}
-    {claims.length > shownFirst && <Button variant="quiet" aria-expanded={all} onClick={() => setAll(!all)}>
+    {claims.length > shownFirst && <Button variant="quiet" className={styles.outdent} aria-expanded={all} onClick={() => setAll(!all)}>
       {all ? "Show fewer facts" : `Show all ${claims.length} facts`}
     </Button>}
     {channels.length > 0 && <div className={styles.channels}>

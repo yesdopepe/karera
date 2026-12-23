@@ -24,7 +24,7 @@ export const researchProblems: Record<string, { title: string; text: string }> =
 };
 export const problemOf = (problem: string | null) => problem ? researchProblems[problem] ?? researchProblems.unexpected! : null;
 
-export function contactStatus(contact: Pick<ContactView, "blocked" | "verification" | "verifiedBy">): Label & { note: string } {
+export function contactStatus(contact: Pick<ContactView, "blocked" | "verification" | "verifiedBy">, canCheck = true): Label & { note: string } {
   if (contact.blocked) return { label: "Do not contact", tone: "danger", note: "This address asked not to be contacted, or you blocked it." };
   if (contact.verification === "verified") {
     return contact.verifiedBy === "company_official"
@@ -33,7 +33,8 @@ export function contactStatus(contact: Pick<ContactView, "blocked" | "verificati
   }
   if (contact.verification === "risky") return { label: "Could not be confirmed", tone: "warning", note: "The mail server would not say whether this address exists. It cannot be used in a campaign." };
   if (contact.verification === "invalid") return { label: "Does not work", tone: "danger", note: "Mail to this address would bounce." };
-  return { label: "Not checked", tone: "neutral", note: "Check this address before you use it in a campaign." };
+  return { label: "Not checked", tone: "neutral", note: canCheck ? "Check this address before you use it in a campaign."
+    : "Karera cannot check addresses on this server yet. A campaign only sends to checked addresses." };
 }
 
 const pageKinds: Record<string, string> = {
