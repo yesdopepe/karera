@@ -13,3 +13,10 @@ __pycache__/
 
 # Local database archives
 karera-backup.*.dump
+
+# Local embedded PostgreSQL cluster
+.karera-db/
+*.tsbuildinfo
+playwright-report/
+test-results/
+.claude/

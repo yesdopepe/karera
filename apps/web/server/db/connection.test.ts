@@ -20,7 +20,7 @@ describe("parseDatabaseConnection", () => {
 
   it.each(["localhost", "127.0.0.1", "[::1]"])("permits a plain local connection to %s", (host) => {
     const config = parseDatabaseConnection("postgres://tester:fixture@" + host + "/test", undefined);
-    expect(config.host).toBe(host.replace(/[\[\]]/g, ""));
+    expect(config.host).toBe(host.replace(/[[\]]/g, ""));
     expect(config.port).toBe(5432);
     expect(config.ssl).toBe(false);
   });

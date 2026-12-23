@@ -69,7 +69,7 @@ function contactEmail(value: unknown, domain: string) {
   const at = value.lastIndexOf("@");
   const local = value.slice(0, at);
   if (at < 1 || value.slice(at + 1).toLowerCase() !== domain || local.length > 64 ||
-      /[^A-Za-z0-9!#$%&'*+\/=?^_`{|}~.-]/u.test(local) ||
+      /[^A-Za-z0-9!#$%&'*+/=?^_`{|}~.-]/u.test(local) ||
       local.startsWith(".") || local.endsWith(".") || local.includes("..")) return null;
   return local + "@" + domain;
 }

@@ -1,5 +1,6 @@
 import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 
+import { logger } from "@/server/observability/logger";
 import { createTRPCContext } from "@/server/trpc/context";
 import { trpcErrorReport } from "@/server/trpc/error-report";
 import { appRouter } from "@/server/trpc/routers/_app";
@@ -15,9 +16,8 @@ function handler(req: Request) {
     router: appRouter,
     createContext: () => createTRPCContext({ headers: req.headers }),
     onError({ error, path, ctx }) {
-      console.error(JSON.stringify(trpcErrorReport(procedures, {
-        requestId: ctx?.requestId, path, code: error.code,
-      })));
+      const { event, ...report } = trpcErrorReport(procedures, { requestId: ctx?.requestId, path, code: error.code });
+      logger.error(event, report);
     },
   });
 }

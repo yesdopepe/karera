@@ -8,6 +8,7 @@ import {
   numeric,
   pgEnum,
   pgTable,
+  real,
   text,
   timestamp,
   uniqueIndex,
@@ -76,7 +77,11 @@ export const messageStatus = pgEnum("message_status", [
   "draft",
   "waiting_approval",
   "queued",
+  // Claimed by a worker: the provider call may be in flight.
+  "sending",
   "sent",
+  // The provider never confirmed. Never retried automatically.
+  "outcome_unknown",
   "failed",
   "cancelled",
   "skipped",
@@ -89,7 +94,11 @@ export const applicationStatus = pgEnum("application_status", [
   "ready_for_preview",
   "waiting_approval",
   "dry_run_complete",
+  // Claimed by a worker: the employer form may already have been posted.
+  "submitting",
   "submitted",
+  // No confirmation page was recognised. Never retried automatically.
+  "outcome_unknown",
   "failed",
   "cancelled",
   "needs_user",
@@ -191,6 +200,23 @@ export const jobVersions = pgTable(
   ],
 );
 
+/** Multilingual text embedding of one job version, used for the starting rank. */
+export const jobEmbeddings = pgTable(
+  "job_embeddings",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    jobVersionId: uuid("job_version_id")
+      .notNull()
+      .references(() => jobVersions.id, { onDelete: "cascade" }),
+    model: text("model").notNull(),
+    embedding: real("embedding").array().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("job_embeddings_version_model_unique").on(table.jobVersionId, table.model),
+  ],
+);
+
 export const sourceSnapshots = pgTable(
   "source_snapshots",
   {
@@ -236,6 +262,10 @@ export const contacts = pgTable(
   "contacts",
   {
     id: uuid("id").defaultRandom().primaryKey(),
+    // Discovered contacts are personal data and belong to one user.
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
     companyId: uuid("company_id")
       .notNull()
       .references(() => companies.id, { onDelete: "cascade" }),
@@ -244,11 +274,15 @@ export const contacts = pgTable(
     email: text("email"),
     profileUrl: text("profile_url"),
     discoverySource: text("discovery_source"),
+    sourceUrl: text("source_url"),
+    // KVKK retention: the worker deletes finder contacts after this time.
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
     ...timestamps,
   },
   (table) => [
     index("contacts_company_idx").on(table.companyId),
-    uniqueIndex("contacts_company_email_unique").on(table.companyId, table.email),
+    uniqueIndex("contacts_user_company_email_unique").on(table.userId, table.companyId, table.email),
+    index("contacts_expires_idx").on(table.expiresAt),
   ],
 );
 
@@ -369,6 +403,10 @@ export const campaigns = pgTable(
     dailyLimit: integer("daily_limit").default(20).notNull(),
     followUpEnabled: boolean("follow_up_enabled").default(true).notNull(),
     followUpConfig: jsonb("follow_up_config").$type<Record<string, unknown>>().default({}).notNull(),
+    // The approval whose payload hash covers every message and the follow-up plan.
+    approvalId: uuid("approval_id").references(() => approvals.id),
+    senderEmail: text("sender_email"),
+    startedAt: timestamp("started_at", { withTimezone: true }),
     ...timestamps,
   },
   (table) => [
@@ -385,7 +423,7 @@ export const messages = pgTable(
       .references(() => campaigns.id, { onDelete: "cascade" }),
     contactId: uuid("contact_id")
       .notNull()
-      .references(() => contacts.id, { onDelete: "restrict" }),
+      .references(() => contacts.id),
     kind: messageKind("kind").notNull(),
     sequence: integer("sequence").default(0).notNull(),
     status: messageStatus("status").default("draft").notNull(),
@@ -394,6 +432,12 @@ export const messages = pgTable(
     body: text("body").notNull(),
     idempotencyKey: text("idempotency_key").notNull(),
     providerMessageId: text("provider_message_id"),
+    providerThreadId: text("provider_thread_id"),
+    claimedAt: timestamp("claimed_at", { withTimezone: true }),
+    // Why a pending message will never be sent: reply, bounce, suppressed, user.
+    stopReason: text("stop_reason"),
+    repliedAt: timestamp("replied_at", { withTimezone: true }),
+    bouncedAt: timestamp("bounced_at", { withTimezone: true }),
     scheduledAt: timestamp("scheduled_at", { withTimezone: true }),
     sentAt: timestamp("sent_at", { withTimezone: true }),
     failureCode: text("failure_code"),
@@ -404,6 +448,25 @@ export const messages = pgTable(
     uniqueIndex("messages_campaign_contact_sequence_unique").on(table.campaignId, table.contactId, table.sequence),
     index("messages_campaign_status_idx").on(table.campaignId, table.status),
     index("messages_provider_id_idx").on(table.providerMessageId),
+    index("messages_due_idx").on(table.status, table.scheduledAt),
+  ],
+);
+
+/** Addresses this user must never email again: opt-outs, bounces and manual blocks. */
+export const suppressions = pgTable(
+  "suppressions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    // Lowercased address.
+    email: text("email").notNull(),
+    reason: text("reason").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("suppressions_user_email_unique").on(table.userId, table.email),
   ],
 );
 
@@ -416,7 +479,7 @@ export const messageClaims = pgTable(
       .references(() => messages.id, { onDelete: "cascade" }),
     claimText: text("claim_text").notNull(),
     evidenceChunkId: uuid("evidence_chunk_id").references(() => evidenceChunks.id, { onDelete: "restrict" }),
-    portfolioRecordId: uuid("portfolio_record_id").references(() => portfolioRecords.id, { onDelete: "restrict" }),
+    portfolioRecordId: uuid("portfolio_record_id").references(() => portfolioRecords.id),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
@@ -445,10 +508,20 @@ export const applications = pgTable(
     formSnapshot: jsonb("form_snapshot").$type<Record<string, unknown>>().default({}).notNull(),
     mappedFields: jsonb("mapped_fields").$type<Record<string, unknown>>().default({}).notNull(),
     requiredFieldAccuracy: numeric("required_field_accuracy", { precision: 5, scale: 4 }),
+    // The approval whose payload hash covers the exact answers and form version.
+    approvalId: uuid("approval_id").references(() => approvals.id),
+    formHash: text("form_hash"),
+    claimedAt: timestamp("claimed_at", { withTimezone: true }),
+    // Why control went back to the person: captcha, login, unknown_field, form_changed.
+    handoffReason: text("handoff_reason"),
+    confirmationText: text("confirmation_text"),
     submittedAt: timestamp("submitted_at", { withTimezone: true }),
     ...timestamps,
   },
   (table) => [
+    // One live submission per person and job. An unknown outcome also blocks a retry.
+    uniqueIndex("applications_user_job_submission_unique").on(table.userId, table.jobId)
+      .where(sql`${table.claimedAt} is not null`),
     index("applications_user_status_idx").on(table.userId, table.status),
     index("applications_job_idx").on(table.jobId),
   ],

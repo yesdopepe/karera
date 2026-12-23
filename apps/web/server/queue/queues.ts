@@ -1,0 +1,26 @@
+import { z } from "zod";
+
+/**
+ * Every background job. Payloads carry ids only: a worker reloads the row under
+ * a lock and rechecks approval, so a stale or duplicated job does nothing.
+ */
+export const queues = {
+  // One email. No retry: after a claim, a failed call may still have been sent.
+  "outreach.send": { payload: z.object({ messageId: z.uuid() }).strict(), options: { retryLimit: 0, expireInSeconds: 120 } },
+  // Finds replies and bounces for active campaigns and cancels follow-ups.
+  "outreach.sync": { payload: z.object({}).strict(), options: { retryLimit: 0, expireInSeconds: 240 } },
+  // One approved employer form. No retry, for the same reason as sending.
+  "application.submit": { payload: z.object({ applicationId: z.uuid() }).strict(), options: { retryLimit: 0, expireInSeconds: 300 } },
+  "jobs.ingest": { payload: z.object({}).strict(), options: { retryLimit: 3, retryBackoff: true, expireInSeconds: 900 } },
+  // Deletes contacts and other personal data past their retention date.
+  "privacy.purge": { payload: z.object({}).strict(), options: { retryLimit: 3, retryBackoff: true, expireInSeconds: 300 } },
+} as const satisfies Record<string, { payload: z.ZodType; options: { retryLimit: number; retryBackoff?: boolean; expireInSeconds: number } }>;
+
+export type QueueName = keyof typeof queues;
+export type QueuePayload<N extends QueueName> = z.infer<(typeof queues)[N]["payload"]>;
+
+export const schedules = [
+  { queue: "outreach.sync", cron: "* * * * *" },
+  { queue: "jobs.ingest", cron: "15 */6 * * *" },
+  { queue: "privacy.purge", cron: "30 3 * * *" },
+] as const satisfies readonly { queue: QueueName; cron: string }[];
