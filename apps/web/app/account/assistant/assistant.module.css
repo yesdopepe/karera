@@ -1,53 +1,15 @@
-.shell { position: relative; display: grid; grid-template-columns: 246px minmax(0, 1fr); block-size: 100dvh; color: var(--kc-text); background: var(--kc-paper); font: 15px/1.55 system-ui, sans-serif; color-scheme: var(--kc-scheme); }
-.shell, .shell * { box-sizing: border-box; }
-:global(html):has(.shell) { overflow: hidden; }
+.shell { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); height: 100%; min-height: 0; }
+.shell:has(.reviewPane:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(0, .96fr); }
 .shell a { color: var(--kc-accent); text-underline-offset: .18em; }
 .shell :is(a, button, textarea, input, select, summary):focus-visible { outline: 2px solid var(--kc-focus); outline-offset: 2px; }
 .shell button { font-family: inherit; }
 .shell button:disabled { cursor: not-allowed; }
-.shell[data-rail="closed"] { grid-template-columns: minmax(0,1fr); }
-.shell[data-rail="closed"] .sidebar { display: none; }
-.skipLinks { display: contents; }
-.reviewSkip { display: none; }
-.skip { position: absolute; z-index: 4; inset: 8px auto auto 8px; padding: .5rem .85rem; background: var(--kc-paper); transform: translateY(-180%); }
-.skip:focus { transform: none; }
-.sidebar { display: flex; flex-direction: column; gap: .95rem; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 15px 12px 12px; border-right: 1px solid var(--kc-edge); background: var(--kc-rail); }
-.sideHead, .header, .header > div { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.sideHead { padding-inline: 5px; }
-.brand { display: inline-flex; align-items: center; gap: .42rem; font-weight: 725; font-size: 1.4rem; letter-spacing: -.055em; }
-.brand svg { width: 22px; height: 22px; color: var(--kc-accent); }
-.iconButton { border: 0; border-radius: .5rem; background: transparent; color: var(--kc-sub); width: 44px; height: 44px; flex: 0 0 44px; display: inline-grid; place-items: center; font-size: 1.35rem; cursor: pointer; padding: 0; }
-.iconButton svg { width: 19px; height: 19px; }
-.iconButton:hover, .workspaceNav a:hover, .accountLink:hover { background: var(--kc-hover); }
-.workspaceNav { display: grid; gap: 2px; }
-.workspaceNav a, .accountLink { display: flex; align-items: center; min-height: 44px; padding: 7px 11px; border-radius: .5rem; color: var(--kc-text); font-size: .89rem; text-decoration: none; }
-.workspaceNav a { gap: 10px; padding-inline: 8px; }
-.workspaceNav svg { width: 17px; height: 17px; flex: none; color: var(--kc-sub); }
-.workspaceNav a[aria-current] { background: var(--kc-active); font-weight: 650; }
-.workspaceNav a[aria-current] svg { color: var(--kc-accent); }
-.shell .accountLink { margin-top: auto; color: var(--kc-sub); border-top: 1px solid var(--kc-edge); border-radius: 0; }
-.shell .accountLink[aria-current] { background: var(--kc-active); color: var(--kc-text); font-weight: 650; }
-@media (min-width: 761px) {
-  .header .iconButton[aria-expanded="true"] { display: none; }
-  .shell:not([data-rail="closed"]) .header { padding-inline-start: 22px; }
-}
-.scrim { display: none; }
-.frame { display: grid; grid-template-rows: auto minmax(0, 1fr); min-width: 0; min-height: 0; }
-.header { min-height: 56px; padding: 0 15px 0 9px; border-bottom: 1px solid var(--kc-edge); }
-.header h1 { margin: 0; font-size: 1rem; letter-spacing: -.025em; }
-.boundary { color: var(--kc-sub); font-size: .76rem; white-space: nowrap; }
-.workbench { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; min-height: 0; }
-.workbench:has(.reviewPane:not([hidden])) { grid-template-columns: minmax(0, 1fr) minmax(0, .96fr); }
-/* Visiting account settings hides, but never unmounts, the unsent conversation. */
-.accountPane { min-width: 0; min-height: 0; overflow: auto; }
-.workbench:has(.accountPane) .workspaceAnchor, .shell:has(.accountPane) .conversationSkip { display: none; }
-.shell:has(.accountPane) .reviewSkip { display: inline-block; }
 .workspaceAnchor, .workspace, .card { min-width: 0; min-height: 0; height: 100%; }
 .workspaceAnchor:focus, .reviewPane:focus { outline: none; }
 .card { display: flex; flex-direction: column; overflow: hidden; position: relative; }
 .toolbar, .storage, .compose, .error, .limit { width: min(100% - 36px, 714px); margin-inline: auto; flex: 0 0 auto; }
 .toolbar { display: flex; align-items: center; justify-content: space-between; min-height: 47px; }
-.conversationLabel { color: var(--kc-sub); font-size: .79rem; font-weight: 630; }
+.conversationLabel { margin: 0; font-size: 1rem; font-weight: 700; letter-spacing: -.02em; }
 .storage { color: var(--kc-sub); font-size: .79rem; margin-bottom: 2px; }
 .storage summary, .privacy summary, .activity summary, .taskDisclosure summary { cursor: pointer; }
 .storage summary { width: fit-content; padding: .25rem 0; }
@@ -59,7 +21,7 @@
 .welcomeIcon, .assistant .speaker { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--kc-edge); border-radius: 50%; color: var(--kc-accent); font-weight: 700; }
 .welcomeIcon { flex: 0 0 30px; }
 .welcomeIcon svg, .assistant .speaker svg { width: 16px; height: 16px; }
-.welcome h3 { margin: 0; font-size: clamp(1.2rem, 3vw, 1.68rem); letter-spacing: -.04em; line-height: 1.24; }
+.welcome h2 { margin: 0; font-size: clamp(1.2rem, 3vw, 1.68rem); letter-spacing: -.04em; line-height: 1.24; }
 .welcome p { margin: .35rem 0 0; color: var(--kc-sub); max-width: 50ch; font-size: .9rem; }
 .welcomeActions { display: flex; flex-wrap: wrap; gap: .3rem .72rem; align-items: center; margin-top: .75rem; font-size: .86rem; color: var(--kc-sub); }
 .welcomeFindJobs { min-height: 44px; padding: .45rem .85rem; border: 1px solid var(--kc-accent); border-radius: .55rem; background: var(--kc-accent); color: var(--kc-primary-ink); font: inherit; font-weight: 680; cursor: pointer; }
@@ -94,8 +56,9 @@
 .composeHeading { position: absolute; inset: auto 12px 9px auto; color: var(--kc-sub); font-size: .68rem; }
 .composeRow { display: flex; align-items: flex-end; min-height: 55px; padding: 4px 5px 4px 13px; gap: .4rem; background: var(--kc-paper); border: 1px solid var(--kc-compose-edge); border-radius: 1.45rem; }
 .composeRow:focus-within { border-color: var(--kc-focus); }
-.compose textarea { align-self: center; min-width: 0; flex: 1; min-height: 44px; max-height: 140px; border: 0; padding: .67rem 4px .48rem 0; background: transparent; color: var(--kc-text); font: inherit; font-size: .91rem; resize: vertical; }
-.compose textarea:focus-visible { outline-offset: -2px; border-radius: .4rem; }
+.compose textarea { align-self: center; min-width: 0; flex: 1; min-height: 44px; max-height: 140px; border: 0; padding: .67rem 4px .48rem 0; background: transparent; color: var(--kc-text); font: inherit; font-size: 1rem; resize: none; field-sizing: content; }
+.composeRow:has(textarea:focus-visible) { outline: 2px solid var(--kc-focus); outline-offset: 1px; }
+.shell .compose textarea:focus-visible { outline: none; }
 .compose textarea::placeholder { color: var(--kc-sub); opacity: 1; }
 .compose button { width: 44px; height: 44px; flex: 0 0 44px; display: inline-grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--kc-accent); color: var(--kc-primary-ink); cursor: pointer; }
 .compose button svg { width: 19px; height: 19px; }
@@ -117,22 +80,13 @@
 .applicationTitle { min-width: 0; overflow-wrap: anywhere; font-weight: 650; }
 .pill { font-size: .71rem; color: var(--kc-sub); }
 @media (prefers-reduced-motion: reduce) { .reviewPane { animation: none; } }
-@media (max-width: 1020px) { .shell { grid-template-columns: 185px minmax(0,1fr); } }
-@media (max-width: 900px) {
-  .workbench:has(.reviewPane:not([hidden])) { grid-template-columns: minmax(0,1fr); }
+@media (max-width: 1100px) {
   /* A long review gets the small screen. The mounted conversation retains its draft. */
-  .workbench:has(.reviewPane:not([hidden])) .workspaceAnchor { display: none; }
-  .shell:has(.reviewPane:not([hidden])) .conversationSkip { display: none; }
-  .shell:has(.reviewPane:not([hidden])) .reviewSkip { display: inline-block; }
+  .shell:has(.reviewPane:not([hidden])) { grid-template-columns: minmax(0, 1fr); }
+  .shell:has(.reviewPane:not([hidden])) .workspaceAnchor { display: none; }
   .reviewPane { border-inline-start: 0; }
 }
 @media (max-width: 760px) {
-  .shell { grid-template-columns: minmax(0,1fr); }
-  .sidebar { position: absolute; z-index: 3; inset: 0 auto 0 0; inline-size: min(75vw, 260px); display: none; }
-  .shell[data-rail="open"] .sidebar { display: flex; }
-  .shell[data-rail="open"] .scrim { display: block; position: absolute; z-index: 2; inset: 0; background: var(--kc-scrim); }
-  .header { padding: 0 8px 0 2px; }
-  .header > div { gap: 4px; }
   .toolbar, .storage, .compose, .error, .limit, .applicationContext { width: calc(100% - 22px); }
   .timeline { padding-inline: 11px; }
   .suggestionBlock, .searchActions, .activity, .taskDisclosure { margin-inline-start: 33px; }
@@ -140,7 +94,6 @@
   .assistant .speaker { width: 25px; height: 25px; }
   .suggestions button, .subtleButton { min-height: 44px; }
 }
-@media (max-width: 355px) { .boundary span { display: none; } }
 
 .inlineReviewSlot { flex: 0 0 auto; width: min(100% - 36px, 714px); margin-inline: auto; margin-block: 0 .55rem; max-block-size: 54%; overflow: auto; }
 .inlineReviewSlot:empty { display: none; }
@@ -166,17 +119,6 @@
 .jobMatch:focus-visible { outline: 2px solid var(--kc-focus); outline-offset: -2px; }
 .assistant .jobResultsNote { font-size: .78rem; color: var(--kc-sub); }
 .jobResultsHandoff { margin-top: .36rem; font-size: .8rem; }
-
-.savedChatMount:empty { display: none; }
-.savedThread h2 { margin: 0 8px 5px; color: var(--kc-sub); font-size: .78rem; font-weight: 650; }
-.savedThread h2:focus-visible { outline: 2px solid var(--kc-focus); outline-offset: 2px; }
-.savedThread p { margin: .32rem 8px 0; color: var(--kc-sub); font-size: .75rem; }
-.savedThread p.savedThreadEmpty { font-size: .83rem; }
-.savedThreadButton { display: block; width: 100%; min-height: 44px; padding: 8px 9px; border: 0; border-radius: .45rem; background: var(--kc-tint); color: var(--kc-text); font: inherit; font-size: .83rem; font-weight: 660; text-align: start; cursor: pointer; }
-.savedThreadButton[aria-disabled="true"] { cursor: not-allowed; }
-.savedThreadButton[aria-disabled="false"]:hover { background: var(--kc-hover); }
-.savedThreadButton:focus-visible { outline: 2px solid var(--kc-focus); outline-offset: -2px; }
-.savedThread .savedThreadNotice { color: var(--kc-accent); }
 
 .compose .attachCvButton { background: transparent; color: var(--kc-accent); }
 .compose .attachCvButton:enabled:hover { background: var(--kc-hover); }

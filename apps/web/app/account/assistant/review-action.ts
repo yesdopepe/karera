@@ -9,19 +9,19 @@ export type ReviewAction = {
 export function describeReview(handoff: AssistantHandoff): ReviewAction | null {
   const href = handoff.href;
   if (/^\/account\/application-preview\/greenhouse\/[1-9][0-9]{0,17}$/.test(href)) {
-    return { kind: "application", title: "Application preview", note: "Check your answers and any required fields. Nothing has been submitted." };
+    return { kind: "application", title: "Application", note: "Check your answers and any required fields. Nothing has been submitted." };
   }
   if (href === "/account/application-preview") {
     return { kind: "application", title: "Application review", note: "Choose an opening from the job results to review its application." };
   }
   if (href.startsWith("/account/leads?") && new URLSearchParams(href.slice("/account/leads?".length)).get("search") === "1") {
-    return { kind: "search", title: "Job search", note: "Open the search to see the listings and their sources." };
+    return { kind: "search", title: "Job search", note: "See any listings and which employer boards were checked." };
   }
   if (href === "/account/outreach") {
     return { kind: "outreach", title: "Outreach draft", note: "Open the draft workspace to review or edit it. No email has been sent." };
   }
   if (href === "/account/application-preview/profile") {
-    return { kind: "profile", title: "Career profile", note: "Check what you’ve approved for use in application previews." };
+    return { kind: "profile", title: "Career profile", note: "Check what you’ve approved for use in applications." };
   }
   return null;
 }

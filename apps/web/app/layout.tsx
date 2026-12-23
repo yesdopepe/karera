@@ -8,7 +8,7 @@ const geist = Geist({ subsets: ["latin", "latin-ext"], variable: "--font-geist",
 
 export const metadata = {
   title: "Karera",
-  description: "Evidence-grounded conversational career agent"
+  description: "Karera finds jobs, prepares applications and writes outreach. You approve everything it sends."
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

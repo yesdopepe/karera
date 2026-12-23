@@ -97,6 +97,7 @@ async function stopServer(app) {
 let app = startServer();
 const emails = [];
 const userIds = [];
+const failures = [];
 
 async function request(path, { method = "GET", body, cookie, timeout = 10_000 } = {}) {
   const response = await fetch(origin + path, {
@@ -193,7 +194,8 @@ try {
   await ready(app);
   const landing = await browserPage("/");
   assert.equal(landing.status, 200, "product landing is reachable");
-  assert.match(landing.html, /Sign in to Karera/);
+  assert.match(landing.html, /href="\/sign-up"/, "the landing page leads to sign-up");
+  assert.match(landing.html, /href="\/sign-in"/);
   assert.doesNotMatch(landing.html, /href="\/demo"|classroom demo/i);
   assert.equal((await browserPage("/demo")).status, 404, "public fixture route is absent");
 
@@ -203,24 +205,33 @@ try {
   const form = await browserPage("/sign-in");
   assert.equal(form.status, 200, "real sign-in form is reachable");
   assert.match(form.html, /Sign in to Karera/);
+  assert.doesNotMatch(form.html, /Continue with Google/, "Google is offered only when it is configured");
+  const signUpForm = await browserPage("/sign-up");
+  assert.equal(signUpForm.status, 200, "sign-up form is reachable");
+  assert.match(signUpForm.html, /autoComplete="new-password"/i);
   assert.doesNotMatch(form.html, /href="\/demo"|classroom demo/i);
   denied(await rpc("workflow.list", { limit: 10 }), 401, "UNAUTHORIZED", "anonymous list");
   const owner = await identity("owner");
   const other = await identity("other");
   assert.notEqual(owner.id, other.id);
 
-  const account = await browserPage("/account", owner.cookie);
+  const accountEntry = await browserPage("/account", owner.cookie);
+  assert.equal(accountEntry.status, 307, "the account root opens the assistant");
+  assert.equal(accountEntry.location, "/account/assistant");
+  const account = await browserPage("/account/settings", owner.cookie);
   assert.equal(account.status, 200, "signed-in account page");
-  assert.match(account.html, /Open career workspace/);
+  for (const page of ["assistant", "jobs", "applications", "outreach", "campaigns", "activity", "settings"]) {
+    assert.ok(account.html.includes(`href="/account/${page}"`), `navigation leads to ${page}`);
+  }
   assert.doesNotMatch(account.html, /href="\/demo"|classroom demo/i);
   assert.ok(account.html.includes(owner.email) && !account.html.includes(other.email), "show only the current account");
-  const secondAccount = await browserPage("/account", other.cookie);
+  const secondAccount = await browserPage("/account/settings", other.cookie);
   assert.equal(secondAccount.status, 200, "second user account page");
   assert.ok(secondAccount.html.includes(other.email) && !secondAccount.html.includes(owner.email), "second user's account stays isolated");
   const signedInForm = await browserPage("/sign-in", owner.cookie);
   assert.equal(signedInForm.status, 307, "existing session skips the sign-in screen");
   assert.equal(signedInForm.location, "/account/assistant", "an existing session opens chat directly");
-  const reloadedAccount = await browserPage("/account", owner.cookie);
+  const reloadedAccount = await browserPage("/account/settings", owner.cookie);
   assert.equal(reloadedAccount.status, 200, "account remains available on reload");
   assert.ok(reloadedAccount.html.includes(owner.email));
   console.log("PASS signed-in pages, reload, and account separation");
@@ -808,15 +819,19 @@ try {
   }
   console.log("PASS sign-out revokes both synthetic sessions");
 
-} finally {
-  // Shut down the app even if the database has stalled or gone away.
-  try { await stopServer(app); }
-  finally {
-    try {
-      if (userIds.length) await pool.query("delete from audit_events where user_id = any($1::text[])", [userIds]);
-      if (emails.length) await pool.query('delete from "user" where email = any($1::text[])', [emails]);
-    } finally {
-      if (!(await settlesWithin(pool.end(), 5_000))) throw new Error("The HTTP fixture pool did not drain.");
-    }
-  }
+} catch (error) {
+  failures.push(error);
 }
+
+// Shut down the app even if the database has stalled or gone away. A clean-up
+// problem is reported next to the original failure, never instead of it.
+for (const step of [
+  () => stopServer(app),
+  () => userIds.length && pool.query("delete from audit_events where user_id = any($1::text[])", [userIds]),
+  () => emails.length && pool.query('delete from "user" where email = any($1::text[])', [emails]),
+  async () => { if (!(await settlesWithin(pool.end(), 5_000))) throw new Error("The HTTP fixture pool did not drain."); },
+]) {
+  try { await step(); } catch (error) { failures.push(error); }
+}
+if (failures.length === 1) throw failures[0];
+if (failures.length) throw new AggregateError(failures, "The HTTP flow and its clean-up failed.");

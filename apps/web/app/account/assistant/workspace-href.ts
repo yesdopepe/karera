@@ -1,7 +1,7 @@
 import { isLeverBoard, isLeverPostingId } from "../../../server/leads/lever-boards";
 
 export type WorkspaceParams = Record<string, string | string[] | undefined>;
-export type WorkspaceView = "application" | "leads" | "outreach" | "profile" | "preferences" | "account" | "campaign";
+export type WorkspaceView = "application" | "leads" | "outreach" | "profile" | "preferences" | "campaign";
 
 const greenhouseJob = /^[1-9][0-9]{0,17}$/;
 

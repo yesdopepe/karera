@@ -1,0 +1,16 @@
+.page { min-height: 100dvh; }
+.main { width: min(100% - 2rem, 66rem); margin-inline: auto; padding: clamp(2rem, 8vh, 5.5rem) 0 3rem; }
+.intro { max-width: 42rem; }
+.intro h1 { margin: 0; font-size: clamp(2rem, 5.6vw, 3.1rem); line-height: 1.08; letter-spacing: -.045em; text-wrap: balance; }
+.intro > p { margin: 1rem 0 0; color: var(--kc-sub); font-size: 1.1rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.5rem; }
+.steps { margin-top: clamp(2.5rem, 8vh, 4.5rem); }
+.steps h2 { margin: 0 0 .75rem; font-size: 1.15rem; letter-spacing: -.02em; }
+.steps ol { margin: 0; padding: 0; border-top: 1px solid var(--kc-edge); list-style: none; }
+.steps li { display: grid; grid-template-columns: 11rem minmax(0, 1fr) minmax(0, 1fr); gap: .25rem 2rem; padding: 1rem 0; border-bottom: 1px solid var(--kc-edge); }
+.steps h3 { margin: 0; font-size: 1rem; }
+.steps p { margin: 0; }
+.you { padding-inline-start: 1rem; border-inline-start: 2px solid var(--kc-rule); }
+.you strong { color: var(--kc-accent); }
+.steps .note { max-width: 60ch; margin-top: 1.25rem; color: var(--kc-sub); font-size: .92rem; }
+@media (max-width: 760px) { .steps li { grid-template-columns: minmax(0, 1fr); gap: .45rem; } }

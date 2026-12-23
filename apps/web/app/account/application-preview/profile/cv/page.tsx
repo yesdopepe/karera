@@ -21,7 +21,7 @@ export default async function CvFactsPage() {
   const approved = await getApprovedCvFacts(session.user.id);
 
   return (
-    <main className={styles.page} aria-labelledby="cv-facts-heading">
+    <div className={styles.page}>
       <div className={styles.frame}>
         <nav className={styles.nav} aria-label="CV facts navigation">
           <Link href="/account/application-preview/profile">← Back to application profile</Link>
@@ -34,6 +34,6 @@ export default async function CvFactsPage() {
         </header>
         <WorkFactsReview approved={approved} />
       </div>
-    </main>
+    </div>
   );
 }

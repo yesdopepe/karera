@@ -26,11 +26,10 @@ export async function ApplicationProfileWorkspace({ embedded = false, params = {
   ]);
   const review = embedded ? reviewFromProfile(params) : null;
 
-  const Container = embedded ? "section" : "main";
   const Heading = embedded ? "h2" : "h1";
   const withdraw = withdrawApplicationContact.bind(null, embedded);
   return (
-    <Container className={embedded ? styles.embedded : styles.page} aria-labelledby="application-profile-heading">
+    <section className={embedded ? styles.embedded : styles.page} aria-labelledby="application-profile-heading">
       <div className={embedded ? styles.embeddedFrame : styles.frame}>
         {!embedded && <nav className={styles.nav} aria-label="Application profile navigation">
           <Link href="/account/leads">← Back to job leads</Link>
@@ -38,7 +37,7 @@ export async function ApplicationProfileWorkspace({ embedded = false, params = {
         </nav>}
         <header className={styles.hero}>
           <p className={styles.eyebrow}>Application review · Private profile</p>
-          <Heading id="application-profile-heading">{embedded ? "Choose what Karera can reuse" : "Approve details for application previews"}</Heading>
+          <Heading id="application-profile-heading">{embedded ? "Choose what Karera can reuse" : "Approve details for applications"}</Heading>
           {embedded
             ? <p>Approve work facts and contact details separately. Nothing is sent to an employer.</p>
             : <p>Save application details once and see them suggested when you open a supported application. Karera does not use your sign-in details, fill an employer’s form, or submit anything.</p>}
@@ -71,6 +70,6 @@ export async function ApplicationProfileWorkspace({ embedded = false, params = {
           </section>
         )}
       </div>
-    </Container>
+    </section>
   );
 }
