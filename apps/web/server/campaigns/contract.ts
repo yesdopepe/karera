@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { bodySchema, subjectSchema } from "../mail/mime";
+import { bodySchema, subjectSchema } from "../mail/rules";
 
 /** Shared by the server and the campaign pages. Keep it free of server imports. */
 export const campaignApprovalAction = "outreach.campaign.v1";

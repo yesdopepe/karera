@@ -1,19 +1,27 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { EmptyState, LinkButton, PageHeader } from "@/app/ui";
+import { PageHeader } from "@/app/ui";
 import { getServerSession } from "@/server/auth/session";
+import { deliveryPolicy } from "@/server/campaigns/eligibility";
+import { listCampaigns } from "@/server/campaigns/view";
+import { db } from "@/server/db/client";
+import { createGmailProvider } from "@/server/mail/connection";
+
+import { CampaignList } from "./campaign-list";
+import { asJson } from "./as-json";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Campaigns | Karera" };
 
-export default async function Page() {
-  if (!(await getServerSession())) redirect("/sign-in");
+export default async function CampaignsPage({ searchParams }: { searchParams: Promise<{ error?: string | string[] }> }) {
+  const session = await getServerSession();
+  if (!session) redirect("/sign-in");
+  const { error } = await searchParams;
+  const [campaigns, gmail] = await Promise.all([listCampaigns(db, session.user.id), createGmailProvider(db).status(session.user.id)]);
   return <>
-    <PageHeader title="Campaigns" />
-    <EmptyState title="Plan a campaign in the assistant"
-      action={<LinkButton href="/account/assistant?review=campaign" variant="primary">Open the planner</LinkButton>}>
-      Choose who to write to and when to follow up. You approve each message.
-    </EmptyState>
+    <PageHeader title="Campaigns" description="Emails you approve, sent from your own Gmail. Follow-ups stop as soon as someone replies." />
+    <CampaignList initial={asJson(campaigns)} gmail={asJson({ ...gmail, delivery: deliveryPolicy().mode })}
+      returnedError={typeof error === "string" ? error : undefined} />
   </>;
 }

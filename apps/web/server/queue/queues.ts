@@ -7,8 +7,9 @@ import { z } from "zod";
 export const queues = {
   // One email. No retry: after a claim, a failed call may still have been sent.
   "outreach.send": { payload: z.object({ messageId: z.uuid() }).strict(), options: { retryLimit: 0, expireInSeconds: 120 } },
-  // Finds replies and bounces for active campaigns and cancels follow-ups.
-  "outreach.sync": { payload: z.object({}).strict(), options: { retryLimit: 0, expireInSeconds: 240 } },
+  // Finds replies and bounces for active campaigns and cancels follow-ups. Only
+  // one runs at a time, so a crashed one must expire well within five minutes.
+  "outreach.sync": { payload: z.object({}).strict(), options: { retryLimit: 0, expireInSeconds: 120 } },
   // One approved employer form. No retry, for the same reason as sending.
   "application.submit": { payload: z.object({ applicationId: z.uuid() }).strict(), options: { retryLimit: 0, expireInSeconds: 300 } },
   // Reads a company's public pages. A failure is shown to the person, who may retry.

@@ -97,5 +97,6 @@
     "expected": "unsupported",
     "observed": "unsupported",
     "passed": true
-  }
+  },
+  "liveDeliveryAndStopLatency": null
 }

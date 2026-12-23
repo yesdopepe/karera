@@ -85,7 +85,7 @@ jobs:
       - name: Verify campaigns and Gmail delivery against PostgreSQL and a local Google
         env:
           KARERA_DISPOSABLE_TEST_DB: "1"
-        run: pnpm --filter @karera/web exec vitest run server/campaigns server/mail
+        run: pnpm --filter @karera/web exec vitest run server/campaigns server/mail server/auth
       - name: Verify authenticated HTTP approval flow against disposable PostgreSQL
         env:
           KARERA_DISPOSABLE_TEST_DB: "1"

@@ -26,14 +26,16 @@ export async function listCampaigns(db: Database, userId: string) {
   }).from(messages).innerJoin(contacts, eq(contacts.id, messages.contactId))
     .where(inArray(messages.campaignId, rows.map(({ id }) => id))).groupBy(messages.campaignId);
   const byId = new Map(counts.map((row) => [row.campaignId, row]));
-  return rows.map((row) => {
+  return rows.flatMap((row) => {
     const found = byId.get(row.id);
-    return {
+    // Plans saved before campaigns could send have no emails, so there is nothing to open.
+    if (!found) return [];
+    return [{
       id: row.id, name: row.name, status: row.status, stopReason: row.stopReason, updatedAt: row.updatedAt,
-      people: found?.people ?? 0, sent: found?.sent ?? 0, waiting: found?.waiting ?? 0, unknown: found?.unknown ?? 0,
-      replied: found?.replied ?? 0, bounced: found?.bounced ?? 0, firstRecipient: found?.firstRecipient ?? null,
-      nextAt: row.status === "active" && found?.nextAt ? new Date(found.nextAt) : null,
-    };
+      people: found.people, sent: found.sent, waiting: found.waiting, unknown: found.unknown,
+      replied: found.replied, bounced: found.bounced, firstRecipient: found.firstRecipient,
+      nextAt: row.status === "active" && found.nextAt ? new Date(found.nextAt) : null,
+    }];
   });
 }
 export type CampaignSummary = Awaited<ReturnType<typeof listCampaigns>>[number];

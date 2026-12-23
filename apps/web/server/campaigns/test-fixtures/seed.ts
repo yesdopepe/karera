@@ -6,7 +6,7 @@ import type { Database } from "../../db/client";
 import {
   account, campaigns, companies, contacts, contactVerifications, evidenceChunks, gmailConnections, messageClaims, messages, sourceSnapshots, user,
 } from "../../db/schema";
-import { gmailScopes } from "../../mail/gmail";
+import { gmailScopes } from "../../mail/rules";
 import type { FakeGoogle } from "./fake-google";
 
 /** Synthetic records in the shape the research step leaves behind. */
