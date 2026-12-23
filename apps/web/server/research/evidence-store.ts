@@ -1,9 +1,9 @@
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, like, sql } from "drizzle-orm";
 import { createHash } from "node:crypto";
-import { z } from "zod";
 
 import type { Database } from "../db/client";
-import { companies, evidenceChunks, jobs, jobVersions, sourceSnapshots } from "../db/schema";
+import { companies, evidenceChunks, jobMarks, jobs, jobVersions, sourceSnapshots } from "../db/schema";
+import { foldText } from "../jobs/search-text";
 import { chunkBlocks } from "./page-text";
 import type { SitePage } from "./read-site";
 import type { CompanySite } from "./site";
@@ -70,41 +70,39 @@ export async function saveCompany(db: Database, site: CompanySite, name: string)
   return company;
 }
 
-const jobContent = z.object({
-  company: z.string().nullish(), title: z.string().min(1), location: z.string().nullish(), description: z.string().nullish(),
-});
-export type ResearchJob = { id: string; url: string; title: string; company: string | null; location: string | null; website: string | null };
-
-const jobColumns = { id: jobs.id, url: jobs.canonicalUrl, normalized: jobVersions.normalized, website: companies.websiteUrl };
-function jobView(row: { id: string; url: string; normalized: Record<string, unknown>; website: string | null }) {
-  const content = jobContent.safeParse(row.normalized);
-  if (!content.success) return null;
-  const { title, company, location, description } = content.data;
-  return { id: row.id, url: row.url, title, company: company ?? null, location: location ?? null, website: row.website, description: description ?? null };
-}
+export type ResearchJob = { id: string; title: string; company: string | null; location: string | null; website: string | null };
 
 export async function readJob(db: Pick<Database, "select">, jobId: string) {
-  const [row] = await db.select(jobColumns).from(jobs)
-    .innerJoin(jobVersions, eq(jobVersions.jobId, jobs.id)).leftJoin(companies, eq(companies.id, jobs.companyId))
-    .where(eq(jobs.id, jobId)).orderBy(desc(jobVersions.updatedAt), desc(jobVersions.id)).limit(1);
-  return row ? jobView(row) : null;
+  const [row] = await db.select({
+    id: jobs.id, url: jobs.canonicalUrl, title: jobs.title, company: jobs.companyName, location: jobs.location,
+    description: sql<string | null>`${jobVersions.normalized}->>'description'`,
+  }).from(jobs).leftJoin(jobVersions, eq(jobVersions.id, jobs.currentVersionId)).where(eq(jobs.id, jobId));
+  return row?.title ? { ...row, title: row.title } : null;
+}
+
+const jobRow = { id: jobs.id, title: jobs.title, company: jobs.companyName, location: jobs.location, website: companies.websiteUrl, domain: companies.normalizedDomain };
+type JobRow = { [K in keyof typeof jobRow]: string | null } & { id: string };
+const listed = (rows: JobRow[]): ResearchJob[] => rows.flatMap(({ id, title, company, location, website, domain }) =>
+  title ? [{ id, title, company, location, website: website ?? (domain ? `https://${domain}/` : null) }] : []);
+
+export async function savedJobs(db: Pick<Database, "select">, userId: string): Promise<ResearchJob[]> {
+  return listed(await db.select(jobRow).from(jobMarks).innerJoin(jobs, eq(jobs.id, jobMarks.jobId))
+    .leftJoin(companies, eq(companies.id, jobs.companyId))
+    .where(and(eq(jobMarks.userId, userId), eq(jobMarks.mark, "saved")))
+    .orderBy(desc(jobMarks.updatedAt), asc(jobs.id)).limit(20));
 }
 
 export async function searchJobs(db: Pick<Database, "select">, query: string): Promise<ResearchJob[]> {
-  const latest = sql`${jobVersions.id} = (select v.id from job_versions v where v.job_id = ${jobs.id} order by v.updated_at desc, v.id desc limit 1)`;
   // Every word must appear, so "data gitlab" finds data roles at GitLab.
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean).slice(0, 6).map((word) => "%" + word.replace(/[\\%_]/g, "\\$&") + "%");
-  const haystack = sql`lower(concat_ws(' ', ${jobVersions.normalized}->>'title', ${jobVersions.normalized}->>'company', ${jobVersions.normalized}->>'location'))`;
-  const rows = await db.select(jobColumns).from(jobs)
-    .innerJoin(jobVersions, and(eq(jobVersions.jobId, jobs.id), latest)).leftJoin(companies, eq(companies.id, jobs.companyId))
-    .where(and(eq(jobs.isActive, true), ...words.map((word) => sql`${haystack} like ${word}`)))
-    .orderBy(desc(jobs.lastSeenAt), asc(jobs.id)).limit(12);
-  return rows.flatMap((row) => {
-    const view = jobView(row);
-    if (!view) return [];
-    const { description: _description, ...job } = view;
-    return [job];
-  });
+  const words = foldText(query).split(/\s+/).filter(Boolean).slice(0, 6).map((word) => "%" + word.replace(/[\\%_]/g, "\\$&") + "%");
+  if (!words.length) return [];
+  return listed(await db.select(jobRow).from(jobs).leftJoin(companies, eq(companies.id, jobs.companyId))
+    .where(and(eq(jobs.isActive, true), ...words.map((word) => like(jobs.searchText, word))))
+    .orderBy(sql`${jobs.postedAt} desc nulls last`, asc(jobs.id)).limit(12));
+}
+
+export async function findJob(db: Pick<Database, "select">, jobId: string): Promise<ResearchJob | null> {
+  return listed(await db.select(jobRow).from(jobs).leftJoin(companies, eq(companies.id, jobs.companyId)).where(eq(jobs.id, jobId)))[0] ?? null;
 }
 
 /** The saved posting becomes citable evidence next to the company's own pages. */

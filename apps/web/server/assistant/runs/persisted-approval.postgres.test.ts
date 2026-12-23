@@ -14,7 +14,6 @@ import { createDryRunApprovalBoundary, DryRunApprovalConflict } from "./dry-run-
 // Vitest does not load Next's @ alias; point those imports to the unchanged
 // production modules, without replacing their behavior.
 vi.mock("@/server/db/schema", () => import("../../db/schema"));
-vi.mock("@/server/outreach/pilot", () => import("../../outreach/pilot"));
 vi.mock("@/server/security/payload-hash", () => import("../../security/payload-hash"));
 
 const checkpointSchema = "karera_persisted_approval_test";

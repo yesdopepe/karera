@@ -102,11 +102,9 @@ export async function checkText(llm: Llm, input: {
       return false;
     }
     if (support.length) {
-      sentences.push({
-        text,
-        evidenceChunkIds: [...new Set(support.flatMap((item) => item.kind === "company" ? [item.evidenceChunkId] : []))],
-        portfolioRecordIds: [...new Set(support.flatMap((item) => item.kind === "candidate" ? [item.portfolioRecordId] : []))],
-      });
+      sentences.push({ text, sources: support.map((item) => item.kind === "company"
+        ? { kind: item.kind, evidenceChunkId: item.evidenceChunkId, quote: item.text.slice(0, 600) }
+        : { kind: item.kind, portfolioRecordId: item.portfolioRecordId, quote: item.text }) });
     }
     return true;
   });

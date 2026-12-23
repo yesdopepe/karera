@@ -7,20 +7,18 @@ import { LeverReview } from "../application-preview/lever/review";
 import { LeadSearchWorkspace } from "../leads/workspace";
 import { SearchOnboarding } from "../onboarding/onboarding-client";
 import { getSearchPreferences } from "../onboarding/persistence";
-import { OutreachWorkspace } from "../outreach/workspace";
-import { OutreachPilot } from "../outreach/pilot-client";
-import { reviewDraftId } from "../outreach/review-location";
 import { getServerSession } from "@/server/auth/session";
 import { selectedApplication } from "./active-application";
-import { InlineOutreachReview, InlineReviewPane } from "./inline-review";
+import { InlineReviewPane } from "./inline-review";
 import styles from "./assistant.module.css";
 import { leadWorkspaceHref, workspaceHref, type WorkspaceParams } from "./workspace-href";
 
 export default async function AssistantPage({ searchParams }: { searchParams: Promise<WorkspaceParams> }) {
   const params = await searchParams;
   if (params.review === undefined) return null;
-  // Links saved before campaigns had their own page.
+  // Links saved before campaigns and outreach had their own pages.
   if (params.review === "campaign") redirect("/account/campaigns");
+  if (params.review === "outreach") redirect("/account/outreach");
   const session = await getServerSession();
   if (!session) redirect("/sign-in");
 
@@ -38,14 +36,7 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
       {applicationReview}
     </InlineReviewPane>;
   }
-  if (review === "outreach" && params.inline === "1") {
-    const draftId = reviewDraftId(params.draft);
-    return <InlineOutreachReview key={draftId ?? "invalid"}>
-      {draftId ? <OutreachPilot initialId={draftId} inline /> : <p>Outreach draft not found.</p>}
-    </InlineOutreachReview>;
-  }
   const pane = review === "leads" ? <LeadSearchWorkspace searchParams={params} embedded />
-    : review === "outreach" ? <OutreachWorkspace embedded draft={params.draft} researchFirst={params.research === "1"} />
     : review === "profile" ? <ApplicationProfileWorkspace embedded params={params} />
     : review === "preferences" ? <SearchOnboarding existing={await getSearchPreferences(session.user.id)} />
     : applicationReview ? applicationReview

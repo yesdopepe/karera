@@ -6,7 +6,6 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { ApplicationRunView } from "@/server/assistant/runs/application-run-service";
 import { pendingOutreachRequestPath, pendingReviewItems,
   type PendingOutreach, type PendingReviewItem } from "./pending-review-items";
-import { pendingReviewsChanged } from "../outreach/review-location";
 import styles from "./pending-reviews.module.css";
 import assistant from "./assistant.module.css";
 
@@ -39,13 +38,6 @@ export function PendingReviews({ canRunTasks = false, requestKey = 0 }: { canRun
   }
   useEffect(() => { if (openFromRoute) summary.current?.focus(); }, [openFromRoute]);
   useEffect(() => { if (requestKey) summary.current?.focus(); }, [requestKey]);
-
-  useEffect(() => {
-    if (!open) return;
-    const refresh = () => setRun(v => v + 1);
-    window.addEventListener(pendingReviewsChanged, refresh);
-    return () => window.removeEventListener(pendingReviewsChanged, refresh);
-  }, [open]);
 
   useEffect(() => {
     if (!open) return;

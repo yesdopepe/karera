@@ -55,7 +55,17 @@ export class DraftError extends Error {
   }
 }
 
+/** The check sometimes removes every company fact. A second wording usually passes. */
 export async function writeDraft(llm: Llm, context: DraftContext, options: DraftOptions): Promise<CheckedText> {
+  try {
+    return await writeOnce(llm, context, options);
+  } catch (error) {
+    if (!(error instanceof DraftError) || error.code !== "nothing_supported") throw error;
+    return writeOnce(llm, context, options);
+  }
+}
+
+async function writeOnce(llm: Llm, context: DraftContext, options: DraftOptions): Promise<CheckedText> {
   const company = context.evidence.filter((item) => item.kind === "company").map(({ text }) => text);
   if (!company.length) throw new DraftError("no_evidence");
   const frame = letterFrame(context);
@@ -73,7 +83,7 @@ export async function writeDraft(llm: Llm, context: DraftContext, options: Draft
     body: [frame.greeting, ...paragraphs, frame.closing + "\n" + frame.signature].join("\n\n"),
   });
   // A letter that says nothing specific about the company is not worth sending.
-  if (!checked.sentences.some(({ evidenceChunkIds }) => evidenceChunkIds.length)) throw new DraftError("nothing_supported");
+  if (!checked.sentences.some(({ sources }) => sources.some(({ kind }) => kind === "company"))) throw new DraftError("nothing_supported");
   const fallback = options.language === "tr" ? "ile iletişim" : "Getting in touch with ";
   return { ...checked, subject: checked.subject || (options.language === "tr" ? `${context.company} ${fallback}` : fallback + context.company) };
 }

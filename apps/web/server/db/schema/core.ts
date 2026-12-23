@@ -580,7 +580,11 @@ export const companyResearch = pgTable(
 export type ResearchPage = { snapshotId: string; url: string; kind: string; title: string; readAt: string };
 export type ResearchClaim = { id: string; text: string; quote: string; evidenceChunkId: string; url: string; readAt: string };
 export type ResearchChannel = { label: string; url: string; foundOn: string };
-export type DraftSentence = { text: string; evidenceChunkIds: string[]; portfolioRecordIds: string[] };
+/** Quotes are kept with the draft, so the person sees exactly what a sentence was checked against. */
+export type DraftSource =
+  | { kind: "company"; evidenceChunkId: string; quote: string }
+  | { kind: "candidate"; portfolioRecordId: string; quote: string };
+export type DraftSentence = { text: string; sources: DraftSource[] };
 export type RemovedSentence = { text: string; reason: string };
 
 /** A checked email that is not part of a campaign yet. Goes away with its contact. */

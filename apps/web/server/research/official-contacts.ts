@@ -23,10 +23,10 @@ export function businessAddress(value: string): string | null {
 }
 
 const mailboxNames: [RegExp, string][] = [
-  [/^(?:careers?|jobs?|hiring|recruit(?:ing|ment|er)?|talent|people|hr|ik|insankaynaklari|kariyer|basvuru|work|join|apply|cv)(?:[._+-]|$)/, "Hiring team"],
-  [/^(?:info|hello|hi|contact|hey|team|office|iletisim|bilgi|merhaba|general|mail|kontakt)(?:[._+-]|$)/, "General inbox"],
-  [/^(?:support|help|destek|yardim|service|customer|care|success)(?:[._+-]|$)/, "Support team"],
-  [/^(?:press|media|pr|basin|marketing|sales|satis|partners?|partnerships?|investors?|ir)(?:[._+-]|$)/, "Press and business team"],
+  [/^(?:careers?|jobs?|hiring|recruit(?:ing|ment|er)?|talent|people|hr|ik|insankaynaklari|kariyer|basvuru|work|join|apply|cv)(?:[._+@-]|$)/, "Hiring team"],
+  [/^(?:info|hello|hi|contact|hey|team|office|iletisim|bilgi|merhaba|general|mail|kontakt)(?:[._+@-]|$)/, "General inbox"],
+  [/^(?:support|help|destek|yardim|service|customer|care|success)(?:[._+@-]|$)/, "Support team"],
+  [/^(?:press|media|pr|basin|marketing|sales|satis|partners?|partnerships?|investors?|ir)(?:[._+@-]|$)/, "Press and business team"],
 ];
 export function mailboxName(address: string): string | null {
   return mailboxNames.find(([pattern]) => pattern.test(address))?.[1] ?? null;

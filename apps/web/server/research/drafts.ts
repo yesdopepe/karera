@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
 
+import { maxRecipients } from "../campaigns/contract";
+import { lockUserCampaigns } from "../campaigns/state";
 import type { Database } from "../db/client";
 import { auditEvents, campaigns, companyResearch, evidenceChunks, messageClaims, messages, outreachDrafts, sourceSnapshots } from "../db/schema";
 import type { Llm } from "../llm/client";
@@ -11,7 +13,7 @@ import { listFacts, ownsApprovedFacts } from "./facts";
 import { ownResearch } from "./research";
 
 export type DraftProblem = "not_found" | "not_ready" | "contact_unusable" | "changed" | "already_saved" | "no_subject" | "facts_changed"
-  | "campaign_not_found" | "already_in_campaign";
+  | "campaign_not_found" | "already_in_campaign" | "campaign_full";
 type Result<T> = { ok: true; value: T } | { ok: false; problem: DraftProblem };
 const problem = (value: DraftProblem) => ({ ok: false, problem: value }) as const;
 
@@ -86,6 +88,7 @@ export async function saveToCampaign(db: Database, userId: string, input: {
   draftId: string; revision: string; campaign: { id: string } | { name: string };
 }): Promise<Result<{ campaignId: string }>> {
   return db.transaction(async (tx) => {
+    await lockUserCampaigns(tx, userId);
     const [row] = await ownDraft(tx, userId, input.draftId).for("update", { of: outreachDrafts });
     if (!row) return problem("not_found");
     const { draft } = row;
@@ -95,8 +98,14 @@ export async function saveToCampaign(db: Database, userId: string, input: {
     if (!contact) return problem("not_found");
     if (contact.blocked || contact.verification === "invalid") return problem("contact_unusable");
 
-    const chunkIds = [...new Set(draft.sentences.flatMap((sentence) => sentence.evidenceChunkIds))];
-    const factIds = [...new Set(draft.sentences.flatMap((sentence) => sentence.portfolioRecordIds))];
+    // Two quotes may come from one passage; the campaign needs it once per sentence.
+    const support = draft.sentences.map(({ text, sources }) => ({
+      text,
+      chunks: [...new Set(sources.flatMap((source) => source.kind === "company" ? [source.evidenceChunkId] : []))],
+      facts: [...new Set(sources.flatMap((source) => source.kind === "candidate" ? [source.portfolioRecordId] : []))],
+    }));
+    const chunkIds = [...new Set(support.flatMap((sentence) => sentence.chunks))];
+    const factIds = [...new Set(support.flatMap((sentence) => sentence.facts))];
     const chunks = chunkIds.length ? await tx.select({ id: evidenceChunks.id }).from(evidenceChunks)
       .innerJoin(sourceSnapshots, eq(sourceSnapshots.id, evidenceChunks.sourceSnapshotId))
       .where(and(inArray(evidenceChunks.id, chunkIds), inArray(sourceSnapshots.type, ["company_official", "job_board"])))
@@ -110,9 +119,10 @@ export async function saveToCampaign(db: Database, userId: string, input: {
       // Only a draft may grow: later states are covered by an approval.
       if (campaign?.status !== "draft") return problem("campaign_not_found");
       campaignId = campaign.id;
-      const [same] = await tx.select({ id: messages.id }).from(messages)
-        .where(and(eq(messages.campaignId, campaignId), eq(messages.recipient, contact.email), eq(messages.kind, "initial"))).limit(1);
-      if (same) return problem("already_in_campaign");
+      const people = await tx.select({ recipient: messages.recipient }).from(messages)
+        .where(and(eq(messages.campaignId, campaignId), eq(messages.kind, "initial")));
+      if (people.some(({ recipient }) => recipient.toLowerCase() === contact.email.toLowerCase())) return problem("already_in_campaign");
+      if (people.length >= maxRecipients) return problem("campaign_full");
       await tx.update(campaigns).set({ updatedAt: new Date() }).where(eq(campaigns.id, campaignId));
     } else {
       const [campaign] = await tx.insert(campaigns).values({ userId, name: input.campaign.name, status: "draft" }).returning({ id: campaigns.id });
@@ -122,12 +132,12 @@ export async function saveToCampaign(db: Database, userId: string, input: {
 
     const [message] = await tx.insert(messages).values({
       campaignId, contactId: contact.id, kind: "initial", sequence: 0, status: "draft", recipient: contact.email,
-      subject: draft.subject, body: draft.body, idempotencyKey: `initial:${campaignId}:${contact.id}`,
+      subject: draft.subject, body: draft.body, idempotencyKey: `campaign:${campaignId}:${contact.id}:0`,
     }).returning({ id: messages.id });
     if (!message) throw new Error("Message was not saved");
-    const claims = draft.sentences.flatMap((sentence) => [
-      ...sentence.evidenceChunkIds.map((evidenceChunkId) => ({ messageId: message.id, claimText: sentence.text, evidenceChunkId })),
-      ...sentence.portfolioRecordIds.map((portfolioRecordId) => ({ messageId: message.id, claimText: sentence.text, portfolioRecordId })),
+    const claims = support.flatMap((sentence) => [
+      ...sentence.chunks.map((evidenceChunkId) => ({ messageId: message.id, claimText: sentence.text, evidenceChunkId })),
+      ...sentence.facts.map((portfolioRecordId) => ({ messageId: message.id, claimText: sentence.text, portfolioRecordId })),
     ]);
     if (claims.length) await tx.insert(messageClaims).values(claims);
     await tx.update(outreachDrafts).set({ campaignId, updatedAt: new Date() }).where(eq(outreachDrafts.id, draft.id));

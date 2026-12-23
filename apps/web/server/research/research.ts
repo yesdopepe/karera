@@ -71,14 +71,14 @@ export async function viewResearch(db: Database, userId: string, researchId: str
   const { research } = row;
   const contactList = research.companyId ? await listContacts(db, { userId, companyId: research.companyId }, research.roleTitle) : [];
   const drafts = await db.select({
-    id: outreachDrafts.id, contactId: outreachDrafts.contactId, language: outreachDrafts.language, subject: outreachDrafts.subject,
+    id: outreachDrafts.id, contactId: outreachDrafts.contactId, language: outreachDrafts.language, tone: outreachDrafts.tone, length: outreachDrafts.length, subject: outreachDrafts.subject,
     body: outreachDrafts.body, revision: outreachDrafts.revision, sentences: outreachDrafts.sentences, removed: outreachDrafts.removed,
     campaignId: outreachDrafts.campaignId, updatedAt: outreachDrafts.updatedAt,
   }).from(outreachDrafts).where(eq(outreachDrafts.researchId, researchId)).orderBy(desc(outreachDrafts.updatedAt));
   const [job] = research.jobId ? await db.select({ url: jobs.canonicalUrl }).from(jobs).where(eq(jobs.id, research.jobId)) : [];
   return {
     id: research.id, website: research.website, host: new URL(research.website).hostname, company: row.company, roleTitle: research.roleTitle,
-    jobUrl: job?.url ?? null, ...statusOf(research),
+    jobId: research.jobId, jobUrl: job?.url ?? null, ...statusOf(research),
     pages: research.pages, claims: research.claims, channels: research.channels,
     contacts: contactList, drafts: drafts.filter((draft) => contactList.some(({ id }) => id === draft.contactId)),
     facts: await listFacts(db, userId), canFindContacts: hunterConfigured(), canDraft: llmConfigured(),
