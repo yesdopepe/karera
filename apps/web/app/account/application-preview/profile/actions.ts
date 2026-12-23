@@ -18,12 +18,12 @@ export async function saveApplicationContact(_previous: ProfileActionState, form
   if (!session) redirect("/sign-in");
 
   if (formData.get("consent") !== "approve-contact-reuse") {
-    return { status: "error", message: "Check the approval box to save these details for future application previews." };
+    return { status: "error", message: "Tick the box to let Karera reuse these details." };
   }
 
   const expectedYear = formData.get("expectedBachelorGraduationYear");
   if (typeof expectedYear === "string" && expectedYear.trim() && !expectedYearWritesEnabled()) {
-    return { status: "error", message: "Expected graduation years cannot be saved on this deployment." };
+    return { status: "error", message: "Expected graduation years cannot be saved here." };
   }
   const contact = contactDraftSchema.safeParse({
     ...(expectedYear ? { expectedBachelorGraduationYear: expectedYear } : {}),
@@ -60,9 +60,10 @@ export async function saveApplicationContact(_previous: ProfileActionState, form
 
   revalidatePath(profilePath);
   revalidatePath("/account/assistant");
+  revalidatePath("/account/settings/profile");
   revalidatePath("/account/application-preview/greenhouse/[jobId]", "page");
   revalidatePath("/account/application-preview/lever/[board]/[jobId]", "page");
-  return { status: "saved", message: "Approved details saved. Karera can now suggest them on supported application previews." };
+  return { status: "saved", message: "Details saved. Karera fills them into the next form it prepares." };
 }
 
 export async function withdrawApplicationContact(embedded: boolean): Promise<void> {
@@ -72,7 +73,8 @@ export async function withdrawApplicationContact(embedded: boolean): Promise<voi
   await removeApprovedApplicationContact(db, session.user.id);
   revalidatePath(profilePath);
   revalidatePath("/account/assistant");
+  revalidatePath("/account/settings/profile");
   revalidatePath("/account/application-preview/greenhouse/[jobId]", "page");
   revalidatePath("/account/application-preview/lever/[board]/[jobId]", "page");
-  redirect(embedded === true ? "/account/assistant?review=profile#career-review" : profilePath);
+  redirect(embedded === true ? "/account/settings/profile" : profilePath);
 }

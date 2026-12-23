@@ -8,7 +8,7 @@ This folder is the source of truth for the Karera project.
 - [REQUIREMENTS_TRACEABILITY.md](./REQUIREMENTS_TRACEABILITY.md) — proposal requirements mapped to implementation and verification
 - [Submitted proposal (Word)](./proposal/230291603_YamenKASHKASH.docx) — original Turkish proposal with embedded figures
 - [diagrams/](./diagrams/) — version-controlled diagram sources
-- [mockups/](./mockups/) — Figma links, exports, flows, and design notes
+- [mockups/](./mockups/) — offline clickable HTML prototype and its screen list
 - [adr/](./adr/) — architecture decision records
 
 - [Karera kullanıcı kılavuzu (Türkçe)](./USER_GUIDE_TR.md)

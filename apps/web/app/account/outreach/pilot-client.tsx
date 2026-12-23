@@ -54,7 +54,7 @@ export function OutreachPilot({ initialId, inline = false }: { initialId: string
   const [claim, setClaim] = useState<PilotInput["claim"]>("documented-api");
   const [error, setError] = useState("");
   const busy = useRef(false);
-  const locationId = useRef(initialId);
+  const [locationId, setLocationId] = useState(initialId);
   const draftHeading = useRef<HTMLHeadingElement>(null);
   const receiptHeading = useRef<HTMLHeadingElement>(null);
   const versionStatus = useRef<HTMLParagraphElement>(null);
@@ -85,7 +85,7 @@ export function OutreachPilot({ initialId, inline = false }: { initialId: string
         if (!active || !view) return;
         setCurrent(view);
         if (!initialId) {
-          locationId.current = view.workflowId;
+          setLocationId(view.workflowId);
           saveUrl(view.workflowId);
         }
       },
@@ -102,8 +102,8 @@ export function OutreachPilot({ initialId, inline = false }: { initialId: string
     actionFocus.current = document.activeElement;
     try {
       let view: PilotView;
-      if (mode === "reload" && locationId.current) {
-        view = await rpc<PilotView>("outreach.get", { workflowId: locationId.current });
+      if (mode === "reload" && locationId) {
+        view = await rpc<PilotView>("outreach.get", { workflowId: locationId });
       } else {
         if (!current) return;
         const { workflowId, approvalId, payloadHash } = current;
@@ -141,7 +141,7 @@ export function OutreachPilot({ initialId, inline = false }: { initialId: string
       {!current && !pending && (
         <div className={styles.actions}>
           <p>No saved draft yet. An ikas dry-run review will appear here.</p>
-          {locationId.current && <button type="button" onClick={() => void perform("reload")}>Reload draft</button>}
+          {locationId && <button type="button" onClick={() => void perform("reload")}>Reload draft</button>}
         </div>
       )}
       {current && (

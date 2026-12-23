@@ -4,7 +4,7 @@ import { OutreachWorkspace } from "./workspace";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 export const metadata: Metadata = {
-  title: "Outreach pilot | Karera",
+  title: "Outreach | Karera",
   robots: { index: false, follow: false },
 };
 

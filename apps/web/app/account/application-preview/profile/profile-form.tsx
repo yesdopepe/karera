@@ -77,8 +77,8 @@ export function ProfileForm({ approvedContact, allowExpectedYear }: { approvedCo
   return (
     <form action={action} className={styles.form} aria-labelledby={`${id}-title`} onInvalidCapture={revealInvalidField}>
       <header className={styles.intro}>
-        <h2 id={`${id}-title`}>Application facts</h2>
-        <p>These facts are for application previews, not your job-search preferences. Leave anything you don’t want reused blank.</p>
+        <h3 id={`${id}-title`}>Contact, work and education</h3>
+        <p>Leave blank anything you do not want Karera to use.</p>
       </header>
 
       <div className={styles.importer}>
@@ -103,7 +103,7 @@ export function ProfileForm({ approvedContact, allowExpectedYear }: { approvedCo
 
       <details className={styles.group} open={hasWork || Boolean(draft.linkedinUrl)}>
         <summary>Work and links</summary>
-        <p className={styles.hint} id={description.work}>Use current facts, not desired locations or employers. Greenhouse previews can match USA, UK or UAE to a full country name when only one option matches. Leave employer blank if you don’t have one. Use public HTTPS links without tracking parameters.</p>
+        <p className={styles.hint} id={description.work}>Use current facts, not desired locations or employers. Greenhouse forms can match USA, UK or UAE to a full country name when only one option matches. Leave employer blank if you don’t have one. Use public HTTPS links without tracking parameters.</p>
         <div className={styles.fields}>{fields(work, description.work)}</div>
       </details>
 
@@ -132,9 +132,9 @@ export function ProfileForm({ approvedContact, allowExpectedYear }: { approvedCo
       <div className={styles.finish}>
         <label className={styles.approval}>
           <input key={revision} name="consent" type="checkbox" value="approve-contact-reuse" disabled={pending || reading} />
-          <span>Allow Karera to reuse these details inside my application previews.</span>
+          <span>Let Karera reuse these details when it prepares my applications.</span>
         </label>
-        <p className={styles.hint}>Saving does not fill or submit an employer’s form.</p>
+        <p className={styles.hint}>Saving does not send anything to an employer.</p>
         {state.message && <p className={state.status === "error" ? styles.error : styles.status}
           role={state.status === "error" ? "alert" : "status"}>{state.message}</p>}
         <div className={styles.actions}>

@@ -31,18 +31,15 @@ export function PendingReviews({ canRunTasks = false, requestKey = 0 }: { canRun
   const check = JSON.stringify([run, route, canRunTasks]);
   const fresh = open && data?.check === check ? data : null;
 
-  useEffect(() => {
-    if (!openFromRoute) return;
-    setOpen(true);
-    summary.current?.focus();
-  }, [openFromRoute]);
-
-  useEffect(() => {
-    if (!requestKey) return;
-    setOpen(true);
-    setRun(v => v + 1);
-    summary.current?.focus();
-  }, [requestKey]);
+  // A link or a chat message can ask for this list while it is already mounted.
+  const [seen, setSeen] = useState({ openFromRoute, requestKey });
+  if (seen.openFromRoute !== openFromRoute || seen.requestKey !== requestKey) {
+    setSeen({ openFromRoute, requestKey });
+    if (requestKey !== seen.requestKey) setRun(v => v + 1);
+    if (openFromRoute || requestKey !== seen.requestKey) setOpen(true);
+  }
+  useEffect(() => { if (openFromRoute) summary.current?.focus(); }, [openFromRoute]);
+  useEffect(() => { if (requestKey) summary.current?.focus(); }, [requestKey]);
 
   useEffect(() => {
     if (!open) return;
@@ -93,7 +90,7 @@ export function PendingReviews({ canRunTasks = false, requestKey = 0 }: { canRun
             <Link href={item.href} aria-describedby={id + "-" + index} prefetch={false}>{item.title}</Link>
             <p id={id + "-" + index}>{item.detail}</p>
           </li>)}
-        </ul> : fresh.failed.length === 0 && <p>No saved application previews or pending outreach drafts.</p>}
+        </ul> : fresh.failed.length === 0 && <p>No saved applications or outreach drafts are waiting.</p>}
         {fresh.hasMore && <p>Older pending outreach drafts aren’t shown here.</p>}
         {fresh.plans.length > 0 && <section aria-labelledby={id + "-campaign-plans"}>
           <h3 id={id + "-campaign-plans"}>Saved campaign plans</h3>

@@ -9,7 +9,7 @@
 }
 
 .intro { border-block-start: 1px solid var(--kc-edge); padding-block-start: .95rem; }
-.intro h2 { font-size: 1.22rem; line-height: 1.25; margin: 0 0 .2rem; }
+.intro h3 { font-size: 1.02rem; line-height: 1.25; margin: 0 0 .2rem; }
 .intro p, .hint { margin: 0; color: var(--kc-sub); line-height: 1.45; max-inline-size: 62ch; }
 .hint { font-size: .875rem; }
 

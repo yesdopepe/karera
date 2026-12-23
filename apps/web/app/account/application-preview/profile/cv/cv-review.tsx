@@ -49,7 +49,7 @@ export function CvReview({ saved, embedded = false }: { saved: CvFactDraft | nul
             ))}
           </div>
           <p>
-            <label><input checked={approved} name="approval" type="checkbox" value="reuse-reviewed-work-facts" onChange={(event) => setApproved(event.target.checked)} /> Allow Karera to save these reviewed facts and reuse them inside my application previews.</label>
+            <label><input checked={approved} name="approval" type="checkbox" value="reuse-reviewed-work-facts" onChange={(event) => setApproved(event.target.checked)} /> Allow Karera to save these reviewed facts and reuse them in my applications.</label>
           </p>
           <button className={styles.clear} type="submit">{pending ? "Saving…" : "Approve and save work facts"}</button>
         </fieldset>
