@@ -6,22 +6,11 @@ import { jobBoards } from "../db/schema";
 import { loadPreferences, type PreferenceState } from "../preferences/store";
 import { boardPage, type BoardProvider } from "./boards";
 import { extractionVersion } from "./extract";
+import { jobFilterSchema, type JobFilter } from "./filter";
 import { boardRef } from "./ingest";
 import { jobReasons, missingFacts, type Reason } from "./reasons";
 import { searchTerms } from "./search-text";
-import { dimensions, valuesOf, type JobFeatureValues } from "./vocabulary";
-
-export const jobFilterSchema = z.object({
-  text: z.string().max(100).default(""),
-  view: z.enum(["all", "saved", "hidden"]).default("all"),
-  work_mode: z.enum(valuesOf("work_mode")).nullable().default(null),
-  task_family: z.enum(valuesOf("task_family")).nullable().default(null),
-  seniority: z.enum(valuesOf("seniority")).nullable().default(null),
-  location_market: z.enum(valuesOf("location_market")).nullable().default(null),
-  company_type: z.enum(valuesOf("company_type")).nullable().default(null),
-  language: z.string().regex(/^[a-z]{2}$/).nullable().default(null),
-}).strict();
-export type JobFilter = z.output<typeof jobFilterSchema>;
+import { dimensions, type JobFeatureValues } from "./vocabulary";
 
 const cursorSchema = z.object({ s: z.string().regex(/^-?\d+(?:\.\d+)?$/), d: z.string().regex(/^[\d :.+-]{10,40}$/), i: z.uuid() }).strict();
 export const jobListInput = jobFilterSchema.extend({
@@ -49,7 +38,8 @@ type Row = {
 /** How much one standard deviation of profile fit counts next to the learned weights. */
 const fitWeight = 0.6;
 
-const like = (term: string) => "%" + term.replace(/[\\%_]/g, "\\$&") + "%";
+/** Matches the start of a word, so "ro" does not find "product". */
+const like = (term: string) => "% " + term.replace(/[\\%_]/g, "\\$&") + "%";
 
 function parts(userId: string, state: Pick<PreferenceState, "profileId" | "weights">) {
   const weights = JSON.stringify(state.weights);
@@ -73,7 +63,7 @@ function conditions(filter: JobFilter): { base: SQL; facts: SQL | null } {
   const base = [
     // A saved job stays visible after it closes. Everything else lists open jobs only.
     filter.view === "saved" ? sql`k.mark = 'saved'` : filter.view === "hidden" ? sql`j.is_active and k.mark = 'hidden'` : sql`j.is_active and k.mark is distinct from 'hidden'`,
-    ...searchTerms(filter.text).map((group) => sql`(${sql.join(group.map((term) => sql`j.search_text like ${like(term)}`), sql` or `)})`),
+    ...searchTerms(filter.text).map((group) => sql`(${sql.join(group.map((term) => sql`' ' || j.search_text like ${like(term)}`), sql` or `)})`),
   ];
   const facts = [
     ...dimensions.flatMap((dimension) => filter[dimension] ? [sql`f.${sql.identifier(dimension)} = ${filter[dimension]}`] : []),
