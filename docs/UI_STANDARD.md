@@ -44,6 +44,11 @@ Pause merge if the first fold obscures the main task, a control is decorative, s
 - [Vercel Web Interface Guidelines](https://vercel.com/design/guidelines): review actual focus, labels, movement and layout behavior.
 - [Microsoft Research Human–AI interaction guidelines](https://www.microsoft.com/en-us/research/blog/guidelines-for-human-ai-interaction-design/): help people understand capabilities, correct errors and avoid false assumptions.
 
+### Account pages
+
+- `app/account/layout.tsx` supplies the navigation, the `main` landmark and the page padding. A page adds only its own content and one `h1`.
+- Build pages from [`app/ui`](../apps/web/app/ui/README.md) before adding a new component.
+
 ### In-chat reviews and campaign planning
 
 - Keep the two shortcuts below the conversation. Opening them must not discard

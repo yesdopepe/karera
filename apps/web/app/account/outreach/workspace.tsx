@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { getServerSession } from "@/server/auth/session";
@@ -19,7 +18,6 @@ export async function OutreachWorkspace({ draft, embedded = false, researchFirst
   const content = (
     <>
       <header className={embedded ? styles.workspaceIntro : styles.hero}>
-        {!embedded && <Link href="/account">← Your account</Link>}
         <Heading>Outreach</Heading>
         <p>Review company evidence and draft outreach. This workspace cannot send email.</p>
       </header>
@@ -28,5 +26,5 @@ export async function OutreachWorkspace({ draft, embedded = false, researchFirst
   );
   return embedded
     ? <div className={styles.workspace}>{content}</div>
-    : <main className={styles.page}><div className={styles.frame}>{content}</div></main>;
+    : <div className={styles.page}><div className={styles.frame}>{content}</div></div>;
 }

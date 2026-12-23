@@ -10,7 +10,7 @@ describe("CV preferences are explicit or clearly labeled suggestions", () => {
       "Preferred work arrangement: Hybrid", "Salary expectation: 1234", "Nationality: Sample",
     ].join("\n"));
     expect(result.values).toEqual({ role: "Data Engineer", location: "Berlin, Germany", workMode: "hybrid" });
-    expect(result.reasons.role).toContain("Explicit target role");
+    expect(result.reasons.role).toContain("listed as your target role");
     expect(JSON.stringify(result)).not.toMatch(/private@|Candidate|Ankara|1234|Nationality/);
   });
 
@@ -21,7 +21,7 @@ describe("CV preferences are explicit or clearly labeled suggestions", () => {
       "Location: Istanbul", "Work mode: Remote", "Education", "Bachelor of Science",
     ].join("\n"));
     expect(result.values).toEqual({ role: "Senior Data Engineer" });
-    expect(result.reasons.role).toContain("Historical job title");
+    expect(result.reasons.role).toContain("a job title you have held");
     expect(suggestFromCv("Experience\nData Engineer | 2022 – Present").values).toEqual({ role: "Data Engineer" });
   });
 
@@ -65,8 +65,8 @@ describe("CV file intake entry boundary", () => {
     await expect(readCvText(new File(["test"], "resume.txt", { type: "image/png" }))).rejects.toThrow("Choose a PDF");
     await expect(readCvText(new File([], "resume.pdf"))).rejects.toThrow("file is empty");
     await expect(readCvText(new File([new Uint8Array(cvDocumentMaxBytes + 1)], "resume.pdf"))).rejects.toThrow("5 MB");
-    await expect(readCvText(new File(["x".repeat(cvTextMaxCharacters + 1)], "resume.txt"))).rejects.toThrow("64 KiB");
-    await expect(readCvText(new File([new Uint8Array([0xff, 0])], "resume.txt"))).rejects.toThrow("Could not read selectable text");
+    await expect(readCvText(new File(["x".repeat(cvTextMaxCharacters + 1)], "resume.txt"))).rejects.toThrow("64 KB");
+    await expect(readCvText(new File([new Uint8Array([0xff, 0])], "resume.txt"))).rejects.toThrow("found no text it can read");
   });
 });
 

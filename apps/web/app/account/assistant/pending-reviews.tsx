@@ -31,18 +31,15 @@ export function PendingReviews({ canRunTasks = false, requestKey = 0 }: { canRun
   const check = JSON.stringify([run, route, canRunTasks]);
   const fresh = open && data?.check === check ? data : null;
 
-  useEffect(() => {
-    if (!openFromRoute) return;
-    setOpen(true);
-    summary.current?.focus();
-  }, [openFromRoute]);
-
-  useEffect(() => {
-    if (!requestKey) return;
-    setOpen(true);
-    setRun(v => v + 1);
-    summary.current?.focus();
-  }, [requestKey]);
+  // A link or a chat message can ask for this list while it is already mounted.
+  const [seen, setSeen] = useState({ openFromRoute, requestKey });
+  if (seen.openFromRoute !== openFromRoute || seen.requestKey !== requestKey) {
+    setSeen({ openFromRoute, requestKey });
+    if (requestKey !== seen.requestKey) setRun(v => v + 1);
+    if (openFromRoute || requestKey !== seen.requestKey) setOpen(true);
+  }
+  useEffect(() => { if (openFromRoute) summary.current?.focus(); }, [openFromRoute]);
+  useEffect(() => { if (requestKey) summary.current?.focus(); }, [requestKey]);
 
   useEffect(() => {
     if (!open) return;

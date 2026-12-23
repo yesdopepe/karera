@@ -68,7 +68,7 @@ export async function LeadSearchWorkspace({ searchParams, embedded = false }: {
 
       <Form
         key={JSON.stringify([submitted, keywordDefault, locationDefault])}
-        action={embedded ? "/account/assistant#career-review" : "/account/leads"}
+        action={embedded ? "/account/assistant#career-review" : "/account/jobs"}
         prefetch={false}
         aria-labelledby="job-search-heading"
         className={styles.search}
@@ -179,11 +179,6 @@ export async function LeadSearchWorkspace({ searchParams, embedded = false }: {
   if (embedded) return <div className={styles.embedded}>{content}</div>;
 
   return (
-    <main className={styles.page}>
-      <div className={styles.frame}>
-        <Link className={styles.back} href="/account" prefetch={false}><span aria-hidden="true">←</span> Your account</Link>
-        {content}
-      </div>
-    </main>
+    <div className={styles.page}>{content}</div>
   );
 }

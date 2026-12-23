@@ -26,11 +26,10 @@ export async function ApplicationProfileWorkspace({ embedded = false, params = {
   ]);
   const review = embedded ? reviewFromProfile(params) : null;
 
-  const Container = embedded ? "section" : "main";
   const Heading = embedded ? "h2" : "h1";
   const withdraw = withdrawApplicationContact.bind(null, embedded);
   return (
-    <Container className={embedded ? styles.embedded : styles.page} aria-labelledby="application-profile-heading">
+    <section className={embedded ? styles.embedded : styles.page} aria-labelledby="application-profile-heading">
       <div className={embedded ? styles.embeddedFrame : styles.frame}>
         {!embedded && <nav className={styles.nav} aria-label="Application profile navigation">
           <Link href="/account/leads">← Back to job leads</Link>
@@ -71,6 +70,6 @@ export async function ApplicationProfileWorkspace({ embedded = false, params = {
           </section>
         )}
       </div>
-    </Container>
+    </section>
   );
 }

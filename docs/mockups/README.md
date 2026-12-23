@@ -1,28 +1,33 @@
 # Mockups
 
-## Private prototype: what was verified
+[prototype.html](./prototype.html) is an offline, clickable HTML prototype of Karera. Download it and open it in a browser. It needs no server, account or network connection.
 
-The owner-only Figma prototype was reviewed with synthetic data. It has at least eight clickable screens. This checklist describes prototype behavior, not app release status.
+It is not a Figma file and not an export of one. The people, companies and jobs in it are made up. Clicking a button changes only the open page: nothing is sent, submitted or saved, and a reload starts again.
 
-| Flow | Verified prototype behavior |
+The colors are copied from `apps/web/app/chat-theme.css`, and the navigation, wording and components follow the app. The prototype shows the intended v1 journey. It is not evidence that a feature works; use the app's tests for that.
+
+## Screens
+
+Use the links in the page or the Screen menu at the top.
+
+| Screen | What to look at |
 | --- | --- |
-| Onboarding / profile | Choose a sample CV, review and save proposed preferences, or skip. Approved profile facts are separate from unapproved claims. |
-| Preference chat | The agent asks which of two roles to check and keeps the remote filter. The sample walks through the data engineer choice; it does not save preferences. |
-| Job shortlist | Sample postings show why they match and open the corresponding review. The sample jobs are not live vacancies. |
-| Company / contact evidence | Posting and approved-profile evidence are distinct. No verified recipient is implied. |
-| Email draft / approval | Open and close the sample draft’s inline evidence, return to the same draft, and approve a preview-only receipt. No email is sent. |
-| Campaign / follow-up | Open, save, and edit a sample campaign draft. Follow-ups are off in the sample; nothing is queued or scheduled. |
-| Application review | Confirm a known Greenhouse answer or skip and leave it open. Lever has a separate review and manual handoff. No employer application is submitted. |
-| Workflow recovery | Unknown answers, employer sign-in, CAPTCHA, and unknown response status are distinct. Employer checks are manual; the sample points back to the review or saved receipt, not automatic retry. |
+| Home | What Karera does and what stays with the person |
+| Set up: CV, preferences | Values read from a CV, a CV that cannot be read, and skipping the CV |
+| Assistant | A search and a prepared application in one conversation |
+| Jobs | Reasons for each match, and results when one job board does not answer |
+| Applications, Application review | Where each answer comes from, a missing answer, and final approval |
+| CAPTCHA handoff | Karera stops and the person continues on the employer's page |
+| Sign-in handoff | The same for an employer account |
+| Company research | A source for each fact, a conflict between sources, and an unverified address |
+| Outreach, Message approval | Evidence behind the text and approval of the exact message |
+| Campaign | Pause, a follow-up that needs approval, and a reply that stops follow-ups |
+| Activity and errors | A message with an unknown result, and a partly finished search |
+| Settings | Gmail connected or not, approved work facts, account deletion |
+| More | The phone menu |
 
-The review did not verify live job search, real credentials or CV uploads, contact verification, campaign delivery, or application submission. Use app test evidence for runtime claims.
+A useful path: Home, sample CV, Jobs, Prepare application, Approve and submit without an answer (error), answer, submit, CAPTCHA, Research the company, Write a message, Approve and send.
 
-## Archived references
+## Figma
 
-- [Eight-screen design handoff](./PRODUCT_FIGMA_HANDOFF.md) and [offline gallery](./product/index.html): older static references, not exports of the current private prototype.
-- [Classroom interaction study](./prototype.html) and [screen overview](./prototype-overview.png): local simulation with fictional data. No server, sign-in, or network required.
-- [Three-screen SVG starter](./FIGMA_STARTER.md): earlier import starter.
-
-## Issue #5: remaining handoff
-
-Keep [#5](https://github.com/yesdopepe/karera/issues/5) open. The two remaining handoff items are a share-safe viewer pointer in `docs/mockups/figma-link.md`, only if the intended audience is explicitly approved, and approved, sanitized exports of the current prototype in `docs/mockups/`. The archived assets do not count as current exports.
+The proposal asked for Figma mockups. No Figma file or link is stored in this repository, and this prototype does not replace one. Issue [#5](https://github.com/yesdopepe/karera/issues/5) tracks that decision.

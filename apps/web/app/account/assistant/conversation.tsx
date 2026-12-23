@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { type FormEvent, useCallback, useContext, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 
 import {
   ASSISTANT_MAX_MESSAGE_LENGTH,
@@ -21,39 +20,40 @@ import { ApplicationTask } from "./application-task";
 import { CampaignPlanner, isCampaignPlannerRequest } from "./campaign-planner";
 import { PendingReviews } from "./pending-reviews";
 import { isPendingReviewsRequest } from "./conversation-utility-request";
-import { SavedChatRailContext } from "./chat-shell";
 import { JobMatches } from "./job-matches";
 import { KareraMark } from "./karera-mark";
 import { describeReview } from "./review-action";
 import { searchActions } from "./search-actions";
 import { assistantWorkspaceHref, workspaceHref } from "./workspace-href";
 import { cvFileAccept, readCvText } from "../onboarding/cv-intake";
+import { useChatMemory } from "../shell/chat-memory";
 import { ChatCvIntake } from "./chat-cv-intake";
 
 type Attachment = { state: "reading" | "error"; revision: number } |
   { state: "ready"; revision: number; text: string };
 
-export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedChat, canRunTasks = false, canAttachCv = false }: {
+export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedChat, canRunTasks = false, canAttachCv = false, savedSearch = null }: {
   externalProvider: ProviderName | null;
   canSaveChat: boolean;
   initiallyHasSavedChat: boolean;
   canRunTasks?: boolean;
   canAttachCv?: boolean;
+  /** A ready-made request built from the saved job preferences. */
+  savedSearch?: string | null;
 }) {
-  const rail = useContext(SavedChatRailContext);
+  const memory = useChatMemory();
   const router = useRouter();
   const reviewActive = useSearchParams().has("review");
   const [hasSavedChat, setHasSavedChat] = useState(initiallyHasSavedChat);
   const [resumeNotice, setResumeNotice] = useState("");
   const [focusAfterResume, setFocusAfterResume] = useState(false);
-  const railHeading = useRef<HTMLHeadingElement>(null);
-  const [exchanges, setExchanges] = useState<AssistantExchange[]>([]);
-  const [draft, setDraft] = useState("");
+  const [exchanges, setExchanges] = useState<AssistantExchange[]>(() => memory.read().exchanges);
+  const [draft, setDraft] = useState(() => memory.read().draft);
   const [campaignRequestKey, openCampaign] = useState(0);
   const [reviewRequestKey, openReviews] = useState(0);
   const [pending, setPending] = useState("");
   const [error, setError] = useState("");
-  const [savedRevision, setSavedRevision] = useState<string | null>(null);
+  const [savedRevision, setSavedRevision] = useState<string | null>(() => memory.read().savedRevision);
   const [storageBusy, setStorageBusy] = useState(false);
   const [saveNotice, setSaveNotice] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -67,6 +67,7 @@ export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedC
   const [attachment, setAttachment] = useState<Attachment | null>(null);
 
   useEffect(() => () => { attachmentRevision.current++; }, []);
+  useEffect(() => memory.write({ exchanges, draft, savedRevision }), [memory, exchanges, draft, savedRevision]);
 
   useEffect(() => {
     if (attachment && (document.activeElement === attachmentTrigger.current || document.activeElement === document.body)) {
@@ -205,10 +206,6 @@ export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedC
     return () => cancelAnimationFrame(frame);
   }, [focusAfterResume, reviewActive]);
 
-  useEffect(() => {
-    if (!hasSavedChat && resumeNotice) railHeading.current?.focus({ preventScroll: true });
-  }, [hasSavedChat, resumeNotice]);
-
   async function manageSavedCopy(action: "save" | "resume" | "delete") {
     if (!canSaveChat || inFlight.current) return;
     if (action === "save" && (!exchanges.length || draft.trim())) return;
@@ -235,7 +232,7 @@ export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedC
         if (action === "resume") setResumeNotice("Couldn’t resume the saved chat. Try again.");
         setError(
           response.status === 401 ? "Your session expired. Sign in again to continue."
-            : response.status === 409 ? "Another saved copy exists or has changed. Your current chat is unchanged. To recover the saved copy, clear this tab and use Resume saved chat."
+            : response.status === 409 ? "Another saved copy exists or has changed. Your current chat is unchanged. To recover the saved copy, clear this tab and choose Resume saved chat."
               : "I couldn’t manage the saved copy. Your current chat is unchanged.",
         );
         return;
@@ -254,7 +251,6 @@ export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedC
       } else if (conversation) {
         setExchanges(conversation.exchanges);
         setSaveNotice("Resumed your saved chat.");
-        rail?.dismissDrawer();
         setFocusAfterResume(true);
         if (reviewActive) router.push("/account/assistant#career-conversation");
       } else {
@@ -269,31 +265,11 @@ export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedC
     }
   }
 
-  const resumeBlocked = Boolean(pending) || storageBusy || Boolean(exchanges.length) || Boolean(draft.trim()) || Boolean(attachment);
-
   return (
     <div className={styles.workspace}>
-      {canSaveChat && rail?.mount && createPortal(
-        <section aria-labelledby="saved-thread-heading" className={styles.savedThread}>
-          <h2 id="saved-thread-heading" ref={railHeading} tabIndex={-1}>Your chats</h2>
-          {hasSavedChat ? (
-            <button type="button" className={styles.savedThreadButton} aria-disabled={resumeBlocked}
-              aria-describedby="saved-thread-note" onClick={() => {
-                if (!resumeBlocked) void manageSavedCopy("resume");
-              }}>
-              Resume saved chat
-            </button>
-          ) : <p className={styles.savedThreadEmpty}>No saved chat yet</p>}
-          <p id="saved-thread-note">{hasSavedChat
-            ? resumeBlocked ? "Resume when this tab is empty." : "One copy saved to your account."
-            : "Save a chat to see it here."}</p>
-          {resumeNotice && <p className={styles.savedThreadNotice} role="status">{resumeNotice}</p>}
-        </section>,
-        rail.mount,
-      )}
       <section className={styles.card} aria-label="Career conversation">
         <div className={styles.toolbar}>
-          <span className={styles.conversationLabel}>Conversation</span>
+          <p className={styles.conversationLabel} aria-hidden="true">Assistant</p>
           {hasThreadWork && <button type="button" className={styles.subtleButton} disabled={Boolean(pending) || storageBusy} onClick={clear}>Start over</button>}
         </div>
         <ActiveApplicationCard />
@@ -322,17 +298,21 @@ export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedC
             <article className={styles.welcome}>
               <span className={styles.welcomeIcon} aria-hidden="true"><KareraMark /></span>
               <div>
-                <h3>What are you working on today?</h3>
-                <p>Tell me what kind of job you want. I’ll find openings and help you prepare an application for a job you choose.</p>
+                <h2>What kind of job are you looking for?</h2>
+                <p>Name a role and a place, such as “data engineer in Istanbul”. Karera searches employer job boards, then helps you prepare an application for the job you choose.</p>
                 <div className={styles.welcomeActions}>
                   <button type="button" className={styles.welcomeFindJobs} aria-describedby="career-provider-disclosure"
                     disabled={storageBusy || Boolean(draft.trim())} onClick={() => {
                       // The clicked starter disappears while the request runs.
                       input.current?.focus({ preventScroll: true });
-                      void submit("Find job leads");
-                    }}>Find jobs</button>
-                  <span><Link href={workspaceHref("profile")} prefetch={false}>Set up application facts</Link> (optional)</span>
+                      void submit(savedSearch ?? "Find job leads");
+                    }}>{savedSearch ?? "Find jobs"}</button>
+                  {canSaveChat && hasSavedChat && <button type="button" className={styles.subtleButton}
+                    disabled={storageBusy || Boolean(draft.trim()) || Boolean(attachment)}
+                    onClick={() => void manageSavedCopy("resume")}>Resume saved chat</button>}
+                  <Link href={workspaceHref("profile")} prefetch={false}>Add details for applications</Link>
                 </div>
+                {resumeNotice && <p role="status">{resumeNotice}</p>}
               </div>
             </article>
           )}
@@ -423,7 +403,7 @@ export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedC
         <InlineReviewSlot onReveal={scrollToLatest} />
         {error && <p className={styles.error} role="alert">{error} {error.includes("expired") && <Link href="/sign-in">Sign in</Link>}</p>}
         {reachedLimit ? (
-          <p className={styles.limit}>You’ve reached the preview’s message limit. Start over to begin a fresh conversation.</p>
+          <p className={styles.limit}>This chat has reached its message limit. Choose Start over to begin a new one.</p>
         ) : (
           <form onSubmit={onSubmit} className={styles.compose}>
             <div className={styles.composeHeading}>

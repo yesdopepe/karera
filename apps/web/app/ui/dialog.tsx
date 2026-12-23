@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 
 import { Button } from "./button";
+import { cx } from "./cx";
 import styles from "./dialog.module.css";
 import { Notice } from "./status";
 
@@ -16,10 +17,12 @@ type DialogProps = {
   footer?: ReactNode;
   /** Keep the dialog open while a request is in flight. */
   busy?: boolean;
+  /** `bottom` is a sheet for menus on small screens. */
+  placement?: "center" | "bottom";
 };
 
 /** A modal built on the native dialog element: focus stays inside and returns to the opener. */
-export function Dialog({ open, onClose, title, description, children, footer, busy = false }: DialogProps) {
+export function Dialog({ open, onClose, title, description, children, footer, busy = false, placement = "center" }: DialogProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const id = useId();
@@ -39,7 +42,7 @@ export function Dialog({ open, onClose, title, description, children, footer, bu
     if (!busy) onClose();
   }
 
-  return <dialog ref={dialog} className={styles.dialog} aria-labelledby={`${id}-title`}
+  return <dialog ref={dialog} className={cx(styles.dialog, placement === "bottom" && styles.bottom)} aria-labelledby={`${id}-title`}
     aria-describedby={description ? `${id}-text` : undefined}
     onCancel={(event) => {
       // A file input inside the dialog also fires "cancel", and it bubbles.
