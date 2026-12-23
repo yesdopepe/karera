@@ -20,3 +20,7 @@ karera-backup.*.dump
 playwright-report/
 test-results/
 .claude/
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+.karera-models/
