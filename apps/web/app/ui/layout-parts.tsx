@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { cx } from "./cx";
-import styles from "./page.module.css";
+import styles from "./layout-parts.module.css";
 
 /** The one h1 of an account page, with the main action beside it. */
 export function PageHeader({ title, description, status, actions, back }: {

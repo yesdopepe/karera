@@ -9,7 +9,7 @@ function review(href: AssistantHandoff["href"]) {
 describe("assistant review activity", () => {
   it("distinguishes a job-specific preview from an application chooser", () => {
     expect(review("/account/application-preview/greenhouse/8771512002")).toMatchObject({
-      kind: "application", title: "Application preview", note: expect.stringContaining("Nothing has been submitted"),
+      kind: "application", title: "Application", note: expect.stringContaining("Nothing has been submitted"),
     });
     expect(review("/account/application-preview")?.note).toMatch(/Choose an opening/);
   });

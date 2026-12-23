@@ -90,7 +90,7 @@ export function PendingReviews({ canRunTasks = false, requestKey = 0 }: { canRun
             <Link href={item.href} aria-describedby={id + "-" + index} prefetch={false}>{item.title}</Link>
             <p id={id + "-" + index}>{item.detail}</p>
           </li>)}
-        </ul> : fresh.failed.length === 0 && <p>No saved application previews or pending outreach drafts.</p>}
+        </ul> : fresh.failed.length === 0 && <p>No saved applications or outreach drafts are waiting.</p>}
         {fresh.hasMore && <p>Older pending outreach drafts aren’t shown here.</p>}
         {fresh.plans.length > 0 && <section aria-labelledby={id + "-campaign-plans"}>
           <h3 id={id + "-campaign-plans"}>Saved campaign plans</h3>

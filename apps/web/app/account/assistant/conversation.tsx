@@ -356,7 +356,7 @@ export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedC
               <>
                 <p className={styles.cardKicker}>Choose a Greenhouse job</p>
                 <div className={`${styles.suggestions} ${styles.previewChoices}`}>
-                  {search.previews.map(({ id, message }) => suggestionButton(message, `Prepare preview · Job ${id}`))}
+                  {search.previews.map(({ id, message }) => suggestionButton(message, `Prepare application · Job ${id}`))}
                 </div>
                 <p className={styles.disclosure}>Choose the matching job number above. Karera prepares answers for review without submitting them.</p>
               </>
