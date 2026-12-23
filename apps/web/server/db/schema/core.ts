@@ -13,6 +13,7 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 
 import { user } from "./auth";
@@ -160,6 +161,33 @@ export const companies = pgTable(
   ],
 );
 
+/** A public Greenhouse or Lever board that the worker reads. Shared by everyone. */
+export const jobBoards = pgTable(
+  "job_boards",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    provider: atsProvider("provider").notNull(),
+    // Lever hosts European customers on separate servers.
+    region: text("region").default("global").notNull(),
+    slug: text("slug").notNull(),
+    company: text("company").notNull(),
+    companyId: uuid("company_id").references(() => companies.id, { onDelete: "set null" }),
+    addedByUserId: text("added_by_user_id").references(() => user.id, { onDelete: "set null" }),
+    enabled: boolean("enabled").default(true).notNull(),
+    lastCheckedAt: timestamp("last_checked_at", { withTimezone: true }),
+    lastSucceededAt: timestamp("last_succeeded_at", { withTimezone: true }),
+    // ok, not_found or unavailable.
+    lastStatus: text("last_status"),
+    failureCount: integer("failure_count").default(0).notNull(),
+    openJobs: integer("open_jobs").default(0).notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("job_boards_provider_region_slug_unique").on(table.provider, table.region, table.slug),
+    index("job_boards_added_by_idx").on(table.addedByUserId),
+  ],
+);
+
 export const jobs = pgTable(
   "jobs",
   {
@@ -168,6 +196,14 @@ export const jobs = pgTable(
     source: text("source").notNull(),
     sourceJobId: text("source_job_id").notNull(),
     canonicalUrl: text("canonical_url").notNull(),
+    boardId: uuid("board_id").references(() => jobBoards.id, { onDelete: "set null" }),
+    // Copied from the current version so lists and search stay fast.
+    currentVersionId: uuid("current_version_id").references((): AnyPgColumn => jobVersions.id, { onDelete: "set null" }),
+    title: text("title"),
+    companyName: text("company_name"),
+    location: text("location"),
+    searchText: text("search_text"),
+    postedAt: timestamp("posted_at", { withTimezone: true }),
     firstSeenAt: timestamp("first_seen_at", { withTimezone: true }).defaultNow().notNull(),
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).defaultNow().notNull(),
     isActive: boolean("is_active").default(true).notNull(),
@@ -177,6 +213,8 @@ export const jobs = pgTable(
     uniqueIndex("jobs_source_external_unique").on(table.source, table.sourceJobId),
     index("jobs_company_idx").on(table.companyId),
     index("jobs_active_idx").on(table.isActive),
+    index("jobs_board_idx").on(table.boardId),
+    index("jobs_current_version_idx").on(table.currentVersionId),
   ],
 );
 

@@ -1,47 +1,34 @@
+import "dotenv/config";
 import { writeFile } from "node:fs/promises";
-import { Pool } from "pg";
-import { parseDatabaseConnection } from "../server/db/connection";
-import { captureJobs, freezeBenchmark } from "../server/leads/job-corpus";
-import { persistJobBatch } from "../server/leads/job-ingest-store";
 
-const usage = "Usage: pnpm --filter @karera/web jobs:ingest [--persist] [--snapshot NEW_FILE [--sample-per-board N]]";
-async function run(args: string[]) {
-  if (args.includes("--help")) { console.log(usage); return; }
-  let persist = false;
-  let snapshot: string | null = null;
-  let samplePerBoard: number | null = null;
-  for (let i = 0; i < args.length; i++) {
-    if (args[i] === "--persist" && !persist) persist = true;
-    else if (args[i] === "--snapshot" && snapshot === null && args[i + 1] && !args[i + 1].startsWith("--")) snapshot = args[++i];
-    else if (args[i] === "--sample-per-board" && samplePerBoard === null && /^\d{1,3}$/.test(args[i + 1] ?? "")) {
-      samplePerBoard = Number(args[++i]);
-    } else throw new Error(usage);
-  }
-  if ((!persist && snapshot === null) || (snapshot === null && samplePerBoard !== null) ||
-      (samplePerBoard !== null && (samplePerBoard < 1 || samplePerBoard > 500))) throw new Error(usage);
-  const connection = persist ? parseDatabaseConnection(process.env.DATABASE_URL, process.env.DATABASE_SSL_CA_BASE64) : null;
-  const batch = await captureJobs();
-  if (!batch.jobs.length) throw new Error("No usable public job observations");
-  let exportResult: { jobs: number; manifestSha256: string } | null = null;
-  if (snapshot !== null) {
-    const manifest = freezeBenchmark(batch, samplePerBoard);
-    try { await writeFile(snapshot, JSON.stringify(manifest, null, 2) + "\n", { flag: "wx" }); }
-    catch { throw new Error("Could not write snapshot: use a new path in an existing writable directory"); }
-    exportResult = { jobs: manifest.jobs.length, manifestSha256: manifest.manifestSha256 };
-  }
-  let stored: Awaited<ReturnType<typeof persistJobBatch>> | null = null;
-  if (connection) {
-    const pool = new Pool({ ...connection, max: 1, connectionTimeoutMillis: 5_000, allowExitOnIdle: true });
-    try { stored = await persistJobBatch(pool, batch); }
-    catch { throw new Error("Database ingest failed; confirm the configured target is reachable and migrated"); }
-    finally { await pool.end(); }
-  }
-  console.log(JSON.stringify({ sources: batch.sources, jobs: batch.jobs.length, stored, snapshot: exportResult }, null, 2));
+import { captureJobs, freezeBenchmark } from "../server/leads/job-corpus";
+
+const usage = `Usage: pnpm --filter @karera/web jobs:ingest [--snapshot NEW_FILE [--sample-per-board N]]
+Without options, reads every enabled board into the database in DATABASE_URL.
+--snapshot writes a frozen metadata file for evaluation instead, without a database.`;
+
+async function freeze(path: string, samplePerBoard: number | null) {
+  const manifest = freezeBenchmark(await captureJobs(), samplePerBoard);
+  // Never replace an earlier snapshot: evaluation results refer to it.
+  await writeFile(path, JSON.stringify(manifest, null, 2) + "\n", { flag: "wx" });
+  return { jobs: manifest.jobs.length, manifestSha256: manifest.manifestSha256 };
 }
-// Expected failures are redacted inside run() and parseDatabaseConnection().
-void run(process.argv.slice(2)).catch((error: Error) => {
-  const message = error.message;
-  console.error(/^(Usage:|DATABASE_URL |DATABASE_SSL_CA_BASE64 |No usable public job observations$|Cannot freeze |Could not write snapshot:|Database ingest failed;)/.test(message)
-    ? message : "Job ingest failed unexpectedly");
-  process.exitCode = 1;
-});
+
+async function run(args: string[]): Promise<unknown> {
+  if (args[0] === "--snapshot" && args[1] && (args.length === 2 || (args.length === 4 && args[2] === "--sample-per-board"))) {
+    const sample = args.length === 4 ? Number(args[3]) : null;
+    if (sample === null || (Number.isInteger(sample) && sample >= 1 && sample <= 500)) return freeze(args[1], sample);
+  }
+  if (args.length) throw new Error(usage);
+  const [{ db, pool }, { ingestBoards }] = await Promise.all([import("../server/db/client"), import("../server/jobs/ingest")]);
+  try { return await ingestBoards(db); } finally { await pool.end(); }
+}
+
+run(process.argv.slice(2)).then(
+  (result) => { process.stdout.write(JSON.stringify(result, null, 2) + "\n"); },
+  (error: unknown) => {
+    const message = error instanceof Error ? error.message : "";
+    process.stderr.write((/^(Usage:|DATABASE_|No job board|Cannot freeze|Sample size)/.test(message) ? message : "Job ingest failed. Check the database and try again.") + "\n");
+    process.exitCode = 1;
+  },
+);

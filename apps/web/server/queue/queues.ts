@@ -12,6 +12,10 @@ export const queues = {
   // One approved employer form. No retry, for the same reason as sending.
   "application.submit": { payload: z.object({ applicationId: z.uuid() }).strict(), options: { retryLimit: 0, expireInSeconds: 300 } },
   "jobs.ingest": { payload: z.object({}).strict(), options: { retryLimit: 3, retryBackoff: true, expireInSeconds: 900 } },
+  // Embeds new jobs, refreshes profile matches and reads job facts within a daily cap.
+  "jobs.enrich": { payload: z.object({}).strict(), options: { retryLimit: 1, retryBackoff: true, expireInSeconds: 900 } },
+  // Compares one approved profile with the open jobs after the profile changed.
+  "jobs.match": { payload: z.object({ profileId: z.uuid() }).strict(), options: { retryLimit: 2, retryBackoff: true, expireInSeconds: 300 } },
   // Deletes contacts and other personal data past their retention date.
   "privacy.purge": { payload: z.object({}).strict(), options: { retryLimit: 3, retryBackoff: true, expireInSeconds: 300 } },
 } as const satisfies Record<string, { payload: z.ZodType; options: { retryLimit: number; retryBackoff?: boolean; expireInSeconds: number } }>;
@@ -22,5 +26,6 @@ export type QueuePayload<N extends QueueName> = z.infer<(typeof queues)[N]["payl
 export const schedules = [
   { queue: "outreach.sync", cron: "* * * * *" },
   { queue: "jobs.ingest", cron: "15 */6 * * *" },
+  { queue: "jobs.enrich", cron: "*/10 * * * *" },
   { queue: "privacy.purge", cron: "30 3 * * *" },
 ] as const satisfies readonly { queue: QueueName; cron: string }[];
