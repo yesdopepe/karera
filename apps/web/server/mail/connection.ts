@@ -149,8 +149,20 @@ export function createGmailProvider(db: Database, http: HttpFetch = fetch) {
     return { revoked };
   }
 
+  /** Before an account is deleted: ends every permission Google gave Karera, including plain sign-in. */
+  async function revokeAll(userId: string): Promise<"none" | "revoked" | "unconfirmed"> {
+    const rows = await db.select().from(account).where(and(eq(account.userId, userId), eq(account.providerId, "google")));
+    const stored = rows.flatMap((row) => row.refreshToken ?? row.accessToken ?? []);
+    if (!stored.length) return "none";
+    const results = await Promise.all(stored.map(async (value) => {
+      const token = await decrypt(value).catch(() => null);
+      return token !== null && await revokeGoogleToken(token, http);
+    }));
+    return results.every(Boolean) ? "revoked" : "unconfirmed";
+  }
+
   return {
-    open, status, disconnect, markReconnect,
+    open, status, disconnect, revokeAll, markReconnect,
     async expireToken(userId: string) {
       const row = await connected(userId);
       if (row) await db.update(account).set({ accessTokenExpiresAt: new Date(0) }).where(eq(account.id, row.account.id));
