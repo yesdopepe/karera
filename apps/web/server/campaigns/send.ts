@@ -115,7 +115,7 @@ async function decide(tx: Transaction, campaign: Campaign, message: Message, pol
 /** Puts an email that was certainly not sent back in line, or gives up after several tries. */
 async function reschedule(tx: Transaction, campaign: Campaign, message: Message, attempts: number, waitMs: number | undefined, code: string, now: Date): Promise<SendResult> {
   if (attempts >= maxAttempts) {
-    await tx.update(messages).set({ status: "queued", claimedAt: null, failureCode: code, updatedAt: now }).where(eq(messages.id, message.id));
+    await tx.update(messages).set({ status: "queued", claimedAt: null, failureCode: code, scheduledAt: now, updatedAt: now }).where(eq(messages.id, message.id));
     await pauseCampaign(tx, campaign, "gmail_refused", now);
     return "paused";
   }

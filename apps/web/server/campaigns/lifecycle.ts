@@ -153,11 +153,12 @@ export async function resumeCampaign(db: Database, gmail: GmailProvider, actor: 
       throw new CampaignError("PRECONDITION_FAILED", `You approved this campaign for ${campaign.senderEmail}. Connect that Gmail account to continue, or cancel the campaign.`);
     }
     const now = new Date();
+    await tx.update(messages).set({ attempts: 0 }).where(and(eq(messages.campaignId, campaign.id), eq(messages.status, "queued")));
     // Emails that came due during the pause leave one by one, not all at once.
     const overdue = await tx.select({ id: messages.id }).from(messages)
       .where(and(eq(messages.campaignId, campaign.id), eq(messages.status, "queued"), lte(messages.scheduledAt, now))).orderBy(asc(messages.scheduledAt), asc(messages.id));
     for (const [index, { id }] of overdue.entries()) {
-      await tx.update(messages).set({ scheduledAt: firstEmailTime(index, campaign.dailyLimit, now), attempts: 0, updatedAt: now }).where(eq(messages.id, id));
+      await tx.update(messages).set({ scheduledAt: firstEmailTime(index, campaign.dailyLimit, now), updatedAt: now }).where(eq(messages.id, id));
     }
     await tx.update(campaigns).set({ status: "active", stopReason: null, updatedAt: now }).where(eq(campaigns.id, campaign.id));
     await audit(tx, { ...actor, workflowId: campaign.workflowId, type: "campaign.resumed", metadata: { campaignId } });
