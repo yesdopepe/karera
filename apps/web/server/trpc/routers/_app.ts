@@ -1,6 +1,8 @@
 import { createCallerFactory, router } from "../init";
 import { accountRouter } from "./account";
 import { approvalRouter } from "./approval";
+import { campaignRouter } from "./campaign";
+import { mailRouter } from "./mail";
 import { outreachRouter } from "./outreach";
 import { profileRouter } from "./profile";
 import { systemRouter } from "./system";
@@ -9,6 +11,8 @@ import { workflowRouter } from "./workflow";
 export const appRouter = router({
   account: accountRouter,
   approval: approvalRouter,
+  campaign: campaignRouter,
+  mail: mailRouter,
   outreach: outreachRouter,
   profile: profileRouter,
   system: systemRouter,

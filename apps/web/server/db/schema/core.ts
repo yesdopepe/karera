@@ -15,7 +15,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-import { user } from "./auth";
+import { account, user } from "./auth";
 
 const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
@@ -406,6 +406,8 @@ export const campaigns = pgTable(
     // The approval whose payload hash covers every message and the follow-up plan.
     approvalId: uuid("approval_id").references(() => approvals.id),
     senderEmail: text("sender_email"),
+    // Why the campaign paused or stopped by itself, such as gmail_reconnect.
+    stopReason: text("stop_reason"),
     startedAt: timestamp("started_at", { withTimezone: true }),
     ...timestamps,
   },
@@ -433,7 +435,9 @@ export const messages = pgTable(
     idempotencyKey: text("idempotency_key").notNull(),
     providerMessageId: text("provider_message_id"),
     providerThreadId: text("provider_thread_id"),
+    // Set while a send may have reached the provider; cleared only when it certainly did not.
     claimedAt: timestamp("claimed_at", { withTimezone: true }),
+    attempts: integer("attempts").default(0).notNull(),
     // Why a pending message will never be sent: reply, bounce, suppressed, user.
     stopReason: text("stop_reason"),
     repliedAt: timestamp("replied_at", { withTimezone: true }),
@@ -449,8 +453,24 @@ export const messages = pgTable(
     index("messages_campaign_status_idx").on(table.campaignId, table.status),
     index("messages_provider_id_idx").on(table.providerMessageId),
     index("messages_due_idx").on(table.status, table.scheduledAt),
+    index("messages_provider_thread_idx").on(table.providerThreadId),
+    // One first email per person, across every campaign. An unknown outcome also blocks another.
+    uniqueIndex("messages_contact_initial_claim_unique").on(table.contactId)
+      .where(sql`${table.kind} = 'initial' and ${table.claimedAt} is not null`),
   ],
 );
+
+/** The Google account a user sends from. Tokens stay in the encrypted account row. */
+export const gmailConnections = pgTable("gmail_connections", {
+  userId: text("user_id").primaryKey().references(() => user.id, { onDelete: "cascade" }),
+  accountRowId: text("account_row_id").notNull().references(() => account.id, { onDelete: "cascade" }),
+  email: text("email").notNull(),
+  // Gmail history position: only changes after it are read.
+  historyId: text("history_id"),
+  reconnectRequired: boolean("reconnect_required").default(false).notNull(),
+  syncedAt: timestamp("synced_at", { withTimezone: true }),
+  ...timestamps,
+});
 
 /** Addresses this user must never email again: opt-outs, bounces and manual blocks. */
 export const suppressions = pgTable(
