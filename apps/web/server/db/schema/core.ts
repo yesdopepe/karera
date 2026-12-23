@@ -87,6 +87,8 @@ export const messageStatus = pgEnum("message_status", [
   "skipped",
 ]);
 
+export const researchStatus = pgEnum("research_status", ["queued", "reading", "checking", "ready", "failed"]);
+
 export const atsProvider = pgEnum("ats_provider", ["greenhouse", "lever"]);
 
 export const applicationStatus = pgEnum("application_status", [
@@ -479,7 +481,8 @@ export const messageClaims = pgTable(
       .references(() => messages.id, { onDelete: "cascade" }),
     claimText: text("claim_text").notNull(),
     evidenceChunkId: uuid("evidence_chunk_id").references(() => evidenceChunks.id, { onDelete: "restrict" }),
-    portfolioRecordId: uuid("portfolio_record_id").references(() => portfolioRecords.id),
+    // Deleting a profile must not be blocked by a draft that quoted it.
+    portfolioRecordId: uuid("portfolio_record_id").references(() => portfolioRecords.id, { onDelete: "cascade" }),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
@@ -488,6 +491,66 @@ export const messageClaims = pgTable(
       "message_claims_exactly_one_support",
       sql`num_nonnulls(${table.evidenceChunkId}, ${table.portfolioRecordId}) = 1`,
     ),
+  ],
+);
+
+/** One person's reading of a company's public pages. Written only by the server. */
+export const companyResearch = pgTable(
+  "company_research",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    companyId: uuid("company_id").references(() => companies.id, { onDelete: "set null" }),
+    jobId: uuid("job_id").references(() => jobs.id, { onDelete: "set null" }),
+    website: text("website").notNull(),
+    roleTitle: text("role_title"),
+    status: researchStatus("status").default("queued").notNull(),
+    // A closed label explaining a failed or partial result.
+    problem: text("problem"),
+    pages: jsonb("pages").$type<ResearchPage[]>().default([]).notNull(),
+    claims: jsonb("claims").$type<ResearchClaim[]>().default([]).notNull(),
+    channels: jsonb("channels").$type<ResearchChannel[]>().default([]).notNull(),
+    ...timestamps,
+  },
+  (table) => [
+    index("company_research_user_created_idx").on(table.userId, table.createdAt),
+  ],
+);
+
+export type ResearchPage = { snapshotId: string; url: string; kind: string; title: string; readAt: string };
+export type ResearchClaim = { id: string; text: string; quote: string; evidenceChunkId: string; url: string; readAt: string };
+export type ResearchChannel = { label: string; url: string; foundOn: string };
+export type DraftSentence = { text: string; evidenceChunkIds: string[]; portfolioRecordIds: string[] };
+export type RemovedSentence = { text: string; reason: string };
+
+/** A checked email that is not part of a campaign yet. Goes away with its contact. */
+export const outreachDrafts = pgTable(
+  "outreach_drafts",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    researchId: uuid("research_id")
+      .notNull()
+      .references(() => companyResearch.id, { onDelete: "cascade" }),
+    contactId: uuid("contact_id")
+      .notNull()
+      .references(() => contacts.id, { onDelete: "cascade" }),
+    language: text("language").$type<"en" | "tr">().notNull(),
+    tone: text("tone").notNull(),
+    length: text("length").notNull(),
+    subject: text("subject").notNull(),
+    body: text("body").notNull(),
+    // Changes with every save, so a stale tab cannot save old wording.
+    revision: uuid("revision").defaultRandom().notNull(),
+    sentences: jsonb("sentences").$type<DraftSentence[]>().default([]).notNull(),
+    removed: jsonb("removed").$type<RemovedSentence[]>().default([]).notNull(),
+    campaignId: uuid("campaign_id").references(() => campaigns.id, { onDelete: "set null" }),
+    ...timestamps,
+  },
+  (table) => [
+    uniqueIndex("outreach_drafts_research_contact_unique").on(table.researchId, table.contactId),
+    index("outreach_drafts_contact_idx").on(table.contactId),
   ],
 );
 

@@ -11,6 +11,8 @@ export const queues = {
   "outreach.sync": { payload: z.object({}).strict(), options: { retryLimit: 0, expireInSeconds: 240 } },
   // One approved employer form. No retry, for the same reason as sending.
   "application.submit": { payload: z.object({ applicationId: z.uuid() }).strict(), options: { retryLimit: 0, expireInSeconds: 300 } },
+  // Reads a company's public pages. A failure is shown to the person, who may retry.
+  "research.company": { payload: z.object({ researchId: z.uuid() }).strict(), options: { retryLimit: 0, expireInSeconds: 300 } },
   "jobs.ingest": { payload: z.object({}).strict(), options: { retryLimit: 3, retryBackoff: true, expireInSeconds: 900 } },
   // Deletes contacts and other personal data past their retention date.
   "privacy.purge": { payload: z.object({}).strict(), options: { retryLimit: 3, retryBackoff: true, expireInSeconds: 300 } },

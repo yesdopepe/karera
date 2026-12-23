@@ -1,0 +1,79 @@
+import { z } from "zod";
+
+import type { Llm } from "../llm/client";
+import { checkText, type CheckedText, type Evidence } from "./claim-check";
+import { normalizeText } from "./text";
+
+export const draftOptions = z.object({
+  language: z.enum(["en", "tr"]),
+  tone: z.enum(["direct", "warm", "formal"]),
+  length: z.enum(["short", "medium"]),
+}).strict();
+export type DraftOptions = z.infer<typeof draftOptions>;
+
+const written = z.object({ subject: z.string(), paragraphs: z.array(z.string()) });
+const tones = {
+  direct: "plain and direct", warm: "warm and personal, without flattery", formal: "polite and formal",
+} as const;
+const lengths = { short: "50 to 80 words in 2 paragraphs", medium: "100 to 140 words in 3 paragraphs" } as const;
+
+const instructions = "You write the middle of a first email from a job seeker to a company. Write like a thoughtful person, in the requested language, tone and length. "
+  + "The reader should see at once why this person writes to this company. Use one or two of the most specific company facts and connect them to what the job seeker has done. "
+  + "Facts about the company may only come from company, facts about the job seeker only from candidate. Keep each fact as modest as its source: do not add, combine, "
+  + "generalise or estimate anything, and do not say when something happened, what it taught them, or how they came across the company. Do not draw conclusions about the company from a fact ('which shows that you ...'). If candidate is empty, do not describe the job seeker's background at all. "
+  + "Say which role they are interested in when one is given, but do not claim the company is hiring for it unless a company fact says so. "
+  + "End with one easy question or request. Put each fact in its own short sentence. "
+  + "Do not write a greeting, a sign-off, a signature, placeholders, links, exclamation marks, or phrases such as 'I hope this finds you well', 'I was impressed' or 'passionate'. "
+  + "subject: at most 9 words, specific, without a colon.";
+
+/** Written by the app, not the model, so the person's name is never sent to it. */
+export function letterFrame(input: { language: "en" | "tr"; contactName: string | null; company: string; sender: string }) {
+  const { language, contactName, company, sender } = input;
+  return language === "tr"
+    ? { greeting: contactName ? `Merhaba ${contactName},` : `Merhaba ${company} ekibi,`, closing: "Saygılarımla,", signature: sender }
+    : { greeting: contactName ? `Hello ${contactName},` : `Hello ${company} team,`, closing: "Best regards,", signature: sender };
+}
+
+export type DraftContext = {
+  company: string; roleTitle: string | null; language: "en" | "tr"; evidence: Evidence[];
+  contactName: string | null; sender: string;
+};
+
+export function checkDraft(llm: Llm, context: DraftContext, text: { subject: string; body: string }): Promise<CheckedText> {
+  const frame = letterFrame(context);
+  return checkText(llm, {
+    ...text, language: context.language, evidence: context.evidence,
+    known: [context.company, context.roleTitle ?? "", context.contactName ?? "", context.sender],
+    fixedLines: [frame.greeting, frame.closing, frame.signature],
+  });
+}
+
+export class DraftError extends Error {
+  constructor(readonly code: "nothing_supported" | "no_evidence") {
+    super("Draft failed: " + code);
+    this.name = "DraftError";
+  }
+}
+
+export async function writeDraft(llm: Llm, context: DraftContext, options: DraftOptions): Promise<CheckedText> {
+  const company = context.evidence.filter((item) => item.kind === "company").map(({ text }) => text);
+  if (!company.length) throw new DraftError("no_evidence");
+  const frame = letterFrame(context);
+  const letter = await llm.json({
+    instructions, schema: written, schemaName: "outreach_email", maxTokens: 2_000, temperature: 0.4,
+    data: {
+      language: options.language === "tr" ? "Turkish" : "English", tone: tones[options.tone], length: lengths[options.length],
+      company_name: context.company, role: context.roleTitle, company,
+      candidate: context.evidence.filter((item) => item.kind === "candidate").map(({ text }) => text),
+    },
+  });
+  const paragraphs = letter.paragraphs.map(normalizeText).filter(Boolean).slice(0, 6);
+  const checked = await checkDraft(llm, context, {
+    subject: letter.subject.slice(0, 160),
+    body: [frame.greeting, ...paragraphs, frame.closing + "\n" + frame.signature].join("\n\n"),
+  });
+  // A letter that says nothing specific about the company is not worth sending.
+  if (!checked.sentences.some(({ evidenceChunkIds }) => evidenceChunkIds.length)) throw new DraftError("nothing_supported");
+  const fallback = options.language === "tr" ? "ile iletişim" : "Getting in touch with ";
+  return { ...checked, subject: checked.subject || (options.language === "tr" ? `${context.company} ${fallback}` : fallback + context.company) };
+}

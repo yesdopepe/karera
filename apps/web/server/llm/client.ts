@@ -63,7 +63,9 @@ export function createLlm(options: {
               { role: "system", content: instructions + guard },
               { role: "user", content: JSON.stringify(data) },
             ],
-            reasoning: { enabled: false },
+            // "enabled: false" alone is ignored by the default model, which then
+            // spends the whole token limit on reasoning and returns no content.
+            reasoning: { enabled: false }, reasoning_effort: "none",
             response_format: {
               type: "json_schema",
               json_schema: { name: schemaName, strict: true, schema: z.toJSONSchema(schema, { io: "input" }) },
