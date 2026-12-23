@@ -1,0 +1,129 @@
+import { randomUUID } from "node:crypto";
+import { eq, inArray, sql } from "drizzle-orm";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+
+import { seedDraft, seedUser } from "../campaigns/test-fixtures/seed";
+import { hashPayload } from "../security/payload-hash";
+
+const enabled = process.env.KARERA_DISPOSABLE_TEST_DB === "1";
+const day = 86_400_000;
+const ago = (days: number) => new Date(Date.now() - days * day);
+
+describe.skipIf(!enabled)("deleting data past its date on PostgreSQL", () => {
+  let db: typeof import("../db/client")["db"];
+  let pool: typeof import("../db/client")["pool"];
+  let schema: typeof import("../db/schema");
+  let purge: typeof import("./purge");
+  let userId: string;
+  const people: string[] = [];
+
+  beforeAll(async () => {
+    vi.stubEnv("DATABASE_MAX_CONNECTIONS", "4");
+    ({ db, pool } = await import("../db/client"));
+    schema = await import("../db/schema");
+    purge = await import("./purge");
+  });
+  afterEach(async () => {
+    const { eraseUser } = await import("./erase");
+    for (const id of people.splice(0)) await eraseUser(db, id);
+  });
+  afterAll(async () => {
+    await pool.end();
+    vi.unstubAllEnvs();
+  });
+
+  async function campaign(count: number) {
+    ({ userId } = await seedUser(db));
+    people.push(userId);
+    const emails = Array.from({ length: count }, (_, index) => ({ email: `p${index}-${randomUUID().slice(0, 8)}@example.com` }));
+    const seeded = await seedDraft(db, userId, emails);
+    await db.update(schema.contacts).set({ expiresAt: ago(1) }).where(inArray(schema.contacts.id, seeded.contactIds));
+    return { ...seeded, emails: emails.map(({ email }) => email) };
+  }
+  async function approve(campaignId: string, status: "active" | "completed", expiresAt: Date) {
+    const [workflow] = await db.insert(schema.workflows).values({ userId, type: "outreach", status: "running" }).returning();
+    const rows = await db.select().from(schema.messages).where(eq(schema.messages.campaignId, campaignId));
+    const payload = { recipients: rows.map(({ recipient }) => recipient) };
+    const [approval] = await db.insert(schema.approvals).values({
+      workflowId: workflow!.id, userId, actionType: "outreach.campaign.v1", status: "approved", payload, payloadHash: hashPayload(payload), expiresAt,
+    }).returning();
+    await db.update(schema.campaigns).set({ status, approvalId: approval!.id, workflowId: workflow!.id }).where(eq(schema.campaigns.id, campaignId));
+    return approval!.id;
+  }
+  const contact = async (id: string) => (await db.select().from(schema.contacts).where(eq(schema.contacts.id, id)))[0];
+  const everything = async () => JSON.stringify((await db.execute(sql`
+    select (select json_agg(c) from contacts c where user_id = ${userId}) as contacts, (select json_agg(a) from approvals a where user_id = ${userId}) as approvals,
+      (select json_agg(m) from messages m join campaigns c on c.id = m.campaign_id where c.user_id = ${userId}) as messages`)).rows);
+
+  it("deletes a contact that was never written to, with its checks and unsent draft", async () => {
+    const { contactIds: [expired, kept], emails } = await campaign(2);
+    await db.update(schema.contacts).set({ expiresAt: new Date(Date.now() + day) }).where(eq(schema.contacts.id, kept!));
+    await purge.purgeExpiredData(db);
+    expect(await contact(expired!)).toBeUndefined();
+    expect(await db.select().from(schema.contactVerifications).where(eq(schema.contactVerifications.contactId, expired!))).toEqual([]);
+    expect(await everything()).not.toContain(emails[0]);
+    expect((await contact(kept!))?.email).toBe(emails[1]);
+  });
+
+  it("keeps that an email was sent but forgets who received it, everywhere", async () => {
+    const { campaignId, contactIds: [id], emails: [email] } = await campaign(1);
+    await db.update(schema.messages).set({ status: "sent", claimedAt: ago(91), sentAt: ago(91) }).where(eq(schema.messages.campaignId, campaignId));
+    await approve(campaignId, "completed", ago(30));
+    await purge.purgeExpiredData(db);
+    await purge.purgeExpiredData(db);
+    expect(await contact(id!)).toMatchObject({ name: "Removed contact", email: null, title: null, sourceUrl: null });
+    const [message] = await db.select().from(schema.messages).where(eq(schema.messages.campaignId, campaignId));
+    expect(message).toMatchObject({ status: "sent", recipient: "removed" });
+    const left = await everything();
+    expect(left).not.toContain(email);
+    expect(left).not.toContain("Deniz");
+  });
+
+  it("does not touch a running campaign until its approval has run out", async () => {
+    const { campaignId, contactIds, emails } = await campaign(2);
+    // One person already has the email; the other is still waiting.
+    await db.update(schema.messages).set({ status: "queued" }).where(eq(schema.messages.campaignId, campaignId));
+    await db.update(schema.messages).set({ status: "sent", claimedAt: ago(1), sentAt: ago(1) }).where(eq(schema.messages.contactId, contactIds[0]!));
+    const approvalId = await approve(campaignId, "active", new Date(Date.now() + day));
+    await purge.purgeExpiredData(db);
+    expect((await contact(contactIds[0]!))?.email).toBe(emails[0]);
+    expect((await contact(contactIds[1]!))?.email).toBe(emails[1]);
+    const [approval] = await db.select().from(schema.approvals).where(eq(schema.approvals.id, approvalId));
+    expect(hashPayload(approval!.payload)).toBe(approval!.payloadHash);
+
+    await db.update(schema.approvals).set({ expiresAt: ago(1) }).where(eq(schema.approvals.id, approvalId));
+    await purge.purgeExpiredData(db);
+    expect(await contact(contactIds[1]!)).toBeUndefined();
+    const left = await everything();
+    for (const email of emails) expect(left).not.toContain(email);
+  });
+
+  it("clears old history, closed approvals, counters and sessions, and keeps the current ones", async () => {
+    ({ userId } = await seedUser(db));
+    people.push(userId);
+    const [workflow] = await db.insert(schema.workflows).values({ userId, type: "application" }).returning();
+    const event = (days: number) => ({ userId, eventType: "research.started", outcome: "success", createdAt: ago(days) });
+    await db.insert(schema.auditEvents).values([event(366), event(364)]);
+    const approval = (status: "pending" | "rejected", expiresAt: Date, updatedAt: Date) =>
+      ({ workflowId: workflow!.id, userId, actionType: "test", status, payload: {}, payloadHash: "0", expiresAt, updatedAt });
+    const [stale, live, old, recent] = await db.insert(schema.approvals).values([
+      approval("pending", ago(1), ago(40)), approval("pending", new Date(Date.now() + day), ago(40)),
+      approval("rejected", ago(1), ago(31)), approval("rejected", ago(1), ago(1)),
+    ]).returning({ id: schema.approvals.id });
+    const key = "test:" + randomUUID();
+    await db.insert(schema.rateLimit).values([
+      { id: randomUUID(), key: key + ":old", count: 1, lastRequest: ago(3).getTime() }, { id: randomUUID(), key: key + ":new", count: 1, lastRequest: ago(1).getTime() },
+    ]);
+    const session = (expiresAt: Date) => ({ id: randomUUID(), token: randomUUID(), userId, expiresAt });
+    await db.insert(schema.session).values([session(ago(1)), session(new Date(Date.now() + day))]);
+
+    await purge.purgeExpiredData(db);
+
+    expect(await db.select().from(schema.auditEvents).where(eq(schema.auditEvents.userId, userId))).toHaveLength(1);
+    const approvals = await db.select().from(schema.approvals).where(eq(schema.approvals.userId, userId));
+    expect(new Map(approvals.map(({ id, status }) => [id, status]))).toEqual(new Map([[stale!.id, "expired"], [live!.id, "pending"], [recent!.id, "rejected"]]));
+    expect(approvals.some(({ id }) => id === old!.id)).toBe(false);
+    expect((await db.select().from(schema.rateLimit).where(sql`${schema.rateLimit.key} like ${key + "%"}`)).map((row) => row.key)).toEqual([key + ":new"]);
+    expect(await db.select().from(schema.session).where(eq(schema.session.userId, userId))).toHaveLength(1);
+  });
+});

@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
+import { campaignsOutput, restMeta } from "../../api/rest";
 import { approveInput, campaignIdInput, campaignSettingsInput, draftEmailInput } from "../../campaigns/contract";
 import { CampaignError, combineDrafts, removeRecipient, updateDraftEmail, updateSettings, type Actor } from "../../campaigns/drafts";
 import { approveCampaign, blockRecipient, cancelCampaign, pauseByUser, resolveUnknown, resumeCampaign } from "../../campaigns/lifecycle";
@@ -31,7 +32,9 @@ async function current(ctx: SignedIn, campaignId: string) {
 const emailInput = campaignIdInput.extend({ messageId: z.uuid() }).strict();
 
 export const campaignRouter = router({
-  list: protectedProcedure.query(({ ctx }) => listCampaigns(ctx.db, ctx.session.user.id)),
+  list: protectedProcedure
+    .meta(restMeta("GET", "/campaigns", "Emails", "List campaigns", "Up to 100 campaigns with their email counts, most recently changed first."))
+    .output(campaignsOutput).query(({ ctx }) => listCampaigns(ctx.db, ctx.session.user.id)),
 
   get: protectedProcedure.input(campaignIdInput).query(({ ctx, input }) => current(ctx, input.campaignId)),
 
