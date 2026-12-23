@@ -14,6 +14,7 @@ const cvProfilePath = "/account/application-preview/profile/cv";
 function refreshCvViews() {
   revalidatePath(cvProfilePath);
   revalidatePath("/account/assistant");
+  revalidatePath("/account/settings/profile");
   revalidatePath("/account/application-preview/lever/[board]/[jobId]", "page");
   revalidatePath("/account/application-preview/greenhouse/[jobId]", "page");
 }

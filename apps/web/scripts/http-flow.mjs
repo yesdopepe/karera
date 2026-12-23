@@ -97,6 +97,7 @@ async function stopServer(app) {
 let app = startServer();
 const emails = [];
 const userIds = [];
+const failures = [];
 
 async function request(path, { method = "GET", body, cookie, timeout = 10_000 } = {}) {
   const response = await fetch(origin + path, {
@@ -808,15 +809,19 @@ try {
   }
   console.log("PASS sign-out revokes both synthetic sessions");
 
-} finally {
-  // Shut down the app even if the database has stalled or gone away.
-  try { await stopServer(app); }
-  finally {
-    try {
-      if (userIds.length) await pool.query("delete from audit_events where user_id = any($1::text[])", [userIds]);
-      if (emails.length) await pool.query('delete from "user" where email = any($1::text[])', [emails]);
-    } finally {
-      if (!(await settlesWithin(pool.end(), 5_000))) throw new Error("The HTTP fixture pool did not drain.");
-    }
-  }
+} catch (error) {
+  failures.push(error);
 }
+
+// Shut down the app even if the database has stalled or gone away. A clean-up
+// problem is reported next to the original failure, never instead of it.
+for (const step of [
+  () => stopServer(app),
+  () => userIds.length && pool.query("delete from audit_events where user_id = any($1::text[])", [userIds]),
+  () => emails.length && pool.query('delete from "user" where email = any($1::text[])', [emails]),
+  async () => { if (!(await settlesWithin(pool.end(), 5_000))) throw new Error("The HTTP fixture pool did not drain."); },
+]) {
+  try { await step(); } catch (error) { failures.push(error); }
+}
+if (failures.length === 1) throw failures[0];
+if (failures.length) throw new AggregateError(failures, "The HTTP flow and its clean-up failed.");

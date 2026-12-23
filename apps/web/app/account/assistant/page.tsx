@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { AccountTools } from "../account-tools";
 import { ApplicationProfileWorkspace } from "../application-preview/profile/workspace";
 import { GreenhouseReview } from "../application-preview/greenhouse/review";
 import { LeverReview } from "../application-preview/lever/review";
@@ -25,13 +24,6 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
   if (!session) redirect("/sign-in");
 
   const review = params.review;
-  if (review === "account") {
-    return (
-      <section id="career-review" className={styles.accountPane} tabIndex={-1} aria-labelledby="account-heading">
-        <AccountTools email={session.user.email} embedded />
-      </section>
-    );
-  }
   const selection = selectedApplication(params);
   const application = review === "application";
   const applicationReview = selection?.provider === "Greenhouse"
@@ -54,7 +46,7 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
   const pane = review === "leads" ? <LeadSearchWorkspace searchParams={params} embedded />
     : review === "outreach" ? <OutreachWorkspace embedded draft={params.draft} researchFirst={params.research === "1"} />
     : review === "profile" ? <ApplicationProfileWorkspace embedded params={params} />
-    : review === "preferences" ? <SearchOnboarding existing={await getSearchPreferences(session.user.id)} embedded />
+    : review === "preferences" ? <SearchOnboarding existing={await getSearchPreferences(session.user.id)} />
     : applicationReview ? applicationReview
     : application && params.job === undefined && params.board === undefined
       ? <div className={styles.reviewIntro}>

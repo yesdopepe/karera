@@ -1,38 +1,49 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
+import { Button, Notice, TextField } from "@/app/ui";
 import { signIn, signUp } from "@/lib/auth-client";
 
-import styles from "../auth-screen.module.css";
 import entry from "./entry.module.css";
 
-type Mode = "sign-in" | "sign-up";
+export type AuthMode = "sign-in" | "sign-up";
 
-export function AuthForm() {
-  const [mode, setMode] = useState<Mode>("sign-in");
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
-  const busy = useRef(false);
+const afterSignIn = "/account/assistant";
+const afterSignUp = "/account/onboarding";
+const copy = {
+  "sign-in": {
+    title: "Sign in to Karera", lead: "Pick up your job search where you left it.",
+    action: "Sign in", pending: "Signing in…", switchText: "New to Karera?", switchLink: "Create an account", switchHref: "/sign-up",
+    failed: "That email and password do not match an account. Check both and try again.",
+  },
+  "sign-up": {
+    title: "Create your account", lead: "Next you can add your CV and say what you are looking for.",
+    action: "Create account", pending: "Creating account…", switchText: "Already have an account?", switchLink: "Sign in", switchHref: "/sign-in",
+    failed: "Karera could not create this account. If you already have one, sign in instead.",
+  },
+} as const;
+
+export function AuthForm({ mode, googleEnabled, googleFailed = false }: { mode: AuthMode; googleEnabled: boolean; googleFailed?: boolean }) {
+  const text = copy[mode];
   const signingUp = mode === "sign-up";
-  const actionLabel = signingUp ? "Create account" : "Sign in";
-  const pendingLabel = signingUp ? "Creating account…" : "Signing in…";
+  const [pending, setPending] = useState<"email" | "google" | null>(null);
+  const [error, setError] = useState(googleFailed ? "Google sign-in did not finish. Try again, or use your email." : "");
   const formElement = useRef<HTMLFormElement>(null);
-  const errorMessage = useRef<HTMLParagraphElement>(null);
+  const errorMessage = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (pending || !error) return;
     const active = document.activeElement;
     // Focus the error after a failed attempt without reclaiming focus from
     // someone who moved to another control while the request was pending.
-    if (active === document.body || formElement.current?.contains(active)) {
-      errorMessage.current?.focus();
-    }
+    if (active === document.body || formElement.current?.contains(active)) errorMessage.current?.focus();
   }, [error, pending]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy.current) return;
+    if (pending) return;
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email") ?? "").trim();
     const password = String(form.get("password") ?? "");
@@ -41,83 +52,53 @@ export function AuthForm() {
       setError("Enter your name to create an account.");
       return;
     }
-
-    busy.current = true;
-    setPending(true);
+    setPending("email");
     setError("");
-    let navigating = false;
     try {
-      const result = signingUp
-        ? await signUp.email({ name, email, password })
-        : await signIn.email({ email, password });
-      if (result.error) {
-        if (result.error.status === 429) {
-          setError("Too many attempts. Wait a minute and try again.");
-          return;
-        }
-        setError(signingUp
-          ? "Could not create an account. Check your email and password, or try signing in."
-          : "Could not sign in. Check your email and password, then try again.");
+      const result = signingUp ? await signUp.email({ name, email, password }) : await signIn.email({ email, password });
+      if (!result.error) {
+        // Load from the server with the new session. Stay pending until then.
+        window.location.replace(signingUp ? afterSignUp : afterSignIn);
         return;
       }
-
-      // Re-read from the server with the new cookie, not a prefetched route.
-      window.location.replace("/account/assistant");
-      navigating = true;
+      setError(result.error.status === 429 ? "Too many attempts. Wait a minute and try again." : text.failed);
     } catch {
       setError("Could not reach Karera. Check your connection and try again.");
-    } finally {
-      if (!navigating) {
-        busy.current = false;
-        setPending(false);
-      }
     }
+    setPending(null);
   }
 
-  return (
-    <div className={entry.entry}>
-      <h1 id="karera-sign-in-heading">{signingUp ? "Create an account" : "Sign in to Karera"}</h1>
-      <p className={entry.lead}>{signingUp ? "Create an account with your email to start using Karera." : "Use your email and password to open your career workspace."}</p>
-      <noscript><p className={styles.error}>Enable JavaScript to use email and password sign-in.</p></noscript>
-      <form ref={formElement} className={entry.form} method="post" onSubmit={submit} aria-busy={pending}>
-        {error && <p ref={errorMessage} className={`${styles.error} ${entry.status}`} role="alert" tabIndex={-1}>{error}</p>}
-        <fieldset disabled={pending} className={styles.fields}>
-          {signingUp && (
-            <label>
-              Name
-              <input name="name" autoComplete="name" maxLength={100} required />
-            </label>
-          )}
-          <label>
-            Email address
-            <input name="email" type="email" autoComplete="username" maxLength={254} required />
-          </label>
-          <label>
-            Password
-            <input
-              key={mode}
-              name="password"
-              type="password"
-              autoComplete={signingUp ? "new-password" : "current-password"}
-              minLength={signingUp ? 12 : undefined}
-              maxLength={128}
-              aria-describedby={signingUp ? "karera-password-hint" : undefined}
-              required
-            />
-          </label>
-          {signingUp && <p className={styles.hint} id="karera-password-hint">Use at least 12 characters.</p>}
-          <button type="submit" className={styles.primary}>
-            {pending ? pendingLabel : actionLabel}
-          </button>
-        </fieldset>
-      </form>
-      <p className={entry.switch}>
-        {signingUp ? "Already have an account?" : "New to Karera?"}{" "}
-        <button type="button" className={styles.linkButton} disabled={pending} onClick={() => {
-          setMode(signingUp ? "sign-in" : "sign-up");
-          setError("");
-        }}>{signingUp ? "Sign in instead" : "Create an account"}</button>
-      </p>
-    </div>
-  );
+  async function startGoogle() {
+    setPending("google");
+    setError("");
+    try {
+      const result = await signIn.social({
+        provider: "google", callbackURL: afterSignIn, newUserCallbackURL: afterSignUp, errorCallbackURL: `/${mode}`,
+      });
+      if (!result.error) return;
+    } catch { /* Shown below. */ }
+    setError("Could not open Google sign-in. Try again, or use your email.");
+    setPending(null);
+  }
+
+  return <div className={entry.entry}>
+    <h1>{text.title}</h1>
+    <p className={entry.lead}>{text.lead}</p>
+    <noscript><Notice tone="warning">Turn on JavaScript to sign in to Karera.</Notice></noscript>
+    {error && <div ref={errorMessage} className={entry.status} tabIndex={-1}><Notice tone="danger" live>{error}</Notice></div>}
+    {googleEnabled && <>
+      <Button className={entry.google} pending={pending === "google"} pendingLabel="Opening Google…" disabled={pending === "email"}
+        onClick={() => void startGoogle()}>Continue with Google</Button>
+      <p className={entry.or}>or use your email</p>
+    </>}
+    <form ref={formElement} className={entry.form} method="post" onSubmit={(event) => void submit(event)} aria-busy={pending === "email"}>
+      {signingUp && <TextField label="Name" name="name" autoComplete="name" maxLength={100} required />}
+      <TextField label="Email address" name="email" type="email" autoComplete={signingUp ? "email" : "username"} maxLength={254} required />
+      <TextField label="Password" name="password" type="password" autoComplete={signingUp ? "new-password" : "current-password"}
+        hint={signingUp ? "At least 12 characters. A few random words work well." : undefined}
+        minLength={signingUp ? 12 : undefined} maxLength={128} required />
+      <Button type="submit" variant="primary" pending={pending === "email"} pendingLabel={text.pending} disabled={pending === "google"}>{text.action}</Button>
+    </form>
+    <p className={entry.switch}>{text.switchText} <Link href={text.switchHref}>{text.switchLink}</Link></p>
+  </div>;
 }

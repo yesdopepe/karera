@@ -50,7 +50,12 @@ export function CvAiExtractionReview({ disabled, current, onSelect, initialSourc
   const proposal = onRankingProposal && showResult && !pending && state.status === "ready" ? ranking.rankingProposal : undefined;
   useEffect(() => { onRankingProposal?.(proposal); }, [onRankingProposal, proposal]);
   useEffect(() => () => { readVersion.current++; }, []);
-  useEffect(() => { if (state.status !== "idle") setConsent(false); }, [state]);
+  // Each run needs its own consent, so clear it once a result arrives.
+  const [answered, setAnswered] = useState(state);
+  if (answered !== state) {
+    setAnswered(state);
+    setConsent(false);
+  }
 
   function editExcerpt(text: string) {
     setExcerpt(text);

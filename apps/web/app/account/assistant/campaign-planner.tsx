@@ -39,9 +39,8 @@ export function CampaignPlanner({ requestKey = 0 }: { requestKey?: number }) {
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [saveConflict, setSaveConflict] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [listError, setListError] = useState(false);
   const [listKey, refreshList] = useState(0);
+  const [listResult, setListResult] = useState<{ key: number; failed: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [linkedAttempt, retryLinked] = useState(0);
   const [linkedResult, setLinkedResult] = useState<{ key: string; state: "ready" | "unavailable" | "missing" } | null>(null);
@@ -52,6 +51,8 @@ export function CampaignPlanner({ requestKey = 0 }: { requestKey?: number }) {
   const focusName = useRef<HTMLInputElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
 
+  const loading = open && listResult?.key !== listKey;
+  const listError = listResult?.key === listKey && listResult.failed;
   const dirty = Object.entries(current ? fieldsFrom(current) : blank).some(([key, value]) => fields[key as keyof Fields] !== value);
 
   const linkedKey = linkedPlan ? linkedPlan + ":" + linkedAttempt : null;
@@ -61,7 +62,11 @@ export function CampaignPlanner({ requestKey = 0 }: { requestKey?: number }) {
   const exactVisible = routePlan.kind === "none" || deferLink ||
     (routePlan.kind === "plan" && current?.id === linkedPlan && (activeLink === "ready" || dirty));
 
-  useEffect(() => { setLinkedResult(null); }, [linkedKey]);
+  const [resultFor, setResultFor] = useState(linkedKey);
+  if (resultFor !== linkedKey) {
+    setResultFor(linkedKey);
+    setLinkedResult(null);
+  }
 
   useEffect(() => {
     if (!linkedPlan || !linkedKey || activeLink || dirty || busy) return;
@@ -98,8 +103,10 @@ export function CampaignPlanner({ requestKey = 0 }: { requestKey?: number }) {
 
   useEffect(() => {
     if (!isCampaignRoute) return;
-    setOpen(true);
-    const frame = requestAnimationFrame(() => panel.current?.focus());
+    const frame = requestAnimationFrame(() => {
+      setOpen(true);
+      panel.current?.focus();
+    });
     return () => cancelAnimationFrame(frame);
   }, [isCampaignRoute]);
 
@@ -112,16 +119,15 @@ export function CampaignPlanner({ requestKey = 0 }: { requestKey?: number }) {
   useEffect(() => {
     if (!open) return;
     const controller = new AbortController();
-    setLoading(true);
-    setListError(false);
     fetch(endpoint, { cache: "no-store", credentials: "same-origin", signal: controller.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error();
         const value = await response.json() as { drafts: CampaignPlan[] };
-        if (!controller.signal.aborted) setDrafts(value.drafts);
+        if (controller.signal.aborted) return;
+        setDrafts(value.drafts);
+        setListResult({ key: listKey, failed: false });
       })
-      .catch(() => { if (!controller.signal.aborted) setListError(true); })
-      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+      .catch(() => { if (!controller.signal.aborted) setListResult({ key: listKey, failed: true }); });
     return () => controller.abort();
   }, [open, listKey]);
 

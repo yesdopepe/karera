@@ -11,9 +11,8 @@ export function ApplicationReviewFrame({ titleId, navigationLabel, workspace = f
   workspace?: boolean;
   children: ReactNode;
 }) {
-  const Container = workspace ? "section" : "main";
   return (
-    <Container className={workspace ? styles.embedded : styles.page} aria-labelledby={titleId}>
+    <section className={workspace ? styles.embedded : styles.page} aria-labelledby={titleId}>
       <div className={workspace ? styles.embeddedFrame : styles.frame}>
         {!workspace && (
           <nav className={styles.nav} aria-label={navigationLabel}>
@@ -23,7 +22,7 @@ export function ApplicationReviewFrame({ titleId, navigationLabel, workspace = f
         )}
         {children}
       </div>
-    </Container>
+    </section>
   );
 }
 
