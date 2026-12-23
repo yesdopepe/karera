@@ -6,9 +6,10 @@ import { getAuthRuntimeConfig } from "../auth/config";
 import { audit, lockUserCampaigns, pauseActiveCampaigns } from "../campaigns/state";
 import type { Database } from "../db/client";
 import { account, gmailConnections } from "../db/schema";
-import { createGmailMailbox, gmailScopes, readGmailProfile, type HttpFetch } from "./gmail";
+import { createGmailMailbox, readGmailProfile, type HttpFetch } from "./gmail";
 import { refreshGoogleToken, revokeGoogleToken } from "./google-oauth";
 import { MailUnavailableError, type Mailbox, type MailProvider } from "./provider";
+import { gmailScopes } from "./rules";
 
 const refreshEarlyMs = 2 * 60_000;
 type Account = typeof account.$inferSelect;
