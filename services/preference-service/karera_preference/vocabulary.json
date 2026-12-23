@@ -1,0 +1,51 @@
+{
+  "version": "karera-vocabulary/v2",
+  "dimensions": {
+    "work_mode": {
+      "label": "Work mode",
+      "values": { "remote": "Remote", "hybrid": "Hybrid", "on_site": "On site" }
+    },
+    "task_family": {
+      "label": "Type of work",
+      "values": {
+        "data_engineering": "Data engineering",
+        "applied_ml": "Machine learning and data science",
+        "backend": "Backend and general software",
+        "frontend": "Frontend",
+        "mobile": "Mobile",
+        "infrastructure": "Infrastructure and reliability",
+        "security": "Security",
+        "analytics": "Data analysis",
+        "research": "Research",
+        "product": "Product and project management",
+        "design": "Design",
+        "solutions": "Solutions and technical support",
+        "business": "Business, sales and operations"
+      }
+    },
+    "seniority": {
+      "label": "Level",
+      "values": { "intern": "Internship", "entry": "Entry level", "mid": "Mid level", "senior": "Senior", "lead": "Lead or manager" }
+    },
+    "location_market": {
+      "label": "Job market",
+      "values": {
+        "turkiye": "Türkiye",
+        "europe": "Europe",
+        "north_america": "North America",
+        "asia_pacific": "Asia Pacific",
+        "other_region": "Other regions",
+        "global_remote": "Remote from anywhere"
+      }
+    },
+    "company_type": {
+      "label": "Type of organisation",
+      "values": {
+        "startup": "Startup",
+        "scaleup": "Growing company",
+        "enterprise": "Large company",
+        "public_research": "University or public research"
+      }
+    }
+  }
+}
