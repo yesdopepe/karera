@@ -1,15 +1,10 @@
-import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-import { LeverReview } from "../../review";
+import { postingFromPreviewLink, startApplicationHref } from "../../../../applications/start-link";
 
-export const dynamic = "force-dynamic";
-export const runtime = "nodejs";
-export const metadata: Metadata = {
-  title: "Review Lever application questions | Karera",
-  robots: { index: false, follow: false },
-};
-
-export default async function LeverReviewPage({ params }: { params: Promise<{ board: string; jobId: string }> }) {
+/** Applications moved. Keeps older links working. */
+export default async function LeverPreviewPage({ params }: { params: Promise<{ board: string; jobId: string }> }) {
   const { board, jobId } = await params;
-  return <LeverReview board={board} jobId={jobId} />;
+  const posting = postingFromPreviewLink(`/account/application-preview/lever/${board}/${jobId}`);
+  redirect(posting ? startApplicationHref(posting) : "/account/applications");
 }

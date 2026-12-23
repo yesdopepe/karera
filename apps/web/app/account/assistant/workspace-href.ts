@@ -1,7 +1,7 @@
-import { isLeverBoard, isLeverPostingId } from "../../../server/leads/lever-boards";
+import { postingFromPreviewLink, startApplicationHref } from "../applications/start-link";
 
 export type WorkspaceParams = Record<string, string | string[] | undefined>;
-export type WorkspaceView = "application" | "leads" | "profile" | "preferences";
+export type WorkspaceView = "leads" | "profile" | "preferences";
 
 const greenhouseJob = /^[1-9][0-9]{0,17}$/;
 
@@ -31,17 +31,9 @@ export function leadWorkspaceHref(params: WorkspaceParams) {
   return workspaceHref("leads", leadSearchFields(params));
 }
 
-export function assistantWorkspaceHref(href: string, { inlineApplication = false } = {}) {
-  const greenhouse = /^\/account\/application-preview\/greenhouse\/([1-9][0-9]{0,17})$/.exec(href);
-  if (greenhouse?.[0] === href) {
-    if (inlineApplication) return `/account/assistant?review=application&job=${greenhouse[1]}&inline=1`;
-    return workspaceHref("application", { job: greenhouse[1] });
-  }
-  const lever = /^\/account\/application-preview\/lever\/([^/]+)\/([^/]+)$/.exec(href);
-  if (lever?.[0] === href && isLeverBoard(lever[1]) && isLeverPostingId(lever[2])) {
-    if (inlineApplication) return `/account/assistant?review=application&board=${lever[1]}&job=${lever[2]}&inline=1`;
-    return workspaceHref("application", { board: lever[1], job: lever[2] });
-  }
+export function assistantWorkspaceHref(href: string) {
+  const posting = postingFromPreviewLink(href);
+  if (posting) return startApplicationHref(posting);
   if (href.startsWith("/account/leads?")) {
     const input = new URLSearchParams(href.slice("/account/leads?".length));
     return leadWorkspaceHref(Object.fromEntries(["search", "keyword", "location"].map((key) => {
@@ -51,7 +43,7 @@ export function assistantWorkspaceHref(href: string, { inlineApplication = false
   }
   switch (href) {
     case "/account/leads": return workspaceHref("leads");
-    case "/account/application-preview": return workspaceHref("application");
+    case "/account/application-preview": return "/account/applications";
     case "/account/application-preview/profile": return workspaceHref("profile");
     default: return href;
   }

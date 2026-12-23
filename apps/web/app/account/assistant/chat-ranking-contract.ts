@@ -93,7 +93,7 @@ function readJob(value: unknown): Job | null {
   unknowns.add(unknownLabels.eligibility);
   return {
     key, provider, title: value.title, company: value.company, location: value.location, reasons,
-    sourceUrl: source.href, reviewHref: assistantWorkspaceHref(review, { inlineApplication: true }), unknowns: [...unknowns],
+    sourceUrl: source.href, reviewHref: assistantWorkspaceHref(review), unknowns: [...unknowns],
     ...(rankApplicationEvidence(value.applicationEvidence) ? {
       applicationEvidence: { scope: review.slice("/account/application-preview/".length), capability: value.applicationEvidence },
     } : {}),

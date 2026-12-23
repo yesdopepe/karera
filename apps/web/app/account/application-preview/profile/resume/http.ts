@@ -4,7 +4,6 @@ import { checkSavedResume } from "./validation";
 
 type Upload = NonNullable<ReturnType<typeof checkSavedResume>>;
 type Dependencies = {
-  enabled: () => boolean;
   getUserId: (request: Request) => Promise<string | null>;
   trustedOrigins: () => readonly string[];
   read: (owner: string, id: string) => Promise<(SavedResumeMetadata & { bytes: Uint8Array; mimeType: ResumeMime }) | null>;
@@ -56,7 +55,6 @@ async function boundedUpload(req: Request) {
 export function createResumeHandlers(deps: Dependencies) {
   async function handle(request: Request, operation: "read" | "save" | "remove") {
     try {
-      if (!deps.enabled()) return missing();
       const owner = await deps.getUserId(request);
       if (!owner) return err("Sign in to manage your saved CV.", 401);
       const origin = request.headers.get("origin");

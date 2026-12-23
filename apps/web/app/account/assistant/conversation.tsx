@@ -14,8 +14,6 @@ import {
 import type { ProviderName } from "@/server/assistant/openai-intent";
 
 import styles from "./assistant.module.css";
-import { ActiveApplicationCard } from "./active-application-context";
-import { InlineReviewSlot } from "./inline-review";
 import { ApplicationTask } from "./application-task";
 import { PendingReviews } from "./pending-reviews";
 import { isPendingReviewsRequest } from "./conversation-utility-request";
@@ -269,7 +267,6 @@ export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedC
           <p className={styles.conversationLabel} aria-hidden="true">Assistant</p>
           {hasThreadWork && <button type="button" className={styles.subtleButton} disabled={Boolean(pending) || storageBusy} onClick={clear}>Start over</button>}
         </div>
-        <ActiveApplicationCard />
         {canManageSavedCopy && <details className={styles.storage}>
           <summary>Saved chat</summary>
           <div className={styles.storageControls} aria-label="Saved chat controls">
@@ -329,7 +326,7 @@ export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedC
                 {handoff && action && (
                   <div className={matches ? styles.jobResultsHandoff : styles.handoffCard}>
                     {!matches && <span className={styles.handoffEyebrow}>Next step</span>}
-                    <Link className={styles.handoff} href={assistantWorkspaceHref(handoff.href, { inlineApplication: true })} prefetch={false}>
+                    <Link className={styles.handoff} href={assistantWorkspaceHref(handoff.href)} prefetch={false}>
                       {matches ? "View full job results" : action.kind === "search" ? "Open this search in Jobs" : handoff.label} <span aria-hidden="true">→</span>
                     </Link>
                     {!matches && <p>{action.note}</p>}
@@ -396,7 +393,6 @@ export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedC
           </div>
           {canRunTasks && <ApplicationTask className={styles.taskDisclosure} />}
         </div>
-        <InlineReviewSlot onReveal={scrollToLatest} />
         {error && <p className={styles.error} role="alert">{error} {error.includes("expired") && <Link href="/sign-in">Sign in</Link>}</p>}
         {reachedLimit ? (
           <p className={styles.limit}>This chat has reached its message limit. Choose Start over to begin a new one.</p>

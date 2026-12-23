@@ -5,11 +5,12 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "@/server/auth/session";
 import { findPublicLeads } from "@/server/leads/public-leads";
 
+import { startApplicationHref } from "../applications/start-link";
 import { JobResultIdentity } from "../job-results";
 import { getSearchPreferences } from "../onboarding/persistence";
 import { PreferenceResults } from "./preference-results";
 import styles from "./leads.module.css";
-import { applicationPreviewHref, MAX_DISPLAY_JOBS, MAX_SEARCH_LENGTH, leverApplicationPreviewHref, officialBoardHref, parseLeadSearch, shouldPrefillLeadSearch, sourceStatus, workspaceApplicationReviewHref } from "./search-state";
+import { applicationPreviewHref, MAX_DISPLAY_JOBS, MAX_SEARCH_LENGTH, leverApplicationPreviewHref, officialBoardHref, parseLeadSearch, shouldPrefillLeadSearch, sourceStatus } from "./search-state";
 
 export type LeadSearchParams = Record<string, string | string[] | undefined>;
 
@@ -124,18 +125,15 @@ export async function LeadSearchWorkspace({ searchParams, embedded = false }: {
             <PreferenceResults jobs={jobs}>
               {jobs.map((job) => {
                 const href = officialBoardHref(job.url);
-                const reviewHref = embedded
-                  ? workspaceApplicationReviewHref(job, { keyword, location })
-                  : applicationPreviewHref(job) ?? leverApplicationPreviewHref(job);
-                const lever = job.provider === "Lever";
+                const reviewHref = applicationPreviewHref(job) ?? leverApplicationPreviewHref(job);
                 return (
                   <li key={`${job.provider}-${job.company}-${job.id}`} className={styles.job}>
                     <JobResultIdentity title={job.title} company={job.company}
                       location={job.location} provider={job.provider} heading={jobHeading} />
                     <div className={styles.jobActions}>
-                      {reviewHref && <Link href={reviewHref} prefetch={false} className={styles.review}
-                        aria-label={`${lever ? "Review Lever form" : "Prepare application"} for ${job.title} at ${job.company}`}>
-                        {lever ? "Review Lever form" : "Prepare application"}
+                      {reviewHref && href && <Link href={startApplicationHref(href)} prefetch={false} className={styles.review}
+                        aria-label={`Prepare application for ${job.title} at ${job.company}`}>
+                        Prepare application
                       </Link>}
                       {href && <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`Open official posting for ${job.title} at ${job.company} (opens in a new tab)`}>
                         Official posting

@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 
 import { getServerSession } from "@/server/auth/session";
 
-import { reviewFromProfile } from "../../assistant/profile-journey";
 import { workspaceHref, type WorkspaceParams } from "../../assistant/workspace-href";
 import styles from "../greenhouse/greenhouse.module.css";
 import { withdrawApplicationContact } from "./actions";
@@ -12,19 +11,17 @@ import { getApprovedCvFacts } from "./cv/persistence";
 import { WorkFactsReview } from "./cv/work-facts-review";
 import { getApprovedApplicationContact } from "./persistence";
 import { ProfileForm } from "./profile-form";
-import { getSavedResumeMetadata, resumeVaultEnabled } from "./resume/persistence";
+import { getSavedResumeMetadata } from "./resume/persistence";
 import { ResumeSettings } from "./resume/resume-settings";
 
 export async function ApplicationProfileWorkspace({ embedded = false, params = {} }: { embedded?: boolean; params?: WorkspaceParams }) {
   const session = await getServerSession();
   if (!session) redirect("/sign-in");
-  const vaultEnabled = resumeVaultEnabled();
   const [approved, work, resume] = await Promise.all([
     getApprovedApplicationContact(session.user.id),
     embedded ? getApprovedCvFacts(session.user.id) : null,
-    vaultEnabled ? getSavedResumeMetadata(session.user.id).catch(() => "unavailable" as const) : null,
+    getSavedResumeMetadata(session.user.id).catch(() => "unavailable" as const),
   ]);
-  const review = embedded ? reviewFromProfile(params) : null;
 
   const Heading = embedded ? "h2" : "h1";
   const withdraw = withdrawApplicationContact.bind(null, embedded);
@@ -43,22 +40,18 @@ export async function ApplicationProfileWorkspace({ embedded = false, params = {
             : <p>Save application details once and see them suggested when you open a supported application. Karera does not use your sign-in details, fill an employer’s form, or submit anything.</p>}
         </header>
         {approved && <p role="status">Application details are approved for reuse.</p>}
-        {review && <div className={styles.details}>
-          <Link href={review} className={styles.jobLink} prefetch={false}>Reopen {params.board ? `Lever · ${params.board}` : "Greenhouse"} posting #{typeof params.job === "string" && params.board ? params.job.slice(0, 8) + "…" : params.job}</Link>
-          <p>This starts a fresh review using saved facts. Unsaved answers stay in the original tab.</p>
-        </div>}
         {embedded ? <details className={styles.details} open={params.facts === "work"}>
           <summary className={styles.clear} style={{ minHeight: 44 }}>Review work facts from a CV</summary>
           <WorkFactsReview approved={work} embedded />
         </details> : <p><Link href="/account/application-preview/profile/cv" prefetch={false}>Review work facts from a CV</Link></p>}
         <p><Link href={embedded ? workspaceHref("preferences") : "/account/onboarding"} prefetch={false}>Work preferences</Link><br />
           Manage the role, location, and arrangement you choose to reuse in Find jobs. This is separate from approved application details.</p>
-        {vaultEnabled && (resume === "unavailable" ? (
+        {resume === "unavailable" ? (
           <section className={styles.details}>
             <h2>Saved CV file</h2>
             <p>Saved CV storage is temporarily unavailable. Your approved facts are unchanged.</p>
           </section>
-        ) : <ResumeSettings initial={resume && { ...resume, updatedAt: resume.updatedAt.toISOString() }} />)}
+        ) : <ResumeSettings initial={resume && { ...resume, updatedAt: resume.updatedAt.toISOString() }} />}
         <ProfileForm key={approved?.approvedAt ?? "empty"} approvedContact={approved?.contact ?? null} allowExpectedYear={expectedYearWritesEnabled()} />
         {approved && (
           <section className={styles.details} aria-labelledby="withdraw-details">
