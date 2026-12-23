@@ -1,6 +1,6 @@
 # Lever application preparation (review-only)
 
-1. Sign in and open **Find job leads**.
+1. Sign in and open **Assistant**, then ask for product jobs in Istanbul.
 2. On a supported Midas or Commencis result, choose **Review Lever form**.
 3. Review the detected required, optional and unverified questions. Karera prepares copyable values only when the published control exactly matches an approved profile fact. It never substitutes account identity.
 4. Open the official form to check conditional requirements, uploads, consent and eligibility. Karera does not enter anything into the employer form or submit it.
