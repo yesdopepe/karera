@@ -1,15 +1,10 @@
-import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-import { GreenhouseReview } from "../review";
+import { postingFromPreviewLink, startApplicationHref } from "../../../applications/start-link";
 
-export const dynamic = "force-dynamic";
-export const runtime = "nodejs";
-export const metadata: Metadata = {
-  title: "Review Greenhouse application | Karera",
-  robots: { index: false, follow: false },
-};
-
-export default async function GreenhouseReviewPage({ params }: { params: Promise<{ jobId: string }> }) {
+/** Applications moved. Keeps older links working. */
+export default async function GreenhousePreviewPage({ params }: { params: Promise<{ jobId: string }> }) {
   const { jobId } = await params;
-  return <GreenhouseReview jobId={jobId} />;
+  const posting = postingFromPreviewLink("/account/application-preview/greenhouse/" + jobId);
+  redirect(posting ? startApplicationHref(posting) : "/account/applications");
 }

@@ -10,28 +10,20 @@ describe("assistant workspace handoffs", () => {
   it("reuses the existing allowed review destinations", () => {
     expect(assistantWorkspaceHref("/account/outreach")).toBe("/account/outreach");
     expect(assistantWorkspaceHref("/account/application-preview/profile")).toBe("/account/assistant?review=profile#career-review");
-    expect(assistantWorkspaceHref("/account/application-preview/greenhouse/6543219874"))
-      .toBe("/account/assistant?review=application&job=6543219874#career-review");
-    const id = "5934d4a2-14d7-4056-a336-b470b60df581";
-    expect(assistantWorkspaceHref(`/account/application-preview/lever/getmidas/${id}`))
-      .toBe(`/account/assistant?review=application&board=getmidas&job=${id}#career-review`);
+    expect(assistantWorkspaceHref("/account/application-preview")).toBe("/account/applications");
   });
 
-  it("keeps only exact, supported application handoffs inline", () => {
-    const options = { inlineApplication: true };
-    expect(assistantWorkspaceHref("/account/application-preview/greenhouse/6543219874", options))
-      .toBe("/account/assistant?review=application&job=6543219874&inline=1");
-    const invalid = "/account/application-preview/greenhouse/6543219874?job=6543219870";
-    expect(assistantWorkspaceHref(invalid, options)).toBe(invalid);
+  it("opens an application link from the chat in the applications page", () => {
     const id = "5934d4a2-14d7-4056-a336-b470b60df581";
-    expect(assistantWorkspaceHref(`/account/application-preview/lever/getmidas/${id}`, options))
-      .toBe(`/account/assistant?review=application&board=getmidas&job=${id}&inline=1`);
-    for (const suffix of [`unknown/${id}`, `getmidas/${id}?board=commencis`, `getmidas/${id}/apply`, "getmidas/123"]) {
-      const path = `/account/application-preview/lever/${suffix}`;
-      expect(assistantWorkspaceHref(path, options)).toBe(path);
+    const target = (href: string) => new URL(assistantWorkspaceHref(href), "https://example.invalid");
+    const greenhouse = target("/account/application-preview/greenhouse/6543219874");
+    expect(greenhouse.pathname).toBe("/account/applications");
+    expect(greenhouse.searchParams.get("url")).toBe("https://job-boards.greenhouse.io/gitlab/jobs/6543219874");
+    expect(target(`/account/application-preview/lever/getmidas/${id}`).searchParams.get("url")).toBe(`https://jobs.lever.co/getmidas/${id}`);
+    for (const suffix of ["greenhouse/01", "greenhouse/1?job=2", "greenhouse/https://example.com", `lever/getmidas/${id}/apply`, `lever/../${id}`, "lever/getmidas/123"]) {
+      const path = "/account/application-preview/" + suffix;
+      expect(assistantWorkspaceHref(path)).toBe(path);
     }
-    expect(assistantWorkspaceHref("/account/application-preview", options))
-      .toBe("/account/assistant?review=application#career-review");
   });
 
   it("keeps the submitted filters while dropping unrelated query parameters", () => {
@@ -47,7 +39,5 @@ describe("assistant workspace handoffs", () => {
     for (const id of ["", "01", "1234567890123456789", "1\n", "https://example.invalid/1"]) {
       expect(isGreenhouseWorkspaceJob(id)).toBe(false);
     }
-    const invalid = "/account/application-preview/lever/uncatalogued/5934d4a2-14d7-4056-a336-b470b60df581";
-    expect(assistantWorkspaceHref(invalid)).toBe(invalid);
   });
 });

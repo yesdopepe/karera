@@ -40,10 +40,9 @@ it.skipIf(process.env.KARERA_RUN_RESUME_STORE_TEST !== "1")(
       } }));
     }
     const handlers = createResumeHandlers({
-      enabled: persistence.resumeVaultEnabled, getUserId: async req => req.headers.get("x-fixture-owner"),
+      getUserId: async req => req.headers.get("x-fixture-owner"),
       trustedOrigins: () => [fixtureSite], read: persistence.readSavedResume, save: persistence.saveResume, remove: persistence.removeResume,
     });
-    vi.stubEnv("KARERA_RESUME_VAULT", "1");
     try {
       expect((await pool.query("select relrowsecurity from pg_class where oid = 'candidate_resumes'::regclass")).rows)
         .toEqual([{ relrowsecurity: true }]);

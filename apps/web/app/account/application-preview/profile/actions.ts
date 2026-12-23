@@ -61,8 +61,6 @@ export async function saveApplicationContact(_previous: ProfileActionState, form
   revalidatePath(profilePath);
   revalidatePath("/account/assistant");
   revalidatePath("/account/settings/profile");
-  revalidatePath("/account/application-preview/greenhouse/[jobId]", "page");
-  revalidatePath("/account/application-preview/lever/[board]/[jobId]", "page");
   return { status: "saved", message: "Details saved. Karera fills them into the next form it prepares." };
 }
 
@@ -74,7 +72,5 @@ export async function withdrawApplicationContact(embedded: boolean): Promise<voi
   revalidatePath(profilePath);
   revalidatePath("/account/assistant");
   revalidatePath("/account/settings/profile");
-  revalidatePath("/account/application-preview/greenhouse/[jobId]", "page");
-  revalidatePath("/account/application-preview/lever/[board]/[jobId]", "page");
   redirect(embedded === true ? "/account/settings/profile" : profilePath);
 }

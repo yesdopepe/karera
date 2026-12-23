@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applicationPreviewHref, MAX_SEARCH_LENGTH, leverApplicationPreviewHref, officialBoardHref, parseLeadSearch, shouldPrefillLeadSearch, sourceStatus, workspaceApplicationReviewHref } from "./search-state";
+import { applicationPreviewHref, MAX_SEARCH_LENGTH, leverApplicationPreviewHref, officialBoardHref, parseLeadSearch, shouldPrefillLeadSearch, sourceStatus } from "./search-state";
 
 describe("job leads search", () => {
   it("runs only when explicitly submitted and caps query values", () => {
@@ -58,24 +58,4 @@ it("offers the generic Lever checklist only for matching supported listings", ()
   expect(leverApplicationPreviewHref({ ...job, url: job.url + "/apply" })).toBeNull();
   expect(leverApplicationPreviewHref({ ...job, url: job.url.replace("/getmidas/", "/commencis/") })).toBeNull();
   expect(leverApplicationPreviewHref({ ...job, url: job.url.replace("jobs.lever.co", "example.invalid") })).toBeNull();
-});
-
-it("opens scoped Greenhouse and Lever search results inline and carries bounded return filters", () => {
-  const gh = { id: "greenhouse:gitlab:123", provider: "Greenhouse", url: "https://job-boards.greenhouse.io/gitlab/jobs/123" };
-  const id = "a373385d-09ca-46b0-a23e-4a6044956fdd";
-  const lever = { id: `lever:getmidas:${id}`, provider: "Lever", url: `https://jobs.lever.co/getmidas/${id}` };
-  const filters = { keyword: " data & engineering ", location: " Remote " };
-  expect(workspaceApplicationReviewHref(gh, filters)).toBe(
-    "/account/assistant?review=application&job=123&search=1&keyword=data+%26+engineering&location=Remote&inline=1",
-  );
-  expect(workspaceApplicationReviewHref(lever, { keyword: "", location: "" })).toBe(
-    `/account/assistant?review=application&board=getmidas&job=${id}&search=1&inline=1`,
-  );
-  expect(workspaceApplicationReviewHref(lever, filters)).toBe(
-    `/account/assistant?review=application&board=getmidas&job=${id}&search=1&keyword=data+%26+engineering&location=Remote&inline=1`,
-  );
-  expect(workspaceApplicationReviewHref({ ...gh, url: gh.url.replace("/123", "/456") }, filters)).toBeNull();
-  expect(workspaceApplicationReviewHref({ ...lever, url: lever.url.replace("/getmidas/", "/commencis/") }, filters)).toBeNull();
-  const search = new URL(workspaceApplicationReviewHref(gh, { keyword: "A".repeat(500), location: "" })!, "https://example.invalid");
-  expect(search.searchParams.get("keyword")).toHaveLength(MAX_SEARCH_LENGTH);
 });

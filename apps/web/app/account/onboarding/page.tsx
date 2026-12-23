@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 
 import { getServerSession } from "@/server/auth/session";
 
-import { getSavedResumeMetadata, resumeVaultEnabled } from "../application-preview/profile/resume/persistence";
+import { getSavedResumeMetadata } from "../application-preview/profile/resume/persistence";
 import { FirstRun } from "./onboarding-client";
 import { getSearchPreferences } from "./persistence";
 
@@ -16,7 +16,7 @@ export default async function OnboardingPage() {
   const [preferences, canSaveCv] = await Promise.all([
     getSearchPreferences(session.user.id),
     // Offer storage only for a first file. Replacing one is done in Settings.
-    resumeVaultEnabled() && getSavedResumeMetadata(session.user.id).then((resume) => resume === null, () => false),
+    getSavedResumeMetadata(session.user.id).then((resume) => resume === null, () => false),
   ]);
   return <FirstRun existing={preferences} canSaveCv={canSaveCv} />;
 }

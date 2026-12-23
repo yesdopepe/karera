@@ -44,7 +44,7 @@ describe("chat ranking response boundary", () => {
       });
       const publicOnly = readRankingResult(result(first));
       expect(publicOnly).toMatchObject({ status: "ranked", jobs: [
-        { reviewHref: "/account/assistant?review=application&job=1234567&inline=1" },
+        { reviewHref: "/account/applications?url=https%3A%2F%2Fjob-boards.greenhouse.io%2Fgitlab%2Fjobs%2F1234567" },
       ] });
       if (publicOnly.status === "ranked") expect(publicOnly.jobs[0].applicationEvidence).toBeUndefined();
     } finally {
@@ -55,8 +55,8 @@ describe("chat ranking response boundary", () => {
   it("derives the exact in-chat posting routes and reports uncertainty", () => {
     const actual = readRankingResult(result(first, second));
     expect(actual).toMatchObject({ status: "ranked", considered: 3, unranked: 1, partial: true, jobs: [
-      { reviewHref: "/account/assistant?review=application&job=1234567&inline=1", unknowns: ["Other requirements not verified", "Eligibility not determined"] },
-      { reviewHref: "/account/assistant?review=application&board=getmidas&job=12345678-1234-1234-1234-123456789abc&inline=1" },
+      { reviewHref: "/account/applications?url=https%3A%2F%2Fjob-boards.greenhouse.io%2Fgitlab%2Fjobs%2F1234567", unknowns: ["Other requirements not verified", "Eligibility not determined"] },
+      { reviewHref: "/account/applications?url=https%3A%2F%2Fjobs.lever.co%2Fgetmidas%2F12345678-1234-1234-1234-123456789abc" },
     ] });
   });
 

@@ -69,30 +69,3 @@ export function leverApplicationPreviewHref(job: { id: string; provider: string;
   if (provider !== "lever" || !board || !id || extra.length || !isLeverBoard(board) || !leverPostingUrl(job.url, board, id)) return null;
   return `/account/application-preview/lever/${board}/${id}`;
 }
-
-export function workspaceApplicationReviewHref(
-  job: { id: string; provider: string; url: string },
-  filters: { keyword: string; location: string },
-) {
-  // Reuse the standalone route's trusted board and posting checks before
-  // constructing the internal workspace URL. Never forward the source URL.
-  const path = applicationPreviewHref(job) ?? leverApplicationPreviewHref(job);
-  if (!path) return null;
-  const [, , , provider, postingOrBoard, leverPosting] = path.split("/");
-  const params = new URLSearchParams({ review: "application" });
-  if (provider === "lever") {
-    params.set("board", postingOrBoard);
-    params.set("job", leverPosting);
-  } else {
-    params.set("job", postingOrBoard);
-  }
-  params.set("search", "1");
-  const keyword = searchField(filters.keyword);
-  const location = searchField(filters.location);
-  if (keyword) params.set("keyword", keyword);
-  if (location) params.set("location", location);
-  // Inline review focuses its own heading. Its full-review pane is hidden
-  // initially, so do not target that pane's fragment.
-  params.set("inline", "1");
-  return `/account/assistant?${params}`;
-}
