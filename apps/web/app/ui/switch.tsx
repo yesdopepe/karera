@@ -2,7 +2,7 @@
 
 import { useId, type ReactNode } from "react";
 
-import styles from "./field.module.css";
+import { Switch as BaseSwitch } from "@/components/ui/switch";
 
 /** An on/off setting that takes effect at once. Use Checkbox inside a form that is saved. */
 export function Switch({ label, description, checked, onCheckedChange, disabled = false, pending = false }: {
@@ -14,15 +14,12 @@ export function Switch({ label, description, checked, onCheckedChange, disabled 
   pending?: boolean;
 }) {
   const id = useId();
-  return <div className={styles.switchRow}>
-    <div className={styles.switchText}>
-      <p className={styles.switchLabel} id={`${id}-label`}>{label}</p>
-      {description && <p className={styles.hint} id={`${id}-hint`}>{description}</p>}
+  return <div data-slot="switch-row" className="flex min-h-11 items-start justify-between gap-4 py-2">
+    <div data-slot="switch-text" className="min-w-0 wrap-anywhere">
+      <p data-slot="switch-label" id={`${id}-label`} className="font-medium">{label}</p>
+      {description && <p data-slot="switch-hint" id={`${id}-hint`} className="text-sm text-muted-foreground">{description}</p>}
     </div>
-    <button type="button" role="switch" className={styles.switch} aria-checked={checked} aria-labelledby={`${id}-label`}
-      aria-describedby={description ? `${id}-hint` : undefined} disabled={disabled} aria-disabled={pending || undefined}
-      onClick={() => { if (!pending) onCheckedChange(!checked); }}>
-      <span className={styles.track} aria-hidden="true"><span className={styles.thumb} /></span>
-    </button>
+    <BaseSwitch className="-my-2" checked={checked} disabled={disabled} aria-disabled={pending || undefined} aria-labelledby={`${id}-label`}
+      aria-describedby={description ? `${id}-hint` : undefined} onCheckedChange={(next) => { if (!pending) onCheckedChange(next); }} />
   </div>;
 }

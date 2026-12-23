@@ -1,9 +1,10 @@
+import { ArrowUpRightIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import styles from "./button.module.css";
-import type { ButtonVariant } from "./button";
-import { cx } from "./cx";
+import { Button as BaseButton } from "@/components/ui/button";
+
+import { buttonStyles, type ButtonVariant } from "./button-styles";
 import { VisuallyHidden } from "./visually-hidden";
 
 type LinkButtonProps = {
@@ -18,14 +19,11 @@ type LinkButtonProps = {
 };
 
 export function LinkButton({ href, children, variant = "secondary", external = false, className, ...aria }: LinkButtonProps) {
-  const classes = cx(styles.button, styles[variant], className);
-  if (external) {
-    return <a {...aria} href={href} className={classes} target="_blank" rel="noopener noreferrer">
-      {children}
-      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor"
-        strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><path d="m5 11 6-6m-5 0h5v5" /></svg>
-      <VisuallyHidden> (opens in a new tab)</VisuallyHidden>
-    </a>;
-  }
-  return <Link {...aria} href={href} className={classes} prefetch={false}>{children}</Link>;
+  return <BaseButton asChild {...buttonStyles[variant]} className={className}>
+    {external
+      ? <a {...aria} href={href} target="_blank" rel="noopener noreferrer">
+        {children}<ArrowUpRightIcon aria-hidden="true" /><VisuallyHidden> (opens in a new tab)</VisuallyHidden>
+      </a>
+      : <Link {...aria} href={href} prefetch={false}>{children}</Link>}
+  </BaseButton>;
 }

@@ -1,7 +1,8 @@
+import { CheckIcon, CircleAlertIcon } from "lucide-react";
 import { useId, type ComponentProps, type ReactNode } from "react";
 
-import { cx } from "./cx";
-import styles from "./field.module.css";
+import { Input, NativeSelect, Textarea } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 type FieldText = {
   label: ReactNode;
@@ -28,30 +29,34 @@ function useField(id: string | undefined, { hint, error, describedBy }: { hint: 
   };
 }
 
+function Hint({ id, className, children }: { id?: string; className?: string; children: ReactNode }) {
+  return <p id={id} data-slot="field-hint" className={cn("text-sm text-muted-foreground", className)}>{children}</p>;
+}
+
+function FieldError({ id, className, children }: { id?: string; className?: string; children: ReactNode }) {
+  return <p id={id} data-slot="field-error" className={cn("flex items-start gap-1.5 text-sm font-medium text-destructive", className)}>
+    <CircleAlertIcon data-slot="field-error-icon" aria-hidden="true" className="mt-0.5 size-4" /><span className="min-w-0">{children}</span>
+  </p>;
+}
+
 function FieldFrame({ controlId, hintId, errorId, text, className, children }: {
   controlId: string; hintId?: string; errorId?: string; text: FieldText; className?: string; children: ReactNode;
 }) {
-  return <div className={cx(styles.field, className)}>
-    <label htmlFor={controlId} className={styles.label}>
-      {text.label}{text.optional && <span className={styles.optional}> Optional</span>}
+  return <div data-slot="field" className={cn("grid min-w-0 gap-1.5 wrap-anywhere", className)}>
+    <label htmlFor={controlId} data-slot="field-label" className="text-[0.9375rem] leading-snug font-medium">
+      {text.label}{text.optional && <span className="font-normal text-muted-foreground"> Optional</span>}
     </label>
-    {text.hint && <p id={hintId} className={styles.hint}>{text.hint}</p>}
+    {text.hint && <Hint id={hintId}>{text.hint}</Hint>}
     {children}
-    {text.error && <p id={errorId} className={styles.error}><ErrorMark />{text.error}</p>}
+    {text.error && <FieldError id={errorId}>{text.error}</FieldError>}
   </div>;
-}
-
-function ErrorMark() {
-  return <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
-    <circle cx="8" cy="8" r="6.5" /><path d="M8 4.8v3.8M8 11.2v.1" />
-  </svg>;
 }
 
 export function TextField({ label, hint, error, optional, className, id, "aria-describedby": describedBy, ...input }: FieldText & ComponentProps<"input">) {
   const field = useField(id, { hint, error, describedBy });
   return <FieldFrame controlId={field.control.id} hintId={field.hintId} errorId={field.errorId}
     text={{ label, hint, error, optional }} className={className}>
-    <input type="text" {...input} {...field.control} className={styles.control} />
+    <Input type="text" {...input} {...field.control} />
   </FieldFrame>;
 }
 
@@ -59,7 +64,7 @@ export function TextArea({ label, hint, error, optional, className, id, "aria-de
   const field = useField(id, { hint, error, describedBy });
   return <FieldFrame controlId={field.control.id} hintId={field.hintId} errorId={field.errorId}
     text={{ label, hint, error, optional }} className={className}>
-    <textarea rows={rows} {...input} {...field.control} className={cx(styles.control, styles.area)} />
+    <Textarea rows={rows} {...input} {...field.control} />
   </FieldFrame>;
 }
 
@@ -69,21 +74,26 @@ export function Select({ label, hint, error, optional, className, id, options, c
   const field = useField(id, { hint, error, describedBy });
   return <FieldFrame controlId={field.control.id} hintId={field.hintId} errorId={field.errorId}
     text={{ label, hint, error, optional }} className={className}>
-    <select {...input} {...field.control} className={cx(styles.control, styles.select)}>
+    <NativeSelect {...input} {...field.control}>
       {options?.map((option) => <option key={option.value} value={option.value} disabled={option.disabled}>{option.label}</option>)}
       {children}
-    </select>
+    </NativeSelect>
   </FieldFrame>;
 }
 
+/** A real checkbox input, so forms, `required` and `onChange` work as in plain HTML. */
 export function Checkbox({ label, hint, error, className, id, "aria-describedby": describedBy, ...input }: Omit<FieldText, "optional"> & Omit<ComponentProps<"input">, "type">) {
   const field = useField(id, { hint, error, describedBy });
-  return <div className={cx(styles.choice, className)}>
-    <label className={styles.choiceLabel}>
-      <input {...input} {...field.control} type="checkbox" className={styles.checkbox} />
-      <span>{label}</span>
+  return <div data-slot="choice" className={cn("min-w-0 wrap-anywhere", className)}>
+    <label data-slot="choice-label" className="flex min-h-11 cursor-pointer items-start gap-2.5 py-2.5 leading-normal has-disabled:cursor-not-allowed has-disabled:opacity-60">
+      <span data-slot="checkbox-frame" className="relative mt-0.5 size-5 shrink-0">
+        <input {...input} {...field.control} type="checkbox" data-slot="checkbox"
+          className="peer absolute inset-0 size-5 cursor-[inherit] appearance-none rounded-[5px] border border-input bg-field checked:border-primary checked:bg-primary aria-invalid:border-destructive aria-invalid:inset-ring aria-invalid:inset-ring-destructive forced-colors:appearance-auto" />
+        <CheckIcon data-slot="checkbox-mark" aria-hidden="true" strokeWidth={3} className="pointer-events-none absolute inset-0 m-auto hidden size-3.5 text-primary-foreground peer-checked:block forced-colors:hidden!" />
+      </span>
+      <span className="min-w-0">{label}</span>
     </label>
-    {hint && <p id={field.hintId} className={cx(styles.hint, styles.choiceNote)}>{hint}</p>}
-    {error && <p id={field.errorId} className={cx(styles.error, styles.choiceNote)}><ErrorMark />{error}</p>}
+    {hint && <Hint id={field.hintId} className="-mt-1 mb-1.5 ml-7.5">{hint}</Hint>}
+    {error && <FieldError id={field.errorId} className="-mt-1 mb-1.5 ml-7.5">{error}</FieldError>}
   </div>;
 }

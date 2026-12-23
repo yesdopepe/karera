@@ -1,11 +1,13 @@
 "use client";
 
+import { LoaderCircleIcon } from "lucide-react";
 import type { ComponentProps, MouseEvent, ReactNode } from "react";
 
-import styles from "./button.module.css";
-import { cx } from "./cx";
+import { Button as BaseButton } from "@/components/ui/button";
 
-export type ButtonVariant = "primary" | "secondary" | "quiet" | "danger";
+import { buttonStyles, type ButtonVariant } from "./button-styles";
+
+export type { ButtonVariant };
 
 type ButtonProps = Omit<ComponentProps<"button">, "children"> & {
   children: ReactNode;
@@ -15,7 +17,7 @@ type ButtonProps = Omit<ComponentProps<"button">, "children"> & {
   pendingLabel?: string;
 };
 
-export function Button({ variant = "secondary", pending = false, pendingLabel, type = "button", className, onClick, children, ...rest }: ButtonProps) {
+export function Button({ variant = "secondary", pending = false, pendingLabel, type = "button", onClick, children, ...rest }: ButtonProps) {
   function click(event: MouseEvent<HTMLButtonElement>) {
     if (pending) {
       // Also stops an Enter key submit, which browsers route through this button.
@@ -24,9 +26,9 @@ export function Button({ variant = "secondary", pending = false, pendingLabel, t
     }
     onClick?.(event);
   }
-  return <button {...rest} type={type} className={cx(styles.button, styles[variant], className)}
+  return <BaseButton {...rest} {...buttonStyles[variant]} type={type}
     aria-disabled={pending || undefined} aria-busy={pending || undefined} onClick={click}>
-    {pending && <span className={styles.spinner} aria-hidden="true" />}
+    {pending && <LoaderCircleIcon aria-hidden="true" className="animate-spin motion-reduce:animate-none" />}
     {pending ? pendingLabel ?? children : children}
-  </button>;
+  </BaseButton>;
 }

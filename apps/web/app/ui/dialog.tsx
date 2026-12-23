@@ -1,9 +1,12 @@
 "use client";
 
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { XIcon } from "lucide-react";
+import { useRef, type ReactNode } from "react";
+
+import { Button as BaseButton } from "@/components/ui/button";
+import { Dialog as BaseDialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 import { Button } from "./button";
-import styles from "./dialog.module.css";
 import { Notice } from "./status";
 
 type DialogProps = {
@@ -16,52 +19,33 @@ type DialogProps = {
   footer?: ReactNode;
   /** Keep the dialog open while a request is in flight. */
   busy?: boolean;
+  /** `bottom` is a sheet for menus on small screens. */
+  placement?: "center" | "bottom";
 };
 
-/** A modal built on the native dialog element: focus stays inside and returns to the opener. */
-export function Dialog({ open, onClose, title, description, children, footer, busy = false }: DialogProps) {
-  const dialog = useRef<HTMLDialogElement>(null);
+/** A modal: focus stays inside, starts on the title and returns to the opener. */
+export function Dialog({ open, onClose, title, description, children, footer, busy = false, placement = "center" }: DialogProps) {
   const heading = useRef<HTMLHeadingElement>(null);
-  const id = useId();
 
-  useEffect(() => {
-    const element = dialog.current;
-    if (!element) return;
-    if (open && !element.open) {
-      element.showModal();
-      heading.current?.focus();
-    } else if (!open && element.open) {
-      element.close();
-    }
-  }, [open]);
-
-  function requestClose() {
-    if (!busy) onClose();
-  }
-
-  return <dialog ref={dialog} className={styles.dialog} aria-labelledby={`${id}-title`}
-    aria-describedby={description ? `${id}-text` : undefined}
-    onCancel={(event) => {
-      // A file input inside the dialog also fires "cancel", and it bubbles.
-      if (event.target !== event.currentTarget) return;
-      event.preventDefault();
-      requestClose();
-    }}
-    // Browsers may close on a repeated Escape without a cancelable event.
-    onClose={(event) => { if (open && event.target === event.currentTarget) onClose(); }}
-    onMouseDown={(event) => { if (event.target === event.currentTarget) requestClose(); }}>
-    {open && <div className={styles.panel}>
-      <header className={styles.header}>
-        <h2 id={`${id}-title`} ref={heading} tabIndex={-1} className={styles.title}>{title}</h2>
-        <button type="button" className={styles.close} aria-label="Close" onClick={requestClose}>
-          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="m4 4 8 8m0-8-8 8" /></svg>
-        </button>
-      </header>
-      {description && <p id={`${id}-text`} className={styles.description}>{description}</p>}
-      {children && <div className={styles.body}>{children}</div>}
-      {footer && <footer className={styles.footer}>{footer}</footer>}
-    </div>}
-  </dialog>;
+  return <BaseDialog open={open} onOpenChange={(next) => { if (!next && !busy) onClose(); }}>
+    <DialogContent side={placement} {...(description ? {} : { "aria-describedby": undefined })}
+      onOpenAutoFocus={(event) => {
+        event.preventDefault();
+        heading.current?.focus();
+      }}>
+      <div data-slot="dialog-panel" className="grid gap-3 p-5 wrap-anywhere">
+        <header data-slot="dialog-header" className="flex items-start justify-between gap-3">
+          <DialogTitle ref={heading} tabIndex={-1} className="mt-2 rounded-sm focus-visible:outline-offset-4">{title}</DialogTitle>
+          <BaseButton type="button" variant="ghost" size="icon" className="-mr-2" aria-label="Close" onClick={() => { if (!busy) onClose(); }}>
+            <XIcon aria-hidden="true" />
+          </BaseButton>
+        </header>
+        {description && <DialogDescription>{description}</DialogDescription>}
+        {children && <div data-slot="dialog-body" className="grid gap-3 *:my-0">{children}</div>}
+        {footer && <footer data-slot="dialog-footer" className="mt-1.5 grid gap-2 sm:flex sm:flex-wrap">{footer}</footer>}
+      </div>
+    </DialogContent>
+  </BaseDialog>;
 }
 
 /** Asks before something that cannot be undone or that leaves Karera. Name the effect in `confirmLabel`. */

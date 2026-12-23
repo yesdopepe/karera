@@ -1,26 +1,31 @@
+import { CheckIcon, CircleAlertIcon, CircleXIcon, InfoIcon, MinusIcon, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { cx } from "./cx";
-import styles from "./status.module.css";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 export type Tone = "neutral" | "info" | "success" | "warning" | "danger";
 
-const marks: Record<Tone, string> = {
-  neutral: "M4 8h8",
-  info: "M8 7.2v4M8 4.6v.1",
-  success: "m4.2 8.4 2.5 2.4 5.1-5.6",
-  warning: "M8 4.4v4.4M8 11.4v.1",
-  danger: "m5 5 6 6m0-6-6 6",
+const marks: Record<Tone, LucideIcon> = {
+  neutral: MinusIcon,
+  info: InfoIcon,
+  success: CheckIcon,
+  warning: CircleAlertIcon,
+  danger: CircleXIcon,
 };
 
-function ToneMark({ tone }: { tone: Tone }) {
-  return <svg className={styles.mark} aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor"
-    strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={marks[tone]} /></svg>;
-}
+const notices: Record<Tone, { frame: string; ink: string }> = {
+  neutral: { frame: "bg-muted", ink: "text-muted-foreground" },
+  info: { frame: "bg-muted", ink: "text-foreground" },
+  success: { frame: "bg-soft", ink: "text-primary" },
+  warning: { frame: "bg-warning-soft", ink: "text-warning" },
+  danger: { frame: "bg-destructive-soft", ink: "text-destructive" },
+};
 
 /** A short state next to a record. The text carries the meaning; the colour and mark only support it. */
 export function StatusTag({ tone = "neutral", children }: { tone?: Tone; children: ReactNode }) {
-  return <span className={cx(styles.tag, styles[tone])}><ToneMark tone={tone} />{children}</span>;
+  const Mark = marks[tone];
+  return <Badge tone={tone}><Mark aria-hidden="true" />{children}</Badge>;
 }
 
 /** A message inside the page. Set `live` when it appears after an action, so it is announced. */
@@ -32,12 +37,15 @@ export function Notice({ tone = "info", title, children, action, live = false, c
   live?: boolean;
   className?: string;
 }) {
-  return <div className={cx(styles.notice, styles[tone], className)} role={live ? tone === "danger" ? "alert" : "status" : undefined}>
-    <ToneMark tone={tone} />
-    <div className={styles.noticeBody}>
-      {title && <p className={styles.noticeTitle}>{title}</p>}
-      {children && <div className={styles.noticeText}>{children}</div>}
-      {action && <div className={styles.noticeAction}>{action}</div>}
+  const Mark = marks[tone];
+  const { frame, ink } = notices[tone];
+  return <div data-slot="notice" className={cn("flex items-start gap-3 rounded-xl px-4 py-3 wrap-anywhere", frame, className)}
+    role={live ? tone === "danger" ? "alert" : "status" : undefined}>
+    <Mark data-slot="notice-icon" aria-hidden="true" className={cn("mt-0.5 size-5", ink)} />
+    <div data-slot="notice-body" className="grid min-w-0 gap-1">
+      {title && <p data-slot="notice-title" className={cn("font-medium", ink)}>{title}</p>}
+      {children && <div data-slot="notice-text" className="text-[0.9375rem] *:my-0 *:[*+*]:mt-1.5">{children}</div>}
+      {action && <div data-slot="notice-action" className="mt-1.5 flex flex-wrap gap-2">{action}</div>}
     </div>
   </div>;
 }
@@ -50,17 +58,18 @@ export function EmptyState({ title, children, action, headingLevel = 2 }: {
   headingLevel?: 2 | 3;
 }) {
   const Heading = headingLevel === 3 ? "h3" : "h2";
-  return <div className={styles.empty}>
-    <Heading className={styles.emptyTitle}>{title}</Heading>
-    {children && <div className={styles.emptyText}>{children}</div>}
-    {action && <div className={styles.emptyAction}>{action}</div>}
+  return <div data-slot="empty" className="rounded-xl border px-5 py-6 wrap-anywhere">
+    <Heading data-slot="empty-title" className="text-lg leading-snug font-semibold tracking-[-0.01em]">{title}</Heading>
+    {children && <div data-slot="empty-text" className="mt-1 max-w-[58ch] text-muted-foreground *:my-0">{children}</div>}
+    {action && <div data-slot="empty-action" className="mt-4 flex flex-wrap gap-2">{action}</div>}
   </div>;
 }
 
 /** Placeholder lines while content loads. `label` is what a screen reader hears. */
 export function Skeleton({ lines = 3, label = "Loading…" }: { lines?: number; label?: string }) {
-  return <div className={styles.skeleton} role="status">
-    <span className={styles.skeletonLabel}>{label}</span>
-    {Array.from({ length: lines }, (_, index) => <span key={index} className={styles.bar} aria-hidden="true" />)}
+  return <div data-slot="skeleton" className="grid gap-3 py-2" role="status">
+    <span data-slot="skeleton-label" className="text-sm text-muted-foreground">{label}</span>
+    {Array.from({ length: lines }, (_, index) => <span key={index} data-slot="skeleton-line" aria-hidden="true"
+      className="h-3.5 animate-pulse rounded-md bg-accent motion-reduce:animate-none nth-[3n]:w-4/5 nth-[3n+1]:w-3/5" />)}
   </div>;
 }
