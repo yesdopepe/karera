@@ -35,7 +35,9 @@ Sohbetteki kartta **Full review** ile tüm incelemeyi açabilirsin. Hazır bir y
 
 **Review as dry run** ile bir inceleme kaydet. **Edit draft → Save new version** ile üslubu değiştir. Yeni kaynak kontrolü istenirse **Check official sources again** ile yeniden başla. İncelemeyi **Cancel draft** ile iptal edebilir veya **Approve dry run** ile prova kaydı oluşturabilirsin. **1 saved receipt · 0 emails sent** bir gönderim makbuzu değildir.
 
-Kampanya planı ayrı bir kayıttır. Sohbette **Start a campaign** seç. Plan adını ve hedef ekip türünü yaz, e-posta adresi girme. Takip istemiyorsan iki günü de boş bırak. İstersen ilk e-postadan sonraki günleri artan sırayla gir (2–30, örneğin 3 ve 7). **Save campaign draft** yalnızca planı kaydeder. **Recent campaign drafts** üzerinden tekrar açabilirsin.
+**Campaigns** sayfasında önce **Connect Gmail** ile göndereceğin Gmail hesabını bağla. Bu adres Karera girişindekinden farklı olabilir. Karera yalnızca e-posta gönderir ve yanıtları fark etmek için başlıkları okur; e-posta metinlerini okuyamaz.
+
+Bir taslağı açınca her alıcıya gidecek e-postaların tam metnini ve zamanını görürsün. Metni, günlük sınırı ve takipleri (kapalı veya 1–3 takip, aralarında 1–30 gün) değiştirebilirsin. **Approve and send** onayı yalnızca ekrandaki sürüm için geçerlidir. Yanıt, geri dönen e-posta veya "unsubscribe" isteği gelince bekleyen takipler iptal edilir. Kampanyayı istediğin an duraklatabilir veya iptal edebilirsin. **Not confirmed** yazan bir e-posta tekrar gönderilmez; Gmail'de Gönderilmiş klasörüne bakıp sonucu işaretle.
 
 ## Kaldığın yere dön
 

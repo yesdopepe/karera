@@ -7,7 +7,7 @@ export const ASSISTANT_MODE = "deterministic" as const;
 
 export type AssistantHandoff = {
   label: string;
-  href: "/account/application-preview" | "/account/application-preview/profile" | "/account/outreach" | `/account/leads?${string}` | `/account/application-preview/greenhouse/${string}`;
+  href: "/account/application-preview" | "/account/application-preview/profile" | "/account/outreach" | "/account/campaigns" | `/account/leads?${string}` | `/account/application-preview/greenhouse/${string}`;
 };
 
 export type AssistantJobMatch = ({ provider: "Greenhouse"; board: "gitlab" } |

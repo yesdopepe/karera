@@ -97,9 +97,9 @@ existing compatible Chromium executable instead of Playwright's default.
 
 Run `KARERA_UI_DISPOSABLE=1 bash evaluation/ui/onboarding-local.sh chat-utilities`
 with the same prerequisites as the onboarding test. The browser check covers lazy loading of the review queue,
-keeping an unsent message, explicit local chat commands, and saving and reopening
-a campaign plan across mobile/desktop and both themes. It disallows outbound
-requests and does not create emails, recipients or scheduled follow-ups.
+keeping an unsent message and explicit local chat commands across mobile/desktop
+and both themes. It disallows outbound requests and does not create emails,
+recipients or scheduled follow-ups.
 
 ### Sign-in and account header
 

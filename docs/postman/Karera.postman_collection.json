@@ -684,7 +684,7 @@
           }
         },
         {
-          "name": "Assistant suggests a single outreach draft",
+          "name": "Assistant hands campaigns to their own page",
           "protocolProfileBehavior": {
             "disableCookies": true,
             "followRedirects": false
@@ -705,7 +705,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200 with a session\", () => { pm.expect(pm.response.code).to.eql(200); });",
-                  "pm.test(\"Review only, no send receipt\", () => { const body = pm.response.json(); pm.expect(body.handoff.href).to.eql(\"/account/outreach\"); pm.expect(body.text).to.include(\"aren’t connected yet\"); pm.expect(body).not.to.have.property(\"receipt\"); pm.expect(body).not.to.have.property(\"leadInterpretation\"); });"
+                  "pm.test(\"Handoff only, nothing sent\", () => { const body = pm.response.json(); pm.expect(body.handoff.href).to.eql(\"/account/campaigns\"); pm.expect(body.text).to.include(\"Nothing is sent before you approve\"); pm.expect(body).not.to.have.property(\"receipt\"); pm.expect(body).not.to.have.property(\"leadInterpretation\"); });"
                 ]
               }
             }
@@ -1647,8 +1647,8 @@
       ]
     },
     {
-      "name": "03 • Local campaign drafts and review queue",
-      "description": "Run this folder in order against a disposable localhost app. It creates two synthetic accounts and one private draft plan only. Follow-up days are planning notes, not a delivery schedule.",
+      "name": "03 • Outreach review queue",
+      "description": "Run this folder in order against a disposable localhost app. It creates two synthetic accounts only.",
       "event": [
         {
           "listen": "prerequest",
@@ -1708,34 +1708,6 @@
             "url": "{{safeBaseUrl}}/api/health"
           },
           "description": "Initializes random synthetic accounts in runner-local variables."
-        },
-        {
-          "name": "Anonymous campaign list blocked",
-          "protocolProfileBehavior": {
-            "disableCookies": true,
-            "followRedirects": false
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 401\", () => { pm.expect(pm.response.code).to.eql(401); });"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              }
-            ],
-            "url": "{{safeBaseUrl}}/api/assistant/campaign-plans"
-          }
         },
         {
           "name": "Anonymous outreach queue blocked",
@@ -1922,158 +1894,7 @@
           }
         },
         {
-          "name": "Fresh owner has no campaign drafts",
-          "protocolProfileBehavior": {
-            "disableCookies": true,
-            "followRedirects": false
-          },
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if ([\"ownerCookie\",\"verifiedOwner\",\"fixtureCampaignId\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole local campaign folder in order in Collection Runner.\"); }"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
-                  "pm.test(\"No campaign drafts are visible\", () => { pm.expect(pm.response.json()).to.deep.eql({ drafts: [] }); });"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Cookie",
-                "value": "{{ownerCookie}}"
-              }
-            ],
-            "url": "{{safeBaseUrl}}/api/assistant/campaign-plans"
-          }
-        },
-        {
-          "name": "Save one synthetic campaign plan, not a send",
-          "protocolProfileBehavior": {
-            "disableCookies": true,
-            "followRedirects": false
-          },
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if ([\"ownerCookie\",\"verifiedOwner\",\"fixtureCampaignId\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole local campaign folder in order in Collection Runner.\"); }"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
-                  "pm.test(\"Only a private draft is returned, no receipt\", () => {",
-                  "const draft = pm.response.json().draft;",
-                  "pm.expect(draft.revision).to.match(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i);",
-                  "pm.expect(draft).to.deep.eql({ id: pm.variables.get(\"fixtureCampaignId\"), revision: draft.revision, name: \"Postman fixture campaign\", audience: \"Synthetic hiring teams\", days: [3, 7] });",
-                  "pm.expect(pm.response.json()).to.deep.eql({ draft });",
-                  "pm.variables.set(\"fixtureCampaignRevision\", draft.revision);",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "PUT",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Cookie",
-                "value": "{{ownerCookie}}"
-              },
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              },
-              {
-                "key": "Origin",
-                "value": "{{safeBaseUrl}}"
-              }
-            ],
-            "url": "{{safeBaseUrl}}/api/assistant/campaign-plans",
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"id\": \"{{fixtureCampaignId}}\",\n  \"revision\": null,\n  \"plan\": {\n    \"name\": \"Postman fixture campaign\",\n    \"audience\": \"Synthetic hiring teams\",\n    \"days\": [\n      3,\n      7\n    ]\n  }\n}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            }
-          }
-        },
-        {
-          "name": "Owner can reopen the exact plan",
-          "protocolProfileBehavior": {
-            "disableCookies": true,
-            "followRedirects": false
-          },
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if ([\"ownerCookie\",\"verifiedOwner\",\"fixtureCampaignId\",\"fixtureCampaignRevision\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole local campaign folder in order in Collection Runner.\"); }"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
-                  "pm.test(\"Exactly the same saved plan is listed\", () => {",
-                  "pm.expect(pm.response.json()).to.deep.eql({ drafts: [{ id: pm.variables.get(\"fixtureCampaignId\"), revision: pm.variables.get(\"fixtureCampaignRevision\"), name: \"Postman fixture campaign\", audience: \"Synthetic hiring teams\", days: [3, 7] }] });",
-                  "});"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Cookie",
-                "value": "{{ownerCookie}}"
-              }
-            ],
-            "url": "{{safeBaseUrl}}/api/assistant/campaign-plans"
-          }
-        },
-        {
-          "name": "Saving a plan does not create an outreach review",
+          "name": "Fresh owner has no pending outreach",
           "protocolProfileBehavior": {
             "disableCookies": true,
             "followRedirects": false
@@ -2267,48 +2088,6 @@
               }
             ],
             "url": "{{safeBaseUrl}}/api/trpc/account.me"
-          }
-        },
-        {
-          "name": "Peer cannot see the owner’s plan",
-          "protocolProfileBehavior": {
-            "disableCookies": true,
-            "followRedirects": false
-          },
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if ([\"peerCookie\",\"fixtureCampaignId\"].some((key) => !pm.variables.get(key))) { pm.variables.set(\"safeBaseUrl\", \"http://127.0.0.1:1\"); if (pm.execution && pm.execution.skipRequest) pm.execution.skipRequest(); throw new Error(\"Run the whole local campaign folder in order in Collection Runner.\"); }"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
-                  "pm.test(\"No campaign drafts are visible\", () => { pm.expect(pm.response.json()).to.deep.eql({ drafts: [] }); });"
-                ]
-              }
-            }
-          ],
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Accept",
-                "value": "application/json"
-              },
-              {
-                "key": "Cookie",
-                "value": "{{peerCookie}}"
-              }
-            ],
-            "url": "{{safeBaseUrl}}/api/assistant/campaign-plans"
           }
         },
         {

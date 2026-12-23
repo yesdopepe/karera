@@ -6,16 +6,17 @@ import { and, desc, eq, exists, gt, inArray, isNull, notInArray, or } from "driz
 import { z } from "zod";
 
 import { approvals, auditEvents, workflows } from "@/server/db/schema";
-import { pilotAction } from "@/server/outreach/pilot";
+import { applicationSubmitAction } from "@/server/applications/approval";
 import { hashPayload } from "@/server/security/payload-hash";
 
-import { gmailControlledPurpose } from "../../outreach/approval-purpose";
+import { campaignApprovalAction } from "../../campaigns/contract";
 import { protectedProcedure, router } from "../init";
 
 // A pending row is actionable only in an active workflow and in its own
 // decision channel. Retired workflow states never reopen an approval.
 const activeWorkflowStatuses = ["draft", "running", "waiting_approval"] as const;
-const specializedActions = [pilotAction, gmailControlledPurpose];
+// Rows of the removed outreach trial may still exist. They stay closed.
+const specializedActions = ["outreach.pilot-dry-run", campaignApprovalAction, applicationSubmitAction];
 
 const decisionSchema = approvalDecisionInputSchema.strict().superRefine((value, ctx) => {
   if (value.decision === "edit" && !value.editedPayload) {
@@ -73,7 +74,7 @@ export const approvalRouter = router({
           throw new TRPCError({ code: "NOT_FOUND", message: "Approval not found" });
         }
 
-        // Lock in workflow-then-approval order, like the outreach review.
+        // Lock in workflow-then-approval order, like the campaign approval.
         // Use the current approval row after locking, not the lookup snapshot.
         const [workflow] = await tx
           .select({ status: workflows.status })
@@ -96,8 +97,7 @@ export const approvalRouter = router({
         }
 
         if (specializedActions.includes(current.actionType)) {
-          throw new TRPCError({ code: "CONFLICT", message: current.actionType === pilotAction
-            ? "Use the outreach review to decide this draft" : "This approval cannot be decided here" });
+          throw new TRPCError({ code: "CONFLICT", message: "This approval cannot be decided here" });
         }
 
         if (current.status !== "pending") {

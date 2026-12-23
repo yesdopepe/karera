@@ -18,7 +18,10 @@ export function describeReview(handoff: AssistantHandoff): ReviewAction | null {
     return { kind: "search", title: "Job search", note: "See any listings and which employer boards were checked." };
   }
   if (href === "/account/outreach") {
-    return { kind: "outreach", title: "Outreach draft", note: "Open the draft workspace to review or edit it. No email has been sent." };
+    return { kind: "outreach", title: "Outreach", note: "Choose a company, read its sources and write a draft. No email has been sent." };
+  }
+  if (href === "/account/campaigns") {
+    return { kind: "outreach", title: "Campaigns", note: "Read every email before you approve it. Nothing is sent from this chat." };
   }
   if (href === "/account/application-preview/profile") {
     return { kind: "profile", title: "Career profile", note: "Check what you’ve approved for use in applications." };

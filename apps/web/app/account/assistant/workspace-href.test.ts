@@ -8,7 +8,7 @@ describe("assistant workspace handoffs", () => {
   });
 
   it("reuses the existing allowed review destinations", () => {
-    expect(assistantWorkspaceHref("/account/outreach")).toBe("/account/assistant?review=outreach#career-review");
+    expect(assistantWorkspaceHref("/account/outreach")).toBe("/account/outreach");
     expect(assistantWorkspaceHref("/account/application-preview/profile")).toBe("/account/assistant?review=profile#career-review");
     expect(assistantWorkspaceHref("/account/application-preview/greenhouse/6543219874"))
       .toBe("/account/assistant?review=application&job=6543219874#career-review");

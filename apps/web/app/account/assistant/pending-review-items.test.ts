@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { ApplicationRunView } from "@/server/assistant/runs/application-run-service";
-import { campaignPlanRouteSelection, pendingReviewItems, savedCampaignPlanItems } from "./pending-review-items";
+import { pendingReviewItems } from "./pending-review-items";
 
 const runId = "4734ab70-2235-4580-a224-a80e5ad1783e";
-const workflowId = "2c47fb97-1952-47a5-acf0-027993c36c18";
+const researchId = "2c47fb97-1952-47a5-acf0-027993c36c18";
 const base = { goal: { role: "Engineer", location: null }, runId, trace: [] };
 const review = {
   id: runId,
@@ -31,29 +31,16 @@ describe("pending review links", () => {
   });
 
   it("links exact pending outreach rather than the latest or a guessed draft", () => {
-    expect(pendingReviewItems(null, { items: [{ workflowId, title: "Interest in engineering" }], hasMore: false })).toEqual([{
-      key: "outreach:" + workflowId, title: "Interest in engineering",
-      detail: "Outreach draft · Awaiting review · Not sent",
-      href: "/account/assistant?review=outreach&draft=" + workflowId + "&inline=1",
+    expect(pendingReviewItems(null, { items: [{ researchId, title: "Interest in engineering" }], hasMore: false })).toEqual([{
+      key: "outreach:" + researchId, title: "Interest in engineering",
+      detail: "Outreach draft · Not in a campaign yet · Not sent",
+      href: "/account/outreach/" + researchId,
     }]);
-  });
-
-  it("keeps saved plans distinct and links exactly one named plan", () => {
-    expect(savedCampaignPlanItems([{ id: workflowId, name: "Prospective engineering teams" }])).toEqual([{
-      key: "campaign:" + workflowId, title: "Prospective engineering teams",
-      detail: "Saved plan · No delivery approval or schedule",
-      href: "/account/assistant?review=campaign&plan=" + workflowId + "#career-review",
-    }]);
-    expect(savedCampaignPlanItems([{ id: "invalid", name: "Unknown" }, { id: workflowId, name: " " }])).toEqual([]);
-    expect(campaignPlanRouteSelection([])).toEqual({ kind: "none" });
-    expect(campaignPlanRouteSelection([workflowId, workflowId])).toEqual({ kind: "invalid" });
-    expect(campaignPlanRouteSelection([workflowId + "&id=another"])).toEqual({ kind: "invalid" });
-    expect(campaignPlanRouteSelection([workflowId.toUpperCase()])).toEqual({ kind: "plan", id: workflowId });
   });
 
   it("omits unusable identities rather than constructing an alternative route", () => {
     expect(pendingReviewItems({ ...ready, state: "review_ready", review: { ...review, jobId: "../1938" } } as ApplicationRunView, {
-      items: [{ workflowId: "missing", title: "Ambiguous draft" }, { workflowId, title: "" }], hasMore: false,
+      items: [{ researchId: "missing", title: "Ambiguous draft" }, { researchId, title: "" }], hasMore: false,
     })).toEqual([]);
   });
 });

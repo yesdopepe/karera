@@ -242,13 +242,13 @@ export async function replyFromLocalRules(
       );
     case "campaign":
       return reply(
-        "Live campaigns and follow-ups aren’t connected yet. You can prepare one source-backed outreach draft for review. Nothing is sent or scheduled.",
-        ["Find job leads", "Draft outreach"], { label: "Open outreach drafts", href: "/account/outreach" },
+        "A campaign sends your outreach drafts from your own Gmail, with follow-ups that stop when someone replies. Write a draft in Outreach first, then open Campaigns to read every email and approve them. Nothing is sent before you approve.",
+        ["Draft outreach", "Find job leads"], { label: "Open campaigns", href: "/account/campaigns" },
       );
     case "outreach":
       return reply(
-        "Start with the company and a source you trust. Open Outreach to review the evidence and edit the draft yourself. This conversation does not send email.",
-        ["Find job leads", "Check my profile"], { label: "Open Outreach Review", href: "/account/outreach" },
+        "Open Outreach and enter a company website or choose a job. Karera reads the company's own pages, shows its sources and helps you write a short email. This conversation does not send email.",
+        ["Find job leads", "Check my profile"], { label: "Open Outreach", href: "/account/outreach" },
       );
     case "profile": {
       const hasProfile = await tools.hasSavedProfile();

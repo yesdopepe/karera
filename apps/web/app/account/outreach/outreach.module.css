@@ -1,0 +1,61 @@
+.form { display: grid; gap: 1rem; max-width: 34rem; }
+.submit { display: grid; justify-items: start; gap: .4rem; }
+.quiet { margin: 0; color: var(--kc-sub); font-size: .88rem; }
+.gap { margin-bottom: 1rem; }
+.source { display: inline-block; max-width: 100%; font-size: .88rem; overflow-wrap: anywhere; }
+.chosen { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: .75rem .85rem; border-radius: .55rem; background: var(--kc-field); }
+.chosen p { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.jobs { margin: 0; padding: 0; border-top: 1px solid var(--kc-edge); list-style: none; }
+.jobs li { border-bottom: 1px solid var(--kc-edge); }
+.job { display: grid; gap: .1rem; width: 100%; min-height: 44px; padding: .6rem .5rem; border: 0; background: transparent; color: var(--kc-text); text-align: start; overflow-wrap: anywhere; cursor: pointer; }
+.job:hover { background: var(--kc-hover); }
+.job span { color: var(--kc-sub); font-size: .88rem; }
+
+.progress { display: grid; gap: .75rem; padding: 1.1rem 1.15rem; border-radius: .6rem; background: var(--kc-field); }
+.progress h2 { margin: 0; font-size: 1.15rem; letter-spacing: -.02em; }
+.progress p { margin: 0; }
+.pages { display: grid; gap: .35rem; margin: 0; padding: 0; list-style: none; }
+.pages li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: .75rem; font-size: .9rem; }
+
+.claims { display: grid; margin: 0; padding: 0; border-top: 1px solid var(--kc-edge); list-style: none; }
+.claims > li { padding: .7rem 0 .3rem; border-bottom: 1px solid var(--kc-edge); overflow-wrap: anywhere; }
+.claims p { max-width: 70ch; margin: 0; }
+.claims summary, .more > summary { width: fit-content; min-height: 44px; padding-block: .6rem; color: var(--kc-accent); font-size: .88rem; cursor: pointer; }
+.claims blockquote, .support blockquote { max-width: 70ch; margin: 0 0 .35rem; padding-inline-start: .75rem; border-inline-start: 2px solid var(--kc-rule); color: var(--kc-sub); font-size: .92rem; white-space: pre-line; }
+.claimSource { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1.1rem; }
+.claimSource details[open] { flex: 1 0 100%; }
+.outdent { margin-inline-start: -.65rem; }
+.channels { margin-top: 1rem; }
+.channels h3 { margin: 0; font-size: 1rem; }
+.channels ul { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin: 0; padding: 0; list-style: none; }
+.channels li a { display: inline-flex; align-items: center; min-height: 44px; }
+.more { margin-top: .5rem; }
+
+.draft { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 2px solid var(--kc-edge); }
+.draft h2 { margin: 0 0 .5rem; font-size: 1.3rem; line-height: 1.3; letter-spacing: -.025em; scroll-margin-top: 4rem; overflow-wrap: anywhere; }
+.draft h2:focus { outline: none; }
+.draft .facts { display: grid; max-width: 44rem; margin: .75rem 0 0; padding: 0; border-top: 1px solid var(--kc-edge); list-style: none; }
+.facts li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 44px; padding-block: .3rem; border-bottom: 1px solid var(--kc-edge); }
+.facts li > span { min-width: 0; overflow-wrap: anywhere; }
+.addFact { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem; max-width: 44rem; margin-block: .85rem 1.25rem; }
+.addFact > :first-child { flex: 1 1 18rem; }
+.options { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .85rem; margin-top: 1rem; }
+.options > div { flex: 0 1 10rem; }
+.options > p, .options > .wide { flex: 1 0 100%; }
+.review { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 2rem; margin-top: 1rem; align-items: start; }
+.review .form { max-width: none; }
+.review textarea { min-height: 14rem; field-sizing: content; }
+.to { margin: 0; overflow-wrap: anywhere; }
+.buttons { display: flex; flex-wrap: wrap; gap: .5rem; }
+.sources h3 { margin: 0 0 .5rem; font-size: 1rem; }
+.sources ol { display: grid; margin: 0 0 .75rem; padding: 0; border-top: 1px solid var(--kc-edge); list-style: none; }
+.sources ol > li { display: grid; gap: .5rem; padding: .75rem 0; border-bottom: 1px solid var(--kc-edge); overflow-wrap: anywhere; }
+.sources ol p { margin: 0; }
+.support blockquote { margin-bottom: .1rem; }
+.draft .removed { gap: .3rem; padding-inline-start: 1.1rem; list-style: disc; }
+
+@media (max-width: 760px) {
+  .review { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  .pages li { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .options > div { flex: 1 1 8rem; }
+}

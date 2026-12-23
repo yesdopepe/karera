@@ -1,0 +1,364 @@
+{
+  "version": "karera-extraction-labels/v1",
+  "labeledOn": "2026-12-24",
+  "labeledBy": "One annotator (the coding agent), from the full text, before the model was run",
+  "cases": [
+    {
+      "id": "01",
+      "sourceJobId": "dreamgames:2a650ecb-c187-4e06-a50a-ee23866a952e",
+      "url": "https://jobs.lever.co/dreamgames/2a650ecb-c187-4e06-a50a-ee23866a952e",
+      "contentHash": "085d51dfdf66c43b23c3aee21e2714bf9b6b83c4ca00360790232c4527da2885",
+      "labels": {
+        "work_mode": "on_site",
+        "task_family": "backend",
+        "seniority": null,
+        "location_market": "turkiye",
+        "company_type": null,
+        "language": "en"
+      },
+      "note": "\"Experienced\" names no level. Playable ads in Unity is general software work."
+    },
+    {
+      "id": "02",
+      "sourceJobId": "peakgames:c7f95280-5ae9-44fd-9d18-73d885e4c8fe",
+      "url": "https://jobs.lever.co/peakgames/c7f95280-5ae9-44fd-9d18-73d885e4c8fe",
+      "contentHash": "b50fc74f646e617320d5dcec9cbfe4f6f2f636c5db5b2dcc73ea55b19df1e2f7",
+      "labels": {
+        "work_mode": "on_site",
+        "task_family": "business",
+        "seniority": "entry",
+        "location_market": null,
+        "company_type": null,
+        "language": "en"
+      },
+      "note": "The location field holds \"Full-time\", so no place is stated."
+    },
+    {
+      "id": "03",
+      "sourceJobId": "trendyol:e8ec1ab4-bcca-4000-a64a-2c4029ad99f7",
+      "url": "https://jobs.lever.co/trendyol/e8ec1ab4-bcca-4000-a64a-2c4029ad99f7",
+      "contentHash": "3539dda977406f39a8f4b277cb32a30c1c657bf876b86f6536bacf5fffb10080",
+      "labels": {
+        "work_mode": "hybrid",
+        "task_family": "business",
+        "seniority": "mid",
+        "location_market": "turkiye",
+        "company_type": null,
+        "language": "en"
+      }
+    },
+    {
+      "id": "04",
+      "sourceJobId": "commencis:884ce1d1-b239-48ce-999b-4b1344c91c23",
+      "url": "https://jobs.lever.co/commencis/884ce1d1-b239-48ce-999b-4b1344c91c23",
+      "contentHash": "48eeb5dadf1fc9954100ec51786a7973a30091c3ea8ea7c94136b197ed06ce5f",
+      "labels": {
+        "work_mode": "remote",
+        "task_family": "product",
+        "seniority": "senior",
+        "location_market": "turkiye",
+        "company_type": null,
+        "language": "en"
+      }
+    },
+    {
+      "id": "05",
+      "sourceJobId": "getmidas:93dba5b0-e9bb-4d10-b019-4c98e23d8300",
+      "url": "https://jobs.lever.co/getmidas/93dba5b0-e9bb-4d10-b019-4c98e23d8300",
+      "contentHash": "590ade64218cba69de1dab28303e0d9cf44cb6607e83b9a08b0819c77d18ebdf",
+      "labels": {
+        "work_mode": "hybrid",
+        "task_family": "business",
+        "seniority": "lead",
+        "location_market": "turkiye",
+        "company_type": "startup",
+        "language": "en"
+      }
+    },
+    {
+      "id": "06",
+      "sourceJobId": "rollic:6297448004",
+      "url": "https://job-boards.greenhouse.io/rollic/jobs/6297448004",
+      "contentHash": "2fa1f475eab27eb3912cb0e4bc4fbf559fc378a9c62316ad1ac287ab3a66af06",
+      "labels": {
+        "work_mode": "hybrid",
+        "task_family": "design",
+        "seniority": null,
+        "location_market": "turkiye",
+        "company_type": "enterprise",
+        "language": "en"
+      }
+    },
+    {
+      "id": "07",
+      "sourceJobId": "iyzico:e3b6fa6f-1453-4a06-92f3-2d99d66619eb",
+      "url": "https://jobs.lever.co/iyzico/e3b6fa6f-1453-4a06-92f3-2d99d66619eb",
+      "contentHash": "b50459bfed61c30f489b4352517d6b9a639cc8d22bfd3e96f98ff7621fda5248",
+      "labels": {
+        "work_mode": "hybrid",
+        "task_family": "applied_ml",
+        "seniority": "senior",
+        "location_market": "turkiye",
+        "company_type": "enterprise",
+        "language": "en"
+      }
+    },
+    {
+      "id": "08",
+      "sourceJobId": "celonis:8173230003",
+      "url": "https://job-boards.greenhouse.io/celonis/jobs/8173230003?gh_jid=8173230003",
+      "contentHash": "509861cec9eb7823c9a276610d95c3897f4341892e5820620709df58edae38e8",
+      "labels": {
+        "work_mode": "hybrid",
+        "task_family": "solutions",
+        "seniority": "lead",
+        "location_market": "north_america",
+        "company_type": null,
+        "language": "en"
+      }
+    },
+    {
+      "id": "09",
+      "sourceJobId": "sumup:8842256002",
+      "url": "https://sumup.com/careers/positions/8842256002?gh_jid=8842256002",
+      "contentHash": "74f359f890dfe2ab405eda013b0cf3acdf0d37a2f3b4e9ee805d47a1984bfc7c",
+      "labels": {
+        "work_mode": "on_site",
+        "task_family": "backend",
+        "seniority": "senior",
+        "location_market": "europe",
+        "company_type": "enterprise",
+        "language": "en"
+      },
+      "note": "\"Office-first setup\" is read as on site."
+    },
+    {
+      "id": "10",
+      "sourceJobId": "graphcore:8965088002",
+      "url": "https://job-boards.greenhouse.io/graphcore/jobs/8965088002",
+      "contentHash": "7de2f80b37b0839fc905c1c2ef49e36066f5161fa0d163a837734f4f1d511bed",
+      "labels": {
+        "work_mode": null,
+        "task_family": null,
+        "seniority": "lead",
+        "location_market": "europe",
+        "company_type": "enterprise",
+        "language": "en"
+      }
+    },
+    {
+      "id": "11",
+      "sourceJobId": "wolt:7758312",
+      "url": "https://job-boards.greenhouse.io/wolt/jobs/7758312",
+      "contentHash": "bffcebb8f4c2d6b8db24c2994b1ac0593a36f2ef6bd6acf148a52a3e87f84da0",
+      "labels": {
+        "work_mode": null,
+        "task_family": "backend",
+        "seniority": null,
+        "location_market": "europe",
+        "company_type": null,
+        "language": "en"
+      },
+      "note": "The text says Wolt joined DoorDash but nothing about its size."
+    },
+    {
+      "id": "12",
+      "sourceJobId": "jetbrains:5056206101",
+      "url": "https://job-boards.eu.greenhouse.io/jetbrains/jobs/5056206101",
+      "contentHash": "1a6f94ef2275b2752316fc293212d8b6a581c2d8b26bff47ebde735a2283d218",
+      "labels": {
+        "work_mode": "hybrid",
+        "task_family": "business",
+        "seniority": "senior",
+        "location_market": "europe",
+        "company_type": null,
+        "language": "en"
+      }
+    },
+    {
+      "id": "13",
+      "sourceJobId": "malt:8535db49-c626-4e10-8fe0-b8507267f10a",
+      "url": "https://jobs.lever.co/malt/8535db49-c626-4e10-8fe0-b8507267f10a",
+      "contentHash": "9cb8e392e81b8f339c98c30c50513452d4c2c1ccfff677dcf62680109d1c05a0",
+      "labels": {
+        "work_mode": "hybrid",
+        "task_family": "product",
+        "seniority": "lead",
+        "location_market": "europe",
+        "company_type": "scaleup",
+        "language": "en"
+      }
+    },
+    {
+      "id": "14",
+      "sourceJobId": "canonical:8046372",
+      "url": "https://job-boards.greenhouse.io/canonical/jobs/8046372",
+      "contentHash": "dd7e32dc25ec9164bab959e93a9de5bd6ba4268dccca534290eee21213bdc4f9",
+      "labels": {
+        "work_mode": "remote",
+        "task_family": "business",
+        "seniority": "mid",
+        "location_market": "europe",
+        "company_type": "enterprise",
+        "language": "en"
+      }
+    },
+    {
+      "id": "15",
+      "sourceJobId": "hellofresh:8472448",
+      "url": "https://careers.hellofresh.com/global/en/job/8472448?gh_jid=8472448",
+      "contentHash": "c6eb7fd0479471381546f1403c623a06ce5876459af0b7b9f691a2f2dd27cb1e",
+      "labels": {
+        "work_mode": "on_site",
+        "task_family": "business",
+        "seniority": "entry",
+        "location_market": "asia_pacific",
+        "company_type": null,
+        "language": "en"
+      }
+    },
+    {
+      "id": "16",
+      "sourceJobId": "octoenergy:7edd5b1d-b7b5-4355-9755-a5ab0d8828ca",
+      "url": "https://jobs.lever.co/octoenergy/7edd5b1d-b7b5-4355-9755-a5ab0d8828ca",
+      "contentHash": "6d8a1141568ba508c9eb0d0fea3d3a0eaee7828fd85f0b19bd73df7f99e0cce5",
+      "labels": {
+        "work_mode": "on_site",
+        "task_family": null,
+        "seniority": null,
+        "location_market": "europe",
+        "company_type": "enterprise",
+        "language": "de"
+      },
+      "note": "A trade, so no type of work applies."
+    },
+    {
+      "id": "17",
+      "sourceJobId": "datadog:8051616",
+      "url": "https://careers.datadoghq.com/detail/8051616/?gh_jid=8051616",
+      "contentHash": "d5e18c18cb2103f853d6c774748442a12cd7f658506e9ed62f7b537461068900",
+      "labels": {
+        "work_mode": "hybrid",
+        "task_family": "business",
+        "seniority": "senior",
+        "location_market": "north_america",
+        "company_type": null,
+        "language": "en"
+      }
+    },
+    {
+      "id": "18",
+      "sourceJobId": "databricks:8540455002",
+      "url": "https://databricks.com/company/careers/open-positions/job?gh_jid=8540455002",
+      "contentHash": "7aa9e9717554b5b0b7c3259b5cc5e5adb4e877aa6295afa51c879eeb1aa2c66e",
+      "labels": {
+        "work_mode": null,
+        "task_family": "solutions",
+        "seniority": "senior",
+        "location_market": "asia_pacific",
+        "company_type": null,
+        "language": "en"
+      }
+    },
+    {
+      "id": "19",
+      "sourceJobId": "anthropic:5442048008",
+      "url": "https://job-boards.greenhouse.io/anthropic/jobs/5442048008",
+      "contentHash": "5067fc49d30dca1aae1477b9a3c66efe8dc5858a489870adbd0a1d5fab1ff0f2",
+      "labels": {
+        "work_mode": "hybrid",
+        "task_family": "solutions",
+        "seniority": "lead",
+        "location_market": "europe",
+        "company_type": null,
+        "language": "en"
+      }
+    },
+    {
+      "id": "20",
+      "sourceJobId": "elastic:8407549",
+      "url": "https://jobs.elastic.co/jobs?gh_jid=8407549",
+      "contentHash": "bfb08518436d90c33f83cd9ff5facba7afc244d770eb4c9cba33e4291a12a23a",
+      "labels": {
+        "work_mode": "remote",
+        "task_family": "backend",
+        "seniority": "lead",
+        "location_market": "north_america",
+        "company_type": null,
+        "language": "en"
+      },
+      "note": "The company says it is distributed and hires people wherever they are."
+    },
+    {
+      "id": "21",
+      "sourceJobId": "mongodb:7727910",
+      "url": "https://www.mongodb.com/careers/job/?gh_jid=7727910",
+      "contentHash": "aba671027913d2e031a9a0d1765d319917e5ac9abfad6944d99f83407a43e19d",
+      "labels": {
+        "work_mode": null,
+        "task_family": "infrastructure",
+        "seniority": "senior",
+        "location_market": "north_america",
+        "company_type": null,
+        "language": "en"
+      }
+    },
+    {
+      "id": "22",
+      "sourceJobId": "cloudflare:8346327",
+      "url": "https://boards.greenhouse.io/cloudflare/jobs/8346327?gh_jid=8346327",
+      "contentHash": "2476082d3fd541d31d9004b1b03a86d22b0978261532264e0e6106f1d1cc0344",
+      "labels": {
+        "work_mode": "remote",
+        "task_family": "product",
+        "seniority": "senior",
+        "location_market": null,
+        "company_type": "enterprise",
+        "language": "en"
+      },
+      "note": "US, Canada, UK and Portugal are two markets."
+    },
+    {
+      "id": "23",
+      "sourceJobId": "pagerduty:6240563004",
+      "url": "https://job-boards.greenhouse.io/pagerduty/jobs/6240563004",
+      "contentHash": "baf5a797f4e6f7b8cfc6879662dbd8f5ae00b375e5528c0ddf4ca60206c6c1a0",
+      "labels": {
+        "work_mode": "hybrid",
+        "task_family": "business",
+        "seniority": "mid",
+        "location_market": "north_america",
+        "company_type": "enterprise",
+        "language": "en"
+      }
+    },
+    {
+      "id": "24",
+      "sourceJobId": "grafanalabs:5823504004",
+      "url": "https://job-boards.greenhouse.io/grafanalabs/jobs/5823504004",
+      "contentHash": "ec49cd54212657b0835065f2a425f514ea8e344ab4c425e9f713ce5e5822c37c",
+      "labels": {
+        "work_mode": "remote",
+        "task_family": "business",
+        "seniority": "mid",
+        "location_market": "north_america",
+        "company_type": null,
+        "language": "en"
+      }
+    },
+    {
+      "id": "25",
+      "sourceJobId": "starburst:5382974008",
+      "url": "https://job-boards.greenhouse.io/starburst/jobs/5382974008",
+      "contentHash": "39b0bcd22ccac05d7c732f96ebae09983fefbfdee736c3ff58a0dd0957dcd9a6",
+      "labels": {
+        "work_mode": "remote",
+        "task_family": "business",
+        "seniority": "senior",
+        "location_market": "north_america",
+        "company_type": null,
+        "language": "en"
+      }
+    }
+  ]
+}

@@ -12,7 +12,7 @@ import styles from "./profile-form.module.css";
 type ProfileDraft = ApprovedApplicationContact["contact"];
 const initial: ProfileActionState = { status: "idle", message: "" };
 const contact = ["firstName", "lastName", "email", "phone"] as const;
-const work = ["residenceCountry", "earliestStartDate", "currentEmployer", "portfolioUrl", "linkedinUrl"] as const;
+const work = ["preferredName", "city", "residenceCountry", "earliestStartDate", "currentEmployer", "linkedinUrl", "githubUrl", "portfolioUrl"] as const;
 const education = ["bachelorUniversity", "bachelorMajor", "bachelorGraduationYear"] as const;
 
 function revealInvalidField(event: FormEvent<HTMLFormElement>) {

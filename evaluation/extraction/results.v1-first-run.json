@@ -1,0 +1,661 @@
+{
+  "labels": "karera-extraction-labels/v1",
+  "extractionVersion": "karera-extract-v1",
+  "model": "zai-org/GLM-5.3-Flash",
+  "ranAt": "2026-12-23T23:03:30.160Z",
+  "failedCalls": 10,
+  "overallAccuracy": 0.6866666666666666,
+  "usage": {
+    "prompt_tokens": 45574,
+    "completion_tokens": 18840
+  },
+  "fields": {
+    "work_mode": {
+      "accuracy": 0.72,
+      "correct": 18,
+      "cases": 25,
+      "precision": 1,
+      "recall": 0.6666666666666666,
+      "mistakes": [
+        {
+          "id": "01",
+          "label": "on_site",
+          "model": null
+        },
+        {
+          "id": "03",
+          "label": "hybrid",
+          "model": null
+        },
+        {
+          "id": "07",
+          "label": "hybrid",
+          "model": null
+        },
+        {
+          "id": "08",
+          "label": "hybrid",
+          "model": null
+        },
+        {
+          "id": "19",
+          "label": "hybrid",
+          "model": null
+        },
+        {
+          "id": "20",
+          "label": "remote",
+          "model": null
+        },
+        {
+          "id": "22",
+          "label": "remote",
+          "model": null
+        }
+      ]
+    },
+    "task_family": {
+      "accuracy": 0.64,
+      "correct": 16,
+      "cases": 25,
+      "precision": 1,
+      "recall": 0.6086956521739131,
+      "mistakes": [
+        {
+          "id": "01",
+          "label": "backend",
+          "model": null
+        },
+        {
+          "id": "03",
+          "label": "business",
+          "model": null
+        },
+        {
+          "id": "07",
+          "label": "applied_ml",
+          "model": null
+        },
+        {
+          "id": "08",
+          "label": "solutions",
+          "model": null
+        },
+        {
+          "id": "11",
+          "label": "backend",
+          "model": null
+        },
+        {
+          "id": "19",
+          "label": "solutions",
+          "model": null
+        },
+        {
+          "id": "20",
+          "label": "backend",
+          "model": null
+        },
+        {
+          "id": "21",
+          "label": "infrastructure",
+          "model": null
+        },
+        {
+          "id": "22",
+          "label": "product",
+          "model": null
+        }
+      ]
+    },
+    "seniority": {
+      "accuracy": 0.68,
+      "correct": 17,
+      "cases": 25,
+      "precision": 1,
+      "recall": 0.6190476190476191,
+      "mistakes": [
+        {
+          "id": "03",
+          "label": "mid",
+          "model": null
+        },
+        {
+          "id": "07",
+          "label": "senior",
+          "model": null
+        },
+        {
+          "id": "08",
+          "label": "lead",
+          "model": null
+        },
+        {
+          "id": "10",
+          "label": "lead",
+          "model": null
+        },
+        {
+          "id": "19",
+          "label": "lead",
+          "model": null
+        },
+        {
+          "id": "20",
+          "label": "lead",
+          "model": null
+        },
+        {
+          "id": "21",
+          "label": "senior",
+          "model": null
+        },
+        {
+          "id": "22",
+          "label": "senior",
+          "model": null
+        }
+      ]
+    },
+    "location_market": {
+      "accuracy": 0.64,
+      "correct": 16,
+      "cases": 25,
+      "precision": 1,
+      "recall": 0.6086956521739131,
+      "mistakes": [
+        {
+          "id": "01",
+          "label": "turkiye",
+          "model": null
+        },
+        {
+          "id": "03",
+          "label": "turkiye",
+          "model": null
+        },
+        {
+          "id": "07",
+          "label": "turkiye",
+          "model": null
+        },
+        {
+          "id": "08",
+          "label": "north_america",
+          "model": null
+        },
+        {
+          "id": "10",
+          "label": "europe",
+          "model": null
+        },
+        {
+          "id": "11",
+          "label": "europe",
+          "model": null
+        },
+        {
+          "id": "19",
+          "label": "europe",
+          "model": null
+        },
+        {
+          "id": "20",
+          "label": "north_america",
+          "model": null
+        },
+        {
+          "id": "21",
+          "label": "north_america",
+          "model": null
+        }
+      ]
+    },
+    "company_type": {
+      "accuracy": 0.84,
+      "correct": 21,
+      "cases": 25,
+      "precision": 1,
+      "recall": 0.6,
+      "mistakes": [
+        {
+          "id": "06",
+          "label": "enterprise",
+          "model": null
+        },
+        {
+          "id": "07",
+          "label": "enterprise",
+          "model": null
+        },
+        {
+          "id": "10",
+          "label": "enterprise",
+          "model": null
+        },
+        {
+          "id": "22",
+          "label": "enterprise",
+          "model": null
+        }
+      ]
+    },
+    "language": {
+      "accuracy": 0.6,
+      "correct": 15,
+      "cases": 25,
+      "precision": 1,
+      "recall": 0.6,
+      "mistakes": [
+        {
+          "id": "01",
+          "label": "en",
+          "model": null
+        },
+        {
+          "id": "03",
+          "label": "en",
+          "model": null
+        },
+        {
+          "id": "07",
+          "label": "en",
+          "model": null
+        },
+        {
+          "id": "08",
+          "label": "en",
+          "model": null
+        },
+        {
+          "id": "10",
+          "label": "en",
+          "model": null
+        },
+        {
+          "id": "11",
+          "label": "en",
+          "model": null
+        },
+        {
+          "id": "19",
+          "label": "en",
+          "model": null
+        },
+        {
+          "id": "20",
+          "label": "en",
+          "model": null
+        },
+        {
+          "id": "21",
+          "label": "en",
+          "model": null
+        },
+        {
+          "id": "22",
+          "label": "en",
+          "model": null
+        }
+      ]
+    }
+  },
+  "results": [
+    {
+      "id": "01",
+      "sourceJobId": "dreamgames:2a650ecb-c187-4e06-a50a-ee23866a952e",
+      "predicted": null,
+      "evidence": {},
+      "error": "invalid_output"
+    },
+    {
+      "id": "02",
+      "sourceJobId": "peakgames:c7f95280-5ae9-44fd-9d18-73d885e4c8fe",
+      "predicted": {
+        "work_mode": "on_site",
+        "task_family": "business",
+        "seniority": "entry",
+        "location_market": null,
+        "company_type": null,
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "Workplace: onsite",
+        "task_family": "performance marketing strategies",
+        "seniority": "Up to 2 years of hands-on experience",
+        "language": "Marketing Specialist"
+      }
+    },
+    {
+      "id": "03",
+      "sourceJobId": "trendyol:e8ec1ab4-bcca-4000-a64a-2c4029ad99f7",
+      "predicted": null,
+      "evidence": {},
+      "error": "invalid_output"
+    },
+    {
+      "id": "04",
+      "sourceJobId": "commencis:884ce1d1-b239-48ce-999b-4b1344c91c23",
+      "predicted": {
+        "work_mode": "remote",
+        "task_family": "product",
+        "seniority": "senior",
+        "location_market": "turkiye",
+        "company_type": null,
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "Workplace: remote",
+        "task_family": "Senior Project Manager",
+        "seniority": "Senior Project Manager",
+        "location_market": "Istanbul, Turkey",
+        "language": "We are currently looking"
+      }
+    },
+    {
+      "id": "05",
+      "sourceJobId": "getmidas:93dba5b0-e9bb-4d10-b019-4c98e23d8300",
+      "predicted": {
+        "work_mode": "hybrid",
+        "task_family": "business",
+        "seniority": "lead",
+        "location_market": "turkiye",
+        "company_type": "startup",
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "Workplace: hybrid",
+        "task_family": "Content Marketing Manager",
+        "seniority": "Lead, mentor, and develop the Content team",
+        "location_market": "Location: İstanbul, Turkey",
+        "company_type": "$80M Series B",
+        "language": "About the Role"
+      }
+    },
+    {
+      "id": "06",
+      "sourceJobId": "rollic:6297448004",
+      "predicted": {
+        "work_mode": "hybrid",
+        "task_family": "design",
+        "seniority": null,
+        "location_market": "turkiye",
+        "company_type": null,
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "#LI-Hybrid",
+        "task_family": "Create engaging marketing videos and visuals",
+        "location_market": "Istanbul, Turkey",
+        "language": "Main Responsibilities"
+      }
+    },
+    {
+      "id": "07",
+      "sourceJobId": "iyzico:e3b6fa6f-1453-4a06-92f3-2d99d66619eb",
+      "predicted": null,
+      "evidence": {},
+      "error": "invalid_output"
+    },
+    {
+      "id": "08",
+      "sourceJobId": "celonis:8173230003",
+      "predicted": null,
+      "evidence": {},
+      "error": "invalid_output"
+    },
+    {
+      "id": "09",
+      "sourceJobId": "sumup:8842256002",
+      "predicted": {
+        "work_mode": "on_site",
+        "task_family": "backend",
+        "seniority": "senior",
+        "location_market": "europe",
+        "company_type": "enterprise",
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "office-first setup",
+        "task_family": "backend services, APIs, and integrations",
+        "seniority": "Senior Backend Engineer",
+        "location_market": "Berlin, Germany",
+        "company_type": "over 3,000 SumUppers",
+        "language": "What you’ll do:"
+      }
+    },
+    {
+      "id": "10",
+      "sourceJobId": "graphcore:8965088002",
+      "predicted": null,
+      "evidence": {},
+      "error": "invalid_output"
+    },
+    {
+      "id": "11",
+      "sourceJobId": "wolt:7758312",
+      "predicted": null,
+      "evidence": {},
+      "error": "invalid_output"
+    },
+    {
+      "id": "12",
+      "sourceJobId": "jetbrains:5056206101",
+      "predicted": {
+        "work_mode": "hybrid",
+        "task_family": "business",
+        "seniority": "senior",
+        "location_market": "europe",
+        "company_type": null,
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "#LI-HYBRID",
+        "task_family": "Senior Legal Counsel (Data Privacy & Regulatory)",
+        "seniority": "Senior Legal Counsel",
+        "location_market": "Prague, Czech Republic",
+        "language": "We create intelligent software development tools"
+      }
+    },
+    {
+      "id": "13",
+      "sourceJobId": "malt:8535db49-c626-4e10-8fe0-b8507267f10a",
+      "predicted": {
+        "work_mode": "hybrid",
+        "task_family": "product",
+        "seniority": "lead",
+        "location_market": "europe",
+        "company_type": "scaleup",
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "Workplace: hybrid",
+        "task_family": "10–15+ years in product management",
+        "seniority": "VP Product Enterprise & Freelance Management System",
+        "location_market": "Location: Paris; London",
+        "company_type": "600 Malters across 6 European countries",
+        "language": "Join the Future of Work"
+      }
+    },
+    {
+      "id": "14",
+      "sourceJobId": "canonical:8046372",
+      "predicted": {
+        "work_mode": "remote",
+        "task_family": "business",
+        "seniority": "mid",
+        "location_market": "europe",
+        "company_type": "enterprise",
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "based remotely",
+        "task_family": "Content Marketing Manager",
+        "seniority": "2-7 years of experience",
+        "location_market": "EMEA region",
+        "company_type": "1200+ colleagues",
+        "language": "Content Marketing Manager"
+      }
+    },
+    {
+      "id": "15",
+      "sourceJobId": "hellofresh:8472448",
+      "predicted": {
+        "work_mode": "on_site",
+        "task_family": "business",
+        "seniority": "entry",
+        "location_market": "asia_pacific",
+        "company_type": null,
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "#LI-Onsite",
+        "task_family": "Customer Care Specialist",
+        "seniority": "At least 1 year Customer Service Experience",
+        "location_market": "Palawan, Philippines",
+        "language": "The Role"
+      }
+    },
+    {
+      "id": "16",
+      "sourceJobId": "octoenergy:7edd5b1d-b7b5-4355-9755-a5ab0d8828ca",
+      "predicted": {
+        "work_mode": "on_site",
+        "task_family": null,
+        "seniority": null,
+        "location_market": "europe",
+        "company_type": "enterprise",
+        "language": "de"
+      },
+      "evidence": {
+        "work_mode": "Workplace: onsite",
+        "location_market": "München (DE)",
+        "company_type": "über 1.000 Kolleg*innen in Deutschland",
+        "language": "Was du bekommst"
+      }
+    },
+    {
+      "id": "17",
+      "sourceJobId": "datadog:8051616",
+      "predicted": {
+        "work_mode": "hybrid",
+        "task_family": "business",
+        "seniority": "senior",
+        "location_market": "north_america",
+        "company_type": null,
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "#LI-Hybrid",
+        "task_family": "Compensation work",
+        "seniority": "5+ years",
+        "location_market": "Boston, Massachusetts, USA",
+        "language": "What You’ll Do:"
+      }
+    },
+    {
+      "id": "18",
+      "sourceJobId": "databricks:8540455002",
+      "predicted": {
+        "work_mode": null,
+        "task_family": "solutions",
+        "seniority": "senior",
+        "location_market": "asia_pacific",
+        "company_type": null,
+        "language": "en"
+      },
+      "evidence": {
+        "task_family": "Forward Deployed Engineer",
+        "seniority": "7+ years experience",
+        "location_market": "Seoul, South Korea",
+        "language": "Forward Deployed Engineer"
+      }
+    },
+    {
+      "id": "19",
+      "sourceJobId": "anthropic:5442048008",
+      "predicted": null,
+      "evidence": {},
+      "error": "invalid_output"
+    },
+    {
+      "id": "20",
+      "sourceJobId": "elastic:8407549",
+      "predicted": null,
+      "evidence": {},
+      "error": "invalid_output"
+    },
+    {
+      "id": "21",
+      "sourceJobId": "mongodb:7727910",
+      "predicted": null,
+      "evidence": {},
+      "error": "invalid_output"
+    },
+    {
+      "id": "22",
+      "sourceJobId": "cloudflare:8346327",
+      "predicted": null,
+      "evidence": {},
+      "error": "invalid_output"
+    },
+    {
+      "id": "23",
+      "sourceJobId": "pagerduty:6240563004",
+      "predicted": {
+        "work_mode": "hybrid",
+        "task_family": "business",
+        "seniority": "mid",
+        "location_market": "north_america",
+        "company_type": "enterprise",
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "flexible, hybrid workplace",
+        "task_family": "Procurement Manager",
+        "seniority": "3+ years of experience in Procurement, Sourcing, or Vendor Management",
+        "location_market": "Location: San Francisco",
+        "company_type": "PagerDuty, Inc. (NYSE: PD)",
+        "language": "Procurement Manager"
+      }
+    },
+    {
+      "id": "24",
+      "sourceJobId": "grafanalabs:5823504004",
+      "predicted": {
+        "work_mode": "remote",
+        "task_family": "business",
+        "seniority": "mid",
+        "location_market": "north_america",
+        "company_type": null,
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "|Remote|",
+        "task_family": "Account Executive",
+        "seniority": "3+ years of experience in infrastructure technology sales",
+        "location_market": "United States (Remote)",
+        "language": "About the Role"
+      }
+    },
+    {
+      "id": "25",
+      "sourceJobId": "starburst:5382974008",
+      "predicted": {
+        "work_mode": "remote",
+        "task_family": "business",
+        "seniority": "senior",
+        "location_market": "north_america",
+        "company_type": null,
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "Remote - US West/ Central",
+        "task_family": "quota carrying, software sales position",
+        "seniority": "Senior Enterprise Account Executive",
+        "location_market": "Remote - US West/ Central",
+        "language": "About the role"
+      }
+    }
+  ]
+}
