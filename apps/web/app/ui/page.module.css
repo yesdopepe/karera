@@ -1,0 +1,32 @@
+.header { display: grid; gap: .25rem; margin-bottom: 1.5rem; }
+.back { display: inline-flex; align-items: center; gap: .35rem; width: fit-content; min-height: 44px; margin-top: -.6rem; font-size: .9rem; }
+.headerRow { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .75rem 1.5rem; }
+.headerText { flex: 1 1 22rem; min-width: 0; overflow-wrap: anywhere; }
+.title { margin: 0; font-size: clamp(1.5rem, 3.4vw, 1.9rem); line-height: 1.2; letter-spacing: -.03em; }
+.headerStatus { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .45rem; }
+.description { max-width: 64ch; margin-top: .3rem; color: var(--kc-sub); }
+.description > * { margin-block: 0; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.section { margin-top: 2rem; }
+.section > .headerRow { margin-bottom: .75rem; }
+.sectionTitle { margin: 0; font-size: 1.15rem; line-height: 1.35; letter-spacing: -.02em; scroll-margin-top: 1rem; }
+.records { margin: 0; padding: 0; border-top: 1px solid var(--kc-edge); list-style: none; }
+.record { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: .5rem 1.25rem; padding: .85rem 0; border-bottom: 1px solid var(--kc-edge); }
+.record[aria-current="true"] { box-shadow: inset 3px 0 0 var(--kc-accent); padding-inline: .85rem; background: var(--kc-field); }
+.recordText { flex: 1 1 20rem; min-width: 0; overflow-wrap: anywhere; }
+.recordTop { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .65rem; }
+.recordTitle { margin: 0; font-size: 1rem; line-height: 1.4; }
+.recordTitle a { color: var(--kc-text); text-decoration-color: var(--kc-rule); }
+.recordTitle a:hover { color: var(--kc-accent); }
+.recordMeta { margin: .15rem 0 0; color: var(--kc-sub); font-size: .88rem; }
+.recordBody { margin-top: .45rem; font-size: .93rem; }
+.recordBody > * { margin-block: 0; }
+.recordBody > * + * { margin-top: .4rem; }
+.descriptions { margin: 0; border-top: 1px solid var(--kc-edge); }
+.descriptionRow { display: grid; grid-template-columns: minmax(8rem, 13rem) minmax(0, 1fr); gap: .15rem 1.25rem; padding: .65rem 0; border-bottom: 1px solid var(--kc-edge); }
+.descriptions dt { color: var(--kc-sub); font-size: .9rem; }
+.descriptions dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 560px) {
+  .descriptionRow { grid-template-columns: minmax(0, 1fr); }
+  .recordActions { width: 100%; }
+}

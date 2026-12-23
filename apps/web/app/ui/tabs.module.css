@@ -1,0 +1,10 @@
+.list { display: flex; gap: .25rem; overflow-x: auto; border-bottom: 1px solid var(--kc-edge); scrollbar-width: thin; }
+.tab {
+  flex: none; min-height: 44px; padding: .5rem .85rem; border: 0; border-bottom: 3px solid transparent; background: transparent;
+  color: var(--kc-sub); font: inherit; font-weight: 600; cursor: pointer;
+}
+.tab:hover { background: var(--kc-hover); }
+.tab[aria-selected="true"] { border-bottom-color: var(--kc-accent); color: var(--kc-text); }
+.tab:focus-visible { outline: 2px solid var(--kc-focus); outline-offset: -2px; }
+.panel { padding-top: 1rem; }
+.panel:focus-visible { outline: 2px solid var(--kc-focus); outline-offset: 4px; }

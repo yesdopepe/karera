@@ -1,0 +1,34 @@
+.neutral { --tone-bg: var(--kc-tint); --tone-ink: var(--kc-sub); }
+.info { --tone-bg: var(--kc-draft); --tone-ink: var(--kc-accent); }
+.success { --tone-bg: var(--kc-active); --tone-ink: var(--kc-accent); }
+.warning { --tone-bg: var(--kc-warn-bg); --tone-ink: var(--kc-warn); }
+.danger { --tone-bg: var(--kc-error-bg); --tone-ink: var(--kc-error); }
+.mark { flex: none; width: 16px; height: 16px; color: var(--tone-ink); }
+.tag {
+  display: inline-flex; align-items: center; gap: .3rem; width: fit-content; max-width: 100%; padding: .16rem .55rem .16rem .4rem;
+  border-radius: .4rem; background: var(--tone-bg); color: var(--tone-ink); font-size: .8rem; font-weight: 640; line-height: 1.4;
+}
+.tag .mark { width: 14px; height: 14px; }
+.notice {
+  display: flex; align-items: flex-start; gap: .65rem; padding: .75rem .85rem; border-radius: .55rem;
+  background: var(--tone-bg); color: var(--kc-text); overflow-wrap: anywhere;
+}
+.notice .mark { width: 18px; height: 18px; margin-top: .16rem; }
+.noticeBody { min-width: 0; display: grid; gap: .25rem; }
+.noticeTitle { margin: 0; color: var(--tone-ink); font-weight: 680; }
+.noticeText { font-size: .92rem; }
+.noticeText > * { margin-block: 0; }
+.noticeText > * + * { margin-top: .4rem; }
+.noticeAction { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .35rem; }
+.empty { padding: 1.6rem 0; border-block: 1px solid var(--kc-edge); overflow-wrap: anywhere; }
+.emptyTitle { margin: 0; font-size: 1.1rem; letter-spacing: -.015em; }
+.emptyText { max-width: 58ch; margin-top: .3rem; color: var(--kc-sub); }
+.emptyText > * { margin-block: 0; }
+.emptyAction { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .9rem; }
+.skeleton { display: grid; gap: .7rem; padding-block: .5rem; }
+.skeletonLabel { color: var(--kc-sub); font-size: .88rem; }
+.bar { height: 14px; border-radius: .35rem; background: var(--kc-tint); animation: breathe 1.6s ease-in-out infinite; }
+.bar:nth-child(3n) { width: 82%; }
+.bar:nth-child(3n + 1) { width: 64%; }
+@keyframes breathe { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .bar { animation: none; } }
