@@ -5,6 +5,6 @@ export { Switch } from "./switch";
 export { StatusTag, Notice, EmptyState, Skeleton, type Tone } from "./status";
 export { Dialog, ConfirmDialog } from "./dialog";
 export { Tabs, type TabItem } from "./tabs";
-export { PageHeader, Section, Actions, RecordList, RecordItem, DescriptionList, type DescriptionItem } from "./page-parts";
+export { PageHeader, Section, Actions, RecordList, RecordItem, DescriptionList, type DescriptionItem } from "./layout-parts";
 export { ToastProvider, useToast } from "./toast";
 export { VisuallyHidden } from "./visually-hidden";
