@@ -18,6 +18,16 @@ it("keeps outside text out of the instructions and validates the result", async 
   expect(body.response_format.json_schema.strict).toBe(true);
 });
 
+it("lets the model think only when asked", async () => {
+  const effort = async (think?: boolean) => {
+    const send = reply('{"answer":"yes"}');
+    await createLlm({ env, claim: async () => true, send }).json({ ...ask, think });
+    return JSON.parse(String((send.mock.calls[0] as unknown as [string, RequestInit])[1].body)).reasoning_effort;
+  };
+  expect(await effort()).toBe("none");
+  expect(await effort(true)).toBeUndefined();
+});
+
 it("spends nothing without a key or budget", async () => {
   const send = reply("{}");
   await expect(createLlm({ env: {}, claim: async () => true, send }).json(ask)).rejects.toMatchObject({ code: "not_configured" });

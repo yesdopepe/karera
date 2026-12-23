@@ -85,8 +85,8 @@ export function checkExtraction(raw: z.output<typeof extractionSchema>, text: st
 
 export async function extractFeatures(llm: Llm, postingText: string): Promise<ExtractedFeatures> {
   const text = postingText.slice(0, maxPostingText);
-  // The model thinks before it answers and that counts as output, so leave room.
-  const raw = await llm.json({ instructions, data: { posting: text }, schema: extractionSchema, schemaName: "job_facts", maxTokens: 4_000 });
+  // Thinking first gave fewer wrong levels in evaluation/extraction. It counts as output, so leave room.
+  const raw = await llm.json({ instructions, data: { posting: text }, schema: extractionSchema, schemaName: "job_facts", maxTokens: 6_000, think: true });
   return checkExtraction(raw, text);
 }
 
