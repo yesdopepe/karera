@@ -1,7 +1,7 @@
 import { postingFromPreviewLink, startApplicationHref } from "../applications/start-link";
 
 export type WorkspaceParams = Record<string, string | string[] | undefined>;
-export type WorkspaceView = "leads" | "outreach" | "profile" | "preferences" | "campaign";
+export type WorkspaceView = "leads" | "profile" | "preferences";
 
 const greenhouseJob = /^[1-9][0-9]{0,17}$/;
 
@@ -45,7 +45,6 @@ export function assistantWorkspaceHref(href: string) {
     case "/account/leads": return workspaceHref("leads");
     case "/account/application-preview": return "/account/applications";
     case "/account/application-preview/profile": return workspaceHref("profile");
-    case "/account/outreach": return workspaceHref("outreach");
     default: return href;
   }
 }

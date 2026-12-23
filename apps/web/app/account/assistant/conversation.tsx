@@ -14,7 +14,6 @@ import {
 import type { ProviderName } from "@/server/assistant/openai-intent";
 
 import styles from "./assistant.module.css";
-import { InlineReviewSlot } from "./inline-review";
 import { ApplicationTask } from "./application-task";
 import { PendingReviews } from "./pending-reviews";
 import { isPendingReviewsRequest } from "./conversation-utility-request";
@@ -394,7 +393,6 @@ export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedC
           </div>
           {canRunTasks && <ApplicationTask className={styles.taskDisclosure} />}
         </div>
-        <InlineReviewSlot onReveal={scrollToLatest} />
         {error && <p className={styles.error} role="alert">{error} {error.includes("expired") && <Link href="/sign-in">Sign in</Link>}</p>}
         {reachedLimit ? (
           <p className={styles.limit}>This chat has reached its message limit. Choose Start over to begin a new one.</p>
