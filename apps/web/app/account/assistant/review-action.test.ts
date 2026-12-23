@@ -15,7 +15,7 @@ describe("assistant review activity", () => {
   });
 
   it("describes a search as a link, not a claimed result", () => {
-    expect(review("/account/leads?search=1&keyword=Engineer")?.note).toMatch(/Open the search/);
+    expect(review("/account/leads?search=1&keyword=Engineer")?.note).toMatch(/which employer boards were checked/);
     expect(review("/account/leads?keyword=Engineer")).toBeNull();
   });
 

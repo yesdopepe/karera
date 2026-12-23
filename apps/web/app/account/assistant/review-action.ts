@@ -15,7 +15,7 @@ export function describeReview(handoff: AssistantHandoff): ReviewAction | null {
     return { kind: "application", title: "Application review", note: "Choose an opening from the job results to review its application." };
   }
   if (href.startsWith("/account/leads?") && new URLSearchParams(href.slice("/account/leads?".length)).get("search") === "1") {
-    return { kind: "search", title: "Job search", note: "Open the search to see the listings and their sources." };
+    return { kind: "search", title: "Job search", note: "See any listings and which employer boards were checked." };
   }
   if (href === "/account/outreach") {
     return { kind: "outreach", title: "Outreach draft", note: "Open the draft workspace to review or edit it. No email has been sent." };
