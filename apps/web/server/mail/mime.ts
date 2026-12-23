@@ -1,17 +1,8 @@
 import { z } from "zod";
 
 import type { OutgoingMail } from "./provider";
+import { bodySchema, mailboxSchema, subjectSchema } from "./rules";
 
-export const mailboxSchema = z.string().max(254).email().refine(
-  (value) => /^[a-zA-Z0-9_+%-]+(?:\.[a-zA-Z0-9_+%-]+)*@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$/.test(value),
-  "Use one plain email address.",
-);
-export const subjectSchema = z.string().trim().min(1, "Write a subject.").max(200, "Keep the subject under 200 characters.").refine(
-  (value) => !/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u.test(value), "Use one line without special characters.",
-);
-export const bodySchema = z.string().trim().min(1, "Write the email text.").max(12_000, "Keep the email under 12,000 characters.").refine(
-  (value) => !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/u.test(value), "Use plain text only.",
-);
 // Copied from received mail, so treat it as hostile: one token, no line breaks.
 const messageIdHeader = z.string().max(900).regex(/^<[^<>\s]+>$/);
 

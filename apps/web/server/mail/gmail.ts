@@ -3,11 +3,6 @@ import { z } from "zod";
 import { encodeMail, kareraIdHeader } from "./mime";
 import { MailUnavailableError, type Mailbox, type MailChange, type MailHeaders, type SendOutcome } from "./provider";
 
-export const gmailScopes = {
-  send: "https://www.googleapis.com/auth/gmail.send",
-  metadata: "https://www.googleapis.com/auth/gmail.metadata",
-} as const;
-
 const base = "https://gmail.googleapis.com/gmail/v1/users/me";
 const sendTimeoutMs = 20_000;
 const readTimeoutMs = 10_000;

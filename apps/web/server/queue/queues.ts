@@ -11,6 +11,9 @@ export const queues = {
   "outreach.sync": { payload: z.object({}).strict(), options: { retryLimit: 0, expireInSeconds: 240 } },
   // Fills an employer form and stops. Changes nothing outside Karera. The person can start it again.
   "application.prepare": { payload: z.object({ applicationId: z.uuid() }).strict(), options: { retryLimit: 0, expireInSeconds: 420 } },
+  // Finds replies and bounces for active campaigns and cancels follow-ups. Only
+  // one runs at a time, so a crashed one must expire well within five minutes.
+  "outreach.sync": { payload: z.object({}).strict(), options: { retryLimit: 0, expireInSeconds: 120 } },
   // One approved employer form. No retry, for the same reason as sending.
   "application.submit": { payload: z.object({ applicationId: z.uuid() }).strict(), options: { retryLimit: 0, expireInSeconds: 420 } },
   // Reads a company's public pages. A failure is shown to the person, who may retry.

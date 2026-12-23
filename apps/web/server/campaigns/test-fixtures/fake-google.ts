@@ -9,6 +9,7 @@ import type { AddressInfo } from "node:net";
 export type SendFault =
   | { kind: "status"; status: number; body?: unknown; headers?: Record<string, string>; accept?: boolean }
   | { kind: "hang_after_accept" }
+  | { kind: "hang_before_accept" }
   | { kind: "drop_after_accept" }
   | { kind: "malformed_success" }
   | { kind: "delay"; ms: number };
@@ -47,6 +48,8 @@ export class FakeGoogle {
   tokenError: { status: number; body: unknown } | null = null;
   historyExpired = false;
   onSend: ((mail: StoredMail) => void | Promise<void>) | null = null;
+  /** Called when a request will never get an answer, so a test can stop the sender. */
+  onHang: (() => void | Promise<void>) | null = null;
   private accounts = new Map<string, Account>();
   private tokens = new Map<string, { email: string; expires: number }>();
   private codes = new Map<string, { email: string; scope: string }>();
@@ -207,10 +210,11 @@ export class FakeGoogle {
   private async send(email: string | undefined, input: { raw: string; threadId?: string }, reply: (status: number, value: unknown, headers?: Record<string, string>) => void, response: ServerResponse) {
     const fault = this.sendFaults.shift();
     if (fault?.kind === "status" && !fault.accept) return reply(fault.status, fault.body ?? {}, fault.headers);
+    if (fault?.kind === "hang_before_accept") return void await this.onHang?.();
     if (!email) return reply(401, { error: { errors: [{ reason: "authError" }] } });
     const mail = this.accept(email, input);
     await this.onSend?.(mail);
-    if (fault?.kind === "hang_after_accept") return;
+    if (fault?.kind === "hang_after_accept") return void await this.onHang?.();
     if (fault?.kind === "drop_after_accept") return void response.destroy();
     if (fault?.kind === "malformed_success") return reply(200, { ok: true });
     if (fault?.kind === "status") return reply(fault.status, fault.body ?? {}, fault.headers);

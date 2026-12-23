@@ -122,5 +122,6 @@ export async function offlinePreflight() {
     positives: await scorePositives(),
     controls: await checkControls(),
     contextDiagnostic: await contextDiagnostic(),
+    liveDeliveryAndStopLatency: null,
   };
 }
