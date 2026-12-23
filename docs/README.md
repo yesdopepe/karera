@@ -9,7 +9,7 @@ This folder is the source of truth for the Karera project.
 - [Submitted proposal (Word)](./proposal/230291603_YamenKASHKASH.docx) — original Turkish proposal with embedded figures
 - [CAMPAIGNS.md](./CAMPAIGNS.md) — Gmail connection, approval, sending rules, follow-ups and how they are tested
 - [diagrams/](./diagrams/) — version-controlled diagram sources
-- [mockups/](./mockups/) — Figma links, exports, flows, and design notes
+- [mockups/](./mockups/) — offline clickable HTML prototype and its screen list
 - [adr/](./adr/) — architecture decision records
 
 - [Karera kullanıcı kılavuzu (Türkçe)](./USER_GUIDE_TR.md)

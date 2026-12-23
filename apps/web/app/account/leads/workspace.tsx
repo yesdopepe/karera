@@ -134,8 +134,8 @@ export async function LeadSearchWorkspace({ searchParams, embedded = false }: {
                       location={job.location} provider={job.provider} heading={jobHeading} />
                     <div className={styles.jobActions}>
                       {reviewHref && <Link href={reviewHref} prefetch={false} className={styles.review}
-                        aria-label={`${lever ? "Review Lever form" : "Preview application answers"} for ${job.title} at ${job.company}`}>
-                        {lever ? "Review Lever form" : "Preview answers"}
+                        aria-label={`${lever ? "Review Lever form" : "Prepare application"} for ${job.title} at ${job.company}`}>
+                        {lever ? "Review Lever form" : "Prepare application"}
                       </Link>}
                       {href && <a href={href} target="_blank" rel="noopener noreferrer" aria-label={`Open official posting for ${job.title} at ${job.company} (opens in a new tab)`}>
                         Official posting

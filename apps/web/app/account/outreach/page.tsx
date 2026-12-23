@@ -12,7 +12,11 @@ import { StartForm } from "./start-form";
 import { researchStatus } from "./wording";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Outreach | Karera" };
+export const runtime = "nodejs";
+export const metadata: Metadata = {
+  title: "Outreach | Karera",
+  robots: { index: false, follow: false },
+};
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ job?: string | string[] }> }) {
   const session = await getServerSession();

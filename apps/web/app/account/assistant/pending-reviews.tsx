@@ -78,7 +78,7 @@ export function PendingReviews({ canRunTasks = false, requestKey = 0 }: { canRun
             <Link href={item.href} aria-describedby={id + "-" + index} prefetch={false}>{item.title}</Link>
             <p id={id + "-" + index}>{item.detail}</p>
           </li>)}
-        </ul> : fresh.failed.length === 0 && <p>No saved application previews or pending outreach drafts.</p>}
+        </ul> : fresh.failed.length === 0 && <p>No saved applications or outreach drafts are waiting.</p>}
         {fresh.hasMore && <p>Older pending outreach drafts aren’t shown here.</p>}
       </>}
       <button className={assistant.subtleButton} type="button" aria-disabled={!fresh} onClick={() => { if (fresh) setRun(v => v + 1); }}>{fresh?.failed.length ? "Try again" : "Refresh reviews"}</button>

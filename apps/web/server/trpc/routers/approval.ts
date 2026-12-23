@@ -6,6 +6,7 @@ import { and, desc, eq, exists, gt, inArray, isNull, notInArray, or } from "driz
 import { z } from "zod";
 
 import { approvals, auditEvents, workflows } from "@/server/db/schema";
+import { applicationSubmitAction } from "@/server/applications/approval";
 import { hashPayload } from "@/server/security/payload-hash";
 
 import { campaignApprovalAction } from "../../campaigns/contract";
@@ -15,7 +16,7 @@ import { protectedProcedure, router } from "../init";
 // decision channel. Retired workflow states never reopen an approval.
 const activeWorkflowStatuses = ["draft", "running", "waiting_approval"] as const;
 // Rows of the removed outreach trial may still exist. They stay closed.
-const specializedActions = ["outreach.pilot-dry-run", campaignApprovalAction];
+const specializedActions = ["outreach.pilot-dry-run", campaignApprovalAction, applicationSubmitAction];
 
 const decisionSchema = approvalDecisionInputSchema.strict().superRefine((value, ctx) => {
   if (value.decision === "edit" && !value.editedPayload) {

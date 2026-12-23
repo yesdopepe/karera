@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
@@ -17,8 +17,14 @@ const home = "/account/assistant";
 
 function NavLink({ item, pathname, onNavigate }: { item: Destination; pathname: string; onNavigate?: () => void }) {
   return <Link href={item.href} prefetch={false} aria-current={currentState(pathname, item.href)} onNavigate={onNavigate}>
-    <NavIcon path={item.icon} />{item.label}
+    <NavIcon path={item.icon} />{item.label}<OpeningMark />
   </Link>;
+}
+
+/** Shows which page is opening. Pages are read live, so a click can take a moment. */
+function OpeningMark() {
+  const { pending } = useLinkStatus();
+  return <span className={styles.opening} data-pending={pending || undefined} aria-hidden="true" />;
 }
 
 function NavIcon({ path }: { path: string }) {

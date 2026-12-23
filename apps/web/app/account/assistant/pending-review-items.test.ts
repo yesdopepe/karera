@@ -19,7 +19,7 @@ describe("pending review links", () => {
   it("uses the exact saved application and approved in-chat Greenhouse review route", () => {
     expect(pendingReviewItems(ready, null)).toEqual([{
       key: "application:1938", title: "Engineer · Northstar",
-      detail: "Greenhouse · Saved application preview · Not submitted",
+      detail: "Greenhouse · Saved application · Not submitted",
       href: "/account/assistant?review=application&job=1938&inline=1",
     }]);
   });

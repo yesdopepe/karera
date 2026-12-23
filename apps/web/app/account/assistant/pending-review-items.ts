@@ -13,7 +13,7 @@ export function pendingReviewItems(task: ApplicationRunView | null, outreach: Pe
     items.push({
       key: "application:" + task.review.jobId,
       title: task.review.title,
-      detail: "Greenhouse · Saved application preview · Not submitted",
+      detail: "Greenhouse · Saved application · Not submitted",
       href: assistantWorkspaceHref("/account/application-preview/greenhouse/" + task.review.jobId, { inlineApplication: true }),
     });
   }

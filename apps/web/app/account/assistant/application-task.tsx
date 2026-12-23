@@ -227,7 +227,7 @@ export function ApplicationTask({ className }: { className?: string }) {
         )}
         {task && !verify && <div className={styles.links}>
           {confirm ? <>
-            <span>Remove this saved task and its preview?</span>
+            <span>Remove this saved application?</span>
             <button type="button" disabled={busy} onClick={() => void update({ action: "remove", runId: task.runId })}>Confirm removal</button>
             <button type="button" className={styles.secondary} disabled={busy} onClick={() => setConfirm(false)}>Keep task</button>
           </> : <button type="button" className={styles.secondary} disabled={busy} onClick={() => setConfirm(true)}>Remove saved task</button>}

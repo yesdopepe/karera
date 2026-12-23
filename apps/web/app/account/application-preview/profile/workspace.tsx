@@ -37,7 +37,7 @@ export async function ApplicationProfileWorkspace({ embedded = false, params = {
         </nav>}
         <header className={styles.hero}>
           <p className={styles.eyebrow}>Application review · Private profile</p>
-          <Heading id="application-profile-heading">{embedded ? "Choose what Karera can reuse" : "Approve details for application previews"}</Heading>
+          <Heading id="application-profile-heading">{embedded ? "Choose what Karera can reuse" : "Approve details for applications"}</Heading>
           {embedded
             ? <p>Approve work facts and contact details separately. Nothing is sent to an employer.</p>
             : <p>Save application details once and see them suggested when you open a supported application. Karera does not use your sign-in details, fill an employer’s form, or submit anything.</p>}

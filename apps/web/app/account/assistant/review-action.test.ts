@@ -9,13 +9,13 @@ function review(href: AssistantHandoff["href"]) {
 describe("assistant review activity", () => {
   it("distinguishes a job-specific preview from an application chooser", () => {
     expect(review("/account/application-preview/greenhouse/8771512002")).toMatchObject({
-      kind: "application", title: "Application preview", note: expect.stringContaining("Nothing has been submitted"),
+      kind: "application", title: "Application", note: expect.stringContaining("Nothing has been submitted"),
     });
     expect(review("/account/application-preview")?.note).toMatch(/Choose an opening/);
   });
 
   it("describes a search as a link, not a claimed result", () => {
-    expect(review("/account/leads?search=1&keyword=Engineer")?.note).toMatch(/Open the search/);
+    expect(review("/account/leads?search=1&keyword=Engineer")?.note).toMatch(/which employer boards were checked/);
     expect(review("/account/leads?keyword=Engineer")).toBeNull();
   });
 

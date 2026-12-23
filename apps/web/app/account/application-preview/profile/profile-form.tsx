@@ -12,7 +12,7 @@ import styles from "./profile-form.module.css";
 type ProfileDraft = ApprovedApplicationContact["contact"];
 const initial: ProfileActionState = { status: "idle", message: "" };
 const contact = ["firstName", "lastName", "email", "phone"] as const;
-const work = ["residenceCountry", "earliestStartDate", "currentEmployer", "portfolioUrl", "linkedinUrl"] as const;
+const work = ["preferredName", "city", "residenceCountry", "earliestStartDate", "currentEmployer", "linkedinUrl", "githubUrl", "portfolioUrl"] as const;
 const education = ["bachelorUniversity", "bachelorMajor", "bachelorGraduationYear"] as const;
 
 function revealInvalidField(event: FormEvent<HTMLFormElement>) {
@@ -103,7 +103,7 @@ export function ProfileForm({ approvedContact, allowExpectedYear }: { approvedCo
 
       <details className={styles.group} open={hasWork || Boolean(draft.linkedinUrl)}>
         <summary>Work and links</summary>
-        <p className={styles.hint} id={description.work}>Use current facts, not desired locations or employers. Greenhouse previews can match USA, UK or UAE to a full country name when only one option matches. Leave employer blank if you don’t have one. Use public HTTPS links without tracking parameters.</p>
+        <p className={styles.hint} id={description.work}>Use current facts, not desired locations or employers. Greenhouse forms can match USA, UK or UAE to a full country name when only one option matches. Leave employer blank if you don’t have one. Use public HTTPS links without tracking parameters.</p>
         <div className={styles.fields}>{fields(work, description.work)}</div>
       </details>
 

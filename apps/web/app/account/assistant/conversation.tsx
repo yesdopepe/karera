@@ -330,7 +330,7 @@ export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedC
                   <div className={matches ? styles.jobResultsHandoff : styles.handoffCard}>
                     {!matches && <span className={styles.handoffEyebrow}>Next step</span>}
                     <Link className={styles.handoff} href={assistantWorkspaceHref(handoff.href, { inlineApplication: true })} prefetch={false}>
-                      {matches ? "View full job results" : handoff.label} <span aria-hidden="true">→</span>
+                      {matches ? "View full job results" : action.kind === "search" ? "Open this search in Jobs" : handoff.label} <span aria-hidden="true">→</span>
                     </Link>
                     {!matches && <p>{action.note}</p>}
                   </div>
@@ -353,7 +353,7 @@ export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedC
               <>
                 <p className={styles.cardKicker}>Choose a Greenhouse job</p>
                 <div className={`${styles.suggestions} ${styles.previewChoices}`}>
-                  {search.previews.map(({ id, message }) => suggestionButton(message, `Prepare preview · Job ${id}`))}
+                  {search.previews.map(({ id, message }) => suggestionButton(message, `Prepare application · Job ${id}`))}
                 </div>
                 <p className={styles.disclosure}>Choose the matching job number above. Karera prepares answers for review without submitting them.</p>
               </>
@@ -430,7 +430,9 @@ export function Conversation({ externalProvider, canSaveChat, initiallyHasSavedC
                 value={draft}
                 onChange={(event) => setDraft(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && !event.nativeEvent.isComposing) {
+                  // Enter sends, as in other chats. Touch keyboards have no Shift+Enter, so there it adds a line.
+                  const sends = event.metaKey || event.ctrlKey || (!event.shiftKey && matchMedia("(pointer: fine)").matches);
+                  if (event.key === "Enter" && sends && !event.nativeEvent.isComposing) {
                     event.preventDefault();
                     void submit(draft);
                   }
