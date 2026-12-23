@@ -17,12 +17,7 @@ function allowed(row: { mimeType: string }): row is { mimeType: ResumeMime } {
   return row.mimeType === pdfMime || row.mimeType === docxMime;
 }
 
-export function resumeVaultEnabled() {
-  return process.env.KARERA_RESUME_VAULT === "1";
-}
-
 export async function getSavedResumeMetadata(userId: string): Promise<SavedResumeMetadata | null> {
-  if (!resumeVaultEnabled()) return null;
   const [row] = await db.select(metadata).from(rows).where(eq(rows.userId, userId)).limit(1);
   return row && allowed(row) ? { ...row, mimeType: row.mimeType } : null;
 }

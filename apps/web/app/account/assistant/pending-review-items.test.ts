@@ -16,11 +16,11 @@ const review = {
 const ready = { ...base, state: "review_ready", review } satisfies ApplicationRunView;
 
 describe("pending review links", () => {
-  it("uses the exact saved application and approved in-chat Greenhouse review route", () => {
+  it("uses the exact saved application and the page that prepares it", () => {
     expect(pendingReviewItems(ready, null)).toEqual([{
       key: "application:1938", title: "Engineer · Northstar",
       detail: "Greenhouse · Saved application · Not submitted",
-      href: "/account/assistant?review=application&job=1938&inline=1",
+      href: "/account/applications?url=https%3A%2F%2Fjob-boards.greenhouse.io%2Fgitlab%2Fjobs%2F1938",
     }]);
   });
 

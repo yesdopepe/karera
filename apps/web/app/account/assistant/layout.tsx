@@ -9,11 +9,9 @@ import { savedChatRailStatus } from "@/server/assistant/saved-db";
 import { getServerSession } from "@/server/auth/session";
 
 import { getSearchPreferences } from "../onboarding/persistence";
-import { ActiveApplicationProvider } from "./active-application-context";
 import { Conversation } from "./conversation";
 import styles from "./assistant.module.css";
 import { InlineReviewProvider } from "./inline-review";
-import { RankedApplicationEvidenceProvider } from "./ranked-application-evidence";
 import { searchMessage } from "./search-message";
 
 export const dynamic = "force-dynamic";
@@ -36,14 +34,12 @@ export default async function AssistantLayout({ children }: { children: ReactNod
   ]);
 
   return (
-    <ActiveApplicationProvider>
-      <RankedApplicationEvidenceProvider><InlineReviewProvider><div className={styles.shell}>
-        <VisuallyHidden as="h1">Assistant</VisuallyHidden>
-        <div id="career-conversation" className={styles.workspaceAnchor} tabIndex={-1}>
-          <Conversation externalProvider={externalProvider} canSaveChat={savedChat.available} initiallyHasSavedChat={savedChat.hasCopy} canRunTasks={canRunTasks} canAttachCv={canAttachCv} savedSearch={preferences && searchMessage(preferences)} />
-        </div>
-        {children}
-      </div></InlineReviewProvider></RankedApplicationEvidenceProvider>
-    </ActiveApplicationProvider>
+    <InlineReviewProvider><div className={styles.shell}>
+      <VisuallyHidden as="h1">Assistant</VisuallyHidden>
+      <div id="career-conversation" className={styles.workspaceAnchor} tabIndex={-1}>
+        <Conversation externalProvider={externalProvider} canSaveChat={savedChat.available} initiallyHasSavedChat={savedChat.hasCopy} canRunTasks={canRunTasks} canAttachCv={canAttachCv} savedSearch={preferences && searchMessage(preferences)} />
+      </div>
+      {children}
+    </div></InlineReviewProvider>
   );
 }
