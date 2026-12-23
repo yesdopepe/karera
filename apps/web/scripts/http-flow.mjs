@@ -246,14 +246,15 @@ try {
   assert.deepEqual(planRow.rows, [{ status: "draft", follow_up_enabled: false }]);
   console.log("PASS authenticated campaign planning: private persistence, idempotent save, and no active follow-ups");
 
-  const guestLeads = await browserPage("/account/leads?search=1&keyword=engineer", undefined);
-  assert.equal(guestLeads.status, 307, "job search requires signed-in session before provider reads");
-  assert.equal(guestLeads.location, "/sign-in");
-  const leads = await browserPage("/account/leads", owner.cookie);
-  assert.equal(leads.status, 200);
-  assert.match(leads.html, /Find job leads/);
-  assert.match(leads.html, /Search openings/);
-  assert.doesNotMatch(leads.html, /Showing \d+ matching/);
+  const guestJobs = await browserPage("/account/jobs?q=engineer", undefined);
+  assert.equal(guestJobs.status, 307, "the job list requires a signed-in session");
+  assert.equal(guestJobs.location, "/sign-in");
+  const oldJobLink = await browserPage("/account/leads?search=1&keyword=engineer&location=Istanbul", owner.cookie);
+  assert.equal(oldJobLink.status, 307, "older links open the job list with the same search");
+  assert.equal(oldJobLink.location, "/account/jobs?q=engineer+Istanbul");
+  const jobs = await browserPage("/account/jobs", owner.cookie);
+  assert.equal(jobs.status, 200);
+  assert.match(jobs.html, /Search by title, company or place/);
   const guestLiveFiller = await browserPage("/account/application-preview/greenhouse/123");
   assert.equal(guestLiveFiller.status, 307, "live application preview is protected before data retrieval");
   assert.equal(guestLiveFiller.location, "/sign-in");
@@ -450,8 +451,7 @@ try {
   assert.match(politeSearch.data.text, /Data Engineer \(HTTP fixture\) at GitLab/);
   assert.ok(politeSearch.data.suggestions.includes(prepare));
   const politeLeadsPage = await browserPage(politeSearch.data.handoff.href, owner.cookie);
-  assert.equal(politeLeadsPage.status, 200);
-  assert.ok(politeLeadsPage.html.includes("Data Engineer (HTTP fixture)"), "Job Leads page uses the same clean filters");
+  assert.equal(politeLeadsPage.location, "/account/jobs?q=data+engineer+remote", "the job list opens with the same search");
   const legacyLocal = await request("/api/assistant", { method: "POST", cookie: owner.cookie,
     body: { turns: ["Could you help me find a remote data engineer job?"], allowExternalInterpretation: false } });
   assert.equal(legacyLocal.data.leadInterpretation, undefined);
@@ -558,9 +558,6 @@ try {
   assert.match(peerPrepared.data.text, /0 of 6 answers ready/);
   console.log("PASS real HTTP agent search and application review, partial provider results and account isolation");
   const leverPreviewPath = "/account/application-preview/lever/getmidas/5934d4a2-14d7-4056-a336-b470b60df581";
-  const leverFind = await browserPage("/account/leads?search=1&keyword=product&location=istanbul", owner.cookie);
-  assert.equal(leverFind.status, 200);
-  assert.ok(leverFind.html.includes(leverPreviewPath), "the checked Lever result links to its hosted form review");
   assert.equal((await browserPage(leverPreviewPath)).location, "/sign-in");
   const leverOwn = await browserPage(leverPreviewPath, owner.cookie);
   assert.equal(leverOwn.status, 200);
@@ -788,8 +785,8 @@ try {
   const profileMarkup = profileReturn.html.replace(/<!-- -->/g, "");
   assert.match(profileMarkup, /<a\b[^>]*\shref="\/account\/assistant\?review=application&amp;job=6543219870#career-review"[^>]*>Reopen Greenhouse posting #6543219870<\/a>/);
   assert.match(profileMarkup, /<details\b[^>]*\sopen=""[^>]*>\s*<summary\b[^>]*>Review work facts from a CV<\/summary>/);
-  const embeddedLeads = await browserPage("/account/assistant?review=leads&search=1&keyword=data+engineer&location=remote", owner.cookie);
-  assert.match(embeddedLeads.html, /\/account\/assistant\?review=application&amp;job=6543219870/);
+  const oldWorkspaceJobs = await browserPage("/account/assistant?review=leads&search=1&keyword=data+engineer&location=remote", owner.cookie);
+  assert.equal(oldWorkspaceJobs.location, "/account/jobs?q=data+engineer+remote");
   const embeddedOwner = await browserPage("/account/assistant?review=application&job=6543219870", owner.cookie);
   const embeddedPeer = await browserPage("/account/assistant?review=application&job=6543219870", other.cookie);
   assert.ok(embeddedOwner.html.includes(approvedEmail) && !embeddedPeer.html.includes(approvedEmail),
@@ -797,7 +794,7 @@ try {
   const invalidWorkspace = await browserPage("/account/assistant?review=application&job=6543219870&job=6543219874", owner.cookie);
   assert.match(invalidWorkspace.html, /Review not found/);
   assert.doesNotMatch(invalidWorkspace.html, /id="greenhouse-review-title"/);
-  console.log("PASS signed-in workspace renders search, application, profile, and outreach panes without bypassing ownership");
+  console.log("PASS signed-in workspace renders application, profile, and outreach panes without bypassing ownership");
 
 
   for (const user of [owner, other]) {

@@ -16,7 +16,7 @@ export function ApplicationReviewFrame({ titleId, navigationLabel, workspace = f
       <div className={workspace ? styles.embeddedFrame : styles.frame}>
         {!workspace && (
           <nav className={styles.nav} aria-label={navigationLabel}>
-            <Link href="/account/leads">← Back to job leads</Link>
+            <Link href="/account/jobs">← Back to jobs</Link>
             <Link href="/account/application-preview">Practice with a sample form</Link>
           </nav>
         )}

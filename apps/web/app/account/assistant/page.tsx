@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 import { ApplicationProfileWorkspace } from "../application-preview/profile/workspace";
 import { GreenhouseReview } from "../application-preview/greenhouse/review";
 import { LeverReview } from "../application-preview/lever/review";
-import { LeadSearchWorkspace } from "../leads/workspace";
 import { SearchOnboarding } from "../onboarding/onboarding-client";
 import { getSearchPreferences } from "../onboarding/persistence";
 import { OutreachWorkspace } from "../outreach/workspace";
@@ -24,6 +23,8 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
   if (!session) redirect("/sign-in");
 
   const review = params.review;
+  // Job search has its own page. Older links still ask for it here.
+  if (review === "leads") redirect(leadWorkspaceHref(params));
   const selection = selectedApplication(params);
   const application = review === "application";
   const applicationReview = selection?.provider === "Greenhouse"
@@ -43,8 +44,7 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
       {draftId ? <OutreachPilot initialId={draftId} inline /> : <p>Outreach draft not found.</p>}
     </InlineOutreachReview>;
   }
-  const pane = review === "leads" ? <LeadSearchWorkspace searchParams={params} embedded />
-    : review === "outreach" ? <OutreachWorkspace embedded draft={params.draft} researchFirst={params.research === "1"} />
+  const pane = review === "outreach" ? <OutreachWorkspace embedded draft={params.draft} researchFirst={params.research === "1"} />
     : review === "profile" ? <ApplicationProfileWorkspace embedded params={params} />
     : review === "preferences" ? <SearchOnboarding existing={await getSearchPreferences(session.user.id)} />
     : applicationReview ? applicationReview
@@ -52,12 +52,12 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
       ? <div className={styles.reviewIntro}>
           <h2>Prepare an application</h2>
           <p>Choose an opening from the job results. Karera suggests answers from your approved profile and asks before guessing on supported questions.</p>
-          <p><Link href={workspaceHref("leads")} prefetch={false}>Find an opening</Link>{" · "}
+          <p><Link href="/account/jobs" prefetch={false}>Find an opening</Link>{" · "}
             <Link href={workspaceHref("profile")} prefetch={false}>Manage approved details</Link></p>
         </div>
       : <div className={styles.reviewIntro}>
           <h2>Review not found</h2>
-          <p>Open a review from this conversation, or <Link href={workspaceHref("leads")} prefetch={false}>find an opening</Link>.</p>
+          <p>Open a review from this conversation, or <Link href="/account/jobs" prefetch={false}>find an opening</Link>.</p>
         </div>;
 
   return (

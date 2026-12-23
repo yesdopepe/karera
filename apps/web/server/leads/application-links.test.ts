@@ -1,0 +1,33 @@
+import { describe, expect, it } from "vitest";
+import { applicationPreviewHref, leverApplicationPreviewHref, officialBoardHref } from "./application-links";
+
+describe("links to supported applications", () => {
+  it("links only to HTTPS public job boards", () => {
+    expect(officialBoardHref("https://job-boards.greenhouse.io/gitlab/jobs/123")).toBeTruthy();
+    expect(officialBoardHref("https://jobs.lever.co/example/abc")).toBeTruthy();
+    expect(officialBoardHref("https://job-boards.greenhouse.io.example.com/job")).toBeNull();
+    expect(officialBoardHref("https://login:secret@jobs.lever.co/example")).toBeNull();
+    expect(officialBoardHref("http://jobs.lever.co/example")).toBeNull();
+  });
+});
+
+it("offers live preview only for a matching typed GitLab job", () => {
+  const job = { id: "greenhouse:gitlab:123", provider: "Greenhouse", url: "https://job-boards.greenhouse.io/gitlab/jobs/123" };
+  expect(applicationPreviewHref(job)).toBe("/account/application-preview/greenhouse/123");
+  expect(applicationPreviewHref({ ...job, provider: "Lever" })).toBeNull();
+  expect(applicationPreviewHref({ ...job, url: job.url.replace("/123", "/456") })).toBeNull();
+  expect(applicationPreviewHref({ ...job, id: "greenhouse:other:123" })).toBeNull();
+  expect(applicationPreviewHref({ ...job, url: "https://example.com/gitlab/jobs/123" })).toBeNull();
+});
+
+it("offers the generic Lever checklist only for matching supported listings", () => {
+  const id = "a373385d-09ca-46b0-a23e-4a6044956fdd";
+  const job = { id: `lever:getmidas:${id}`, provider: "Lever", url: `https://jobs.lever.co/getmidas/${id}` };
+  expect(leverApplicationPreviewHref(job)).toBe(`/account/application-preview/lever/getmidas/${id}`);
+  expect(applicationPreviewHref(job)).toBeNull();
+  expect(leverApplicationPreviewHref({ ...job, id: job.id + ":more" })).toBeNull();
+  expect(leverApplicationPreviewHref({ ...job, id: job.id.replace("getmidas", "another") })).toBeNull();
+  expect(leverApplicationPreviewHref({ ...job, url: job.url + "/apply" })).toBeNull();
+  expect(leverApplicationPreviewHref({ ...job, url: job.url.replace("/getmidas/", "/commencis/") })).toBeNull();
+  expect(leverApplicationPreviewHref({ ...job, url: job.url.replace("jobs.lever.co", "example.invalid") })).toBeNull();
+});

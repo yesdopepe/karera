@@ -2,7 +2,7 @@
 // action. Build from owner-approved context and server-observed listings only.
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { applicationPreviewHref, leverApplicationPreviewHref } from "../../app/account/leads/search-state";
+import { applicationPreviewHref, leverApplicationPreviewHref } from "../leads/application-links";
 import { isLeverBoard, type LeverBoard } from "../leads/lever-boards";
 
 const digest = z.string().regex(/^[a-f0-9]{64}$/u);

@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { parseLeadSearch } from "../../app/account/leads/search-state";
 import { makePublicLeadFinder } from "../leads/public-leads";
 import { createCareerAgent } from "./agent";
 import type { AssistantIntent, OpenAIIntentInterpreter } from "./openai-intent";
@@ -45,9 +44,8 @@ describe("career agent → job search", () => {
     expect(reply.suggestions).toContain("Prepare application for Greenhouse job 11");
     expect(reply.handoff?.href).toBe("/account/leads?search=1&keyword=data+engineer&location=remote");
     const params = new URL(reply.handoff!.href, "https://example.test").searchParams;
-    const { submitted, keyword, location } = parseLeadSearch(Object.fromEntries(params));
-    expect(submitted).toBe(true);
-    const matches = await searchJobs({ keyword, location });
+    expect(params.get("search")).toBe("1");
+    const matches = await searchJobs({ keyword: params.get("keyword")!, location: params.get("location")! });
     expect(matches.jobs.map((job) => job.id)).toEqual(["greenhouse:gitlab:11"]);
   });
 

@@ -32,7 +32,7 @@ export async function ApplicationProfileWorkspace({ embedded = false, params = {
     <section className={embedded ? styles.embedded : styles.page} aria-labelledby="application-profile-heading">
       <div className={embedded ? styles.embeddedFrame : styles.frame}>
         {!embedded && <nav className={styles.nav} aria-label="Application profile navigation">
-          <Link href="/account/leads">← Back to job leads</Link>
+          <Link href="/account/jobs">← Back to jobs</Link>
           <Link href="/account">Your account</Link>
         </nav>}
         <header className={styles.hero}>

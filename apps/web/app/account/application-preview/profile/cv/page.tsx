@@ -25,7 +25,7 @@ export default async function CvFactsPage() {
       <div className={styles.frame}>
         <nav className={styles.nav} aria-label="CV facts navigation">
           <Link href="/account/application-preview/profile">← Back to application profile</Link>
-          <Link href="/account/leads">Find job leads</Link>
+          <Link href="/account/jobs">Find a job</Link>
         </nav>
         <header className={styles.hero}>
           <p className={styles.eyebrow}>Application review · Private CV intake</p>
