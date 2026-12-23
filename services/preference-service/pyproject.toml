@@ -1,12 +1,40 @@
 [project]
 name = "karera-preference-service"
-version = "0.2.0"
+version = "0.3.0"
 description = "Bayesian preference learning service for Karera"
 requires-python = ">=3.11"
-dependencies = ["fastapi>=0.115,<1", "uvicorn[standard]>=0.32,<1", "pydantic>=2.10,<3"]
+dependencies = ["fastapi>=0.115,<1", "uvicorn[standard]>=0.32,<1", "pydantic>=2.10,<3", "numpy>=2.0,<3"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8,<9", "httpx>=0.28,<1"]
+dev = ["pytest>=8,<9", "httpx>=0.28,<1", "ruff>=0.9,<1", "mypy>=1.14,<3"]
 
 [tool.setuptools.packages.find]
 include = ["app*", "karera_preference*"]
+
+[tool.setuptools.package-data]
+karera_preference = ["py.typed", "vocabulary.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 140
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "ANN", "PT", "C4"]
+# The question text uses normal punctuation.
+ignore = ["RUF001", "RUF002", "PT009"]
+
+[tool.ruff.lint.per-file-ignores]
+# Test helpers pass JSON through.
+"tests/*" = ["ANN401"]
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+files = ["app", "karera_preference", "tests"]
+explicit_package_bases = true
+mypy_path = "."
+plugins = ["pydantic.mypy"]

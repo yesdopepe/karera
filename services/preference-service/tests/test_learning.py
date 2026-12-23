@@ -1,7 +1,9 @@
 """Preference endpoint tests independent of any model, database or network."""
+
 import asyncio
-from itertools import combinations
+from itertools import combinations, pairwise
 from math import log2
+from typing import Any
 from unittest import TestCase
 
 import httpx
@@ -10,29 +12,29 @@ from app.main import app
 from karera_preference.core import BANK, DIMENSIONS, DOMAINS
 
 
-def answer(question_id, choice):
+def answer(question_id: str, choice: str) -> dict[str, str]:
     return {"question_id": question_id, "choice": choice}
 
 
-def job(id, task_family):
+def job(id: str, task_family: str | None) -> dict[str, Any]:
     return {"id": id, "features": dict.fromkeys(DIMENSIONS, None) | {"task_family": task_family}}
 
 
 class Learning(TestCase):
-    def request(self, method, path, **kwargs):
-        async def run():
+    def request(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
+        async def run() -> httpx.Response:
             transport = httpx.ASGITransport(app=app)
             async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
                 return await client.request(method, path, **kwargs)
 
         return asyncio.run(run())
 
-    def step(self, **payload):
+    def step(self, **payload: Any) -> Any:
         response = self.request("POST", "/v1/preferences/step", json=payload)
         self.assertEqual(response.status_code, 200, response.text)
         return response.json()
 
-    def test_deterministic_prior_and_shortlist_after_answer(self):
+    def test_deterministic_prior_and_shortlist_after_answer(self) -> None:
         jobs = [job("a-other", "applied_ml"), job("z-match", "data_engineering"), job("unknown", None)]
         initial = self.step(jobs=jobs)
         self.assertEqual(initial, self.step(jobs=list(reversed(jobs))))
@@ -50,7 +52,7 @@ class Learning(TestCase):
         self.assertNotEqual(updated["next_question"]["id"], initial["next_question"]["id"])
         self.assertEqual(updated, self.step(state=updated["state"], jobs=jobs))
 
-    def test_model_schema_and_best_of_the_valid_slate(self):
+    def test_model_schema_and_best_of_the_valid_slate(self) -> None:
         schema = self.request("GET", "/v1/preferences/candidate-schema").json()
         self.assertEqual(len(schema["$defs"]["QuestionId"]["enum"]), 15)
         self.assertEqual(schema["properties"]["candidates"]["minItems"], 6)
@@ -58,22 +60,36 @@ class Learning(TestCase):
         self.assertTrue(schema["properties"]["candidates"]["uniqueItems"])
         self.assertFalse(schema["additionalProperties"])
         slate = [
-            "category:work_mode", "category:company_type", "category:seniority",
-            "priority:work_mode:task_family", "priority:task_family:seniority",
+            "category:work_mode",
+            "category:company_type",
+            "category:seniority",
+            "priority:work_mode:task_family",
+            "priority:task_family:seniority",
             "priority:seniority:location_market",
         ]
         result = self.step(candidate_batch={"candidates": slate})
         self.assertEqual(result["next_question"]["id"], "category:seniority")
         self.assertEqual(result["candidate_source"], "model_candidates")
         self.assertEqual(result, self.step(candidate_batch={"candidates": slate[::-1]}))
-        invalid = [slate[:5], slate + [q.code() for q in BANK if q.code() not in slate][:3],
-                   [slate[0]] * 6, [*slate[:5], "fetch external data"]]
+        invalid = [
+            slate[:5],
+            slate + [q.code() for q in BANK if q.code() not in slate][:3],
+            [slate[0]] * 6,
+            [*slate[:5], "fetch external data"],
+        ]
         for candidates in invalid:
-            self.assertEqual(self.request("POST", "/v1/preferences/step", json={
-                "candidate_batch": {"candidates": candidates},
-            }).status_code, 422)
+            self.assertEqual(
+                self.request(
+                    "POST",
+                    "/v1/preferences/step",
+                    json={
+                        "candidate_batch": {"candidates": candidates},
+                    },
+                ).status_code,
+                422,
+            )
 
-    def test_priority_particles_and_no_evidence_on_skip_or_equal(self):
+    def test_priority_particles_and_no_evidence_on_skip_or_equal(self) -> None:
         step = self.step(answer=answer("priority:work_mode:task_family", "left"))
         posterior = step["posterior"]
         self.assertEqual(posterior["rank_particles"], 60)
@@ -86,7 +102,7 @@ class Learning(TestCase):
             self.assertEqual(step["posterior"], posterior)
             self.assertNotEqual(step["next_question"]["id"], question)
 
-    def test_stale_candidates_cannot_stop_learning(self):
+    def test_stale_candidates_cannot_stop_learning(self) -> None:
         answered = [answer(f"category:{dimension}", DOMAINS[dimension][0]) for dimension in DIMENSIONS]
         answered.append(answer("priority:work_mode:task_family", "left"))
         result = self.step(
@@ -97,9 +113,9 @@ class Learning(TestCase):
         self.assertFalse(result["stop_suggested"])
         self.assertTrue(result["next_question"]["id"].startswith("priority:"))
 
-    def test_transitive_order_and_categories_stop_without_all_pairs_answered(self):
+    def test_transitive_order_and_categories_stop_without_all_pairs_answered(self) -> None:
         categories = [answer(f"category:{dimension}", DOMAINS[dimension][0]) for dimension in DIMENSIONS]
-        chain = [answer(f"priority:{left}:{right}", "left") for left, right in zip(DIMENSIONS, DIMENSIONS[1:])]
+        chain = [answer(f"priority:{left}:{right}", "left") for left, right in pairwise(DIMENSIONS)]
         result = self.step(state={"answers": categories + chain})
         self.assertEqual(len(result["state"]["answers"]), 9)
         self.assertEqual(result["posterior"]["rank_particles"], 1)
@@ -107,10 +123,8 @@ class Learning(TestCase):
         self.assertTrue(result["stop_suggested"])
         self.assertIsNone(result["next_question"])
 
-    def test_conflicts_and_unbounded_or_invalid_inputs_rejected(self):
-        ab, ac, bc = [
-            f"priority:{left}:{right}" for left, right in combinations(DIMENSIONS[:3], 2)
-        ]
+    def test_conflicts_and_unbounded_or_invalid_inputs_rejected(self) -> None:
+        ab, ac, bc = [f"priority:{left}:{right}" for left, right in combinations(DIMENSIONS[:3], 2)]
         valid_answer = answer("category:work_mode", "hybrid")
         cases = [
             {"answer": answer("category:work_mode", "enterprise")},

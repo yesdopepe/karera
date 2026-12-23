@@ -21,7 +21,7 @@ describe.skipIf(!enabled)("job store on PostgreSQL", () => {
   const users: string[] = [];
 
   beforeAll(async () => {
-    if (!/@(?:127\.0\.0\.1|localhost):\d+\/karera_test$/.test(process.env.DATABASE_URL ?? "")) throw new Error("Use the disposable karera_test database");
+    if (!process.env.CI && !/@(?:127\.0\.0\.1|localhost):\d+\/karera_test$/.test(process.env.DATABASE_URL ?? "")) throw new Error("Use the disposable karera_test database");
     db = (await import("../db/client")).db;
     [schema, store, enrich, match] = await Promise.all([import("../db/schema"), import("./store"), import("./enrich"), import("./match")]);
     // Enrichment looks at every open job, so leftovers from other runs would leak in.

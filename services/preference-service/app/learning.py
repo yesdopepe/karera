@@ -1,19 +1,28 @@
 """Typed API for the bounded, read-only preference-learning loop."""
+
 from enum import StrEnum
-from typing import Annotated, Literal
+from typing import Annotated, Any, Final, Literal
 
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
 from karera_preference.core import (
-    BANK, CATEGORY, DOMAINS, QUESTION_BY_ID, RANK_WEIGHTS,
-    Belief, estimate, select_informative_question,
+    BANK,
+    CATEGORY,
+    DOMAINS,
+    QUESTION_BY_ID,
+    RANK_WEIGHTS,
+    Belief,
+    Question,
+    estimate,
+    select_informative_question,
 )
 
 router = APIRouter(prefix="/v1/preferences", tags=["preference learning"])
 STOP_THRESHOLD_BITS = 0.15
-STATE_VERSION = "karera-preferences/v1"
-QuestionId = StrEnum("QuestionId", {key.replace(":", "_").upper(): key for key in QUESTION_BY_ID})
+STATE_VERSION: Final = "karera-preferences/v1"
+# The members come from the question bank, so mypy cannot list them.
+QuestionId = StrEnum("QuestionId", {key.replace(":", "_").upper(): key for key in QUESTION_BY_ID})  # type: ignore[misc]
 Choice = Annotated[str, StringConstraints(strict=True, min_length=1, max_length=32, pattern=r"^[a-z_]+$")]
 JobId = Annotated[str, StringConstraints(strict=True, min_length=1, max_length=96, pattern=r"^[A-Za-z0-9_.:-]+$")]
 TITLES = {
@@ -31,11 +40,12 @@ class ClosedModel(BaseModel):
 
 class CandidateBatch(ClosedModel):
     """Model-facing response schema. No text, job data, answers or tool calls."""
+
     candidates: list[QuestionId] = Field(min_length=6, max_length=8)
 
     @field_validator("candidates")
     @classmethod
-    def unique_candidates(cls, candidates):
+    def unique_candidates(cls, candidates: list[QuestionId]) -> list[QuestionId]:
         if len(set(candidates)) != len(candidates):
             raise ValueError("candidate questions must be distinct")
         return candidates
@@ -72,7 +82,7 @@ class LearningStep(ClosedModel):
 
     @field_validator("jobs")
     @classmethod
-    def unique_jobs(cls, jobs):
+    def unique_jobs(cls, jobs: list[Job]) -> list[Job]:
         if len({job.id for job in jobs}) != len(jobs):
             raise ValueError("job IDs must be distinct")
         return jobs
@@ -107,9 +117,9 @@ class LearningResult(ClosedModel):
     stop_threshold_bits: float
 
 
-def restore(state, answer):
+def restore(state: LearningState, answer: Observation | None) -> tuple[Belief, set[Question], LearningState]:
     belief = Belief(DOMAINS, {})
-    asked = set()
+    asked: set[Question] = set()
     answers = state.answers + ([answer] if answer is not None else [])
     for event in answers:
         question = QUESTION_BY_ID[event.question_id]
@@ -119,7 +129,7 @@ def restore(state, answer):
         if event.choice == "skip":
             continue
         if question.kind == CATEGORY:
-            reply = event.choice
+            reply: str | int = event.choice
         else:
             choices = {"left": 1, "right": -1, "equal": 0}
             if event.choice not in choices:
@@ -132,7 +142,7 @@ def restore(state, answer):
     return belief, asked, LearningState(answers=answers)
 
 
-def render_question(question, gain):
+def render_question(question: Question, gain: float) -> QuestionPrompt:
     if question.kind == CATEGORY:
         text = f"Which {TITLES[question.left]} do you prefer?"
         choices = [*DOMAINS[question.left], "skip"]
@@ -143,14 +153,14 @@ def render_question(question, gain):
 
 
 @router.get("/candidate-schema")
-def candidate_schema():
+def candidate_schema() -> dict[str, Any]:
     schema = CandidateBatch.model_json_schema()
     # Keep uniqueness explicit in the provider-facing schema as well as runtime.
     schema["properties"]["candidates"]["uniqueItems"] = True
     return schema
 
 
-@router.post("/step", response_model=LearningResult)
+@router.post("/step")
 def step(payload: LearningStep) -> LearningResult:
     belief, asked, state = restore(payload.state, payload.answer)
     overall = select_informative_question(belief, BANK, asked)
@@ -169,20 +179,14 @@ def step(payload: LearningStep) -> LearningResult:
     snapshot = belief.snapshot()
     known, totals = snapshot
     weight_mass = len(belief.possible_orders) * sum(RANK_WEIGHTS)
-    shortlist = [
-        RankedJob(id=job.id, score=estimate(snapshot, job.model_dump(), DOMAINS) / weight_mass)
-        for job in payload.jobs
-    ]
+    shortlist = [RankedJob(id=job.id, score=estimate(snapshot, job.model_dump(), DOMAINS) / weight_mass) for job in payload.jobs]
     shortlist.sort(key=lambda job: (-job.score, job.id))
     return LearningResult(
         state=state,
         posterior=PosteriorSummary(
             rank_particles=len(belief.possible_orders),
             category_probabilities={
-                dimension: {
-                    value: float(value == known[dimension]) if dimension in known else 1 / len(values)
-                    for value in values
-                }
+                dimension: {value: float(value == known[dimension]) if dimension in known else 1 / len(values) for value in values}
                 for dimension, values in DOMAINS.items()
             },
             expected_dimension_weights={dimension: mass / weight_mass for dimension, mass in totals.items()},
