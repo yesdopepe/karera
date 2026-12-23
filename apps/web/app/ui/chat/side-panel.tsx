@@ -49,7 +49,7 @@ export function SidePanel({ title, onClose, children, footer }: {
     className="fixed inset-0 z-30 flex animate-in flex-col bg-background duration-200 fade-in-0 slide-in-from-right-4 lg:static lg:z-auto lg:w-[min(46%,calc(100%-42rem))] lg:min-w-100 lg:shrink-0 lg:border-l">
     <header data-slot="panel-header" className="flex h-14 shrink-0 items-center gap-1 px-4 lg:pr-3 lg:pl-6">
       <Button type="button" variant="ghost" size="icon" className="-ml-3 lg:hidden" aria-label="Back to chat" onClick={onClose}><ChevronLeftIcon aria-hidden="true" /></Button>
-      <h2 ref={heading} tabIndex={-1} data-slot="panel-title" title={title} className="min-w-0 flex-1 truncate rounded-sm text-center text-[0.9375rem] font-medium lg:text-left">{title}</h2>
+      <h2 ref={heading} tabIndex={-1} data-slot="panel-title" title={title} className="-mx-1.5 min-w-0 flex-1 truncate rounded-sm px-1.5 text-center text-[0.9375rem] font-medium lg:text-left">{title}</h2>
       <Button type="button" variant="ghost" size="icon" className="-mr-3 lg:mr-0" aria-label="Close panel" onClick={onClose}><XIcon aria-hidden="true" /></Button>
     </header>
     <div data-slot="panel-body" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-1 pb-6 wrap-anywhere lg:px-6">{children}</div>

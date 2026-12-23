@@ -65,8 +65,8 @@ export function ChatLayout({ sidebar, mode = "chat", title, actions, panel, need
 
   return <div data-slot="chat-layout" className={cn("flex", page ? "min-h-dvh" : "h-dvh overflow-hidden")}>
     <a data-slot="skip" href="#main" className="fixed top-2 left-2 z-60 -translate-y-[200%] rounded-lg border border-primary bg-background px-4 py-2.5 font-medium focus:translate-y-0">Skip to main content</a>
-    {!collapsed && <aside ref={aside} data-slot="sidebar-frame" aria-label="Sidebar" className={cn("sticky top-0 hidden h-dvh w-66 shrink-0 bg-sidebar md:block", hasPanel && "max-lg:invisible")}>
-      <SidebarContext.Provider value={beside}>{sidebar}</SidebarContext.Provider>
+    {!collapsed && <aside ref={aside} data-slot="sidebar-frame" aria-label="Sidebar" className={cn("hidden w-66 shrink-0 bg-sidebar md:block", hasPanel && "max-lg:invisible")}>
+      <div data-slot="sidebar-window" className="sticky top-0 h-dvh"><SidebarContext.Provider value={beside}>{sidebar}</SidebarContext.Provider></div>
     </aside>}
     <Dialog open={drawer} onOpenChange={setDrawer}>
       <DialogContent side="left" aria-describedby={undefined}>
