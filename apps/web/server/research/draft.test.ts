@@ -90,6 +90,10 @@ describe("writing a draft", () => {
     expect(draft.body).toBe("Hello Example Robotics team,\n\nYou build arms for bakeries. Could we talk?\n\nBest regards,\nSynthetic Candidate");
     expect(JSON.stringify(sent[0])).not.toContain("Synthetic Candidate");
   });
+  it("drops a second greeting written by the model", async () => {
+    const draft = await writeDraft(model(["Hello, you build arms for bakeries. Hello world is what I wrote first?"]).llm, context, options);
+    expect(draft.body).toContain("team,\n\nYou build arms for bakeries. Hello world is");
+  });
   it("tries once more, then refuses a letter without a company fact", async () => {
     const second = model(["Could we talk?", "You build arms for bakeries."]);
     expect((await writeDraft(second.llm, context, options)).sentences).toHaveLength(1);

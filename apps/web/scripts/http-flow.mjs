@@ -322,100 +322,37 @@ try {
   denied(await rpc("approval.decide", { ...cancelled, decision: "approve" }, owner.cookie, true), 409, "CONFLICT", "cancelled workflow cannot be approved");
   console.log("PASS workflow cancellation hides and blocks pending approvals");
 
-  // The typed pilot must create its own first approval; seed() is not used here.
-  const anonymousPilot = await browserPage("/account/outreach");
-  assert.equal(anonymousPilot.status, 307);
-  assert.equal(anonymousPilot.location, "/sign-in");
-  denied(await rpc("outreach.create", null, owner.cookie, true), 404, "NOT_FOUND", "sample draft API is absent");
-  const topic = { tone: "concise", claim: "documented-api" };
-  denied(await rpc("outreach.research", topic, undefined, true), 401, "UNAUTHORIZED", "anonymous research");
-  const sources = success(await rpc("outreach.research", topic, owner.cookie, true), "check official-source fixture");
-  assert.equal(sources.state, "available");
-  assert.equal(sources.channel.canSend, false);
-  const sourceRequest = { ...topic, snapshotId: sources.evidence.snapshotId };
-  const createOutreachReview = () => rpc("outreach.createFromResearch", sourceRequest, owner.cookie, true);
-  assert.equal(success(await rpc("outreach.latest", null, owner.cookie), "no prior pilot"), null);
-  const preparations = await Promise.all([createOutreachReview(), createOutreachReview()]);
-  const draft = success(preparations[0], "create evidence-linked draft without seeding");
-  assert.deepEqual(success(preparations[1], "concurrent retry returns the same pending review"), draft);
-  assert.equal(draft.status, "waiting_approval");
-  assert.equal(draft.receipt, null);
-  assert.equal(draft.review.capture.snapshotId, sources.evidence.snapshotId);
-  assert.equal(draft.review.draft.recipient, "outreach-pilot@example.com");
-  denied(await rpc("outreach.pending", null, undefined), 401, "UNAUTHORIZED", "pending review requires sign-in");
-  const pendingReviews = success(await rpc("outreach.pending", null, owner.cookie), "owner pending reviews");
-  assert.deepEqual(pendingReviews, { items: [{ workflowId: draft.workflowId, title: draft.review.draft.subject }], hasMore: false });
-  assert.deepEqual(success(await rpc("outreach.pending", null, other.cookie), "peer pending reviews"), { items: [], hasMore: false });
-  const inlineOutreach = await browserPage("/account/assistant?review=outreach&inline=1&draft=" + draft.workflowId, owner.cookie);
-  assert.equal(inlineOutreach.status, 200);
-  assert.doesNotMatch(inlineOutreach.html, /<section[^>]+aria-label="Career review"/);
-  const pilotKey = ({ workflowId, approvalId, payloadHash }) => ({ workflowId, approvalId, expectedPayloadHash: payloadHash });
-  const key = pilotKey(draft);
-  denied(await rpc("outreach.get", { workflowId: draft.workflowId }, other.cookie), 404, "NOT_FOUND", "peer cannot read pilot");
-  denied(await rpc("outreach.approve", key, other.cookie, true), 404, "NOT_FOUND", "peer cannot approve pilot");
-  denied(await rpc("outreach.edit", { ...key, draft: { tone: "concise", claim: "documented-api" } }, other.cookie, true), 404, "NOT_FOUND", "peer cannot edit pilot");
-  denied(await rpc("approval.decide", { approvalId: key.approvalId, expectedPayloadHash: key.expectedPayloadHash, decision: "approve" }, owner.cookie, true), 409, "CONFLICT", "generic approval cannot decide a pilot");
-  const unsupported = await rpc("outreach.edit", { ...key, draft: { tone: "warm", claim: "hiring-claim" } }, owner.cookie, true);
-  denied(unsupported, 400, "BAD_REQUEST", "real citation cannot support hiring claim");
-  assert.match(unsupported.data.error.message, /Check official sources again/);
-  assert.deepEqual(success(await rpc("outreach.get", { workflowId: draft.workflowId }, owner.cookie), "failed edit did not mutate the draft"), draft);
-  const revision = success(await rpc("outreach.edit", { ...key, draft: { tone: "warm", claim: "documented-api" } }, owner.cookie, true), "edit creates fresh review");
-  assert.equal(revision.version, 2);
-  assert.notEqual(revision.approvalId, draft.approvalId);
-  assert.notEqual(revision.payloadHash, draft.payloadHash);
-  assert.equal(revision.receipt, null);
-  denied(await rpc("outreach.approve", key, owner.cookie, true), 412, "PRECONDITION_FAILED", "cannot approve old version");
-  const results = await Promise.all(Array.from({ length: 2 }, () => rpc("outreach.approve", pilotKey(revision), owner.cookie, true)));
-  const first = success(results[0], "approve pilot");
-  const retry = success(results[1], "retry same approval");
-  assert.deepEqual(retry.receipt, first.receipt);
-  assert.equal(first.receipt.id, revision.approvalId);
-  assert.equal(first.receipt.emailsSent, 0);
-  assert.equal(first.status, "completed");
-  assert.deepEqual(success(await rpc("outreach.get", { workflowId: draft.workflowId }, owner.cookie), "recover receipt after reload"), first);
-  assert.deepEqual(success(await rpc("outreach.latest", null, owner.cookie), "recover newest receipt from account"), first);
-  assert.equal(success(await rpc("outreach.latest", null, other.cookie), "peer has no outreach history"), null);
-  denied(await rpc("workflow.cancel", { workflowId: draft.workflowId }, owner.cookie, true), 409, "CONFLICT", "cannot cancel completed pilot");
-  const receiptCount = await pool.query("select count(*)::int as n from approvals where workflow_id = $1 and decision_payload->>'receipt' is not null", [draft.workflowId]);
-  assert.equal(receiptCount.rows[0].n, 1, "exactly one saved receipt");
-  const auditCount = await pool.query("select count(*)::int as n from audit_events where workflow_id = $1 and event_type = 'outreach.dry_run.recorded'", [draft.workflowId]);
-  assert.equal(auditCount.rows[0].n, 1, "exactly one receipt audit entry");
-  const { summarizeHttpFixture } = require("tsx/cjs/api").require(
-    "../../../evaluation/outreach/http-fixture.ts", import.meta.url);
-  const fixture = summarizeHttpFixture({ sources, draft, revision, first, retry,
-    savedReceipts: receiptCount.rows[0].n, auditEntries: auditCount.rows[0].n });
-  assert.deepEqual(fixture, require("../../../evaluation/outreach/http-fixture.v1.json"),
-    "The signed-in ikas fixture must match the redacted Q2 regression record");
-  console.log("PASS signed-in outreach: source check, duplicate preparation, isolation, edit/reapproval, one saved receipt, and zero emails");
-
-  const cancelledPilot = success(await createOutreachReview(), "create cancellable pilot");
-  // A second tab saves the same wording again. Even if the content hash is
-  // identical, Cancel draft in the original tab must not cancel the new review.
-  const cancelKey = ({ workflowId, version }) => ({ workflowId, expectedVersion: version });
-  const latestPilot = success(await rpc("outreach.edit", { ...pilotKey(cancelledPilot), draft: topic },
-    owner.cookie, true), "save another version of the draft");
-  assert.equal(latestPilot.payloadHash, cancelledPilot.payloadHash);
-  assert.notEqual(latestPilot.approvalId, cancelledPilot.approvalId);
-  denied(await rpc("workflow.cancel", cancelKey(cancelledPilot), owner.cookie, true),
-    412, "PRECONDITION_FAILED", "a stale tab cannot cancel a later review");
-  const draftLookup = { workflowId: latestPilot.workflowId };
-  assert.deepEqual(success(await rpc("outreach.get", draftLookup, owner.cookie), "reload after stale cancellation"), latestPilot);
-  success(await rpc("workflow.cancel", cancelKey(latestPilot), owner.cookie, true), "cancel the reviewed version");
-  const cancelAudit = await pool.query("select count(*)::int as n from audit_events where workflow_id = $1 and event_type = 'workflow.cancelled'", [latestPilot.workflowId]);
-  assert.equal(cancelAudit.rows[0].n, 1, "only the current review was cancelled");
-  denied(await rpc("outreach.approve", pilotKey(latestPilot), owner.cookie, true), 409, "CONFLICT", "cancelled pilot cannot get a receipt");
-  assert.equal(success(await rpc("outreach.get", { workflowId: cancelledPilot.workflowId }, owner.cookie), "cancelled view").receipt, null);
-
-  const racing = success(await createOutreachReview(), "create race pilot");
-  const raceLookup = { workflowId: racing.workflowId };
-  const race = await Promise.all([
-    rpc("outreach.approve", pilotKey(racing), owner.cookie, true),
-    rpc("workflow.cancel", cancelKey(racing), owner.cookie, true),
-  ]);
-  assert.deepEqual(race.map((response) => response.status).sort(), [200, 409], "only one terminal action commits");
-  const raced = success(await rpc("outreach.get", raceLookup, owner.cookie), "recover terminal result");
-  assert.ok((raced.status === "completed" && raced.receipt) || (raced.status === "cancelled" && !raced.receipt));
-  console.log("PASS outreach cancellation and approval are mutually exclusive");
+  const outreachGuest = await browserPage("/account/outreach");
+  assert.equal(outreachGuest.status, 307);
+  assert.equal(outreachGuest.location, "/sign-in");
+  denied(await rpc("outreach.list", null, undefined), 401, "UNAUTHORIZED", "research requires sign-in");
+  denied(await rpc("outreach.start", { website: "example.com" }, undefined, true), 401, "UNAUTHORIZED", "anonymous research");
+  for (const website of ["http://127.0.0.1/", "https://localhost/", "https://169.254.169.254/latest", "not a site"]) {
+    denied(await rpc("outreach.start", { website }, owner.cookie, true), 400, "BAD_REQUEST", "only public company sites can be read");
+  }
+  // No worker runs here, so the research stays queued and no website is contacted.
+  const starts = await Promise.all([1, 2].map(() => rpc("outreach.start", { website: "example.com" }, owner.cookie, true)));
+  const research = { researchId: success(starts[0], "start research").researchId };
+  assert.equal(success(starts[1], "start the same research twice").researchId, research.researchId, "a double click reads the company once");
+  const queued = await pool.query("select count(*)::int as n from karera_queue.job where name = 'research.company' and data->>'researchId' = $1", [research.researchId]);
+  assert.equal(queued.rows[0].n, 1, "one background job");
+  denied(await rpc("outreach.get", research, other.cookie), 404, "NOT_FOUND", "peer cannot read research");
+  denied(await rpc("outreach.remove", research, other.cookie, true), 404, "NOT_FOUND", "peer cannot delete research");
+  const newContact = { ...research, name: "Synthetic Contact", email: "synthetic.contact@example.com" };
+  denied(await rpc("outreach.addContact", newContact, owner.cookie, true), 412, "PRECONDITION_FAILED", "contacts wait until the site is read");
+  const company = await pool.query("insert into companies (name, normalized_domain) values ('Example', $1) returning id", [`example-${research.researchId}.com`]);
+  await pool.query("update company_research set status = 'ready', company_id = $1 where id = $2", [company.rows[0].id, research.researchId]);
+  denied(await rpc("outreach.addContact", newContact, other.cookie, true), 404, "NOT_FOUND", "peer cannot add a contact");
+  denied(await rpc("outreach.addContact", { ...newContact, email: "someone@gmail.com" }, owner.cookie, true), 400, "BAD_REQUEST", "personal addresses are refused");
+  const added = success(await rpc("outreach.addContact", newContact, owner.cookie, true), "add a contact");
+  assert.equal(added.contacts.length, 1);
+  assert.equal(added.contacts[0].verification, "unverified", "an address added by hand is not verified");
+  assert.match((await browserPage("/account/outreach/" + research.researchId, owner.cookie)).html, /synthetic\.contact@example\.com/);
+  assert.doesNotMatch((await browserPage("/account/outreach/" + research.researchId, other.cookie)).html, /synthetic\.contact@example\.com/);
+  success(await rpc("outreach.remove", research, owner.cookie, true), "delete research");
+  denied(await rpc("outreach.get", research, owner.cookie), 404, "NOT_FOUND", "deleted research is gone");
+  await pool.query("delete from companies where id = $1", [company.rows[0].id]);
+  console.log("PASS outreach: sign-in, public sites only, one job per double click, isolation, and unverified manual contacts");
 
   assert.equal((await request("/api/assistant", { method: "POST", body: { turns: ["Find job leads"] } })).status, 401);
   const assistantUi = await browserPage("/account/assistant", owner.cookie);
@@ -748,7 +685,6 @@ try {
     ["application&job=6543219870", /Application questions/],
     ["application&board=getmidas&job=5934d4a2-14d7-4056-a336-b470b60df581", /Product Analyst \(Lever HTTP fixture\)/],
     ["profile", /Choose what Karera can reuse/],
-    ["outreach", /Check official company evidence/],
   ];
   for (const [view, heading] of workspacePanes) {
     const path = `/account/assistant?review=${view}`;
@@ -761,6 +697,9 @@ try {
     assert.match(signedIn.html, /aria-label="Career conversation"/);
     assert.equal((signedIn.html.match(/<main\b/g) ?? []).length, 1, "embedded review shares the workspace landmark");
   }
+  const oldOutreachPane = await browserPage("/account/assistant?review=outreach", owner.cookie);
+  assert.equal(oldOutreachPane.status, 307);
+  assert.equal(oldOutreachPane.location, "/account/outreach", "an old chat link opens the Outreach page");
   const profileReturn = await browserPage("/account/assistant?review=profile&job=6543219870&facts=work", owner.cookie);
   assert.equal(profileReturn.status, 200);
   // React inserts comment nodes between interpolated text runs in server HTML.
@@ -776,7 +715,7 @@ try {
   const invalidWorkspace = await browserPage("/account/assistant?review=application&job=6543219870&job=6543219874", owner.cookie);
   assert.match(invalidWorkspace.html, /Review not found/);
   assert.doesNotMatch(invalidWorkspace.html, /id="greenhouse-review-title"/);
-  console.log("PASS signed-in workspace renders search, application, profile, and outreach panes without bypassing ownership");
+  console.log("PASS signed-in workspace renders search, application and profile panes without bypassing ownership");
 
 
   for (const user of [owner, other]) {

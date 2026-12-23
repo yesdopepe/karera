@@ -1,74 +1,14 @@
-# Outreach Q2 preflight (offline)
+# Outreach Q2 scorer and public cases
 
 Run from the repository root on Node 22+:
 
 ```sh
 node --test evaluation/outreach/score.test.mjs
-pnpm --dir apps/web exec vitest run --root ../.. evaluation/outreach/pilot.integration.test.ts
 ```
 
-The original template checks cover two independently checked ikas company-role draft scenarios and a
-negative hiring-claim control against the actual built-in pilot. Supported
-company claims must match a reviewed statement and the independently indexed
-source ID. Both tones are repetitions of the same cases, not extra companies
-or cases. The [Admin API documentation](https://ikas.dev/docs/api/getting-started/authentication)
-and [early-access theme documentation](https://ikas.dev/docs/theme/getting-started/introduction)
-are the only source material for these checks. Neither source establishes
-vacancies or a contact. There are **no live channel or real first-send results**.
-This is not the 12-case Q2 evaluation.
+The scorer reports claim support among emitted company claims next to draft coverage, so withholding everything does not look like a perfect system. Empty denominators give `null`, not 0% or 100%.
 
-The scorer reports claim support among emitted company claims alongside expected
-draft coverage and supported-draft coverage, so withholding everything does
-not look like a perfect system. Contact and channel hits are assessed at a
-prespecified rank cutoff over cases with independently labeled suitable choices.
-Missing/unavailable observations remain visible. Empty denominators produce
-`null`, not 0% or 100%. Use opaque case/channel/receipt IDs rather than personal
-details in the input; no private email, raw body, or Gmail key is needed.
-
-The integration also checks that resubmitting the same dry-run approval returns
-one existing receipt, and explicitly cancelling a **pending** review blocks
-approval. A dry-run receipt records **zero emails and zero scheduled jobs**.
-This is not delivery deduplication or reply-triggered cancellation. Before
-claiming the cancellation target, add a durable reply-ingestion path, verified
-thread correlation, and observable scheduled-job cancellation, then measure
-elapsed time from signal receipt to committed cancellation under duplicate and
-concurrent events. Before claiming first-send deduplication, supply independently
-observed controlled-send receipts under stable logical first-send IDs; replaying a
-log row for the same provider receipt is not a duplicate delivery.
-
-For the final Q2 evaluation, freeze all 12 company-role cases, label the
-expected suitable contact or official channel and support for each **verifiable
-claim** outside the generator, and capture source/version/timestamp. For novel
-wording a human adjudicator must map claims to these independent labels; the
-scorer only normalizes whitespace/Unicode and does not infer entailment.
-
-## Offline matrix and results
-
-The Vitest command above also reproduces [offline-preflight.json](./offline-preflight.json).
-These are **12 regression scenarios, not 12 company-role cases**, plus one separate
-semantic diagnostic. All source responses are synthetic HTML passed to the actual
-`gatherIkasResearch` extractor; global fetch is blocked. The template checks use
-`makePilotReview`, not a model or the persisted review path. They compare the
-source URL, SHA-256 digests of the synthetic response and reviewed fragments,
-template evidence ID, exact company claim and body against fixed expectations.
-
-| Group | Offline result | Scope |
-| --- | --- | --- |
-| Positive templates (2) | 2/2 claims supported; 2/2 fully supported drafts; 2/2 top-1 link matches | Two ikas topics, **one shared synthetic careers link**. Not contact discovery or confirmation of a vacancy. |
-| Fact controls (4) | Hiring, incomplete and hidden evidence unsupported; HTTP 503 unavailable | An outage is not a correct abstention. |
-| Channel controls (3) | No channel for a wrong destination, hidden link or HTTP 503 | The independently available technical facts remain usable. |
-
-**Separate diagnostic:** a synthetic statement retracts both API fragments
-while keeping their exact text. The test requires `unsupported` independently
-of the snapshot. Rejecting this example is not proof of general semantic
-entailment. After intentional behavior changes, rerun the Vitest command with
-`-u`, review the diff and rerun without `-u`.
-
-`expectedSupportedDraftCoverage` requires at least one supported company claim;
-`fullySupportedDraftCoverage` requires a nonempty set with **all** company claims
-supported. `correctAbstentions` counts only explicit blocks among cases labeled
-not to draft, and `unexpectedDrafts` counts emitted drafts in those cases. The
-positive-only report has no such denominator; its control results are separate.
+[offline-preflight.json](./offline-preflight.json) and [evidence-status.v1.json](./evidence-status.v1.json) are records of the first two-topic ikas pilot. That code was replaced by [research for any company](../../docs/OUTREACH_RESEARCH.md), so the records cannot be produced again and say nothing about the current product. No app run of the 12 cases below is recorded yet.
 
 ## Independent public annotations, not app results
 
@@ -244,55 +184,3 @@ with synthetic app IDs, drift, ambiguous and cross-snapshot inputs, ranking,
 and unavailable controls. The tests do not generate observations, claim
 support scores for the product, or close the unresolved capture/export,
 freeze, live evaluation, or delivery gates.
-
-### Persisted app capture rehearsal (ikas fixture only)
-
-[`app-observation.ts`](../../apps/web/server/outreach/test-fixtures/app-observation.ts) projects the existing app pilot's
-`ResearchView` into an app-ID capture envelope. The existing disposable
-PostgreSQL research-store test runs the actual capture/store/draft path with
-synthetic HTML, then checks the exporter against the stored UUIDs and exact
-reviewed excerpt bytes. This is **synthetic transport for the separate ikas
-pilot**: it does not supply observed runs for any of the 12 proposed cases.
-
-The fixture exporter emits only pinned public company claims and ordered cited
-source fragments. It omits draft subjects, bodies, recipients, profile evidence,
-and other metadata. Before export, it checks the structured claim **and** the
-complete rendered subject and body against an independent copy review for both
-topics and tones. Changed copy becomes unavailable even when claim metadata is
-unchanged; no rejected text is exported. Unknown claims and ambiguous IDs also
-become unavailable. An unsupported app result without independently reviewed
-control evidence is unavailable, not a scored abstention.
-
-The existing careers snapshot records the destination, but not separate link
-label and destination fragments. The rehearsal therefore emits no channel
-binding; it never fills the missing label from gold. The next product work is
-capturing compatible public-source fragments and real app observations for the
-12-case cohort after an independent freeze. This slice adds no endpoint, data
-collection, provider call, or delivery path.
-
-### Signed-in HTTP replay (one synthetic ikas workflow)
-
-[http-fixture.v1.json](./http-fixture.v1.json) is a redacted regression record
-from the local production build, not a public-case observation. To reproduce it,
-follow the [disposable database instructions](../../docs/postman/README.md)
-with the locked development dependencies installed and a fresh production build.
-Run from the repository root, using the explicit port of that migrated loopback
-`karera_test` database (5432 shown):
-
-```sh
-KARERA_DISPOSABLE_TEST_DB=1 KARERA_HTTP_TEST_DB_PORT=5432 node apps/web/scripts/http-flow.mjs
-```
-
-Before printing `PASS signed-in outreach`, the smoke compares its actual responses
-and database counts with this record. A scripted owner checks a synthetic ikas
-source, prepares a concise draft, changes the tone to warm and approves the new
-version. Both versions must retain the exact excerpt and ordered fragment IDs,
-and their full copy must match the independently pinned templates. Concurrent
-approval retries and account reload must return the same approved review and
-dry-run receipt. The record keeps no message text, recipients, account or
-workflow IDs, or timestamps.
-
-The two versions are **one** case. The browse link still lacks separate label
-evidence. No live source, contact, email delivery or stop latency was tested.
-The 12 public annotations and [their status](./evidence-status.v1.json) remain
-separate; do not count this fixture toward any Q2 outcome.
