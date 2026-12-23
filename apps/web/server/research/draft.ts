@@ -67,6 +67,12 @@ export async function writeDraft(llm: Llm, context: DraftContext, options: Draft
   }
 }
 
+/** The app greets by itself, so a second "Merhaba," from the model is dropped. */
+function withoutGreeting(text: string, language: "en" | "tr"): string {
+  const rest = text.replace(/^(?:merhaba|selam|hello|hi)\b[^,.!?]{0,40}[,!]\s*/i, "");
+  return rest === text ? text : rest.charAt(0).toLocaleUpperCase(language) + rest.slice(1);
+}
+
 async function writeOnce(llm: Llm, context: DraftContext, options: DraftOptions, rejected: string[] = []): Promise<CheckedText> {
   const company = context.evidence.flatMap((item) => item.kind === "company" && !item.posting ? [item] : []);
   const posting = context.evidence.flatMap((item) => item.kind === "company" && item.posting ? [item.text] : []);
@@ -81,7 +87,7 @@ async function writeOnce(llm: Llm, context: DraftContext, options: DraftOptions,
       ...(rejected.length ? { rejected } : {}),
     },
   });
-  const paragraphs = letter.paragraphs.map(normalizeText).filter(Boolean).slice(0, 6);
+  const paragraphs = letter.paragraphs.map((text) => withoutGreeting(normalizeText(text), options.language)).filter(Boolean).slice(0, 6);
   const checked = await checkDraft(llm, context, {
     subject: letter.subject.slice(0, 160),
     body: [frame.greeting, ...paragraphs, frame.closing + "\n" + frame.signature].join("\n\n"),

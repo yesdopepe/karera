@@ -247,8 +247,8 @@ export async function replyFromLocalRules(
       );
     case "outreach":
       return reply(
-        "Start with the company and a source you trust. Open Outreach to review the evidence and edit the draft yourself. This conversation does not send email.",
-        ["Find job leads", "Check my profile"], { label: "Open Outreach Review", href: "/account/outreach" },
+        "Open Outreach and enter a company website or choose a job. Karera reads the company's own pages, shows its sources and helps you write a short email. This conversation does not send email.",
+        ["Find job leads", "Check my profile"], { label: "Open Outreach", href: "/account/outreach" },
       );
     case "profile": {
       const hasProfile = await tools.hasSavedProfile();

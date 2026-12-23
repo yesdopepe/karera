@@ -50,14 +50,6 @@ globalThis.fetch = async (input, init) => {
     throw new Error("Provider fixture prohibits credentials and writes");
   }
 
-  const html = (body) => new Response(body, { headers: { "content-type": "text/html; charset=utf-8" } });
-  if (value === "https://ikas.dev/docs/api/getting-started/authentication") {
-    return html("<article><p>ikas provides API's to make it possible for customers to create their custom integrations with <b>Private Apps</b>.</p><code>curl --request POST 'https://api.myikas.com/api/v1/admin/graphql'</code></article>");
-  }
-  if (value === "https://ikas.com/tr/hakkimizda") {
-    return html('<footer><a href="https://ikas.hrpanda.co/tr">Kariyer</a></footer>');
-  }
-
   if (value === board) return Response.json({ jobs: [posting, releasePosting], meta: { total: 2 } });
   if (value === board + "/" + releasePosting.id + "?questions=true") return Response.json({
     ...releasePosting,
