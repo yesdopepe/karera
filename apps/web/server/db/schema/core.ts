@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  customType,
   index,
   integer,
   jsonb,
@@ -16,6 +17,8 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { user } from "./auth";
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
 
 const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
@@ -91,9 +94,11 @@ export const atsProvider = pgEnum("ats_provider", ["greenhouse", "lever"]);
 
 export const applicationStatus = pgEnum("application_status", [
   "draft",
+  // A worker is filling the real form without sending it.
+  "preparing",
   "ready_for_preview",
-  "waiting_approval",
-  "dry_run_complete",
+  // Approved and waiting for a worker.
+  "queued",
   // Claimed by a worker: the employer form may already have been posted.
   "submitting",
   "submitted",
@@ -504,7 +509,6 @@ export const applications = pgTable(
       .references(() => jobs.id, { onDelete: "restrict" }),
     provider: atsProvider("provider").notNull(),
     status: applicationStatus("status").default("draft").notNull(),
-    dryRun: boolean("dry_run").default(true).notNull(),
     formSnapshot: jsonb("form_snapshot").$type<Record<string, unknown>>().default({}).notNull(),
     mappedFields: jsonb("mapped_fields").$type<Record<string, unknown>>().default({}).notNull(),
     requiredFieldAccuracy: numeric("required_field_accuracy", { precision: 5, scale: 4 }),
@@ -512,7 +516,8 @@ export const applications = pgTable(
     approvalId: uuid("approval_id").references(() => approvals.id),
     formHash: text("form_hash"),
     claimedAt: timestamp("claimed_at", { withTimezone: true }),
-    // Why control went back to the person: captcha, login, unknown_field, form_changed.
+    // Why control went back to the person (captcha, login, form_changed) or why a step
+    // failed before anything was sent. Closed labels only.
     handoffReason: text("handoff_reason"),
     confirmationText: text("confirmation_text"),
     submittedAt: timestamp("submitted_at", { withTimezone: true }),
@@ -526,6 +531,31 @@ export const applications = pgTable(
     index("applications_job_idx").on(table.jobId),
   ],
 );
+
+/** The filled form as the browser showed it. Personal data, so it lives and dies with the application. */
+export const applicationScreenshots = pgTable("application_screenshots", {
+  applicationId: uuid("application_id").primaryKey().references(() => applications.id, { onDelete: "cascade" }),
+  revision: uuid("revision").defaultRandom().notNull(),
+  bytes: bytea("bytes").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  check("application_screenshots_size", sql`octet_length(${table.bytes}) BETWEEN 1 AND 5242880`),
+]).enableRLS();
+
+/** An answer the person approved for reuse when another form asks the same question. */
+export const savedAnswers = pgTable("saved_answers", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  userId: text("user_id").notNull().references(() => user.id, { onDelete: "cascade" }),
+  // Normalized question text, so spacing and case do not matter.
+  questionKey: text("question_key").notNull(),
+  question: text("question").notNull(),
+  answer: jsonb("answer").$type<string | string[]>().notNull(),
+  // Where it was first given. Personal answers are only suggested, never reused silently.
+  company: text("company"),
+  approvedAt: timestamp("approved_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  uniqueIndex("saved_answers_user_question_unique").on(table.userId, table.questionKey),
+]).enableRLS();
 
 export const auditEvents = pgTable(
   "audit_events",

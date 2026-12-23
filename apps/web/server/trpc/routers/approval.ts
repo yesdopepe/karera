@@ -6,6 +6,7 @@ import { and, desc, eq, exists, gt, inArray, isNull, notInArray, or } from "driz
 import { z } from "zod";
 
 import { approvals, auditEvents, workflows } from "@/server/db/schema";
+import { applicationSubmitAction } from "@/server/applications/approval";
 import { pilotAction } from "@/server/outreach/pilot";
 import { hashPayload } from "@/server/security/payload-hash";
 
@@ -15,7 +16,7 @@ import { protectedProcedure, router } from "../init";
 // A pending row is actionable only in an active workflow and in its own
 // decision channel. Retired workflow states never reopen an approval.
 const activeWorkflowStatuses = ["draft", "running", "waiting_approval"] as const;
-const specializedActions = [pilotAction, gmailControlledPurpose];
+const specializedActions: string[] = [pilotAction, gmailControlledPurpose, applicationSubmitAction];
 
 const decisionSchema = approvalDecisionInputSchema.strict().superRefine((value, ctx) => {
   if (value.decision === "edit" && !value.editedPayload) {
