@@ -1,0 +1,10 @@
+/* Page-wide defaults. Component styles live in CSS modules and win over :where(). */
+*, *::before, *::after { box-sizing: border-box; }
+html { color-scheme: var(--kc-scheme); -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--kc-paper); color: var(--kc-text); font: 15px/1.55 system-ui, sans-serif; }
+:where(button, input, select, textarea) { font: inherit; }
+:where(a) { color: var(--kc-accent); text-underline-offset: .18em; }
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--kc-focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms; animation-iteration-count: 1; transition-duration: .01ms; scroll-behavior: auto; }
+}

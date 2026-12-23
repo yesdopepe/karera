@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import "./chat-theme.css";
+import "./base.css";
 
 export const metadata = {
   title: "Karera",

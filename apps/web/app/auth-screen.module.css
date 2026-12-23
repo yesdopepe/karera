@@ -1,5 +1,5 @@
 .screen {
-  min-height: 100dvh; margin: -8px; background: var(--kc-paper); color: var(--kc-text);
+  min-height: 100dvh; background: var(--kc-paper); color: var(--kc-text);
   font: 15px/1.55 system-ui, sans-serif; color-scheme: var(--kc-scheme);
 }
 .screen, .screen * { box-sizing: border-box; }

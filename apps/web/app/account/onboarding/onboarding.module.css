@@ -1,4 +1,4 @@
-.page { min-block-size: 100dvh; margin: -8px; color: var(--kc-text); background: var(--kc-paper); color-scheme: var(--kc-scheme); font: 15px/1.5 system-ui, sans-serif; }
+.page { min-block-size: 100dvh; color: var(--kc-text); background: var(--kc-paper); color-scheme: var(--kc-scheme); font: 15px/1.5 system-ui, sans-serif; }
 .page, .page *, .content, .content * { box-sizing: border-box; }
 :is(.page, .content) :is(a, button, input, select, textarea, summary):focus-visible { outline: 2px solid var(--kc-focus); outline-offset: 2px; }
 .bar { min-height: 56px; padding: 0 clamp(16px,4vw,44px); display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--kc-edge); font-weight: 650; }
