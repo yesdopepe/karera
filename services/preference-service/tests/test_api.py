@@ -1,17 +1,21 @@
 """FastAPI route smoke checks with no network, database, or secrets."""
 
 import asyncio
+from collections.abc import Callable
+from typing import Any
 
 import httpx
 import pytest
 
 from app.main import app
 
+RequestApi = Callable[..., httpx.Response]
+
 
 @pytest.fixture
-def request_api():
-    def request(method, path, **kwargs):
-        async def run():
+def request_api() -> RequestApi:
+    def request(method: str, path: str, **kwargs: Any) -> httpx.Response:
+        async def run() -> httpx.Response:
             transport = httpx.ASGITransport(app=app)
             async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
                 return await client.request(method, path, **kwargs)
@@ -21,14 +25,14 @@ def request_api():
     return request
 
 
-def test_health(request_api):
+def test_health(request_api: RequestApi) -> None:
     response = request_api("GET", "/health")
 
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
 
 
-def test_update_clamps_both_directions_and_preserves_unchanged_weights(request_api):
+def test_update_clamps_both_directions_and_preserves_unchanged_weights(request_api: RequestApi) -> None:
     response = request_api(
         "POST",
         "/v1/preferences/update",
@@ -42,7 +46,7 @@ def test_update_clamps_both_directions_and_preserves_unchanged_weights(request_a
     assert response.json()["weights"] == {"work_mode": 1.0, "task": -1.0, "location": 0.3}
 
 
-def test_default_state_and_unknown_evidence_dimension(request_api):
+def test_default_state_and_unknown_evidence_dimension(request_api: RequestApi) -> None:
     response = request_api(
         "POST",
         "/v1/preferences/update",
@@ -67,7 +71,7 @@ def test_default_state_and_unknown_evidence_dimension(request_api):
         ({"state": {}, "evidence": {"work_mode": ["invalid"]}}, ["body", "evidence", "work_mode"]),
     ],
 )
-def test_invalid_payload_is_rejected(request_api, payload, invalid_field):
+def test_invalid_payload_is_rejected(request_api: RequestApi, payload: dict[str, Any], invalid_field: list[str]) -> None:
     response = request_api("POST", "/v1/preferences/update", json=payload)
 
     assert response.status_code == 422

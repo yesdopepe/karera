@@ -2,12 +2,12 @@
   "labels": "karera-extraction-labels/v1",
   "extractionVersion": "karera-extract-v1",
   "model": "zai-org/GLM-5.3-Flash",
-  "ranAt": "2026-12-23T23:05:14.459Z",
+  "ranAt": "2026-12-23T23:35:30.040Z",
   "failedCalls": 0,
   "overallAccuracy": 0.9866666666666667,
   "usage": {
     "prompt_tokens": 45574,
-    "completion_tokens": 21211
+    "completion_tokens": 22652
   },
   "fields": {
     "work_mode": {
@@ -85,7 +85,7 @@
       },
       "evidence": {
         "work_mode": "Workplace: onsite",
-        "task_family": "mobile game development",
+        "task_family": "Unity with C# for mobile game development",
         "location_market": "Location: Istanbul",
         "language": "We are looking for an experienced Software Engineer"
       }
@@ -103,7 +103,7 @@
       },
       "evidence": {
         "work_mode": "Workplace: onsite",
-        "task_family": "Develop and execute end-to-end performance marketing strategies",
+        "task_family": "performance marketing strategies",
         "seniority": "Up to 2 years of hands-on experience",
         "language": "Desired skills and experiences"
       }
@@ -139,10 +139,10 @@
         "language": "en"
       },
       "evidence": {
-        "work_mode": "Workplace: remote",
+        "work_mode": "The role can be performed remotely",
         "task_family": "Senior Project Manager",
         "seniority": "Senior Project Manager",
-        "location_market": "Location: Istanbul, Turkey",
+        "location_market": "Istanbul, Turkey",
         "language": "We are currently looking for"
       }
     },
@@ -159,11 +159,11 @@
       },
       "evidence": {
         "work_mode": "Workplace: hybrid",
-        "task_family": "developing and executing the end-to-end content strategy",
+        "task_family": "Content Marketing Manager",
         "seniority": "Lead, mentor, and develop the Content team",
         "location_market": "İstanbul, Turkey",
         "company_type": "$80M Series B",
-        "language": "Content Marketing Manager"
+        "language": "About the Role"
       }
     },
     {
@@ -181,7 +181,7 @@
         "work_mode": "#LI-Hybrid",
         "task_family": "marketing videos and visuals",
         "location_market": "Istanbul, Turkey",
-        "language": "About Rollic"
+        "language": "Marketing Artist"
       }
     },
     {
@@ -200,7 +200,7 @@
         "task_family": "data science or machine learning engineering",
         "seniority": "Senior Data Scientist",
         "location_market": "Location: Istanbul",
-        "company_type": "acquired by the global payment systems giant PayU",
+        "company_type": "global payment systems giant PayU",
         "language": "What We Offer"
       }
     },
@@ -216,11 +216,11 @@
         "language": "en"
       },
       "evidence": {
-        "work_mode": "hybrid work model",
+        "work_mode": "flexible hybrid work model",
         "task_family": "hands-on implementation of Celonis solutions",
         "seniority": "Lead Deployment Engineer",
-        "location_market": "New York, US",
-        "language": "The Role"
+        "location_market": "New York, US, New York",
+        "language": "The Qualifications You Need"
       }
     },
     {
@@ -236,11 +236,11 @@
       },
       "evidence": {
         "work_mode": "This involves an office-first setup",
-        "task_family": "Senior Backend Engineer",
+        "task_family": "Backend Engineer",
         "seniority": "Senior Backend Engineer",
         "location_market": "Berlin, Germany",
         "company_type": "over 3,000 SumUppers",
-        "language": "What you’ll do:"
+        "language": "What you’ll do"
       }
     },
     {
@@ -255,7 +255,7 @@
         "language": "en"
       },
       "evidence": {
-        "seniority": "Staff Silicon Verification Engineer",
+        "seniority": "Staff",
         "location_market": "Bristol, UK; Cambridge, UK; London, UK",
         "company_type": "As part of the SoftBank Group",
         "language": "About the job"
@@ -310,9 +310,9 @@
       },
       "evidence": {
         "work_mode": "Workplace: hybrid",
-        "task_family": "VP Product",
-        "seniority": "VP of Product – Enterprise & FMS",
-        "location_market": "Location: Paris; London",
+        "task_family": "in product management",
+        "seniority": "VP Product",
+        "location_market": "Paris; London",
         "company_type": "600 Malters",
         "language": "Join the Future of Work"
       }
@@ -329,12 +329,12 @@
         "language": "en"
       },
       "evidence": {
-        "work_mode": "#LI-remote",
+        "work_mode": "based remotely in the EMEA region",
         "task_family": "Content Marketing Manager",
-        "seniority": "2-7 years of experience",
-        "location_market": "based remotely in the EMEA region",
-        "company_type": "1200+ colleagues",
-        "language": "Content Marketing Manager"
+        "seniority": "2-7 years of experience in a relevant field",
+        "location_market": "Home based - EMEA",
+        "company_type": "1200+ colleagues in 75+ countries",
+        "language": "What your day will look like"
       }
     },
     {
@@ -352,7 +352,7 @@
         "work_mode": "#LI-Onsite",
         "task_family": "Customer Care Specialist",
         "seniority": "At least 1 year Customer Service Experience",
-        "location_market": "Puerto Princesa City, Palawan",
+        "location_market": "Palawan, Philippines",
         "language": "The Role"
       }
     },
@@ -370,8 +370,8 @@
       "evidence": {
         "work_mode": "onsite",
         "location_market": "München (DE)",
-        "company_type": "über 1.000 Kolleg*innen in Deutschland",
-        "language": "Was du bekommst"
+        "company_type": "über 1.000 Kolleg*innen",
+        "language": "Deine Aufgaben"
       }
     },
     {
@@ -389,8 +389,8 @@
         "work_mode": "#LI-Hybrid",
         "task_family": "Compensation work",
         "seniority": "5+ years of Compensation work",
-        "location_market": "Boston, Massachusetts, USA",
-        "language": "What You'll Do"
+        "location_market": "USA",
+        "language": "What You’ll Do:"
       }
     },
     {
@@ -408,7 +408,7 @@
         "task_family": "Forward Deployed Engineer",
         "seniority": "7+ years experience",
         "location_market": "Seoul, South Korea",
-        "language": "What we look for"
+        "language": "Forward Deployed Engineer"
       }
     },
     {
@@ -425,7 +425,7 @@
       "evidence": {
         "work_mode": "in one of our offices at least 25% of the time",
         "task_family": "Forward Deployed Engineering",
-        "seniority": "people management experience",
+        "seniority": "hire and develop a high-performing team of FDEs",
         "location_market": "Munich, Germany",
         "language": "About the role"
       }
@@ -442,11 +442,11 @@
         "language": "en"
       },
       "evidence": {
-        "work_mode": "distributed by intention",
-        "task_family": "core search infrastructure",
-        "seniority": "Principal Software Developer",
-        "location_market": "Canada",
-        "language": "What You Will Bring"
+        "work_mode": "We hire the best engineers we can find wherever they are, whoever they are.",
+        "task_family": "core search infrastructure, including indexing, retrieval, and relevance",
+        "seniority": "Principal Software Engineer",
+        "location_market": "Location: Canada",
+        "language": "What is The Role:"
       }
     },
     {
@@ -461,10 +461,10 @@
         "language": "en"
       },
       "evidence": {
-        "task_family": "Department: Site Reliability Engineering",
+        "task_family": "designs and maintains our continuous delivery infrastructure",
         "seniority": "Senior Software Engineer, Deployments",
         "location_market": "Boston; Miami; New Jersey; New York City; Princeton; Raleigh; Washington DC",
-        "language": "Senior Software Engineer, Deployments"
+        "language": "The ideal candidate should"
       }
     },
     {
@@ -479,11 +479,11 @@
         "language": "en"
       },
       "evidence": {
-        "work_mode": "Remote within: US, Canada, UK, Portugal",
-        "task_family": "Senior Product Manager - Zero-Day Protection",
+        "work_mode": "Remote within",
+        "task_family": "Senior Product Manager",
         "seniority": "Senior Product Manager",
-        "company_type": "a highly ambitious, large-scale technology company",
-        "language": "About Us"
+        "company_type": "large-scale technology company",
+        "language": "About the role"
       }
     },
     {
@@ -518,9 +518,9 @@
         "language": "en"
       },
       "evidence": {
-        "work_mode": "|Remote|",
-        "task_family": "Department: Sales (North & South America)",
-        "seniority": "3+ years of experience in infrastructure technology sales",
+        "work_mode": "#LI-Remote",
+        "task_family": "Account Executive",
+        "seniority": "3+ years of experience",
         "location_market": "United States (Remote)",
         "language": "About the Role"
       }
@@ -540,7 +540,7 @@
         "work_mode": "Remote - US West/ Central",
         "task_family": "quota carrying, software sales position",
         "seniority": "Senior Enterprise Account Executive",
-        "location_market": "Remote - US West/ Central",
+        "location_market": "San Francisco",
         "language": "About the role"
       }
     }

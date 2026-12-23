@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vites
 import { LlmError, type Llm } from "../llm/client";
 import type { BoardFeed } from "./feed";
 import type { JobPosting } from "./posting";
+import { openTestDatabase } from "./test-database";
 
 const enabled = process.env.KARERA_DISPOSABLE_TEST_DB === "1";
 const at = (minute: number) => new Date(Date.UTC(2026, 0, 1, 0, minute)).toISOString();
@@ -16,17 +17,17 @@ describe.skipIf(!enabled)("job store on PostgreSQL", () => {
   let enrich: typeof import("./enrich");
   let match: typeof import("./match");
   let slug: string;
+  let close: () => Promise<void>;
   let boardId: string;
   const slugs: string[] = [];
   const users: string[] = [];
 
   beforeAll(async () => {
-    if (!/@(?:127\.0\.0\.1|localhost):\d+\/karera_test$/.test(process.env.DATABASE_URL ?? "")) throw new Error("Use the disposable karera_test database");
-    db = (await import("../db/client")).db;
+    ({ db, close } = await openTestDatabase());
     [schema, store, enrich, match] = await Promise.all([import("../db/schema"), import("./store"), import("./enrich"), import("./match")]);
     // Enrichment looks at every open job, so leftovers from other runs would leak in.
     await db.update(schema.jobs).set({ isActive: false });
-  });
+  }, 60_000);
   beforeEach(async () => {
     slug = "t" + randomUUID().slice(0, 8);
     slugs.push(slug);
@@ -40,7 +41,7 @@ describe.skipIf(!enabled)("job store on PostgreSQL", () => {
     await db.delete(schema.jobs).where(inArray(schema.jobs.boardId, boards));
     await db.delete(schema.jobBoards).where(inArray(schema.jobBoards.slug, slugs));
     if (users.length) await db.delete(schema.user).where(inArray(schema.user.id, users));
-    await (await import("../db/client")).pool.end();
+    await close();
   });
 
   const posting = (name: string, title = "Engineer"): JobPosting => ({

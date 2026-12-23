@@ -21,7 +21,9 @@ Karera reads six facts from each job posting with a model: work mode, type of wo
 
 In total 148 of 150 fields matched. The two mistakes: a playable-ads engineer read as mobile instead of general software, and a studio owned by Take-Two whose group was missed.
 
-`results.v1-first-run.json` is the first run. There, 10 of 25 calls were cut off by a 900-token limit, because the model spends output on thinking. All 15 completed calls matched the later run except case 06. The limit is now 4,000 tokens. The prompt was not changed between the runs.
+`results.v1-first-run.json` is the first run. There, 10 of 25 calls were cut off by a 900-token limit, because the model spends output on thinking. All 15 completed calls matched the later run except case 06. The limit is now 6,000 tokens. The prompt was not changed between the runs.
+
+`results.v1-no-thinking.json` is the same prompt with the model's thinking switched off. It used a fifth of the output tokens and 143 of 150 fields matched, in two runs. Three levels were wrong instead of none. Reading runs in the background, so Karera keeps the thinking on.
 
 ## Limits
 
@@ -32,4 +34,4 @@ In total 148 of 150 fields matched. The two mistakes: a playable-ads engineer re
 
 ## Cost
 
-The run used 45,574 input and 21,211 output tokens for 25 postings, about 0.07 US cents each at 0.15 and 0.50 dollars per million tokens. `KARERA_JOB_EXTRACTION_DAILY_LIMIT` caps the number of postings read per day.
+The run used 45,574 input and 22,652 output tokens for 25 postings, about 0.07 US cents each at 0.15 and 0.50 dollars per million tokens. `KARERA_JOB_EXTRACTION_DAILY_LIMIT` caps the number of postings read per day.

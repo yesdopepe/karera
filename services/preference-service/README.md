@@ -1,19 +1,63 @@
 # Preference service
 
-The preference service supplies an independent, deterministic Bayesian loop for
-Karera and its Q1 simulator. It does not call an LLM or contact a job board. Run it
-as an internal service, not a public profile endpoint: the caller owns the
-conversation state, session, and job list. The service has no account access or
-persistence.
+This service learns what a person wants from their answers and picks the next
+question. It holds no data: the web app sends the full answer history with every
+request, checks the session, and stores the result. It never calls a language
+model or a job board. Run it on an internal network only.
+
+## Set up and check
+
+Python 3.11 or newer. From `services/preference-service`:
 
 ```sh
-cd services/preference-service
-python -m pip install -e '.[dev]'
-python -m pytest -q
-uvicorn app.main:app --host 127.0.0.1 --port 8000
+python -m venv ../../.venv
+../../.venv/bin/python -m pip install -e '.[dev]'     # Windows: ../../.venv/Scripts/python
+../../.venv/bin/python -m pytest
+../../.venv/bin/python -m ruff check .
+../../.venv/bin/python -m ruff format --check .
+../../.venv/bin/python -m mypy
+../../.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-## A preference round
+## The round used by the product
+
+`POST /v2/preferences/round` takes:
+
+- `responses`: the answers so far, at most 60. A `choice` lists the options as shown
+  and an `answer`: the option number, `"none"` for no preference, or `"skip"`. A `text`
+  response holds statements that the person confirmed, such as "avoid startups, strong".
+- `candidates`: up to 8 questions proposed by a language model, as job facts only.
+- `available`: the values that occur in open jobs. Built-in questions use only these.
+
+It returns the mean and standard deviation of every weight, the importance of each
+dimension, the gain of every candidate, the next question, and `stop_suggested`.
+The dimensions and values are in `karera_preference/vocabulary.json`. The web app has
+a copy, and a test there compares the two.
+
+### Model
+
+- Each job fact, such as `work_mode:remote`, has one weight. The prior is normal with
+  mean 0 and standard deviation 2. The utility of a job is the sum of its weights.
+- An answer is a noisy choice: a softmax over the options (logistic regression on the
+  difference when there are two). "No preference" is a Davidson tie. A statement is a
+  logistic observation against a neutral job, and "I do not care about X" pulls the
+  weights of X together. A later answer can always correct an earlier one.
+- Newton's method finds the mode. 4,000 fixed-seed samples around it are reweighted
+  to the exact posterior. `effective_samples` shows how good that approximation is.
+- The next question has the highest expected information gain: the mutual information
+  between the answer and the weights, in bits. A proposed question is used when it
+  reaches the threshold; otherwise the best built-in question is used.
+- Stopping is suggested when the best gain is below 0.5 bits. In a simulation with 30
+  people whose answers follow the model, that took about nine answers. Pairwise ranking
+  accuracy was then 68% (50% is chance, random questions gave 66%), and each further
+  answer added less than one point. Real people may behave differently; this has not
+  been measured.
+
+## The earlier endpoints
+
+These stay for the Q1 evaluation, which uses the same `karera_preference/core.py`.
+
+### `POST /v1/preferences/step`
 
 Start with `POST /v1/preferences/step` and an empty JSON object. The response
 includes `state`, the posterior summary, the next question and its allowed options,
@@ -44,7 +88,7 @@ returns HTTP 422. `skip` and equal priority consume a question without adding
 evidence; the caller can intentionally start again with an empty state. The legacy
 additive `POST /v1/preferences/update` remains unchanged for compatibility.
 
-## Candidate schema and policy
+### Candidate schema and policy
 
 `GET /v1/preferences/candidate-schema` returns the model-facing JSON Schema:
 an object with one `candidates` array of 6–8 distinct canonical question IDs.

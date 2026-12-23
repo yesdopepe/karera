@@ -4,7 +4,9 @@ import { applicationRouter } from "./application";
 import { approvalRouter } from "./approval";
 import { campaignRouter } from "./campaign";
 import { mailRouter } from "./mail";
+import { jobsRouter } from "./jobs";
 import { outreachRouter } from "./outreach";
+import { preferencesRouter } from "./preferences";
 import { profileRouter } from "./profile";
 import { systemRouter } from "./system";
 import { workflowRouter } from "./workflow";
@@ -15,7 +17,9 @@ export const appRouter = router({
   approval: approvalRouter,
   campaign: campaignRouter,
   mail: mailRouter,
+  jobs: jobsRouter,
   outreach: outreachRouter,
+  preferences: preferencesRouter,
   profile: profileRouter,
   system: systemRouter,
   workflow: workflowRouter,
