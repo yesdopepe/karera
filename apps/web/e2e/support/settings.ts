@@ -35,11 +35,13 @@ export function testEnvironment(): Record<string, string | undefined> {
     BETTER_AUTH_URL: origin, NEXT_PUBLIC_APP_URL: origin, BETTER_AUTH_SECRET: secretMark + randomBytes(32).toString("hex"), AUTH_TRUSTED_ORIGINS: "", AUTH_TRUSTED_IP_HEADER: "",
     GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "", KARERA_HUNTER_API_KEY: "", KARERA_ASSISTANT_TOGETHER_API_KEY: secretMark + "model", KARERA_E2E_MODEL_ORIGIN: modelOrigin,
     KARERA_DELIVERY_MODE: "allowlist", DEMO_ALLOWED_RECIPIENTS: "", KARERA_RESUME_VAULT: "1", KARERA_APPLICATION_SUBMIT: "on", KARERA_BROWSER_CHANNEL: channel ?? "",
-    // The visual tests fix the date. See clock.cjs.
+    // Reading 70 real job boards is not part of any test. offline.cjs refuses every outside address as well.
+    KARERA_JOBS_ON_START: "0",
     ...(process.env.KARERA_E2E_CLOCK ? { KARERA_E2E_CLOCK: process.env.KARERA_E2E_CLOCK } : {}),
+    // The model's address leads to the stand-in. The visual tests also fix the date. See clock.cjs.
     NODE_OPTIONS: [
+      ...["offline.cjs", ...(process.env.KARERA_E2E_CLOCK ? ["clock.cjs"] : [])].map((file) => `--require "${join(__dirname, file).replaceAll("\\", "/")}"`),
       `--import=${pathToFileURL(join(__dirname, "model-reroute.mjs")).href}`,
-      ...(process.env.KARERA_E2E_CLOCK ? [`--require "${join(__dirname, "clock.cjs").replaceAll("\\", "/")}"`] : []),
     ].join(" "),
   };
 }

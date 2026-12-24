@@ -45,6 +45,9 @@
 .job { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem 1rem; padding: .9rem 0; border-bottom: 1px solid var(--kc-edge); }
 .jobText { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .job h3 { margin: 0; font-size: 1.02rem; line-height: 1.4; }
+/* The space around the title belongs to it, so it is easy to press. */
+.job h3 a { position: relative; display: inline-block; }
+.job h3 a::after { content: ""; position: absolute; inset: -12px 0; }
 .job h3 a { color: var(--kc-text); text-decoration-color: var(--kc-rule); text-underline-offset: .18em; }
 .job h3 a:hover { color: var(--kc-accent); }
 .tags { display: flex; gap: .4rem; margin-top: .25rem; }

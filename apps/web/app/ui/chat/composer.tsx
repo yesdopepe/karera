@@ -71,7 +71,7 @@ export function Composer({ value, onChange, onSend, busy = false, onStop, onAtta
   return <form data-slot="composer" onSubmit={submit} className={cn("w-full shrink-0 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:px-6", className)}>
     <div data-slot="composer-column" className="mx-auto grid max-w-180 gap-2">
       {error && <p data-slot="composer-error" id={`${id}-error`} role="alert" className="px-4 text-sm font-medium text-destructive wrap-anywhere">{error}</p>}
-      <div data-slot="composer-box" className="rounded-3xl border border-composer-border bg-background pt-3.5 pr-2 pb-2 pl-2 shadow-float transition-colors focus-within:border-input"
+      <div data-slot="composer-box" className="rounded-3xl border border-composer-border bg-background pt-1.5 pr-2 pb-2 pl-2 shadow-float transition-colors focus-within:border-input"
         // A click on the empty part of the box starts typing, as in one large field.
         onMouseDown={(event) => { if (event.target === event.currentTarget) { event.preventDefault(); field.current?.focus(); } }}>
         {attachments && <div data-slot="composer-attachments" className="mb-2 flex flex-wrap gap-2 px-2">{attachments}</div>}
@@ -86,8 +86,8 @@ export function Composer({ value, onChange, onSend, busy = false, onStop, onAtta
             send();
           }}
           // The box shows the focus; the outline would draw a second frame inside it.
-          className="field-sizing-content block max-h-[min(40dvh,15rem)] min-h-7 w-full resize-none overflow-y-auto px-2.5 text-base leading-7 focus-visible:outline-none" />
-        <div data-slot="composer-tools" className="mt-1.5 flex items-center justify-between gap-2">
+          className="field-sizing-content block max-h-[min(40dvh,15rem)] min-h-11 w-full resize-none overflow-y-auto px-2.5 py-2 text-base leading-7 focus-visible:outline-none" />
+        <div data-slot="composer-tools" className="flex items-center justify-between gap-2">
           {onAttach
             ? <Button type="button" variant="ghost" size="icon" aria-label={attachLabel} title={attachLabel} disabled={disabled} onClick={onAttach}><PlusIcon aria-hidden="true" /></Button>
             : <span />}

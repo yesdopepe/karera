@@ -2,7 +2,9 @@
 .submit { display: grid; justify-items: start; gap: .4rem; }
 .quiet { margin: 0; color: var(--kc-sub); font-size: .88rem; }
 .gap { margin-bottom: 1rem; }
-.source { display: inline-block; max-width: 100%; font-size: .88rem; overflow-wrap: anywhere; }
+.source { position: relative; display: inline-block; max-width: 100%; font-size: .88rem; overflow-wrap: anywhere; }
+/* The space around the link belongs to it, so it is easy to press. */
+.source::after { content: ""; position: absolute; inset: -11px 0; }
 .chosen { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; padding: .75rem .85rem; border-radius: .55rem; background: var(--kc-field); }
 .chosen p { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .jobs { margin: 0; padding: 0; border-top: 1px solid var(--kc-edge); list-style: none; }
@@ -14,8 +16,8 @@
 .progress { display: grid; gap: .75rem; padding: 1.1rem 1.15rem; border-radius: .6rem; background: var(--kc-field); }
 .progress h2 { margin: 0; font-size: 1.15rem; letter-spacing: -.02em; }
 .progress p { margin: 0; }
-.pages { display: grid; gap: .35rem; margin: 0; padding: 0; list-style: none; }
-.pages li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: .75rem; font-size: .9rem; }
+.pages { display: grid; margin: 0; padding: 0; list-style: none; }
+.pages li { display: grid; align-items: center; min-height: 44px; grid-template-columns: 7.5rem minmax(0, 1fr); gap: .75rem; font-size: .9rem; }
 
 .claims { display: grid; margin: 0; padding: 0; border-top: 1px solid var(--kc-edge); list-style: none; }
 .claims > li { padding: .7rem 0 .3rem; border-bottom: 1px solid var(--kc-edge); overflow-wrap: anywhere; }
