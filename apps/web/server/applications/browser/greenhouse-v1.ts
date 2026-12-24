@@ -89,10 +89,28 @@ async function openMenu(page: Page, key: string): Promise<boolean> {
 
 const optionTexts = async (page: Page, key: string) => (await menu(page, key).allTextContents()).map(tidy);
 
+/** The phone country menu lists "Turkey +90" and then shows a flag and "+90". Returns the listed text, or null when it is not clear which one. */
+async function countryOfDialCode(page: Page, field: FormField, code: string): Promise<string | null> {
+  const listed = (field.options ?? []).filter((option) => option.endsWith(" " + code));
+  if (listed.length < 2) return listed[0] ?? null;
+  // +1 and +44 belong to several countries. Only the flag tells them apart.
+  const flags = (names: string[]) => names.map((name) => /\biti__[a-z]{2}\b/.exec(name)?.[0] ?? null);
+  const className = (nodes: Element[]) => nodes.map((node) => node.querySelector(".iti__flag")?.className ?? "");
+  const [chosen] = flags(await control(page, field.key).locator(".select__single-value").evaluateAll(className));
+  if (!chosen || !await openMenu(page, field.key)) return null;
+  const index = flags(await menu(page, field.key).evaluateAll(className)).indexOf(chosen);
+  const text = index < 0 ? null : (await optionTexts(page, field.key))[index] ?? null;
+  await page.keyboard.press("Escape");
+  return text !== null && listed.includes(text) ? text : null;
+}
+
 async function current(page: Page, field: FormField): Promise<AnswerValue | null> {
   if (field.kind === "select" || field.kind === "lookup") {
     const shown = control(page, field.key).locator(".select__single-value");
-    return await shown.count() ? tidy(await shown.first().textContent() ?? "") : null;
+    if (!await shown.count()) return null;
+    const value = tidy(await shown.first().textContent() ?? "");
+    // Without a clear match the code stays visible, so it can never pass for the approved country.
+    return field.key === "country" && /^\+\d+$/.test(value) ? await countryOfDialCode(page, field, value) ?? value : value;
   }
   if (field.kind === "multiselect") return (await control(page, field.key).locator(".select__multi-value__label").allTextContents()).map(tidy);
   if (field.kind === "radio" || field.kind === "checkboxes") {
