@@ -41,6 +41,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm test:evaluation
+      - run: node --test scripts/check-links.test.mjs
+      - run: pnpm docs:check
       - run: pnpm --dir apps/web exec vitest run --root ../.. evaluation/q3/draft-replay.test.ts
       - working-directory: apps/web
         run: node --import tsx --test scripts/preview-schema-evidence.node.mjs

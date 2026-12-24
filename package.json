@@ -13,6 +13,7 @@
     "db:dev": "pnpm --filter @karera/web db:dev",
     "db:migrate": "pnpm --filter @karera/web db:migrate",
     "e2e": "pnpm --filter @karera/web e2e",
+    "docs:check": "node scripts/check-links.mjs",
     "test:evaluation": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test \"evaluation/**/*.test.mjs\""
   },
   "devDependencies": {

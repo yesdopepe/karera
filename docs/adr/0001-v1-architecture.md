@@ -1,7 +1,7 @@
 # ADR-0001: v1 architecture and service boundaries
 
 **Status:** Accepted  
-**Date:** 2026-12-02
+**Date:** 2026-12-02, embeddings changed for version 1
 
 ## Decision
 
@@ -10,7 +10,7 @@ Use a TypeScript-first application with one separate Python preference-learning 
 - Next.js owns web UI and server-side application/API composition.
 - tRPC is the primary typed application API.
 - PostgreSQL is the system of record.
-- pgvector stores embeddings where similarity search is required.
+- Embeddings are plain `real[]` columns, and the server compares them in Node. The plan was pgvector. Version 1 does without it, so any PostgreSQL 17 works.
 - Drizzle owns TypeScript-side schema/migrations.
 - Better Auth owns application authentication/session concerns.
 - LangGraph.js owns agent/workflow orchestration and interrupt/resume.

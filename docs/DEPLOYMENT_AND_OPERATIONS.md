@@ -11,7 +11,7 @@ pnpm install
 pnpm start:all
 ```
 
-Open <http://localhost:3000>. The command starts its own PostgreSQL in `apps/web/.karera-db`, applies migrations, builds the web app and starts all four parts. Press Ctrl+C once to stop them in order.
+Open <http://localhost:3000>. The command starts its own PostgreSQL in `.karera-db` at the top of the repository, applies migrations, builds the web app and starts all four parts. Press Ctrl+C once to stop them in order.
 
 | Command | What it does |
 |---|---|
@@ -20,7 +20,7 @@ Open <http://localhost:3000>. The command starts its own PostgreSQL in `apps/web
 | `pnpm db:dev` | Only the database. |
 | `pnpm db:migrate` | Only the migrations, on `DATABASE_URL`. |
 
-Settings come from `apps/web/.env`. [`.env.example`](../.env.example) explains each one. When `DATABASE_URL` names another computer, the command uses it as it is and never migrates it. To use other ports, add `--port 3100` for the web app, and set `KARERA_WORKER_PORT` (3101) or `KARERA_PREFERENCE_PORT` (8000).
+Settings come from `apps/web/.env`. [`.env.example`](../.env.example) explains each one. When `DATABASE_URL` names another computer, the command uses it as it is and never migrates it. To use other ports, add `--port 3100` for the web app, and set `KARERA_WORKER_PORT` (3101), `KARERA_PREFERENCE_PORT` (8000) or `KARERA_DEV_DB_PORT` (5432). `pnpm db:dev --reset` deletes the local data.
 
 Filling in application forms needs a browser. Set `KARERA_BROWSER_CHANNEL=chrome` to use the installed Chrome, or run `pnpm --filter @karera/web exec playwright install chromium` once.
 
@@ -91,6 +91,23 @@ Google sign-in and Gmail are described in [auth.md](auth.md) and [CAMPAIGNS.md](
 | `pnpm e2e` | The real product in a browser. Starts everything itself on a new database. |
 | `pnpm --filter @karera/web e2e:visual` | Every main screen: pictures, layout, console and accessibility |
 | `pnpm test:evaluation` | The evaluation tools, on Windows and Linux |
+| `pnpm docs:check` | Every relative link in the documents |
+
+### Tests that need a database
+
+`pnpm test` skips them, because they write and delete rows. GitHub runs them for every change. To run them here, start `pnpm db:dev` in one terminal. It also makes an empty `karera_test` database. In a second terminal (macOS, Linux or Git Bash):
+
+```sh
+cd apps/web
+export DATABASE_URL=postgresql://karera:karera@127.0.0.1:5432/karera_test
+export KARERA_DISPOSABLE_TEST_DB=1 KARERA_ONBOARDING_TEST_DB_PORT=5432
+export KARERA_RUN_ONBOARDING_STORE_TEST=1 KARERA_RUN_RESUME_STORE_TEST=1 KARERA_RUN_CHECKPOINT_TEST=1
+export BETTER_AUTH_URL=http://localhost:3000 NEXT_PUBLIC_APP_URL=http://localhost:3000 BETTER_AUTH_SECRET=local-test-only-secret-0123456789abcdef
+pnpm db:migrate
+pnpm exec vitest run --no-file-parallelism postgres
+```
+
+Never point `DATABASE_URL` here at a database with real data.
 
 To add a browser test, put a file in `apps/web/e2e/specs` and import `test` from `../support/test`. Ask for `person` to start signed in.
 
