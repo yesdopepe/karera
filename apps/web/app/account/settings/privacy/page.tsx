@@ -26,6 +26,7 @@ const services: DescriptionItem[] = [
 const kept: DescriptionItem[] = [
   { term: "People Karera finds", detail: `${retention.contactDays} days. The email they were sent keeps its date, but not their name or address.` },
   { term: "Activity", detail: `${retention.activityDays} days` },
+  { term: "Do-not-contact list", detail: "Until you delete your account, so that nobody on it is written to again" },
   { term: "CV, answers, drafts and chats", detail: "Until you remove them or delete your account" },
 ];
 

@@ -43,7 +43,7 @@ describe.skipIf(!enabled)("deleting data past its date on PostgreSQL", () => {
   async function approve(campaignId: string, status: "active" | "completed", expiresAt: Date) {
     const [workflow] = await db.insert(schema.workflows).values({ userId, type: "outreach", status: "running" }).returning();
     const rows = await db.select().from(schema.messages).where(eq(schema.messages.campaignId, campaignId));
-    const payload = { recipients: rows.map(({ recipient }) => recipient) };
+    const payload = { emails: rows.map(({ contactId, recipient, subject, body }) => ({ contactId, recipient, sequence: 0, subject, body, delayDays: 0 })) };
     const [approval] = await db.insert(schema.approvals).values({
       workflowId: workflow!.id, userId, actionType: "outreach.campaign.v1", status: "approved", payload, payloadHash: hashPayload(payload), expiresAt,
     }).returning();
@@ -67,7 +67,9 @@ describe.skipIf(!enabled)("deleting data past its date on PostgreSQL", () => {
 
   it("keeps that an email was sent but forgets who received it, everywhere", async () => {
     const { campaignId, contactIds: [id], emails: [email] } = await campaign(1);
-    await db.update(schema.messages).set({ status: "sent", claimedAt: ago(91), sentAt: ago(91) }).where(eq(schema.messages.campaignId, campaignId));
+    await db.update(schema.messages).set({ status: "sent", claimedAt: ago(91), sentAt: ago(91), subject: "A question for Deniz" }).where(eq(schema.messages.campaignId, campaignId));
+    const [sent] = await db.select().from(schema.messages).where(eq(schema.messages.campaignId, campaignId));
+    await db.insert(schema.auditEvents).values({ userId, eventType: "outreach.message.sent", outcome: "success", metadata: { messageId: sent!.id } });
     await approve(campaignId, "completed", ago(30));
     await purge.purgeExpiredData(db);
     await purge.purgeExpiredData(db);
@@ -77,6 +79,20 @@ describe.skipIf(!enabled)("deleting data past its date on PostgreSQL", () => {
     const left = await everything();
     expect(left).not.toContain(email);
     expect(left).not.toContain("Deniz");
+    const { readActivity } = await import("./activity");
+    expect((await readActivity(db, userId)).items).toMatchObject([{ text: "Sent an email to a removed contact", detail: null, left: "yes" }]);
+  });
+
+  it("forgets an address in an approval even when the email was never sent", async () => {
+    const { campaignId, contactIds: [expired, kept], emails } = await campaign(2);
+    await db.update(schema.contacts).set({ expiresAt: new Date(Date.now() + day) }).where(eq(schema.contacts.id, kept!));
+    await db.update(schema.messages).set({ status: "queued" }).where(eq(schema.messages.campaignId, campaignId));
+    await approve(campaignId, "active", ago(1));
+    await purge.purgeExpiredData(db);
+    expect(await contact(expired!)).toBeUndefined();
+    const left = await everything();
+    expect(left).not.toContain(emails[0]);
+    expect((await contact(kept!))?.email).toBe(emails[1]);
   });
 
   it("does not touch a running campaign until its approval has run out", async () => {
@@ -104,11 +120,13 @@ describe.skipIf(!enabled)("deleting data past its date on PostgreSQL", () => {
     const [workflow] = await db.insert(schema.workflows).values({ userId, type: "application" }).returning();
     const event = (days: number) => ({ userId, eventType: "research.started", outcome: "success", createdAt: ago(days) });
     await db.insert(schema.auditEvents).values([event(366), event(364)]);
-    const approval = (status: "pending" | "rejected", expiresAt: Date, updatedAt: Date) =>
+    const approval = (status: "pending" | "rejected" | "approved", expiresAt: Date, updatedAt: Date) =>
       ({ workflowId: workflow!.id, userId, actionType: "test", status, payload: {}, payloadHash: "0", expiresAt, updatedAt });
-    const [stale, live, old, recent] = await db.insert(schema.approvals).values([
+    const [stale, live, old, recent, unused] = await db.insert(schema.approvals).values([
       approval("pending", ago(1), ago(40)), approval("pending", new Date(Date.now() + day), ago(40)),
       approval("rejected", ago(1), ago(31)), approval("rejected", ago(1), ago(1)),
+      // Approved, but nothing refers to it any more, as after an application that turned out to be a repeat.
+      approval("approved", ago(31), ago(40)),
     ]).returning({ id: schema.approvals.id });
     const key = "test:" + randomUUID();
     await db.insert(schema.rateLimit).values([
@@ -122,7 +140,7 @@ describe.skipIf(!enabled)("deleting data past its date on PostgreSQL", () => {
     expect(await db.select().from(schema.auditEvents).where(eq(schema.auditEvents.userId, userId))).toHaveLength(1);
     const approvals = await db.select().from(schema.approvals).where(eq(schema.approvals.userId, userId));
     expect(new Map(approvals.map(({ id, status }) => [id, status]))).toEqual(new Map([[stale!.id, "expired"], [live!.id, "pending"], [recent!.id, "rejected"]]));
-    expect(approvals.some(({ id }) => id === old!.id)).toBe(false);
+    expect(approvals.some(({ id }) => id === old!.id || id === unused!.id)).toBe(false);
     expect((await db.select().from(schema.rateLimit).where(sql`${schema.rateLimit.key} like ${key + "%"}`)).map((row) => row.key)).toEqual([key + ":new"]);
     expect(await db.select().from(schema.session).where(eq(schema.session.userId, userId))).toHaveLength(1);
   });

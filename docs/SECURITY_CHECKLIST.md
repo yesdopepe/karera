@@ -14,7 +14,7 @@ pnpm e2e
 | Rule | How it works | Evidence |
 |---|---|---|
 | Every procedure has an access rule | A table marks each tRPC procedure as public, limited to your own records, or taking the id of a record. The test reads the list from the router, so a new procedure fails until it has a rule. | `server/security/access.postgres.test.ts` |
-| Nobody reaches another person's records | The same test calls every procedure as a second person with the first person's ids, then compares the first person's rows before and after. | `server/security/access.postgres.test.ts`, `e2e/specs/isolation.spec.ts` |
+| Nobody reaches another person's records | The same test calls every procedure as a second person with the first person's ids, then compares the first person's rows before and after. The answer must equal the one for an id that does not exist. | `server/security/access.postgres.test.ts`, `e2e/specs/isolation.spec.ts` |
 | Every route handler and account page refuses a visitor | The list is read from the `app` folder. A new route fails until it has a rule. | `e2e/specs/routes.spec.ts` |
 | Every server action asks who is calling | A static check of each exported function in a `"use server"` file. | `server/security/boundaries.test.ts` |
 | Emails and applications need an exact approval | The approval covers a hash of the text on screen, runs out, and is checked again just before sending. | `server/campaigns/campaign.postgres.test.ts`, `server/applications/browser/visit.test.ts` |
@@ -74,14 +74,14 @@ Job posts, company pages, emails and model answers are data. None of them can gi
 | Google tokens are encrypted | Better Auth encrypts them at rest. Disconnecting revokes them at Google. | `server/campaigns/campaign.postgres.test.ts` |
 | People can take their data and leave | Download and deletion cover every table. The test reads the table list from the database, so a new table fails until it is covered. | the database tests in `server/account`, `e2e/specs/account.spec.ts` |
 | Old data goes away | A daily job removes expired contacts, old activity, closed approvals and old usage counts. | the database tests in `server/account` |
-| No secret is committed | `python scripts/secret-hygiene.py` checks tracked files for known key formats. | `scripts/test-secret-hygiene.py` |
+| No secret is committed | `python scripts/secret-hygiene.py` checks tracked files, and with `--history` every older version, for known key formats. | `scripts/test-secret-hygiene.py` |
 
 If a secret is exposed, replace it. Removing it from the latest commit is not enough.
 
 ## Not covered
 
 - Nobody outside the team has reviewed this.
-- The secret check reads the current files. It does not read the Git history or every key format.
+- The secret check knows common key formats and Karera's own setting names. A key in another form is not found.
 - The logs of a hosting provider have not been checked.
 - Limits are per person. There is no spending cap for the whole installation and no limit on new accounts beyond the sign-up rate limit. Set a spending cap at each provider.
 - Running code from a dependency is trusted. CI reports known problems only.

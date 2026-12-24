@@ -2,6 +2,7 @@ import { sql, type SQL } from "drizzle-orm";
 
 import type { Database } from "../db/client";
 import { activityWords, leftEvents, type ActivityFacts, type ActivityFilter, type ActivityGroup, type LeftKarera } from "./activity-words";
+import { removedContactName } from "./purge";
 
 export type ActivityItem = {
   id: string; at: string; group: ActivityGroup; text: string; detail: string | null; left: LeftKarera; attention: boolean; href: string | null;
@@ -66,7 +67,12 @@ function describe(row: Row): ActivityItem[] {
   if (!entry) return [];
   // A message row without this person's campaign is not theirs to read.
   const mine = row.campaignId !== null;
-  const facts: ActivityFacts = { ...row, address: mine || row.person ? row.address : null, subject: mine ? row.subject : null };
+  // After its storage time a contact is only a placeholder. See purge.ts.
+  const removed = row.person === removedContactName;
+  const facts: ActivityFacts = {
+    ...row, person: removed ? "a removed contact" : row.person,
+    address: !removed && (mine || row.person) ? row.address : null, subject: mine && !removed ? row.subject : null,
+  };
   const said = entry.say(facts);
   const href = row.applicationId ? `/account/applications/${row.applicationId}` : row.campaignId ? `/account/campaigns/${row.campaignId}`
     : row.researchId ? `/account/outreach/${row.researchId}` : null;

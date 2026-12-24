@@ -14,6 +14,11 @@ class HygieneTest(unittest.TestCase):
             [(1, "literal-service-secret")],
         )
 
+    def test_every_key_karera_uses(self):
+        for name in ("KARERA_HUNTER_API_KEY", "KARERA_STACK_DB_PASSWORD", "KARERA_STACK_AUTH_SECRET", "KARERA_ASSISTANT_TOGETHER_API_KEY"):
+            self.assertEqual(list(check(".env.example", name + "=" + "synthetic-test-marker")), [(1, "literal-service-secret")], name)
+            self.assertEqual(list(check("infra/docker-compose.stack.yml", f"  {name}: ${{{name}:-}}")), [], name)
+
     def test_managed_connection(self):
         fixture = "postgresql://" + "fixture:synthetic-test-marker" + "@db.unit-test.supabase.co/karera"
         self.assertEqual(list(check("README.md", fixture)), [(1, "managed-postgres-password")])
