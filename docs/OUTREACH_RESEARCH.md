@@ -1,6 +1,6 @@
 # Company research and drafts
 
-Outreach (`/account/outreach`) reads one company's own website, lists what it says with sources, finds who to write to, and helps write a short email. Nothing is sent from there. A finished email goes to a [campaign](./CAMPAIGNS.md) draft, where the person approves it.
+Companies (`/account/outreach`) reads one company's own website, lists what it says with sources, finds who to write to, and helps write a short email. Nothing is sent from there. A finished email goes to a [campaign](./CAMPAIGNS.md) draft, where the person approves it.
 
 ## Reading a company
 
