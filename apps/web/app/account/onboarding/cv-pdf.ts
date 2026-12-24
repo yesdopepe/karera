@@ -1,5 +1,7 @@
 import { getDocument, PDFWorker, VerbosityLevel } from "pdfjs-dist/legacy/build/pdf.mjs";
 
+import { pdfPageText, type PdfRun } from "./pdf-lines";
+
 const maxPages = 12;
 const maxCharacters = 65_536;
 const maxItems = 20_000;
@@ -37,15 +39,13 @@ export async function readPdfCv(bytes: Uint8Array): Promise<string> {
     async function extract() {
       const pdf = await task.promise;
       if (pdf.numPages < 1 || pdf.numPages > maxPages) throw new Error("PDF page limit");
-      let output = "";
+      const pages: string[] = [];
       let itemCount = 0;
-      function append(value: string) {
-        if (output.length + value.length > maxCharacters) throw new Error("PDF text limit");
-        output += value;
-      }
+      let characters = 0;
       for (let number = 1; number <= pdf.numPages; number++) {
         const page = await pdf.getPage(number);
         const reader = page.streamTextContent().getReader();
+        const runs: PdfRun[] = [];
         let previous: { y: number; endX: number } | undefined;
         try {
           while (true) {
@@ -56,9 +56,11 @@ export async function readPdfCv(bytes: Uint8Array): Promise<string> {
               if (!("str" in item)) continue;
               const x = item.transform[4];
               const y = item.transform[5];
-              if (previous && (Math.abs(previous.y - y) > 3 || x + 4 < previous.endX || x > previous.endX + 64)) append("\n");
-              append(item.str);
-              if (item.hasEOL) append("\n");
+              characters += item.str.length + 1;
+              if (characters > maxCharacters) throw new Error("PDF text limit");
+              const newLine = !previous || Math.abs(previous.y - y) > 3 || x + 4 < previous.endX || x > previous.endX + 64;
+              if (newLine) runs.push({ text: item.str, x, y });
+              else runs.at(-1)!.text += item.str;
               previous = item.hasEOL ? undefined : { y, endX: x + item.width };
             }
           }
@@ -66,9 +68,9 @@ export async function readPdfCv(bytes: Uint8Array): Promise<string> {
           reader.releaseLock();
         }
         page.cleanup();
-        append("\n");
+        pages.push(pdfPageText(runs));
       }
-      return output;
+      return pages.join("\n");
     }
   } finally {
     clearTimeout(timer);

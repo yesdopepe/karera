@@ -20,9 +20,9 @@ The names follow Better Auth.
 
 | Table | What it holds | Rules |
 |---|---|---|
-| `candidate_profiles` | One profile per person. `profile_data` has separate parts for contact details, work facts and job preferences, each saved only after the person confirms it | Leaves with the user |
+| `candidate_profiles` | One profile per person. `profile_data` has separate parts for contact details and job preferences, each saved only after the person confirms it | Leaves with the user |
 | `candidate_resumes` | The original CV file | One PDF or DOCX per person, at most 3 MiB. A new file gets a new `revision` |
-| `portfolio_records` | Single facts about the person that an email may use | Used only when `user_approved` is true. Leaves with the profile |
+| `portfolio_records` | Single facts about the person, from the CV or typed, that job ranking, emails, form answers and the chat use | Used only when `user_approved` is true. Leaves with the profile |
 | `saved_answers` | Answers to form questions that the person asked Karera to remember | One per person and question |
 | `profile_embeddings` | Numbers that describe the approved facts, for comparing with jobs. The text is not copied, only its hash | Leaves with the profile |
 

@@ -96,7 +96,7 @@ Everything Karera did for you, newest first. **Left Karera** shows only what wen
 |---|---|
 | **Account** | Change your name and password |
 | **Job preferences** | Change role, location and work arrangement |
-| **CV and details** | Save contact details, work facts and one CV file (PDF or DOCX, up to 3 MB). Each can be removed by itself. **Suggest facts** reads facts from a CV, and you choose what to save. |
+| **CV and details** | Save contact details, work facts and one CV file (PDF or DOCX, up to 3 MB). Each can be removed by itself. **Suggest facts from my CV** sends the text of your CV to Together AI once, without the name and contact details Karera recognises. You choose what to save. |
 | **Gmail** | Connect, reconnect or disconnect |
 | **Privacy and data** | Download everything, sign out other devices, see who receives data and how long it is kept, or **Delete everything** |
 

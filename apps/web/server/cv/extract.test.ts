@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import {
-  cvExtractionDisclosure, extractCvFacts, type CandidateExtractionConsent,
+  cvBlocks, cvExtractionDisclosure, extractCvFacts, type CandidateExtractionConsent,
 } from "./extract";
 import { defaultLlmModel } from "../llm/client";
 import { claimUsage } from "../llm/usage";
@@ -16,7 +16,7 @@ const draft = {
   schemaVersion: 1,
   records: [{ kind: "project",
     name: { value: "Raster project", evidence: { blockId: "a", quote: "Raster project" } },
-    outcome: { value: "Reduced processing time", evidence: { blockId: "a", quote: "Reduced processing time by caching scans" } },
+    highlights: [{ blockId: "a", quote: "Reduced processing time by caching scans" }],
   }],
 };
 const modelResponse = (message: unknown, finish_reason = "stop") =>
@@ -40,8 +40,7 @@ beforeEach(() => {
 
 it("calls the model and claims usage once; returns one cited extraction proposal, not approval", async () => {
   const result = await extractCvFacts(input, base);
-  expect(result).toMatchObject({ status: "ready", proposal: { ...draft, documentRevision: source.documentRevision } });
-  expect(result).not.toHaveProperty("approved");
+  expect(result).toMatchObject({ status: "ready", records: [{ fact: draft.records[0] }] });
   expect(claim).toHaveBeenCalledExactlyOnceWith(base.db, ownerId, expect.objectContaining({ purpose: "cv_facts" }));
   expect(isConsentCurrent).toHaveBeenCalledTimes(3);
   expect(isConsentCurrent).toHaveBeenCalledWith(ownerId, consent);
@@ -86,7 +85,7 @@ it("rejects invalid source before any provider or quota work or digest creation"
 });
 
 it("fails closed on config and shared quota denial", async () => {
-  expect(await extractCvFacts(input, { ...base, env: {} })).toEqual({ status: "provider_unavailable" });
+  expect(await extractCvFacts(input, { ...base, env: {} })).toEqual({ status: "not_configured" });
   expect(claim).not.toHaveBeenCalled();
   claim.mockResolvedValueOnce(false);
   expect(await extractCvFacts(input, base)).toEqual({ status: "rate_limited" });
@@ -118,6 +117,22 @@ it("rejects invented quotes, unknown IDs and model-supplied revision or legal as
   }
 });
 
+it("keeps the good records when the model gets another one wrong", async () => {
+  const cited = (value: string) => ({ value, evidence: { blockId: "a", quote: value } });
+  const records = [{ kind: "skill", name: cited("Rust") }, { kind: "experience", role: "CEO" }, ...draft.records, { kind: "award", name: cited("Raster project") }];
+  send.mockResolvedValueOnce(modelResponse({ schemaVersion: 1, records }));
+  const result = await extractCvFacts(input, base);
+  expect(result.status === "ready" && result.records.map(({ fact }) => fact)).toEqual(draft.records);
+});
+
+it("splits a long CV into blocks of whole lines without losing any", () => {
+  const text = Array.from({ length: 400 }, (_, index) => `Line ${index} about a job`).join("\n") + "\n" + "x".repeat(5_000);
+  const blocks = cvBlocks(text);
+  expect(blocks.length).toBeGreaterThan(2);
+  expect(cvExtractionDisclosure({ documentRevision: source.documentRevision, blocks })).not.toBeNull();
+  expect(blocks.map((block) => block.text).join("").replaceAll("\n", "")).toBe(text.replaceAll("\n", ""));
+});
+
 it("does not retry a provider failure or expose diagnostics; empty successful output remains an empty draft", async () => {
   send.mockRejectedValueOnce(new Error("fixture secret diagnostics"));
   expect(await extractCvFacts(input, base)).toEqual({ status: "provider_unavailable" });
@@ -125,7 +140,5 @@ it("does not retry a provider failure or expose diagnostics; empty successful ou
   send.mockResolvedValueOnce(modelResponse(draft, "length"));
   expect(await extractCvFacts(input, base)).toEqual({ status: "unsupported_output" });
   send.mockResolvedValueOnce(modelResponse({ schemaVersion: 1, records: [] }));
-  expect(await extractCvFacts(input, base)).toMatchObject({
-    status: "ready", proposal: { records: [] },
-  });
+  expect(await extractCvFacts(input, base)).toEqual({ status: "ready", records: [] });
 });

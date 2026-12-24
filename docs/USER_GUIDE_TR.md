@@ -96,7 +96,7 @@ Karera’nın senin için yaptığı her şey, en yenisi üstte olacak şekilde 
 |---|---|
 | **Account** | Adını ve parolanı değiştir |
 | **Job preferences** | Rolü, yeri ve çalışma biçimini değiştir |
-| **CV and details** | İletişim bilgilerini, iş bilgilerini ve bir CV dosyasını (PDF ya da DOCX, en fazla 3 MB) kaydet. Her birini ayrı ayrı silebilirsin. **Suggest facts** CV’den bilgi önerir; hangisinin kaydedileceğini sen seçersin. |
+| **CV and details** | İletişim bilgilerini, iş bilgilerini ve bir CV dosyasını (PDF ya da DOCX, en fazla 3 MB) kaydet. Her birini ayrı ayrı silebilirsin. **Suggest facts from my CV** CV metnini, tanıyabildiği ad ve iletişim bilgilerini çıkararak bir kez Together AI’a gönderir; hangi bilginin kaydedileceğini sen seçersin. |
 | **Gmail** | Hesabı bağla, yeniden bağla ya da bağlantıyı kes |
 | **Privacy and data** | Bütün verini indir, diğer cihazlardaki oturumları kapat, verinin kime gittiğine ve ne kadar saklandığına bak ya da **Delete everything** ile her şeyi sil |
 

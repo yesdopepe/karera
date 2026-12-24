@@ -2,7 +2,6 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { applicationCvKey } from "../../app/account/application-preview/profile/private-keys";
 import type { TRPCContext } from "../trpc/context";
 import { createHunter } from "./hunter";
 import { agreeWithAll, fakeLlm, items } from "./test-fixtures/fake-llm";
@@ -315,11 +314,11 @@ describe.skipIf(!enabled)("company research on PostgreSQL", () => {
     });
 
     it("refuses a draft whose CV fact changed in another tab", async () => {
-      const cv = (project: string) => ({ [applicationCvKey]: { v: 1, approvedAt: new Date().toISOString(), facts: { role: "", skills: "", project } } });
-      await db.insert(schema.candidateProfiles).values({ userId: owner.id, profileData: cv("I built a job queue in Go.") });
+      await facts.saveCvFacts(db, owner.id, [{ kind: "project", text: "I built a job queue in Go.", quote: "a job queue in Go" }]);
       const { draft } = await drafted(owner, letter + " I built a job queue in Go.");
       expect(draft.sentences.some(({ sources }) => sources.some(({ kind }) => kind === "candidate"))).toBe(true);
-      await db.update(schema.candidateProfiles).set({ profileData: cv("I tested a print service.") }).where(eq(schema.candidateProfiles.userId, owner.id));
+      const [saved] = await facts.listFacts(db, owner.id);
+      expect(await facts.editFact(db, owner.id, saved!.id, "I tested a print service.")).toBe(true);
       expect(await save(draft)).toEqual({ ok: false, problem: "facts_changed" });
     });
     it("does not change a draft that reached a campaign while the edit was being checked", async () => {

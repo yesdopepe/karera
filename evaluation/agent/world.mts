@@ -54,10 +54,12 @@ export async function seedWorld(db: Database, pool: pg.Pool): Promise<World & { 
   }
 
   await db.insert(t.candidateProfiles).values({ userId, profileData: {} });
-  const { writeApprovedCvFacts } = await import("../../apps/web/app/account/application-preview/profile/cv/persistence");
-  await writeApprovedCvFacts(userId, { v: 1, approvedAt: new Date().toISOString(), facts: {
-    role: "Backend developer for two years at a delivery company", skills: "TypeScript, Python, PostgreSQL", project: "Built a job queue in TypeScript that handles 40,000 deliveries a day",
-  } });
+  const { saveCvFacts } = await import("../../apps/web/server/research/facts");
+  await saveCvFacts(db, userId, [
+    { kind: "experience", text: "Backend developer for two years at a delivery company", quote: "", currentRole: "Backend developer" },
+    { kind: "skill", text: "TypeScript, Python, PostgreSQL", quote: "" },
+    { kind: "project", text: "Built a job queue in TypeScript that handles 40,000 deliveries a day", quote: "" },
+  ]);
   await db.insert(t.candidateResumes).values({ userId, filename: "ada-example-cv.pdf", mimeType: "application/pdf", bytes: Buffer.from("%PDF-1.4 synthetic") });
 
   const company = async (name: string, host: string, facts: string[]) => {

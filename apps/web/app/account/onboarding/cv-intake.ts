@@ -83,6 +83,11 @@ function approvedLocation(value: string) {
   return supported.includes(city) ? city + ", " + country : undefined;
 }
 
+/** The city in "Istanbul, Türkiye", when both are known names. */
+export function knownCity(value: string): string | undefined {
+  return approvedLocation(value) ? cities.get(fold(value).split(",")[0].trim()) : undefined;
+}
+
 const labels = {
   targetRole: new Set(["preferred role", "target role", "desired role", "preferred job title", "hedef pozisyon", "tercih edilen pozisyon"]),
   historyRole: new Set(["job title", "current title", "current role", "professional title", "most recent job title", "mevcut unvan", "is unvani"]),
