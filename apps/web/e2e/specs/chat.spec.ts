@@ -130,6 +130,8 @@ test("an answer can be copied, and a message can be changed or sent again", asyn
   await expect(box(page)).toHaveValue("Explain at length");
   await say(page, "What can you do?");
   await expect(main(page).getByText("prepare applications.")).toBeVisible({ timeout: 60_000 });
+  // The words arrive a moment before the answer is finished and gets its button.
+  await idle(page);
   await main(page).getByRole("button", { name: "Copy answer" }).last().click();
   await expect(main(page).getByRole("status").filter({ hasText: "Copied" })).toHaveCount(1);
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("I find **jobs** and prepare applications.");
