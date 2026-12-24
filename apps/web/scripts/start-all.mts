@@ -37,7 +37,6 @@ const env = {
   DATABASE_MAX_CONNECTIONS: local ? "8" : process.env.DATABASE_MAX_CONNECTIONS,
   BETTER_AUTH_URL: origin, NEXT_PUBLIC_APP_URL: origin,
   BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET?.trim() || await localAuthSecret(),
-  KARERA_RESUME_VAULT: process.env.KARERA_RESUME_VAULT || "1",
 };
 
 const webDir = fileURLToPath(new URL("..", import.meta.url));

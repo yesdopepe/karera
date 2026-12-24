@@ -1,188 +1,43 @@
-# Karera project plan
+# Project plan
 
-## 1. Product thesis
+Karera combines three things in one chat: learning what job a person wants, writing to companies from evidence, and filling in application forms. The research question is whether well-chosen questions learn a person's preferences faster.
 
-Karera is a conversational career agent that unifies three workflows:
+The state is from 24 December 2026. The proof for each target is in [the requirements](REQUIREMENTS_TRACEABILITY.md).
 
-1. preference learning and job shortlisting;
-2. evidence-grounded company/contact research plus cold-email campaigns;
-3. controlled Greenhouse/Lever application automation.
+## Rules that do not change
 
-The research contribution is the active preference-learning loop: an LLM proposes structured candidate questions and a Bayesian preference model selects the next question using expected information gain (EIG).
+- **A person approves** every email, campaign and application before it leaves.
+- **A statement needs a source**: a page of the company or a fact the person approved.
+- **Forms are filled in by fixed code**, not by a model that moves the mouse.
+- **Unknown means stop.** At a CAPTCHA, a login or an unknown field the person takes over.
+- **Measurements can be repeated.** Data, seeds, code and results are in the repository.
 
-## 2. Non-negotiable product principles
+## Phases
 
-- **Human approval before side effects.** Sending email, launching a campaign, or submitting an application must stop for explicit approval.
-- **Evidence before claims.** Company-specific outreach claims must be tied to official company evidence or user-approved portfolio/CV evidence.
-- **Deterministic automation where possible.** Greenhouse/Lever form interaction should be adapter-driven, not free-form browser behavior.
-- **Unknown means stop.** CAPTCHA, login, unrecognized fields, unsafe URLs, or low-confidence contact data must hand control back to the user.
-- **Reproducibility.** The preference-learning benchmark, seeds, job pool, synthetic profiles, evaluation scripts, and outputs must be versioned.
+| Phase | Content | State |
+|---|---|---|
+| 0 Early demo | Company, contact, draft, approval, test send | Done, except the send through real Gmail |
+| 1 Design | Repository, diagrams, data model, Figma screens | Done. The Figma screens still need a last comparison with the app |
+| 2 Data and first study | Job boards, job store, 50 invented people, simple baselines | Done |
+| 3 Platform | Web app, database, sign-in, profile, chats, API description | Done |
+| 4 Preference learning and agent | Preference service, questions, ranking, chat agent with approvals | Done |
+| 5 Outreach | Research, evidence, drafts, Gmail, follow-ups, stopping | Built. Tested with a stand-in for Google |
+| 6 Applications | Greenhouse and Lever forms, preview, approval, handing over | Built. Nothing submitted to a real employer |
+| 7 Finish | Containers, health checks, faults, security, final measurements, guides | Partly done. See below |
 
-## 3. System boundaries for v1.0
+## Still open
 
-### Included
-- Next.js web application
-- tRPC API
-- PostgreSQL + pgvector + Drizzle
-- Better Auth
-- LangGraph.js agent orchestration
-- FastAPI preference-learning service
-- pg-boss background jobs
-- Gmail API as the reference mail provider
-- Greenhouse and Lever job ingestion
-- Greenhouse and Lever Playwright application adapters
-- Docker Compose
-- Vitest + integration tests + k6
+- A returned email through real Gmail. Sending, a reply and the stop of follow-ups were tried once with real Gmail.
+- INTEGRATOR: load test on the production build.
+- INTEGRATOR: first pictures (visual baselines) for the comparison of screens in CI.
+- INTEGRATOR: deployment.
+- People: check the job readings, the Q1 job labels, the 12 Q2 cases and the expected Q3 answers.
+- Demo video, v1.0 tag and presentation.
 
-### Explicitly out of scope for v1.0
-- Arbitrary ATS support
-- Unattended application submission
-- Sending to unverified addresses
-- Automatic CAPTCHA bypass
-- Training foundation models
-- A general-purpose CRM
-- Full multi-provider email support beyond a provider interface + Gmail reference implementation
+## Not in version 1
 
-## 4. Delivery sequence
+Other application systems than Greenhouse and Lever, submitting without approval, emailing unchecked addresses, solving CAPTCHAs, training models, and other mail providers than Gmail.
 
-### Phase 0 — Immediate validation
-Goal: prove the most commercially legible workflow before building everything.
+## When an issue is done
 
-Demo slice:
-1. user enters a target company/role;
-2. system gathers official company evidence;
-3. system proposes a relevant contact/channel with source/confidence;
-4. system drafts an evidence-grounded email;
-5. user approves/edits;
-6. controlled test send through Gmail.
-
-### Phase 1 — Repository + design contract
-Deliverables:
-- repository structure;
-- requirement traceability;
-- use-case, architecture, workflow, AI-pipeline, and data-model diagrams;
-- issue backlog;
-- Figma workspace with at least six clickable screens;
-- ER schema + data dictionary;
-- API/integration contracts.
-
-### Phase 2 — Data + research baseline
-Deliverables:
-- versioned real-job corpus;
-- Greenhouse/Lever ingestion;
-- normalized job schema;
-- 50 synthetic preference profiles;
-- CV/static-form baselines;
-- first Q1 benchmark run.
-
-### Phase 3 — Platform foundation
-Deliverables:
-- Next.js + tRPC application;
-- Postgres/pgvector + migrations;
-- Better Auth;
-- candidate profile;
-- persistent conversations/workflows;
-- OpenAPI/Swagger surface where applicable.
-
-### Phase 4 — AI integration
-Deliverables:
-- FastAPI preference service;
-- structured query candidates;
-- Bayesian preference update;
-- EIG query selection;
-- shortlist recomputation;
-- LangGraph agent with approval interrupts.
-
-### Phase 5 — Outreach workflow
-Deliverables:
-- company/contact research;
-- evidence store;
-- supported-claim checker;
-- email draft;
-- Gmail sending;
-- configurable follow-ups;
-- reply/bounce cancellation;
-- duplicate-first-send protection.
-
-### Phase 6 — Application workflow
-Deliverables:
-- Greenhouse adapter;
-- Lever adapter;
-- deterministic field mapping;
-- preview/approval;
-- dry-run fixtures;
-- unknown-field/CAPTCHA/login handoff.
-
-### Phase 7 — Hardening + delivery
-Deliverables:
-- Docker deployment;
-- health checks;
-- masked logs;
-- retries;
-- backup/restore validation;
-- k6;
-- fault injection;
-- prompt-injection + SSRF checks;
-- final benchmark;
-- user guide;
-- demo video;
-- v1.0 tag.
-
-## 5. Measurable success gates
-
-### Q1 — preference learning
-- 50 synthetic profiles;
-- compare: static/CV baseline, fixed form, LLM-selected questions, structured LLM + EIG;
-- report pairwise accuracy for rounds 1-10;
-- report learning-curve area;
-- proposed method beats at least one strong baseline;
-- round-10 mean pairwise accuracy >= 0.75;
-- repeated seeds with 95% confidence intervals.
-
-### Q2 — research + outreach
-- 12 company-role cases;
-- >= 90% of verifiable email claims supported by evidence;
-- suitable contact/channel appears among early recommendations in >= 10 cases;
-- zero duplicate first sends.
-
-### Q3 — application automation
-- >= 15 dry-run forms across Greenhouse/Lever;
-- required-field accuracy >= 85%;
-- pending follow-up cancellation < 5 minutes after reply/bounce;
-- zero automatic submissions on unknown fields.
-
-## 6. Critical path
-
-1. Repository + diagrams + issues
-2. Immediate outreach demo
-3. Data schema and evidence model
-4. Job ingestion + benchmark dataset
-5. Preference-learning baseline
-6. Agent persistence + approval model
-7. Gmail campaign workflow
-8. Greenhouse/Lever application workflow
-9. Deployment/security/testing
-10. final evaluation and report
-
-## 7. Parallelizable workstreams
-
-Once the repository foundation is stable, these can proceed independently:
-
-- **A — Web/platform:** Next.js, tRPC, auth, persistence
-- **B — Preference research:** synthetic profiles, Bayesian model, EIG, benchmark
-- **C — Data/research:** Greenhouse/Lever ingestion, company evidence, contact discovery
-- **D — Automation:** Gmail/pg-boss and ATS adapters
-- **E — UX:** Figma, user flows, approval/error states
-- **F — Quality:** fixtures, tests, k6, security checks
-
-Integration checkpoints happen at the end of each weekly milestone so parallel work does not drift.
-
-## 8. Definition of done for every issue
-
-An issue is done only when:
-- acceptance criteria are checked;
-- code or artifact is committed;
-- automated checks pass where applicable;
-- docs/traceability is updated if architecture or requirements changed;
-- side-effecting workflows have an approval/error-path test;
-- no secrets or personal data are committed.
+The work is committed, the automatic checks pass, the documents are right, every action that leaves Karera has a test for approval and failure, and nothing secret or personal is in the repository.

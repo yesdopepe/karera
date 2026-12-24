@@ -42,7 +42,8 @@ export function PersonEmails({ campaign, person, editing, onEdit, act }: {
 function AddressCheck({ person }: { person: Person }) {
   const source = safeLink(person.foundAt);
   return <p className={styles.note}>
-    {person.check?.status === "verified" ? <>Address confirmed as working on <LocalTime value={person.check.checkedAt} show="day" /></> : "Address not confirmed as working"}
+    {person.check?.provider === "test_address" ? "The owner of this server listed this address for tests"
+      : person.check?.status === "verified" ? <>Address confirmed as working on <LocalTime value={person.check.checkedAt} show="day" /></> : "Address not confirmed as working"}
     {source && <> · <a href={source} target="_blank" rel="noopener noreferrer">Where it was found<span className={styles.hidden}> (opens in a new tab)</span></a></>}
   </p>;
 }
@@ -140,7 +141,7 @@ function Sources({ person }: { person: Person }) {
         const title = item.sourceTitle ?? item.portfolioTitle ?? "Source";
         return <li key={index}>
           <p>{item.claim}</p>
-          {(item.quote ?? item.portfolioText) && <blockquote>{item.quote ?? item.portfolioText}</blockquote>}
+          <Quote text={item.quote ?? item.portfolioText} />
           <p className={styles.note}>
             {item.portfolioTitle && !item.sourceTitle && "From your profile: "}
             {link ? <a href={link} target="_blank" rel="noopener noreferrer">{title}<span className={styles.hidden}> (opens in a new tab)</span></a> : title}
@@ -150,6 +151,16 @@ function Sources({ person }: { person: Person }) {
       })}
     </ol>}
   </aside>;
+}
+
+/** A long passage would push the approval far down the page, so it opens on request. */
+function Quote({ text }: { text: string | null }) {
+  if (!text) return null;
+  if (text.length <= 280) return <blockquote>{text}</blockquote>;
+  return <>
+    <blockquote>{text.slice(0, text.lastIndexOf(" ", 220))}…</blockquote>
+    <details><summary>Show the whole passage</summary><blockquote>{text}</blockquote></details>
+  </>;
 }
 
 function EditEmail({ campaign, person, draft, onDone, act }: { campaign: Campaign; person: Person; draft: { subject: string; body: string }; onDone: () => void; act: Act }) {

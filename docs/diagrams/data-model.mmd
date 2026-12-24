@@ -1,0 +1,26 @@
+erDiagram
+  user ||--o| candidate_profiles : has
+  user ||--o| candidate_resumes : keeps
+  user ||--o{ conversations : writes
+  conversations ||--o{ conversation_turns : contains
+  conversation_turns ||--o{ conversation_steps : runs
+  candidate_profiles ||--o{ portfolio_records : "approved facts"
+  candidate_profiles ||--o{ preference_responses : answers
+  candidate_profiles ||--o| preference_states : weights
+  companies ||--o{ jobs : posts
+  jobs ||--o{ job_versions : "text over time"
+  job_versions ||--o{ job_features : "facts with quotes"
+  source_snapshots ||--o{ evidence_chunks : contains
+  user ||--o{ company_research : asks
+  company_research ||--o{ outreach_drafts : leads_to
+  contacts ||--o{ contact_verifications : checked_by
+  contacts ||--o{ outreach_drafts : receives
+  user ||--o{ campaigns : owns
+  campaigns ||--o{ messages : contains
+  contacts ||--o{ messages : receives
+  messages ||--o{ message_claims : states
+  evidence_chunks |o--o{ message_claims : supports
+  portfolio_records |o--o{ message_claims : supports
+  jobs ||--o{ applications : target
+  user ||--o{ applications : owns
+  workflows ||--o{ approvals : needs

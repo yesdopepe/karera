@@ -17,6 +17,12 @@ export function deliveryPolicy(env: Record<string, string | undefined> = process
   };
 }
 
+/** An address the owner of this server listed for tests. Counts only while delivery is limited to that list. */
+export function testAddress(value: string, policy = deliveryPolicy()): string | null {
+  const address = value.trim().toLowerCase();
+  return policy.mode === "allowlist" && policy.allowed.has(address) && mailboxSchema.safeParse(address).success ? address : null;
+}
+
 export async function latestVerification(db: Reader, contactId: string) {
   const [latest] = await db.select().from(contactVerifications).where(eq(contactVerifications.contactId, contactId))
     .orderBy(desc(contactVerifications.checkedAt), desc(contactVerifications.createdAt)).limit(1);

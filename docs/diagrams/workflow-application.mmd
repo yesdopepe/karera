@@ -1,0 +1,19 @@
+flowchart TD
+  A[Greenhouse or Lever job] --> B[Open the form and read its fields]
+  B --> C{Closed, or needs a login?}
+  C -- Yes --> X[Say so. The person takes over]
+  C -- No --> D[Fill in from approved details, facts and saved answers]
+  D --> E[Take a picture. Submit nothing]
+  E --> F{Required answer missing?}
+  F -- Yes --> G[Person answers] --> D
+  F -- No --> H{CAPTCHA?}
+  H -- Yes --> X
+  H -- No --> I{Person approves exactly this?}
+  I -- No --> J[Edit or remove] 
+  I -- Yes --> K[Open the form again and compare]
+  K --> L{Form or answers changed?}
+  L -- Yes --> M[Stop. Needs a new approval]
+  L -- No --> N[Submit once]
+  N --> O{Confirmed by the employer's page?}
+  O -- Yes --> P[Submitted]
+  O -- Unclear --> Q[Never submit again. The person checks]

@@ -6,8 +6,6 @@ x-app-environment: &app-environment
   NEXT_PUBLIC_APP_URL: http://localhost:${KARERA_STACK_WEB_PORT:-3000}
   BETTER_AUTH_SECRET: ${KARERA_STACK_AUTH_SECRET:?Run infra/stack init}
   PREFERENCE_SERVICE_URL: http://preference:8000
-  KARERA_APPLICATION_RUNS: "1"
-  KARERA_RESUME_VAULT: "1"
   # Everything below is optional. Add a value to .env.compose.local to turn it on.
   KARERA_ASSISTANT_TOGETHER_API_KEY: ${KARERA_ASSISTANT_TOGETHER_API_KEY:-}
   KARERA_CHAT_MODEL: ${KARERA_CHAT_MODEL:-}

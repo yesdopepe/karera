@@ -27,6 +27,7 @@ export const problemOf = (problem: string | null) => problem ? researchProblems[
 export function contactStatus(contact: Pick<ContactView, "blocked" | "verification" | "verifiedBy">, canCheck = true): Label & { note: string } {
   if (contact.blocked) return { label: "Do not contact", tone: "danger", note: "This address asked not to be contacted, or you blocked it." };
   if (contact.verification === "verified") {
+    if (contact.verifiedBy === "test_address") return { label: "Test address", tone: "neutral", note: "The owner of this server listed this address for tests." };
     return contact.verifiedBy === "company_official"
       ? { label: "On the company's site", tone: "success", note: "The company prints this address on its own website." }
       : { label: "Address confirmed", tone: "success", note: "The address was checked and accepts mail." };

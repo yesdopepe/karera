@@ -14,7 +14,7 @@ A campaign sends emails from the person's own Gmail after one approval, and stop
 
 ## Who can receive email
 
-`KARERA_DELIVERY_MODE` is `allowlist` unless it is exactly `live`. In `allowlist` only addresses in `DEMO_ALLOWED_RECIPIENTS` get email. In both modes the latest check of the address must say `verified`.
+`KARERA_DELIVERY_MODE` is `allowlist` unless it is exactly `live`. In `allowlist` only addresses in `DEMO_ALLOWED_RECIPIENTS` get email. In both modes the latest check of the address must say `verified`. In `allowlist` the list itself is the check for an address added by hand, so the owner can test with a personal inbox. The app marks it as a test address. In `live` it counts for nothing.
 
 ## What one approval covers
 

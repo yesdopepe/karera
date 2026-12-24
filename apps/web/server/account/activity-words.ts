@@ -30,7 +30,7 @@ const paused: Record<string, string> = {
 const notSubmitted: Record<string, string> = {
   captcha: "The form asked for a check that only a person can do.", login: "The form asked for a sign-in.",
   form_changed: "The employer changed the form after you approved it.", posting_closed: "The job was closed.",
-  unreachable: "The employer’s page did not answer.", already_applied: "You already applied to this job.",
+  unreachable: "The employer’s page did not answer.", unknown_form: "Karera could not read the employer’s form. You can fill it in yourself.", already_applied: "You already applied to this job.",
 };
 
 export const activityWords: Record<string, Entry> = {

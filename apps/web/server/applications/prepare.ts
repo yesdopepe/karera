@@ -46,7 +46,8 @@ export async function prepareApplication(applicationId: string, signal: AbortSig
           .onConflictDoUpdate({ target: applicationScreenshots.applicationId, set: values });
       }
       await audit(tx, { userId, workflowId: application.workflowId, applicationId }, "application.prepared",
-        change.status === "failed" ? "failure" : "success", change.handoffReason ? { reason: change.handoffReason } : {});
+        // Without fields nothing was filled in, so the activity list must not say it was.
+        change.formSnapshot ? "success" : "failure", change.handoffReason ? { reason: change.handoffReason } : {});
     });
   };
   const fail = (handoffReason: Reason) => finish({ status: "failed", handoffReason });

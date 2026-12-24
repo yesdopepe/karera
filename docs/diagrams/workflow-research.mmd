@@ -1,0 +1,19 @@
+flowchart TD
+  A[Company website or job] --> B[Read public pages of the company]
+  B --> C{Allowed and reachable?}
+  C -- No --> X[Say why. Try again or enter another address]
+  C -- Yes --> D[Save pages with time and hash]
+  D --> E[Model states facts, each with a quote]
+  E --> F{Quote on the page and<br/>supported in a second reading?}
+  F -- No --> G[Drop the fact]
+  F -- Yes --> H[Show facts with sources]
+  H --> I[Person finds or adds a contact]
+  I --> J[Check the address]
+  J --> K[Write a draft]
+  K --> L{Every sentence supported?}
+  L -- No --> M[Remove the sentence and show it]
+  L -- Yes --> N[Add to a campaign]
+  M --> N
+  N --> O{Address confirmed?}
+  O -- No --> R[Refuse. It cannot be used in a campaign]
+  O -- Yes --> S[Draft campaign]

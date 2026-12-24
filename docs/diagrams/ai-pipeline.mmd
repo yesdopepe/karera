@@ -1,15 +1,14 @@
 flowchart LR
-  J[Job sources] --> N[Normalize + version jobs]
-  N --> X[Structured field extraction]
-  X --> EMB[Multilingual embeddings]
-  CV[Candidate profile/CV] --> EMB
-  EMB --> S0[Initial shortlist score]
-  CHAT[Natural-language preference answer] --> PARSE[LLM structured preference evidence]
-  PARSE --> BAYES[Bayesian preference posterior]
-  BAYES --> CAND[LLM proposes 6-8 structured candidate questions]
-  CAND --> EIG[Expected information gain]
-  EIG --> Q[Select next question]
-  BAYES --> SCORE[Preference-aware ranking]
-  S0 --> SCORE
-  SCORE --> METRIC[Pairwise accuracy + learning-curve AUC]
-  Q --> CHAT
+  B[Job boards] --> V[Store posting and version]
+  V --> X[Model reads six facts<br/>each needs a quote]
+  V --> M[E5 numbers for the text]
+  F[Approved facts of the person] --> M
+  M --> C[Closeness to the profile]
+  Q1[Model proposes 6 to 8 questions] --> G[Preference service picks<br/>the most informative one]
+  G --> N[Person answers]
+  N --> Y[Bayesian update of the weights]
+  Y --> Q1
+  X --> S[Order of the list, with reasons]
+  C --> S
+  Y --> S
+  G -->|gain below 0.5 bits| T[Suggest stopping]
