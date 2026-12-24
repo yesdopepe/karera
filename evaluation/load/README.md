@@ -44,9 +44,9 @@ still apply.
 
 The wrapper starts its own fixed loopback app and empty disposable database.
 Three unique synthetic identities register and sign in through the real handler,
-then warm each route once. Only subsequent GETs of `/api/health`, `/api/ready`,
-`/account` and `/account/assistant` are measured. The checks confirm app/database
-readiness, the signed-in assistant composer, and that the account HTML contains
+then warm each route once. Only subsequent GETs of `/api/health`, `/api/ready`
+and `/account/assistant` are measured. The checks confirm app/database
+readiness, the signed-in message box, and that the page contains
 the current identity but not its peers. No chat, employer, model, or email
 request runs. Registration/sign-in and warmup are outside the measured phase;
 the disposable cluster is removed afterward. No emails or cookies are printed.
@@ -54,7 +54,7 @@ the disposable cluster is removed afterward. No emails or cookies are printed.
 Each of the three loops makes one request at a time, with five iterations and a
 one-second pause between iterations. The measured phase has a 20-second overall
 deadline and a 2.5-second per-request timeout. A successful run emits a small
-JSON summary with 60/60 checks and the nearest-rank p95 for each route, requiring
+JSON summary with 45/45 checks and the nearest-rank p95 for each route, requiring
 15 samples and a p95 below 500 ms on health/readiness and 1,000 ms on the rendered
-account/assistant routes. With 15 samples per endpoint this is a smoke guard,
+chat. With 15 samples per endpoint this is a smoke guard,
 not a capacity benchmark or an apples-to-apples comparison to the k6 baseline.

@@ -16,7 +16,7 @@ const uploadHeaders = {
 
 function deps() {
   const mock = {
-    enabled: vi.fn(() => true), getUserId: vi.fn(async (): Promise<string | null> => "owner"),
+    getUserId: vi.fn(async (): Promise<string | null> => "owner"),
     trustedOrigins: vi.fn(() => [fixtureSite]), read: vi.fn(async () => file),
     save: vi.fn(async (): Promise<SavedResumeMetadata> => ({ id: revision, filename: file.filename, mimeType: pdfMime, size: file.size, updatedAt: file.updatedAt })),
     remove: vi.fn(async () => false),
@@ -30,9 +30,6 @@ function upload(headers: Record<string, string> = {}) {
 describe("private CV vault", () => {
   it("authenticates before touching file storage", async () => {
     const { mock, GET, POST, DELETE } = deps();
-    mock.enabled.mockReturnValueOnce(false);
-    expect((await GET(new Request(route))).status).toBe(404);
-    expect(mock.getUserId).not.toHaveBeenCalled();
     mock.getUserId.mockResolvedValue(null);
     expect((await GET(new Request(route))).status).toBe(401);
     expect((await POST(upload())).status).toBe(401);

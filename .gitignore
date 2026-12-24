@@ -16,7 +16,12 @@ karera-backup.*.dump
 
 # Local embedded PostgreSQL cluster
 .karera-db/
+.karera-local/
 *.tsbuildinfo
 playwright-report/
 test-results/
 .claude/
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+.karera-models/

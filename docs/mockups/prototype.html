@@ -3,344 +3,167 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
-<title>Karera · Offline prototype</title>
+<title>Karera prototype</title>
 <style>
-* { box-sizing:border-box }
-:root { color:#22223d; background:#f7f7fc; font:16px/1.5 system-ui,sans-serif; --accent:#5942bb; --muted:#59596f }
-body,p,h1,h2,h3,dl,dd { margin:0 }
-body { display:grid; grid-template-columns:16rem minmax(0,1fr); min-height:100vh }
-aside { background:linear-gradient(155deg,#302860,#201a46 60%); padding:2rem 1.25rem; color:white }
-.logo { display:block; font-size:1.75rem; letter-spacing:-.06em; margin:0 .75rem 2rem }
-.logo span,nav span { color:#c0b4ff }
-nav { display:grid; gap:.3rem }
-a { color:var(--accent); font-weight:650; text-underline-offset:.2em }
-nav a { display:flex; gap:.85rem; align-items:center; padding:.75rem; color:#edeafb; text-decoration:none; border-radius:.6rem; font-size:.94rem }
-nav span { font-variant-numeric:tabular-nums; font-size:.8rem }
-nav a:hover,nav a[aria-current] { background:#51448d; color:white }
-aside p { font-size:.84rem; color:#ddd6fc; margin:2rem .75rem 0 }
-main { width:min(100%,55rem); padding:clamp(1rem,4vw,3.8rem); margin:0 auto; overflow-wrap:anywhere }
-header,.row { display:flex; gap:.6rem; align-items:center; justify-content:space-between; flex-wrap:wrap }
-header { padding-bottom:1rem; margin-bottom:2rem; border-bottom:1px solid #dcdcea }
-.kicker,dt { color:var(--accent); font-weight:750; font-size:.75rem; letter-spacing:.09em; text-transform:uppercase }
-h1 { font-size:clamp(2rem,4vw,2.9rem); line-height:1.1; letter-spacing:-.045em; margin:.5rem 0 .75rem }
-h2 { font-size:1.25rem; letter-spacing:-.03em }
-p { color:var(--muted) }
-article,.notice { border:1px solid #dedeea; border-radius:1rem; background:white; padding:clamp(1rem,2.8vw,1.7rem); margin-top:1.2rem }
-article > * + * { margin-top:.85rem }
-.notice { background:#eeebff; color:#372978; border-color:#d6ccff }
-.warn { background:#fff6e6; border-color:#f4d296; color:#774609 }
-.tag { display:inline-block; font-size:.8rem; font-weight:700; color:#265f56; background:#e2f5ee; padding:.24rem .7rem; border-radius:2rem }
-dl { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1.2rem }
-dd { font-weight:600; margin-top:.2rem }
-.actions { display:flex; flex-wrap:wrap; gap:.7rem; align-items:center; margin-top:1.2rem }
-button,.button,select,input,textarea { font:inherit; border:1px solid #a9a7c3; border-radius:.6rem; background:white; color:#252146; padding:.7rem .95rem }
-button,.button,summary { font-weight:650; cursor:pointer }
-button,.button { min-height:44px; text-decoration:none; text-align:center; font-size:.94rem }
-.primary { color:white; background:var(--accent); border-color:var(--accent) }
-button:enabled:hover,.button:hover { box-shadow:0 0 0 2px #b3a5f9 }
-button:disabled { background:#ececf3; border-color:#dcdcea; color:#646476; cursor:not-allowed }
-:focus-visible { outline:3px solid #b55200; outline-offset:3px }
-nav a:focus-visible { outline-color:#ffd180 }
-h1:focus { outline:none }
-label,summary { display:block; font-size:.95rem; font-weight:650 }
-summary { display:list-item; color:var(--accent); padding:.55rem 0 }
-textarea,input,select { display:block; width:100%; margin-top:.35rem; font-weight:400; font-size:1rem }
-textarea { min-height:9rem; resize:vertical }
-ol { padding-left:1.3rem }
-li + li { margin-top:.8rem }
-#log { max-height:16rem; overflow:auto }
-@media(max-width:780px) {
-  body { display:block }
-  aside { padding:.85rem 1rem }
-  .logo { margin:0 0 .5rem; font-size:1.45rem }
-  aside p { display:none }
-  nav { grid-template-columns:repeat(4,minmax(0,1fr)); gap:.1rem }
-  nav a { font-size:.77rem; justify-content:center; padding:.5rem .1rem; min-height:44px; overflow-wrap:anywhere }
-  nav span { display:none }
-  header { margin-bottom:1.2rem }
-  .actions > * { flex:auto }
-  dl { grid-template-columns:1fr }
+/* Tokens copied from apps/web/app/chat-theme.css */
+:root {
+  --kc-paper: #fefdfa; --kc-rail: #f6f5f0; --kc-text: #242923; --kc-sub: #505951;
+  --kc-edge: #e4e6dd; --kc-tint: #edf0e8; --kc-accent: #315443; --kc-focus: #315443;
+  --kc-field: #f6f7f2; --kc-hover: #e9ece4; --kc-active: #e4eae0; --kc-rule: #6a8c76;
+  --kc-draft: #f2f5ef; --kc-primary-ink: #fff; --kc-primary-hover: #244033;
+  --kc-disabled: #dce5dc; --kc-disabled-ink: #4a584c; --kc-control: #858f80;
+  --kc-compose-edge: #d6dccf; --kc-scrim: #18201a40;
+  --kc-error-bg: #fbe8ea; --kc-error: #861d38; --kc-warn-bg: #fff1d5; --kc-warn: #6c3b00;
+  --kc-scheme: light;
 }
+:root[data-karera-theme="dark"] {
+  --kc-paper: #171e25; --kc-rail: #13191f; --kc-text: #ecf0ec; --kc-sub: #b9c3bd;
+  --kc-edge: #344148; --kc-tint: #27343b; --kc-accent: #a9d6bd; --kc-focus: #c6ebd4;
+  --kc-field: #202b31; --kc-hover: #222e34; --kc-active: #2a3b37; --kc-rule: #8dbba0;
+  --kc-draft: #202e33; --kc-primary-ink: #14261c; --kc-primary-hover: #c5e9d3;
+  --kc-disabled: #35453f; --kc-disabled-ink: #c2d0c7; --kc-control: #758d81;
+  --kc-compose-edge: #4e605b; --kc-scrim: #060a0f78;
+  --kc-error-bg: #4d2833; --kc-error: #ffd5df; --kc-warn-bg: #453722; --kc-warn: #ffdb9e;
+  --kc-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-karera-theme]) {
+    --kc-paper: #171e25; --kc-rail: #13191f; --kc-text: #ecf0ec; --kc-sub: #b9c3bd;
+    --kc-edge: #344148; --kc-tint: #27343b; --kc-accent: #a9d6bd; --kc-focus: #c6ebd4;
+    --kc-field: #202b31; --kc-hover: #222e34; --kc-active: #2a3b37; --kc-rule: #8dbba0;
+    --kc-draft: #202e33; --kc-primary-ink: #14261c; --kc-primary-hover: #c5e9d3;
+    --kc-disabled: #35453f; --kc-disabled-ink: #c2d0c7; --kc-control: #758d81;
+    --kc-compose-edge: #4e605b; --kc-scrim: #060a0f78;
+    --kc-error-bg: #4d2833; --kc-error: #ffd5df; --kc-warn-bg: #453722; --kc-warn: #ffdb9e;
+    --kc-scheme: dark;
+  }
+}
+*,*::before,*::after{box-sizing:border-box}html{color-scheme:var(--kc-scheme)}
+body{margin:0;background:var(--kc-paper);color:var(--kc-text);font:15px/1.55 system-ui,sans-serif}[hidden]{display:none!important}
+a{color:var(--kc-accent);text-underline-offset:.18em}:focus-visible{outline:2px solid var(--kc-focus);outline-offset:2px}h1:focus{outline:none}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(1.5rem,3.4vw,1.9rem);line-height:1.2;letter-spacing:-.03em}h2{margin:1.75rem 0 .6rem;font-size:1.15rem;letter-spacing:-.02em}h3{font-size:1rem}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.proto{position:sticky;top:0;z-index:6;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.1rem 1rem;padding:.2rem 1rem;background:var(--kc-text);color:var(--kc-paper);font-size:.84rem}
+.proto label{display:flex;align-items:center;gap:.5rem}.proto select{min-height:36px;padding:.2rem .4rem;border:1px solid var(--kc-paper);border-radius:.4rem;background:var(--kc-text);color:var(--kc-paper);font:inherit}.proto select:focus-visible{outline-color:var(--kc-paper)}
+.shell{display:grid;grid-template-columns:232px minmax(0,1fr)}.shell.public{grid-template-columns:minmax(0,1fr)}.shell.public :is(aside,.bottom){display:none}
+aside{position:sticky;top:44px;height:calc(100dvh - 44px);display:flex;flex-direction:column;gap:1.1rem;padding:.85rem .75rem;border-inline-end:1px solid var(--kc-edge);background:var(--kc-rail)}
+.brand{display:inline-flex;align-items:center;gap:.42rem;min-height:44px;padding-inline:.5rem;color:var(--kc-text);font-size:1.4rem;font-weight:725;letter-spacing:-.055em;text-decoration:none}.brand svg{width:22px;height:22px;color:var(--kc-accent)}
+nav ul{display:grid;gap:2px;margin:0;padding:0;list-style:none}nav svg{flex:none;width:19px;height:19px;color:var(--kc-sub)}
+aside li a{display:flex;align-items:center;gap:.7rem;min-height:44px;padding:.5rem .65rem;border-radius:.5rem;color:var(--kc-text);text-decoration:none}aside li a:hover{background:var(--kc-hover)}aside li a[aria-current]{background:var(--kc-active);font-weight:650}nav a[aria-current] svg{color:var(--kc-accent)}
+.user{margin-top:auto;padding:.7rem .5rem 0;border-top:1px solid var(--kc-edge);color:var(--kc-sub);font-size:.84rem}
+main{min-width:0;width:min(100%,62rem);padding:2rem clamp(1.25rem,3.5vw,3rem) 4rem}.public main{margin-inline:auto}.bottom{display:none}
+.narrow{max-width:36rem}.intro{max-width:42rem;padding-top:1.5rem;margin-bottom:3rem}.intro h1{font-size:clamp(2rem,5.6vw,3.1rem);line-height:1.08;letter-spacing:-.045em;text-wrap:balance}.intro p{margin:1rem 0 1.5rem;color:var(--kc-sub);font-size:1.1rem}
+.share{margin:0;padding:0;border-top:1px solid var(--kc-edge);list-style:none}.share li{display:grid;grid-template-columns:11rem 1fr 1fr;gap:.25rem 2rem;padding:1rem 0;border-bottom:1px solid var(--kc-edge)}.you{padding-inline-start:1rem;border-inline-start:2px solid var(--kc-rule)}.you strong{color:var(--kc-accent)}
+.head{margin-bottom:1.5rem}.head p{max-width:64ch;margin-top:.3rem;color:var(--kc-sub)}.back{display:inline-flex;align-items:center;min-height:44px;font-size:.9rem}.row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:.75rem 1.5rem}.grow{flex:1 1 20rem;min-width:0;overflow-wrap:anywhere}
+.step{color:var(--kc-sub);font-size:.88rem;font-weight:600}.tags{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.45rem}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}.gap{margin-top:1.4rem}
+.button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:.5rem .95rem;border:1px solid transparent;border-radius:.55rem;font:inherit;font-weight:650;line-height:1.3;text-decoration:none;cursor:pointer}
+.primary{background:var(--kc-accent);color:var(--kc-primary-ink)}.primary:hover{background:var(--kc-primary-hover)}.secondary{background:var(--kc-paper);border-color:var(--kc-control);color:var(--kc-accent)}.secondary:hover,.quiet:hover{background:var(--kc-hover)}.quiet{background:none;color:var(--kc-accent);text-decoration:underline;text-underline-offset:.2em}
+.neutral{--bg:var(--kc-tint);--ink:var(--kc-sub)}.info{--bg:var(--kc-draft);--ink:var(--kc-accent)}.success{--bg:var(--kc-active);--ink:var(--kc-accent)}.warning{--bg:var(--kc-warn-bg);--ink:var(--kc-warn)}.danger{--bg:var(--kc-error-bg);--ink:var(--kc-error)}
+.mark{flex:none;width:16px;height:16px;color:var(--ink)}.tag{display:inline-flex;align-items:center;gap:.3rem;padding:.16rem .55rem .16rem .4rem;border-radius:.4rem;background:var(--bg);color:var(--ink);font-size:.8rem;font-weight:640}
+.notice{display:flex;gap:.65rem;margin-block:1rem;padding:.75rem .85rem;border-radius:.55rem;background:var(--bg)}.notice .mark{margin-top:.2rem}.notice .actions{margin-top:.6rem}.nt{color:var(--ink);font-weight:680}
+.records{margin:0;padding:0;border-top:1px solid var(--kc-edge);list-style:none}.record{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 1.25rem;padding:.85rem 0;border-bottom:1px solid var(--kc-edge)}.rt{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem .65rem}.record h3 a{color:var(--kc-text)}.meta{color:var(--kc-sub);font-size:.88rem}.meta+*{margin-top:.4rem}
+blockquote{margin:0;padding-inline-start:.8rem;border-inline-start:2px solid var(--kc-rule)}
+dl{margin:0;border-top:1px solid var(--kc-edge)}dl div{display:grid;grid-template-columns:minmax(8rem,13rem) 1fr;gap:.15rem 1.25rem;padding:.65rem 0;border-bottom:1px solid var(--kc-edge)}dt{color:var(--kc-sub);font-size:.9rem}dd{margin:0;overflow-wrap:anywhere}.src{display:block;color:var(--kc-sub);font-size:.84rem}
+.form{display:grid;gap:1.1rem}.narrowform{max-width:28rem}.field{display:grid;gap:.3rem}.field label,.label{font-size:.9rem;font-weight:650}.hint{color:var(--kc-sub);font-size:.85rem}.ferr{color:var(--kc-error);font-size:.86rem;font-weight:600}
+.field :is(input,select,textarea){width:100%;min-height:44px;padding:.55rem .7rem;border:1px solid var(--kc-control);border-radius:.55rem;background:var(--kc-field);color:var(--kc-text);font:inherit;font-size:1rem}.field [aria-invalid=true]{border-color:var(--kc-error)}
+.file{display:flex;flex-wrap:wrap;gap:.5rem;margin:.3rem 0 .6rem;padding:1.1rem;border:1px dashed var(--kc-control);border-radius:.65rem;background:var(--kc-field)}
+.todo{display:grid;gap:.5rem;padding-inline-start:1.3rem}.plain{margin:0;padding-inline-start:1.2rem}summary{min-height:44px;padding-block:.65rem;color:var(--kc-accent);font-weight:650;cursor:pointer}
+.chat{display:grid;gap:1.1rem;max-width:44rem}.me{justify-self:end;max-width:86%;padding:.62rem .95rem;border-radius:18px 18px 5px 18px;background:var(--kc-tint)}.bot{display:grid;gap:.7rem}
+.composer{display:flex;gap:.4rem;max-width:44rem;margin-top:2rem;padding:4px 5px 4px 13px;border:1px solid var(--kc-compose-edge);border-radius:1.45rem}.composer input{flex:1;min-width:0;border:0;background:none;color:inherit;font:inherit;font-size:1rem}.composer input::placeholder{color:var(--kc-sub);opacity:1}.composer button{width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:50%;background:var(--kc-accent);color:var(--kc-primary-ink);cursor:pointer}.composer svg{width:19px}
+dialog{width:min(100% - 2rem,34rem);padding:1.25rem;border:1px solid var(--kc-edge);border-radius:.8rem;background:var(--kc-paper);color:var(--kc-text)}dialog::backdrop{background:var(--kc-scrim)}dialog h2{margin:0 0 .5rem}dialog .actions{margin-top:1.1rem}
+#toast{position:fixed;pointer-events:none;z-index:9;right:1rem;bottom:1rem;max-width:calc(100% - 2rem);padding:.75rem 1rem;border:1px solid var(--kc-rule);border-radius:.6rem;background:var(--kc-paper)}#toast:empty{display:none}
+@media(max-width:760px){.shell{grid-template-columns:minmax(0,1fr)}aside{display:none}main{padding:1.25rem 1rem 6rem}.share li{grid-template-columns:1fr;gap:.45rem}dl div{grid-template-columns:1fr}
+.bottom{position:fixed;z-index:5;inset:auto 0 0;display:block;border-top:1px solid var(--kc-edge);background:var(--kc-rail)}.bottom ul{grid-template-columns:repeat(5,minmax(0,1fr));gap:0}.bottom a{display:grid;place-items:center;align-content:center;height:58px;border-top:3px solid transparent;color:var(--kc-sub);font-size:.74rem;font-weight:600;text-decoration:none}.bottom a[aria-current]{border-top-color:var(--kc-accent);color:var(--kc-text)}.bottom a:focus-visible{outline-offset:-3px}#toast{bottom:4.5rem}}
 </style>
 </head>
 <body>
-<aside>
-  <b class="logo">Karera<span>.</span></b>
-  <nav aria-label="Prototype screens">
-    <a href="#profile"><span>01</span>Profile</a>
-    <a href="#chat"><span>02</span>Chat</a>
-    <a href="#jobs"><span>03</span>Shortlist</a>
-    <a href="#sources"><span>04</span>Research</a>
-    <a href="#draft"><span>05</span>Draft</a>
-    <a href="#campaign"><span>06</span>Campaign</a>
-    <a href="#apply"><span>07</span>Apply</a>
-    <a href="#history"><span>08</span>History</a>
-  </nav>
-  <p>Classroom prototype<br>Fictional people and jobs. Nothing leaves this page.</p>
-</aside>
+<div class="proto" role="region" aria-label="About this prototype"><p>Offline prototype with made-up people and jobs. Nothing is sent.</p><label>Screen <select id="picker"></select></label></div>
+<div class="shell" id="shell">
+<aside aria-label="Karera"><a class="brand" href="#home"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><path d="M3 17 13 7h7m-11 10 4-4m3-10 4 4-4 4" stroke="currentColor" stroke-width="2.4"/></svg>karera</a><nav aria-label="Main"><ul><li><a href="#assistant" data-area="assistant"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 3V6a2 2 0 0 1 2-2Z"/></svg>Assistant</a></li><li><a href="#jobs" data-area="jobs"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16v11H4zM9 8V5h6v3M4 13h16"/></svg>Jobs</a></li><li><a href="#applications" data-area="applications"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6zM9.5 11h6m-6 4h6"/></svg>Applications</a></li><li><a href="#outreach" data-area="outreach"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3zM3 6l9 7 9-7"/></svg>Outreach</a></li><li><a href="#campaigns" data-area="campaigns"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M4 12h10M4 18h6m5-1 2.2 2.2L21 15M18 5v5m-2.5-2.5h5"/></svg>Campaigns</a></li><li><a href="#activity" data-area="activity"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 7v5l3.2 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg>Activity</a></li><li><a href="#settings" data-area="settings"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4m5 0h9M3 17h9m5 0h4M7 7a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0Zm5 10a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0Z"/></svg>Settings</a></li></ul></nav><div class="user"><p>deniz@example.com</p><button type="button" class="button quiet" id="theme">Change theme</button></div></aside>
 <main>
-<header><span class="tag">Offline demo · No sends</span><button id="restart">Start over</button></header>
-<noscript>Enable JavaScript to use this offline prototype.</noscript>
-<section id="profile">
-  <span class="kicker">01 / Candidate profile</span>
-  <h1>Meet Deniz.</h1>
-  <p>Review the sample facts Karera can reuse. Unconfirmed answers stay blank.</p>
-  <article>
-    <div class="row"><h2>Deniz Kaya</h2><span class="tag">Fictional profile</span></div>
-    <dl>
-      <div><dt>Looking for</dt><dd>Software internship</dd></div>
-      <div><dt>Email</dt><dd>deniz@example.com</dd></div>
-      <div><dt>Skills</dt><dd>Python, SQL</dd></div>
-      <div><dt>Degree</dt><dd>BSc in progress</dd></div>
-    </dl>
-    <details><summary>View project evidence</summary><p>Sample résumé · Project 1: “Built a Python pipeline to flag missing sensor readings and store results in SQL.”</p></details>
-  </article>
-  <div class="actions"><button class="primary" id="allow">Use these facts →</button><a href="#chat" class="button">Continue without facts</a></div>
-</section>
-<section id="chat" hidden>
-  <span class="kicker">02 / Career conversation</span>
-  <h1>What matters more?</h1>
-  <p>Choose an answer to see how this sample shortlist changes.</p>
-  <article>
-    <h2>Karera</h2>
-    <p>Both internships involve Python. Would you rather pair with a mentor in person or work remotely with a weekly team check-in?</p>
-    <div class="actions"><button data-choice="Mentorship">I want a mentor</button><button data-choice="Remote">Remote works better</button><button data-choice="No preference">Skip this question</button></div>
-  </article>
-  <p class="notice" id="reply" role="status"></p>
-  <div class="actions"><a href="#jobs" class="button primary">See my shortlist →</a></div>
-</section>
-<section id="jobs" hidden>
-  <span class="kicker">03 / Job shortlist</span>
-  <h1>Two internships to compare</h1>
-  <p id="ranking"></p>
-  <div id="results"></div>
-  <div class="actions"><a href="#chat">Change preference</a></div>
-</section>
-<section id="sources" hidden>
-  <span class="kicker">04 / Company research</span>
-  <h1 class="company"></h1>
-  <p>Inspect the fictional source before using it. No individual contact has been verified.</p>
-  <article>
-    <h2>Source [1] · Internship brief</h2>
-    <p class="source"></p>
-    <details><summary>Check the contact evidence</summary><p>Source [2] · Sample careers page: “Please use the general internship team inbox.” No name or personal address is inferred.</p></details>
-    <p>Preview recipient: karera-demo@example.com</p>
-  </article>
-  <div class="actions"><a class="button primary" href="#draft">Review the draft →</a><a href="#apply" class="button">Go to application</a></div>
-</section>
-<section id="draft" hidden>
-  <span class="kicker">05 / Outreach review</span>
-  <h1>Review the exact message</h1>
-  <p>To: karera-demo@example.com · Fictional inbox only</p>
-  <article>
-    <details><summary>View source [1] for <span class="company"></span></summary><p class="source"></p></details>
-    <label>Subject<input id="subject" maxlength="120" autocomplete="off"></label>
-    <label>Message<textarea id="body" maxlength="600" autocomplete="off"></textarea></label>
-    <p id="version" role="status"></p>
-    <div class="actions"><button id="approve" class="primary">Approve this version</button><button id="reject">Reject</button></div>
-  </article>
-  <div class="actions"><a class="button" href="#campaign">View campaign →</a></div>
-</section>
-<section id="campaign" hidden>
-  <span class="kicker">06 / Campaign</span>
-  <h1>One message, one receipt</h1>
-  <p class="company"></p>
-  <article>
-    <h2 id="campaignState"></h2>
-    <p id="campaignSubject"></p>
-    <label>Follow-up preview
-      <select id="follow"><option>Off</option><option>After 3 days</option><option>After 7 days</option></select>
-    </label>
-    <p id="schedule"></p>
-    <div class="actions"><button class="primary" id="simulate">Simulate delivery</button><a href="#draft" class="button">Review draft</a></div>
-    <p id="receipt" role="status"></p>
-  </article>
-  <div class="actions"><a class="button primary" href="#apply">Preview application →</a></div>
-</section>
-<section id="apply" hidden>
-  <span class="kicker">07 / Application preview</span>
-  <h1 class="company"></h1>
-  <p>Software intern · Review only. Karera never guesses an answer or submits this form.</p>
-  <article>
-    <h2>Prepared answers</h2>
-    <dl>
-      <div><dt>Name · required</dt><dd id="person"></dd></div>
-      <div><dt>Email · required</dt><dd id="email"></dd></div>
-      <div><dt>Work permit · required</dt><dd>Unknown · left blank</dd></div>
-      <div><dt>Portfolio · optional</dt><dd>Left blank</dd></div>
-    </dl>
-    <a href="#profile">Review profile facts</a>
-    <p id="applicationState" role="status"></p>
-    <div class="actions"><button id="acceptFacts" class="primary">Approve prepared answers</button><button id="abstain">Abstain</button></div>
-  </article>
-  <div class="actions"><a href="#history" class="button">See why the task paused →</a></div>
-</section>
-<section id="history" hidden>
-  <span class="kicker">08 / Workflow history</span>
-  <h1>Paused for your review</h1>
-  <p class="company"></p>
-  <div class="notice warn">
-    <label>Sample interruption
-      <select id="reason"><option>Unknown required answer</option><option>Login required</option><option>CAPTCHA</option></select>
-    </label>
-    <p id="recovery" role="status"></p>
-    <div class="actions"><button class="primary" id="resume">Return to saved preview</button></div>
-  </div>
-  <article><h2>Activity · latest first</h2><ol id="log" tabindex="0" aria-label="Demo activity"></ol></article>
-</section>
+<section class="screen" id="s-home" data-screen="home" data-area="" data-title="Home" hidden><div class="intro"><h1 tabindex="-1">A career agent that asks before it acts</h1><p>Karera finds jobs that suit you, prepares the application and writes to the right person. You approve anything that leaves your account.</p><div class="actions"><a class="button primary" href="#cv">Create an account</a><a class="button secondary" href="#assistant">Sign in</a></div></div>
+<h2>How the work is shared</h2><ol class="share"><li><h3>Find a job</h3><p>Searches employer job boards and explains why each opening fits.</p><p class="you"><strong>You</strong> pick the jobs worth your time.</p></li><li><h3>Prepare the application</h3><p>Reads the employer’s form and fills in what you already approved.</p><p class="you"><strong>You</strong> answer what only you know, then review the whole form.</p></li><li><h3>Research the company</h3><p>Collects public facts and keeps the source next to each one.</p><p class="you"><strong>You</strong> check the evidence and the contact.</p></li><li><h3>Write and follow up</h3><p>Drafts an email and follow-ups for your own Gmail account.</p><p class="you"><strong>You</strong> approve the exact message before it goes out.</p></li></ol></section>
+<section class="screen narrow" id="s-cv" data-screen="cv" data-area="" data-title="Set up: CV" hidden><p class="step">Step 1 of 2</p><header class="head"><div class="row"><div class="grow"><h1 tabindex="-1">Start with your CV</h1><p>Karera reads it to suggest a role and location. You check both on the next page.</p></div></div></header><p class="label">Choose your CV</p><div class="file"><button type="button" class="button primary" data-set="cv=read" data-go="preferences" >Use the sample CV</button><button type="button" class="button secondary" data-set="cv=failed" >Try a scanned PDF</button></div><p class="hint">PDF or DOCX up to 5 MB, or a TXT file up to 64 KB. The file is read in your browser.</p><div class="notice danger" data-if="cv=failed" role="alert"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 6 6m0-6-6 6"/></svg><div><p class="nt">Karera found no text it can read in this file.</p><p>Try a PDF exported from your editor, an unlocked DOCX, or paste the text.</p></div></div><div class="actions gap"><button type="button" class="button secondary" data-set="cv=none" data-go="preferences" >Continue without a CV</button></div></section>
+<section class="screen narrow" id="s-preferences" data-screen="preferences" data-area="" data-title="Set up: preferences" hidden><p class="step">Step 2 of 2</p><header class="head"><div class="row"><div class="grow"><h1 tabindex="-1">What are you looking for?</h1><p>Karera uses this to search. Leave a field blank if you are open to anything.</p></div></div></header><div class="notice success" data-if="cv=read"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.2 8.4 2.5 2.4 5.1-5.6"/></svg><div><p class="nt">Your CV filled in the fields marked below. Change anything that is wrong.</p></div></div><div class="form"><div class="field"><label for="role">Role</label><p class="hint" data-if="cv=read">From your CV, listed as your target role.</p><input id="role" value="Data engineer"></div><div class="field"><label for="place">Location</label><p class="hint" data-if="cv=read">From your CV, listed as your preferred location.</p><input id="place" value="Istanbul"></div><div class="field"><label for="mode">Work arrangement</label><select id="mode"><option>Any arrangement</option><option selected>Hybrid</option><option>Remote</option><option>On-site</option></select></div><div class="actions"><a class="button primary" href="#jobs">Save and see matching jobs</a><a class="button quiet" href="#cv">Back</a></div></div></section>
+<section class="screen" id="s-assistant" data-screen="assistant" data-area="assistant" data-title="Assistant" hidden><header class="head"><div class="row"><div class="grow"><h1 tabindex="-1">Assistant</h1></div></div></header><div class="chat"><p class="me">Find data engineer jobs in Istanbul</p><div class="bot"><p>I found <strong>2 matching jobs</strong>. One employer board did not answer, so there may be more.</p><h2 class="sr">Jobs in this reply</h2><ul class="records" aria-label="Jobs in this reply"><li class="record"><div class="grow"><div class="rt"><h3><a href="#application">Data engineer</a></h3></div><p class="meta">Örnek Yazılım · Istanbul · Hybrid</p></div></li><li class="record"><div class="grow"><div class="rt"><h3><a href="#application-login">Analytics engineer</a></h3></div><p class="meta">Example Robotics · Istanbul</p></div></li></ul></div><p class="me">Prepare the first one</p><div class="bot"><p>The form is ready except for <strong>one question</strong> only you can answer. Nothing has been submitted.</p><div class="actions"><a class="button primary" href="#application">Answer and review</a><a class="button secondary" href="#evidence">Research the company</a></div></div></div><div class="composer"><label for="msg" class="sr">Your message</label><input id="msg" placeholder="Message Karera"><button type="button" aria-label="Send message" data-toast="This prototype does not send chat messages."><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg></button></div></section>
+<section class="screen" id="s-jobs" data-screen="jobs" data-area="jobs" data-title="Jobs" hidden><header class="head"><div class="row"><div class="grow"><h1 tabindex="-1">Jobs</h1><p>Data engineer · Istanbul · Hybrid</p></div><div class="actions"><a class="button secondary" href="#preferences">Change preferences</a></div></div></header><div class="notice warning" data-if="board=down"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.4v4.4M8 11.4v.1"/></svg><div><p class="nt">One job board did not answer</p><p>These results may be incomplete. The other two boards were checked just now.</p><div class="actions"><button type="button" class="button secondary" data-set="board=ok" >Try again</button></div></div></div><div class="notice success" data-if="board=ok" role="status"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.2 8.4 2.5 2.4 5.1-5.6"/></svg><div><p class="nt">All three job boards answered</p></div></div><h2 class="sr">Matching jobs</h2><ul class="records" aria-label="Matching jobs"><li class="record"><div class="grow"><div class="rt"><h3>Data engineer</h3><span class="tag success"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.2 8.4 2.5 2.4 5.1-5.6"/></svg>Fits all preferences</span></div><p class="meta">Örnek Yazılım · Istanbul · Hybrid</p><p>Asks for Python and SQL. Both are in your approved work facts.</p></div><div class="actions"><a class="button primary" href="#application">Prepare application</a><a class="button secondary" href="#evidence">Research company</a></div></li><li class="record"><div class="grow"><div class="rt"><h3>Analytics engineer</h3><span class="tag neutral"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h8"/></svg>Fits role and location</span></div><p class="meta">Example Robotics · Istanbul · Arrangement not stated</p><p>The posting does not say if hybrid work is possible.</p></div><div class="actions"><a class="button secondary" href="#application-login">Prepare application</a></div></li><li class="record" data-if="board=ok"><div class="grow"><div class="rt"><h3>Data platform engineer</h3><span class="tag warning"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.4v4.4M8 11.4v.1"/></svg>Different city</span></div><p class="meta">Example Yazılım · Ankara · On-site</p><p>Found after you retried the third board.</p></div></li></ul></section>
+<section class="screen" id="s-applications" data-screen="applications" data-area="applications" data-title="Applications" hidden><header class="head"><div class="row"><div class="grow"><h1 tabindex="-1">Applications</h1><p>Forms Karera has prepared for you.</p></div><div class="actions"><a class="button primary" href="#jobs">Find a job</a></div></div></header><h2 class="sr">Applications</h2><ul class="records" aria-label="Applications"><li class="record"><div class="grow"><div class="rt"><h3><a href="#application">Data engineer</a></h3><span class="tag warning" data-if="form=review"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.4v4.4M8 11.4v.1"/></svg>Needs your answer</span><span class="tag warning" data-if="form=paused"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.4v4.4M8 11.4v.1"/></svg>CAPTCHA: needs you</span><span class="tag success" data-if="form=submitted"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.2 8.4 2.5 2.4 5.1-5.6"/></svg>Submitted</span></div><p class="meta">Örnek Yazılım · Istanbul</p></div></li><li class="record"><div class="grow"><div class="rt"><h3><a href="#application-login">Analytics engineer</a></h3><span class="tag warning"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.4v4.4M8 11.4v.1"/></svg>Sign-in: needs you</span></div><p class="meta">Example Robotics · Istanbul</p></div></li><li class="record"><div class="grow"><div class="rt"><h3>Junior data engineer</h3><span class="tag danger"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 6 6m0-6-6 6"/></svg>Closed by employer</span></div><p class="meta">Example Lojistik · Istanbul</p><p>The posting closed before you approved the form. Nothing was submitted.</p></div></li></ul></section>
+<section class="screen" id="s-application" data-screen="application" data-area="applications" data-title="Application review" hidden><header class="head"><a class="back" href="#applications">← Applications</a><div class="row"><div class="grow"><h1 tabindex="-1">Data engineer</h1><div class="tags"><span class="tag warning" data-if="form=review|paused"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.4v4.4M8 11.4v.1"/></svg>Not submitted</span><span class="tag success" data-if="form=submitted"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.2 8.4 2.5 2.4 5.1-5.6"/></svg>Submitted</span></div><p>Örnek Yazılım · Istanbul</p></div></div></header><div data-if="form=review"><h2>One question needs you</h2><div class="form narrowform"><div class="field"><label for="visa">Will you need a work permit for this job?</label><p class="hint">Karera has no approved answer for this and does not guess.</p><select id="visa"><option value="">Choose an answer</option><option>No</option><option>Yes</option></select><p class="ferr" id="visa-error" hidden>Choose an answer before you submit.</p></div></div></div><h2>Everything the employer will receive</h2><dl><div><dt>Name</dt><dd>Deniz Example <span class="src">From your details</span></dd></div><div><dt>Email</dt><dd>deniz@example.com <span class="src">From your details</span></dd></div><div><dt>CV</dt><dd>deniz-cv.pdf <span class="src">Saved in your account</span></dd></div><div><dt>Tell us about a data project</dt><dd>“I built a nightly pipeline that loads sales data with Python and SQL.” <span class="src">Written from your approved project fact. <a href="#settings">See the fact</a></span></dd></div><div><dt>Work permit</dt><dd><span id="visa-shown">Not answered</span></dd></div></dl><div class="actions gap" data-if="form=review"><button type="button" class="button primary" id="submit-form" >Approve and submit</button><a class="button secondary" href="#applications">Save for later</a></div><div class="notice warning" data-if="form=paused"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.4v4.4M8 11.4v.1"/></svg><div><p class="nt">The employer’s site is waiting for you</p><p>Your approval is saved. Nothing has been submitted yet.</p><div class="actions"><a class="button primary" href="#captcha">Continue</a></div></div></div><div class="notice success" data-if="form=submitted" role="status"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.2 8.4 2.5 2.4 5.1-5.6"/></svg><div><p class="nt">Submitted to Örnek Yazılım today at 14:32</p><p>The employer’s page confirmed it. A copy of what was sent is above.</p><div class="actions"><a class="button secondary" href="#evidence">Research the company</a></div></div></div></section>
+<section class="screen narrow" id="s-captcha" data-screen="captcha" data-area="applications" data-title="CAPTCHA handoff" hidden><header class="head"><a class="back" href="#application">← Application</a><div class="row"><div class="grow"><h1 tabindex="-1">Prove you are a person</h1><div class="tags"><span class="tag warning"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.4v4.4M8 11.4v.1"/></svg>Not submitted</span></div><p>Data engineer · Örnek Yazılım</p></div></div></header><div class="notice warning"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.4v4.4M8 11.4v.1"/></svg><div><p class="nt">The site shows a CAPTCHA, so Karera stopped</p><p>Karera never solves these. The form is filled in and waiting on the employer’s page.</p></div></div><ol class="todo"><li>Open the page and complete the CAPTCHA.</li><li>Do not change the answers. If you do, Karera asks for your approval again.</li><li>Come back here so Karera can finish.</li></ol><div class="actions gap"><button type="button" class="button primary" data-set="handoff=open" data-toast="In the product this opens the paused page." data-if="handoff=closed">Open the employer’s page</button><button type="button" class="button primary" data-set="form=submitted;handoff=closed" data-go="application" data-if="handoff=open">I finished the CAPTCHA</button><button type="button" class="button secondary" data-set="form=review;handoff=closed" data-go="application" data-toast="Stopped. Nothing was submitted." >Stop this application</button></div></section>
+<section class="screen narrow" id="s-application-login" data-screen="application-login" data-area="applications" data-title="Sign-in handoff" hidden><header class="head"><a class="back" href="#applications">← Applications</a><div class="row"><div class="grow"><h1 tabindex="-1">Example Robotics asks you to sign in</h1><div class="tags"><span class="tag warning"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.4v4.4M8 11.4v.1"/></svg>Not submitted</span></div><p>Analytics engineer · Istanbul</p></div></div></header><div class="notice warning"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.4v4.4M8 11.4v.1"/></svg><div><p class="nt">Karera stopped at the sign-in page</p><p>Karera never asks for or stores passwords for other sites. No answers have been entered yet.</p></div></div><ol class="todo"><li>Sign in or create an account on the employer’s page yourself.</li><li>Karera then reads the form and prepares the answers.</li><li>You review the whole form before it is submitted.</li></ol><div class="actions gap"><button type="button" class="button primary" data-toast="In the product this opens the employer’s sign-in page." >Open the sign-in page</button><a class="button secondary" href="#applications">Do this later</a></div></section>
+<section class="screen" id="s-evidence" data-screen="evidence" data-area="outreach" data-title="Company research" hidden><header class="head"><a class="back" href="#outreach">← Outreach</a><div class="row"><div class="grow"><h1 tabindex="-1">Örnek Yazılım</h1><p>Facts from public pages, checked today.</p></div><div class="actions"><a class="button primary" href="#draft">Write a message</a></div></div></header><h2>What Karera found</h2><ul class="records" aria-label="Facts"><li class="record"><div class="grow"><div class="rt"><h3>Builds logistics software</h3><span class="tag success"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.2 8.4 2.5 2.4 5.1-5.6"/></svg>Source checked</span></div><p class="meta">Company site · example.com/about</p><blockquote>“We plan delivery routes for regional carriers.”</blockquote></div></li><li class="record"><div class="grow"><div class="rt"><h3>Uses Python for data pipelines</h3><span class="tag success"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.2 8.4 2.5 2.4 5.1-5.6"/></svg>Source checked</span></div><p class="meta">Engineering blog · example.com/blog/pipelines · 12 March</p><blockquote>“Our nightly jobs moved to Python this spring.”</blockquote></div></li><li class="record"><div class="grow"><div class="rt"><h3>Team size</h3><span class="tag warning"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.4v4.4M8 11.4v.1"/></svg>Not used</span></div><p class="meta">Two pages disagree: 40 people and 120 people</p><p>Karera leaves this out of the message.</p></div></li></ul><h2>Who to write to</h2><ul class="records" aria-label="Contacts"><li class="record"><div class="grow"><div class="rt"><h3>Ayşe Demir</h3><span class="tag success"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.2 8.4 2.5 2.4 5.1-5.6"/></svg>Address verified</span></div><p class="meta">Head of data · ayse.demir@example.com</p><p>Named on the company’s team page.</p></div></li><li class="record"><div class="grow"><div class="rt"><h3>Careers inbox</h3><span class="tag neutral"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h8"/></svg>Address not verified</span></div><p class="meta">jobs@example.com</p><p>Karera cannot send here until the address is verified.</p></div></li></ul></section>
+<section class="screen" id="s-outreach" data-screen="outreach" data-area="outreach" data-title="Outreach" hidden><header class="head"><div class="row"><div class="grow"><h1 tabindex="-1">Outreach</h1><p>Research and messages for each company.</p></div><div class="actions"><a class="button secondary" href="#jobs">Start from a job</a></div></div></header><h2 class="sr">Companies</h2><ul class="records" aria-label="Companies"><li class="record"><div class="grow"><div class="rt"><h3><a href="#draft">Örnek Yazılım</a></h3><span class="tag warning" data-if="mail=draft"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.4v4.4M8 11.4v.1"/></svg>Ready for your approval</span><span class="tag success" data-if="mail=sent"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.2 8.4 2.5 2.4 5.1-5.6"/></svg>Sent</span></div><p class="meta">To Ayşe Demir</p></div><div class="actions"><a class="button secondary" href="#evidence">See evidence</a></div></li><li class="record"><div class="grow"><div class="rt"><h3>Example Robotics</h3><span class="tag neutral"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h8"/></svg>Research only</span></div><p class="meta">No contact found yet</p><p>Karera found no named person with a verified address.</p></div></li></ul></section>
+<section class="screen" id="s-draft" data-screen="draft" data-area="outreach" data-title="Message approval" hidden><header class="head"><a class="back" href="#evidence">← Research</a><div class="row"><div class="grow"><h1 tabindex="-1">Message to Ayşe Demir</h1><div class="tags"><span class="tag neutral" data-if="mail=draft"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h8"/></svg>Draft, not sent</span><span class="tag success" data-if="mail=sent"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.2 8.4 2.5 2.4 5.1-5.6"/></svg>Sent</span></div><p>ayse.demir@example.com · from deniz@example.com</p></div></div></header><div class="form"><div class="field"><label for="subject">Subject</label><input id="subject" value="Python data pipelines at Örnek Yazılım"></div><div class="field"><label for="body">Message</label><textarea id="body" rows="10">Hello Ayşe,
+
+I read on your engineering blog that your nightly jobs moved to Python this spring. I built a similar pipeline for sales data and have applied for your data engineer opening.
+
+Could I ask two questions about how the team works?
+
+Deniz Example</textarea></div></div><details open><summary>Evidence behind this message</summary><ul class="plain"><li>“nightly jobs moved to Python” comes from <a href="#evidence">example.com/blog/pipelines</a></li><li>“a similar pipeline for sales data” comes from <a href="#settings">your approved project</a></li></ul></details><div class="actions gap" data-if="mail=draft"><button type="button" class="button primary" data-dialog="send-dialog" >Approve and send</button><button type="button" class="button quiet" data-toast="In the product Karera asks before discarding." >Discard</button></div><div class="notice success" data-if="mail=sent" role="status"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.2 8.4 2.5 2.4 5.1-5.6"/></svg><div><p class="nt">Sent from your Gmail today at 14:40</p><p>Two follow-ups are planned. Each one waits for your approval, and a reply stops them.</p><div class="actions"><a class="button secondary" href="#campaigns">See the campaign</a></div></div></div></section>
+<section class="screen" id="s-campaigns" data-screen="campaigns" data-area="campaigns" data-title="Campaign" hidden><header class="head"><div class="row"><div class="grow"><h1 tabindex="-1">Data teams in Istanbul</h1><div class="tags"><span class="tag success" data-if="campaign=running"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.2 8.4 2.5 2.4 5.1-5.6"/></svg>Running</span><span class="tag neutral" data-if="campaign=paused"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h8"/></svg>Paused</span></div><p>3 people · at most 5 messages a day</p></div><div class="actions"><button type="button" class="button secondary" data-set="campaign=paused" data-if="campaign=running">Pause campaign</button><button type="button" class="button primary" data-set="campaign=running" data-if="campaign=paused">Resume campaign</button></div></div></header><div class="notice neutral" data-if="campaign=paused" role="status"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h8"/></svg><div><p class="nt">Paused. Nothing goes out until you resume.</p></div></div><h2 class="sr">People in this campaign</h2><ul class="records" aria-label="People in this campaign"><li class="record"><div class="grow"><div class="rt"><h3>Ayşe Demir</h3><span class="tag neutral" data-if="mail=draft"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h8"/></svg>First message not approved</span><span class="tag success" data-if="mail=sent"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.2 8.4 2.5 2.4 5.1-5.6"/></svg>First message sent</span></div><p class="meta">Örnek Yazılım</p><p>Follow-up 1 is planned 4 days after the first message.</p></div><div class="actions"><a class="button secondary" href="#draft">Open message</a></div></li><li class="record"><div class="grow"><div class="rt"><h3>Mert Example</h3><span class="tag warning"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.4v4.4M8 11.4v.1"/></svg>Follow-up needs approval</span></div><p class="meta">Example Lojistik</p><p>No reply for 4 days. The follow-up is written and waiting.</p></div><div class="actions"><button type="button" class="button primary" data-dialog="follow-dialog" data-if="follow=waiting">Review follow-up</button><span class="tag success" data-if="follow=approved"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.2 8.4 2.5 2.4 5.1-5.6"/></svg>Approved for tomorrow 10:00</span></div></li><li class="record"><div class="grow"><div class="rt"><h3>Elif Example</h3><span class="tag info"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7.2v4M8 4.6v.1"/></svg>Replied</span></div><p class="meta">Example Bulut</p><p>Follow-ups stopped when the reply arrived yesterday.</p></div></li></ul></section>
+<section class="screen" id="s-activity" data-screen="activity" data-area="activity" data-title="Activity and errors" hidden><header class="head"><div class="row"><div class="grow"><h1 tabindex="-1">Activity</h1><p>What Karera did, what left your account and what went wrong.</p></div></div></header><h2 class="sr">Activity</h2><ul class="records" aria-label="Activity"><li class="record"><div class="grow"><div class="rt"><h3>Message to Example Kargo</h3><span class="tag danger"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 5 6 6m0-6-6 6"/></svg>Not confirmed</span></div><p class="meta">Today at 13:05</p><p>Gmail did not answer after Karera sent the message, so it may or may not have gone out. Karera will not try again by itself.</p></div><div class="actions"><button type="button" class="button secondary" data-toast="In the product this looks for the message in your Sent folder." >Check Gmail</button></div></li><li class="record"><div class="grow"><div class="rt"><h3>Application to Örnek Yazılım</h3><span class="tag warning" data-if="form=review|paused"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.4v4.4M8 11.4v.1"/></svg>Waiting for you</span><span class="tag success" data-if="form=submitted"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.2 8.4 2.5 2.4 5.1-5.6"/></svg>Submitted</span></div><p class="meta">Today</p></div><div class="actions"><a class="button secondary" href="#application">Open</a></div></li><li class="record"><div class="grow"><div class="rt"><h3>Message to Ayşe Demir</h3><span class="tag neutral" data-if="mail=draft"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h8"/></svg>Draft</span><span class="tag success" data-if="mail=sent"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.2 8.4 2.5 2.4 5.1-5.6"/></svg>Sent</span></div><p class="meta">Today</p></div><div class="actions"><a class="button secondary" href="#draft">Open</a></div></li><li class="record"><div class="grow"><div class="rt"><h3>Job search</h3><span class="tag warning"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.4v4.4M8 11.4v.1"/></svg>Partly finished</span></div><p class="meta">Today at 12:50</p><p>One of three job boards did not answer.</p></div><div class="actions"><a class="button secondary" href="#jobs">See results</a></div></li><li class="record"><div class="grow"><div class="rt"><h3>CV read</h3><span class="tag success"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.2 8.4 2.5 2.4 5.1-5.6"/></svg>Done</span></div><p class="meta">Today at 12:41</p><p>Read in your browser. A copy is in your account because you chose to keep it.</p></div></li></ul></section>
+<section class="screen" id="s-settings" data-screen="settings" data-area="settings" data-title="Settings" hidden><header class="head"><div class="row"><div class="grow"><h1 tabindex="-1">Settings</h1></div></div></header><h2>Gmail</h2><div class="notice warning" data-if="gmail=off"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4.4v4.4M8 11.4v.1"/></svg><div><p class="nt">Gmail is not connected</p><p>You can write and approve messages. Sending needs your Gmail account.</p><div class="actions"><button type="button" class="button primary" data-set="gmail=on" >Connect Gmail</button></div></div></div><div class="notice success" data-if="gmail=on"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.2 8.4 2.5 2.4 5.1-5.6"/></svg><div><p class="nt">Connected as deniz@example.com</p><p>Karera sends only messages you approved.</p><div class="actions"><button type="button" class="button secondary" data-set="gmail=off" >Disconnect</button></div></div></div><h2>Work facts from your CV</h2><ul class="records" aria-label="Work facts"><li class="record"><div class="grow"><div class="rt"><h3>Data pipeline project</h3><span class="tag success"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.2 8.4 2.5 2.4 5.1-5.6"/></svg>Approved</span></div><p class="meta">Quoted from your CV</p><blockquote>“Built a nightly pipeline in Python and SQL that loads sales data.”</blockquote></div></li><li class="record"><div class="grow"><div class="rt"><h3>Python, SQL</h3><span class="tag success"><svg class="mark" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4.2 8.4 2.5 2.4 5.1-5.6"/></svg>Approved</span></div><p class="meta">Quoted from your CV</p></div></li></ul><h2>Your data</h2><div class="actions"><button type="button" class="button secondary" data-toast="In the product Karera asks you to confirm first." >Delete my account</button></div></section>
+<section class="screen" id="s-more" data-screen="more" data-area="more" data-title="More (phone menu)" hidden><header class="head"><div class="row"><div class="grow"><h1 tabindex="-1">More</h1></div></div></header><h2 class="sr">Other pages</h2><ul class="records"><li class="record"><div class="grow"><h3><a href="#campaigns">Campaigns</a></h3><p class="meta">Who you are writing to and what happens next</p></div></li><li class="record"><div class="grow"><h3><a href="#activity">Activity</a></h3><p class="meta">What Karera did and what went wrong</p></div></li><li class="record"><div class="grow"><h3><a href="#settings">Settings</a></h3><p class="meta">Gmail, work facts and your data</p></div></li></ul></section>
 </main>
+<nav class="bottom" aria-label="Main"><ul><li><a href="#assistant" data-area="assistant"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-6 3V6a2 2 0 0 1 2-2Z"/></svg>Assistant</a></li><li><a href="#jobs" data-area="jobs"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16v11H4zM9 8V5h6v3M4 13h16"/></svg>Jobs</a></li><li><a href="#applications" data-area="applications"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6zM9.5 11h6m-6 4h6"/></svg>Applications</a></li><li><a href="#outreach" data-area="outreach"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h18v14H3zM3 6l9 7 9-7"/></svg>Outreach</a></li><li><a href="#more" data-area="more"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h.01M12 12h.01M19 12h.01"/></svg>More</a></li></ul></nav>
+</div>
+<dialog id="submit-dialog" aria-labelledby="submit-dialog-t"><h2 id="submit-dialog-t">Submit this application?</h2><p>Örnek Yazılım receives your name, email, CV and the answers shown on the page. You cannot take it back.</p><div class="actions"><button type="button" class="button primary" data-set="form=paused" data-go="captcha" >Submit to Örnek Yazılım</button><button type="button" class="button secondary" data-close >Cancel</button></div></dialog><dialog id="send-dialog" aria-labelledby="send-dialog-t"><h2 id="send-dialog-t">Send this message?</h2><p>It goes from your Gmail to <strong>ayse.demir@example.com</strong>. You cannot take it back.</p><div class="actions"><button type="button" class="button primary" data-set="mail=sent" >Send to Ayşe Demir</button><button type="button" class="button secondary" data-close >Cancel</button></div></dialog><dialog id="follow-dialog" aria-labelledby="follow-dialog-t"><h2 id="follow-dialog-t">Approve this follow-up?</h2><p>To <strong>mert@example.com</strong>, tomorrow at 10:00.</p><blockquote>Hello Mert, I wanted to ask once more about the data role. If the timing is wrong, I understand.</blockquote><div class="actions"><button type="button" class="button primary" data-set="follow=approved" >Approve follow-up</button><button type="button" class="button secondary" data-close >Cancel</button></div></dialog>
+<div id="toast" role="status"></div>
 <script>
-const $ = id => document.getElementById(id);
-const jobs = [
-  {name:'Orchid Systems', mode:'Hybrid · Mentorship', source:'Our interns work with a mentor twice a week on Python tools for sensor data.'},
-  {name:'Cedar Signal', mode:'Remote · Weekly check-in', source:'Our remote interns build Python dashboards and join a weekly team check-in.'}
-];
-const drafts = jobs.map(job => ({
-  subject:'Software internship at ' + job.name,
-  body:'Hello ' + job.name + ' team,\n\nI read your internship brief: “' + job.source + '” Could you share how interns choose their first project?\n\nThank you!',
-  state:'Needs review', version:1, follow:'Off', answers:'Not reviewed'
-}));
-let index = 0, allowed = false, preference = 'No preference';
-const draft = () => drafts[index];
-const log = note => {
-  const item = document.createElement('li');
-  item.textContent = note;
-  $('log').prepend(item);
-};
-function shortlist() {
-  $('ranking').textContent = preference === 'No preference' ? 'No preference yet. Showing sample order.' : 'Priority: ' + preference + '. Open each explanation to compare.';
-  $('results').replaceChildren();
-  for (const i of preference === 'Remote' ? [1,0] : [0,1]) {
-    const card = document.createElement('article');
-    card.innerHTML = '<h2></h2><p></p><details><summary>Why this match?</summary><p></p></details><div class="actions"><button class="primary">Research this company →</button></div>';
-    card.querySelector('h2').textContent = jobs[i].name;
-    card.querySelector('p').textContent = 'Software intern · ' + jobs[i].mode;
-    card.querySelector('details p').textContent = jobs[i].source + (preference === 'No preference' ? ' No ranking preference was used.' : jobs[i].mode.includes(preference) ? ' This matches your priority.' : ' This is the alternative to your first choice.');
-    card.querySelector('button').onclick = () => {
-      index = i;
-      log('Selected ' + jobs[i].name + '.');
-      location.hash = 'sources';
-    };
-    $('results').append(card);
+const $ = (id) => document.getElementById(id);
+const state = { cv: "none", board: "down", form: "review", handoff: "closed", mail: "draft", campaign: "running", follow: "waiting", gmail: "off" };
+const screens = [...document.querySelectorAll("[data-screen]")];
+const picker = $("picker");
+for (const screen of screens) picker.add(new Option(screen.dataset.title, screen.dataset.screen));
+
+function show() {
+  for (const element of document.querySelectorAll("[data-if]")) {
+    const [key, values] = element.dataset.if.split("=");
+    element.hidden = !values.split("|").includes(state[key]);
   }
 }
-function review() {
-  const d = draft(), locked = d.state === 'Simulated';
-  const empty = !d.subject.trim() || !d.body.trim();
-  $('version').textContent = 'Version ' + d.version + ' · ' + d.state + (empty ? '. Complete both fields.' : locked ? '. Receipt recorded.' : '. Any edit requires fresh approval.');
-  $('approve').disabled = empty || d.state !== 'Needs review';
-  $('reject').disabled = locked || d.state === 'Rejected';
-  $('subject').readOnly = $('body').readOnly = locked;
-  $('campaignState').textContent = 'Version ' + d.version + ' · ' + d.state;
-  $('campaignSubject').textContent = d.subject || 'No subject';
-  $('follow').value = d.follow;
-  $('follow').disabled = locked;
-  $('schedule').textContent = d.follow === 'Off' ? 'No follow-up.' : 'Illustration only. No reminder or email is scheduled.';
-  $('simulate').disabled = d.state !== 'Approved';
-  $('receipt').textContent = locked ? '1 simulated receipt · 0 emails sent.' : d.state === 'Approved' ? 'Ready for a dry run. No email will be sent.' : 'Locked until you approve the current version.';
-}
-function application() {
-  $('person').textContent = allowed ? 'Deniz Kaya' : 'Not authorized';
-  $('email').textContent = allowed ? 'deniz@example.com' : 'Not authorized';
-  $('applicationState').textContent = (allowed ? draft().answers : 'Allow sample profile facts to prepare answers') + '. Submission blocked: work permit unknown.';
-  $('acceptFacts').disabled = !allowed || draft().answers === 'Prepared answers approved';
-  $('abstain').disabled = draft().answers === 'Abstained';
-}
-function recovery() {
-  $('recovery').textContent = [
-    'Work authorization is missing. Confirm it yourself on the employer form. The saved preview stays incomplete.',
-    'Sign in yourself on the employer site. Karera never asks for your password. Returning here does not authenticate you.',
-    'Only you can complete this check on the employer site. Karera stops here and does not attempt to solve it.'
-  ][$('reason').selectedIndex];
-}
-function render() {
-  const links = Array.from(document.querySelectorAll('nav a'));
-  const current = links.find(a => a.hash === location.hash) || links[0];
-  const screen = $(current.hash.slice(1));
-  for (const a of links) {
-    $(a.hash.slice(1)).hidden = a !== current;
-    if (a === current) a.setAttribute('aria-current','page');
-    else a.removeAttribute('aria-current');
+function open(focus) {
+  const current = screens.find((screen) => "#" + screen.dataset.screen === location.hash) ?? screens[0];
+  for (const screen of screens) screen.hidden = screen !== current;
+  picker.value = current.dataset.screen;
+  document.title = current.dataset.title + " | Karera prototype";
+  $("shell").classList.toggle("public", !current.dataset.area);
+  for (const link of document.querySelectorAll("nav [data-area]")) {
+    const inMore = link.dataset.area === "more" && ["campaigns", "activity", "settings"].includes(current.dataset.area);
+    if (link.dataset.area === current.dataset.area || inMore) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
   }
-  document.querySelectorAll('.company').forEach(el => el.textContent = jobs[index].name);
-  document.querySelectorAll('.source').forEach(el => el.textContent = jobs[index].source);
-  updateReply();
-  $('subject').value = draft().subject;
-  $('body').value = draft().body;
-  refreshView(screen, current);
+  if (focus) { current.querySelector("h1").focus({ preventScroll: true }); scrollTo(0, 0); }
 }
-function updateReply() {
-  $('reply').textContent = preference === 'No preference' ? 'No preference saved. Both options stay on the list.' : 'Got it. I’ll put ' + (preference === 'Remote' ? 'remote work' : 'mentorship') + ' first and keep the alternative visible.';
-}
-function refreshView(screen, current) {
-  if (screen.id === 'draft') {
-    $('body').style.height = 'auto';
-    $('body').style.height = ($('body').scrollHeight + 4) + 'px';
-  }
-  shortlist(); review(); application(); recovery();
-  const heading = screen.querySelector('h1');
-  document.title = current.textContent.slice(2) + ' · Karera prototype';
-  heading.tabIndex = -1;
-  heading.focus({preventScroll:true});
-  window.scrollTo(0,0);
-}
-$('allow').onclick = () => {
-  allowed = true;
-  log('Allowed sample profile facts.');
-  location.hash = 'chat';
-};
-document.querySelector('#profile a').onclick = () => {
-  allowed = false;
-  drafts.forEach(d => d.answers = 'Not reviewed');
-  log('Profile facts withheld. Answer approvals cleared.');
-};
-document.querySelectorAll('[data-choice]').forEach(button => button.onclick = () => {
-  preference = button.dataset.choice;
-  log('Priority: ' + preference + '.');
-  updateReply();
+function toast(text) { $("toast").textContent = text; clearTimeout(toast.timer); toast.timer = setTimeout(() => { $("toast").textContent = ""; }, 5000); }
+
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  const { set, go, dialog } = button.dataset;
+  if (dialog === "send-dialog" && state.gmail === "off") { toast("Connect Gmail in Settings before you send."); location.hash = "settings"; return; }
+  for (const pair of set?.split(";") ?? []) { const [key, value] = pair.split("="); state[key] = value; }
+  if (set) show();
+  button.closest("dialog")?.close();
+  if (dialog) $(dialog).showModal();
+  if (go) location.hash = go;
+  if (button.dataset.toast) toast(button.dataset.toast);
 });
-function decision(state) {
-  draft().state = state;
-  log(jobs[index].name + ' · Message v' + draft().version + ': ' + state + '.');
-  review();
-}
-for (const field of ['subject','body']) {
-  $(field).oninput = () => {
-    const d = draft();
-    if (d.state === 'Simulated') return;
-    if (d.state !== 'Needs review') {
-      d.version++;
-      log(jobs[index].name + ' · Draft edited. New review required.');
-    }
-    d[field] = $(field).value;
-    d.state = 'Needs review';
-    review();
-  };
-}
-$('approve').onclick = () => decision('Approved');
-$('reject').onclick = () => decision('Rejected');
-$('follow').onchange = () => { draft().follow = $('follow').value; review(); };
-$('simulate').onclick = () => { if (draft().state === 'Approved') decision('Simulated'); };
-function answers(state) {
-  draft().answers = state;
-  log(jobs[index].name + ' · ' + state + '. No submission.');
-  application();
-}
-$('acceptFacts').onclick = () => answers('Prepared answers approved');
-$('abstain').onclick = () => answers('Abstained');
-$('reason').onchange = recovery;
-$('resume').onclick = () => {
-  log(jobs[index].name + ' · ' + $('reason').value + ': returned to preview only.');
-  location.hash = 'apply';
-};
-$('restart').onclick = () => {
-  history.replaceState(null,'',location.pathname);
-  location.reload();
-};
-window.addEventListener('hashchange', render);
-log('Started a fictional walkthrough.');
-render();
+$("submit-form").addEventListener("click", () => {
+  const missing = !$("visa").value;
+  $("visa-error").hidden = !missing;
+  $("visa").setAttribute("aria-invalid", String(missing));
+  if (missing) $("visa").focus(); else $("submit-dialog").showModal();
+});
+$("visa").addEventListener("change", () => { $("visa-shown").textContent = $("visa").value || "Not answered"; });
+$("theme").addEventListener("click", () => {
+  const root = document.documentElement;
+  const dark = root.dataset.kareraTheme ? root.dataset.kareraTheme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  root.dataset.kareraTheme = dark ? "light" : "dark";
+});
+picker.addEventListener("change", () => { location.hash = picker.value; });
+addEventListener("hashchange", () => open(true));
+show(); open(false);
 </script>
 </body>
 </html>

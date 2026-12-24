@@ -1,6 +1,7 @@
 """Gold checks only; concrete policy outcomes or provider calls are not built here."""
 from copy import deepcopy
 import json
+import os
 from pathlib import Path
 import stat
 import subprocess
@@ -66,12 +67,13 @@ class FreezeOracle(unittest.TestCase):
             self.assertEqual((count["profile_seed"], count["profiles"], count["ties"]),
                              (run["profile_seed"], run["profiles"], run["oracle_ties"]))
             self.assertEqual(count["decisive_comparisons"] + count["ties"], 50 * 60)
-        for path in (self.bundle, self.bundle / "gold.json", self.bundle / "record.json"):
+        # Windows has no owner, group and other bits. There the folder's own access list applies.
+        for path in (self.bundle, self.bundle / "gold.json", self.bundle / "record.json") if os.name == "posix" else ():
             self.assertEqual(path.stat().st_mode & (stat.S_IRWXG | stat.S_IRWXO), 0)
         gold = (self.bundle / "gold.json").read_bytes()
         self.assertEqual(json.loads(gold)["schema"], PRIVATE_SCHEMA)
         self.assertEqual(summary["evaluator_gold_sha256"], digest(gold))
-        self.assertRejected(self.freeze(), b"File exists")
+        self.assertRejected(self.freeze(), b"File exists" if os.name == "posix" else b"file already exists")
         self.assertEqual((self.bundle / "record.json").read_bytes(), record_bytes)
         self.assertEqual((self.bundle / "gold.json").read_bytes(), gold)
         second = self.root / "another-freeze"

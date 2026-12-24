@@ -1,32 +1,42 @@
+/* The one palette. Tailwind and shadcn/ui names in base.css point at these tokens.
+   Without data-karera-theme the page follows the system setting, so the dark
+   values are written twice. chat-theme.test.ts keeps both copies equal. */
 :root {
-  --kc-paper: #fefdfa; --kc-rail: #f6f5f0; --kc-text: #242923; --kc-sub: #505951;
-  --kc-edge: #e4e6dd; --kc-tint: #edf0e8; --kc-accent: #315443; --kc-focus: #315443;
-  --kc-field: #f6f7f2; --kc-hover: #e9ece4; --kc-active: #e4eae0; --kc-rule: #6a8c76;
-  --kc-draft: #f2f5ef; --kc-primary-ink: #fff; --kc-primary-hover: #244033;
-  --kc-disabled: #dce5dc; --kc-disabled-ink: #4a584c; --kc-control: #858f80;
-  --kc-compose-edge: #d6dccf; --kc-scrim: #18201a40;
-  --kc-error-bg: #fbe8ea; --kc-error: #861d38; --kc-warn-bg: #fff1d5; --kc-warn: #6c3b00;
+  --kc-paper: #ffffff; --kc-rail: #f8f8f6; --kc-text: #1c1f1d; --kc-sub: #5f6662;
+  --kc-edge: #e6e7e3; --kc-tint: #f2f3ef; --kc-hover: #ecece8; --kc-active: #e4e5e0;
+  --kc-accent: #1d5a43; --kc-primary-ink: #ffffff; --kc-primary-hover: #154633; --kc-focus: #1d5a43;
+  --kc-soft: #e8f2ec; --kc-draft: #e8f2ec; --kc-rule: #6f9583;
+  --kc-field: #ffffff; --kc-control: #858b87; --kc-compose-edge: #dcdeda;
+  --kc-disabled: #ecece8; --kc-disabled-ink: #636965;
+  --kc-signal: #a8420f; --kc-dot: #e2622a; --kc-warn-bg: #fdf1e9; --kc-warn: #a8420f;
+  --kc-error-bg: #fdeeee; --kc-error: #a3262f;
+  --kc-scrim: #1c1f1d59; --kc-shadow: 0 1px 2px #1c1f1d0a, 0 8px 28px #1c1f1d12;
   --kc-scheme: light;
+  --kc-font: var(--font-geist), system-ui, sans-serif;
 }
 :root[data-karera-theme="dark"] {
-  --kc-paper: #171e25; --kc-rail: #13191f; --kc-text: #ecf0ec; --kc-sub: #b9c3bd;
-  --kc-edge: #344148; --kc-tint: #27343b; --kc-accent: #a9d6bd; --kc-focus: #c6ebd4;
-  --kc-field: #202b31; --kc-hover: #222e34; --kc-active: #2a3b37; --kc-rule: #8dbba0;
-  --kc-draft: #202e33; --kc-primary-ink: #14261c; --kc-primary-hover: #c5e9d3;
-  --kc-disabled: #35453f; --kc-disabled-ink: #c2d0c7; --kc-control: #758d81;
-  --kc-compose-edge: #4e605b; --kc-scrim: #060a0f78;
-  --kc-error-bg: #4d2833; --kc-error: #ffd5df; --kc-warn-bg: #453722; --kc-warn: #ffdb9e;
+  --kc-paper: #1b1d1c; --kc-rail: #141615; --kc-text: #edefed; --kc-sub: #a9b0ac;
+  --kc-edge: #333735; --kc-tint: #282b2a; --kc-hover: #2e3230; --kc-active: #383d3a;
+  --kc-accent: #9ad9b9; --kc-primary-ink: #0e2a1d; --kc-primary-hover: #b5e6cd; --kc-focus: #9ad9b9;
+  --kc-soft: #21342b; --kc-draft: #21342b; --kc-rule: #6a9c84;
+  --kc-field: #1b1d1c; --kc-control: #7d8480; --kc-compose-edge: #3d4240;
+  --kc-disabled: #333735; --kc-disabled-ink: #a9b0ac;
+  --kc-signal: #ffb591; --kc-dot: #f0834f; --kc-warn-bg: #3c291f; --kc-warn: #ffb591;
+  --kc-error-bg: #432629; --kc-error: #ffb4b8;
+  --kc-scrim: #000000a6; --kc-shadow: 0 1px 2px #0004, 0 8px 28px #0005;
   --kc-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-karera-theme]) {
-    --kc-paper: #171e25; --kc-rail: #13191f; --kc-text: #ecf0ec; --kc-sub: #b9c3bd;
-    --kc-edge: #344148; --kc-tint: #27343b; --kc-accent: #a9d6bd; --kc-focus: #c6ebd4;
-    --kc-field: #202b31; --kc-hover: #222e34; --kc-active: #2a3b37; --kc-rule: #8dbba0;
-    --kc-draft: #202e33; --kc-primary-ink: #14261c; --kc-primary-hover: #c5e9d3;
-    --kc-disabled: #35453f; --kc-disabled-ink: #c2d0c7; --kc-control: #758d81;
-    --kc-compose-edge: #4e605b; --kc-scrim: #060a0f78;
-    --kc-error-bg: #4d2833; --kc-error: #ffd5df; --kc-warn-bg: #453722; --kc-warn: #ffdb9e;
+    --kc-paper: #1b1d1c; --kc-rail: #141615; --kc-text: #edefed; --kc-sub: #a9b0ac;
+    --kc-edge: #333735; --kc-tint: #282b2a; --kc-hover: #2e3230; --kc-active: #383d3a;
+    --kc-accent: #9ad9b9; --kc-primary-ink: #0e2a1d; --kc-primary-hover: #b5e6cd; --kc-focus: #9ad9b9;
+    --kc-soft: #21342b; --kc-draft: #21342b; --kc-rule: #6a9c84;
+    --kc-field: #1b1d1c; --kc-control: #7d8480; --kc-compose-edge: #3d4240;
+    --kc-disabled: #333735; --kc-disabled-ink: #a9b0ac;
+    --kc-signal: #ffb591; --kc-dot: #f0834f; --kc-warn-bg: #3c291f; --kc-warn: #ffb591;
+    --kc-error-bg: #432629; --kc-error: #ffb4b8;
+    --kc-scrim: #000000a6; --kc-shadow: 0 1px 2px #0004, 0 8px 28px #0005;
     --kc-scheme: dark;
   }
 }

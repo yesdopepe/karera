@@ -20,3 +20,12 @@ it("keeps identifiers and cannot be broken by circular values", () => {
   loop.self = loop;
   expect(() => createLogger("test", () => {}).info("loop", loop)).not.toThrow();
 });
+
+it("drops the values that a database error repeats", async () => {
+  const { DrizzleQueryError } = await import("drizzle-orm/errors");
+  const lines: string[] = [];
+  const error = new DrizzleQueryError('insert into "outreach_drafts" ("body") values ($1)', ["Dear Deniz,\nparams: I live in Ankara"], new Error("duplicate key"));
+  createLogger("test", (_level, line) => lines.push(line)).error("job_failed", { error });
+  expect(lines[0]).toContain("outreach_drafts");
+  for (const text of ["Deniz", "Ankara"]) expect(lines[0]).not.toContain(text);
+});

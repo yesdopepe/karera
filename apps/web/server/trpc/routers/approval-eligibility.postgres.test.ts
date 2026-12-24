@@ -5,15 +5,13 @@ import { Pool } from "pg";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import * as schema from "../../db/schema";
-import { gmailControlledPurpose } from "../../outreach/approval-purpose";
-import { pilotAction } from "../../outreach/pilot";
+import { campaignApprovalAction } from "../../campaigns/contract";
 import { hashPayload } from "../../security/payload-hash";
 import type { TRPCContext } from "../context";
 import { approvalRouter } from "./approval";
 
 // Resolve Next's aliases to their real modules in this Vitest-only fixture.
 vi.mock("@/server/db/schema", () => import("../../db/schema"));
-vi.mock("@/server/outreach/pilot", () => import("../../outreach/pilot"));
 vi.mock("@/server/security/payload-hash", () => import("../../security/payload-hash"));
 
 const enabled = process.env.KARERA_RUN_CHECKPOINT_TEST === "1";
@@ -79,7 +77,7 @@ describe.skipIf(!enabled)("generic approval eligibility in disposable PostgreSQL
     ]);
     const blocked = await Promise.all([
       seed("completed"), seed("failed"), seed("cancelled"),
-      seed("waiting_approval", pilotAction), seed("waiting_approval", gmailControlledPurpose),
+      seed("waiting_approval", "outreach.pilot-dry-run"), seed("waiting_approval", campaignApprovalAction),
     ]);
     const expired = await seed("waiting_approval", "application.review", new Date(Date.now() - 60_000));
 

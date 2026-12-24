@@ -2,18 +2,24 @@
 
 import { useActionState, useId, useState, type FormEvent } from "react";
 
+import { Button, Checkbox, Notice, TextField } from "@/app/ui";
+
 import { blankDraft, applicationFields, type ApplicationFieldKey } from "../greenhouse/answers";
 import type { ApprovedApplicationContact } from "./contact-schema";
 import { saveApplicationContact, type ProfileActionState } from "./actions";
 import { cvFileAccept } from "../../onboarding/cv-intake";
 import { readContactSuggestions } from "./cv-contact";
-import styles from "./profile-form.module.css";
 
 type ProfileDraft = ApprovedApplicationContact["contact"];
 const initial: ProfileActionState = { status: "idle", message: "" };
 const contact = ["firstName", "lastName", "email", "phone"] as const;
-const work = ["residenceCountry", "earliestStartDate", "currentEmployer", "portfolioUrl", "linkedinUrl"] as const;
+const work = ["preferredName", "city", "residenceCountry", "earliestStartDate", "currentEmployer", "linkedinUrl", "githubUrl", "portfolioUrl"] as const;
 const education = ["bachelorUniversity", "bachelorMajor", "bachelorGraduationYear"] as const;
+
+const help = "mt-1 mb-0 text-sm text-muted-foreground";
+const grid = "mt-3 grid gap-4 sm:grid-cols-2";
+const group = "border-t border-border pt-3";
+const summary = "min-h-11 cursor-pointer py-2 font-semibold";
 
 function revealInvalidField(event: FormEvent<HTMLFormElement>) {
   if (!(event.target instanceof HTMLInputElement)) return;
@@ -28,6 +34,7 @@ export function ProfileForm({ approvedContact, allowExpectedYear }: { approvedCo
   const [notice, setNotice] = useState("");
   const [revision, setRevision] = useState(0);
   const id = useId();
+  const busy = pending || reading;
 
   async function importContacts(file: File) {
     setReading(true);
@@ -56,95 +63,60 @@ export function ProfileForm({ approvedContact, allowExpectedYear }: { approvedCo
   const hasWork = work.some(key => Boolean(approvedContact?.[key]));
   const hasEducation = education.some(key => Boolean(approvedContact?.[key])) || Boolean(approvedContact?.expectedBachelorGraduationYear);
 
-  function fields(keys: readonly ApplicationFieldKey[], help: string) {
+  function fields(keys: readonly ApplicationFieldKey[], helpId: string) {
     return keys.map(key => {
       const field = applicationFields[key];
-      return (
-        <label className={styles.field} key={key}>
-          <span>{field.label}</span>
-          <input aria-describedby={help} autoComplete="off" disabled={pending || reading} maxLength={field.maxLength}
-            name={key} type={field.type} value={draft[key] ?? ""}
-            inputMode={key === "bachelorGraduationYear" ? "numeric" : undefined}
-            onChange={event => {
-              const { value } = event.target;
-              setDraft(current => ({ ...current, [key]: value }));
-            }} />
-        </label>
-      );
+      return <TextField key={key} label={field.label} name={key} type={field.type} value={draft[key] ?? ""} aria-describedby={helpId}
+        autoComplete="off" disabled={busy} maxLength={field.maxLength} inputMode={key === "bachelorGraduationYear" ? "numeric" : undefined}
+        onChange={event => {
+          const { value } = event.target;
+          setDraft(current => ({ ...current, [key]: value }));
+        }} />;
     });
   }
 
-  return (
-    <form action={action} className={styles.form} aria-labelledby={`${id}-title`} onInvalidCapture={revealInvalidField}>
-      <header className={styles.intro}>
-        <h2 id={`${id}-title`}>Application facts</h2>
-        <p>These facts are for application previews, not your job-search preferences. Leave anything you don’t want reused blank.</p>
-      </header>
+  return <form action={action} className="grid gap-5" data-slot="details-form" onInvalidCapture={revealInvalidField}>
+    <TextField type="file" label="Fill blank contact fields from a CV" accept={cvFileAccept} disabled={busy}
+      hint="PDF, DOCX or TXT. The file stays in this browser." onChange={event => {
+        const file = event.target.files?.[0];
+        event.target.value = "";
+        if (file) void importContacts(file);
+      }} />
+    <p role="status" className="m-0 text-sm text-muted-foreground empty:hidden" data-slot="details-import">{notice}</p>
 
-      <div className={styles.importer}>
-        <label>
-          <span>Fill blank contact fields from a CV</span>
-          <input type="file" accept={cvFileAccept} disabled={pending || reading}
-            aria-describedby={id + "-import"} onChange={event => {
-              const file = event.target.files?.[0];
-              event.target.value = "";
-              if (file) void importContacts(file);
-            }} />
-        </label>
-        <p id={id + "-import"} className={styles.hint}>PDF, DOCX or TXT. Your file stays in this browser.</p>
-        <div role="status" className={styles.hint}>{notice}</div>
+    <fieldset className="m-0 min-w-0 border-0 p-0" data-slot="details-contact" aria-describedby={description.contact}>
+      <legend className="p-0 font-semibold" data-slot="details-legend">Contact details</legend>
+      <p className={help} data-slot="details-help" id={description.contact}>Leave blank anything you do not want Karera to use.</p>
+      <div className={grid} data-slot="details-fields">{fields(contact, description.contact)}</div>
+    </fieldset>
+
+    <details className={group} data-slot="details-group" open={hasWork || Boolean(draft.linkedinUrl)}>
+      <summary className={summary} data-slot="details-summary">Work and links</summary>
+      <p className={help} data-slot="details-help" id={description.work}>Use where you live and work now, not where you want to. Links must be public and start with https.</p>
+      <div className={grid} data-slot="details-fields">{fields(work, description.work)}</div>
+    </details>
+
+    <details className={group} data-slot="details-group" open={hasEducation}>
+      <summary className={summary} data-slot="details-summary">Education</summary>
+      <p className={help} data-slot="details-help" id={description.education}>
+        {allowExpectedYear
+          ? "Still studying? Leave the completed degree blank and give the year you expect to finish. It is never shown as a completed degree."
+          : <>Only enter a completed bachelor’s degree.{approvedContact?.expectedBachelorGraduationYear && " Saving here clears the expected year you saved before."}</>}
+      </p>
+      <div className={grid} data-slot="details-fields">
+        {fields(education, description.education)}
+        {allowExpectedYear && <TextField label="Year you expect to finish your bachelor’s degree" name="expectedBachelorGraduationYear" inputMode="numeric"
+          autoComplete="off" disabled={busy} maxLength={4} aria-describedby={description.education} placeholder="YYYY" value={draft.expectedBachelorGraduationYear ?? ""}
+          onChange={event => {
+            const { value } = event.target;
+            setDraft(current => ({ ...current, expectedBachelorGraduationYear: value }));
+          }} />}
       </div>
+    </details>
 
-      <fieldset className={styles.contact} aria-describedby={description.contact}>
-        <legend>Contact details</legend>
-        <p className={styles.hint} id={description.contact}>Use the details you’d want to put on an application. Your sign-in details aren’t copied here.</p>
-        <div className={styles.fields}>{fields(contact, description.contact)}</div>
-      </fieldset>
-
-      <details className={styles.group} open={hasWork || Boolean(draft.linkedinUrl)}>
-        <summary>Work and links</summary>
-        <p className={styles.hint} id={description.work}>Use current facts, not desired locations or employers. Greenhouse previews can match USA, UK or UAE to a full country name when only one option matches. Leave employer blank if you don’t have one. Use public HTTPS links without tracking parameters.</p>
-        <div className={styles.fields}>{fields(work, description.work)}</div>
-      </details>
-
-      <details className={styles.group} open={hasEducation}>
-        <summary>Education</summary>
-        <p className={styles.hint} id={description.education}>
-          {allowExpectedYear
-            ? "Still studying? Leave the completed bachelor’s fields blank. You can approve an expected year instead. It is only suggested on supported Midas forms that offer the exact year, and never counts as a completed degree."
-            : <>Only enter education for a completed bachelor’s degree.{approvedContact?.expectedBachelorGraduationYear && " Saving here will clear your previous graduation forecast."}</>}
-        </p>
-        <div className={styles.fields}>
-          {fields(education, description.education)}
-          {allowExpectedYear && <label className={styles.field}>
-            <span>Expected bachelor’s graduation year (in progress)</span>
-            <input name="expectedBachelorGraduationYear" type="text" inputMode="numeric"
-              autoComplete="off" disabled={pending || reading} maxLength={4} aria-describedby={description.education}
-              placeholder="YYYY" value={draft.expectedBachelorGraduationYear ?? ""}
-              onChange={event => {
-                const { value } = event.target;
-                setDraft(current => ({ ...current, expectedBachelorGraduationYear: value }));
-              }} />
-          </label>}
-        </div>
-      </details>
-
-      <div className={styles.finish}>
-        <label className={styles.approval}>
-          <input key={revision} name="consent" type="checkbox" value="approve-contact-reuse" disabled={pending || reading} />
-          <span>Allow Karera to reuse these details inside my application previews.</span>
-        </label>
-        <p className={styles.hint}>Saving does not fill or submit an employer’s form.</p>
-        {state.message && <p className={state.status === "error" ? styles.error : styles.status}
-          role={state.status === "error" ? "alert" : "status"}>{state.message}</p>}
-        <div className={styles.actions}>
-          <button className={styles.save} type="submit" disabled={pending || reading}>
-            {pending ? "Saving…" : "Approve and save details"}
-          </button>
-          {approvedContact && <a className={styles.removeLink} href="#withdraw-details">Stop reusing saved details</a>}
-        </div>
-      </div>
-    </form>
-  );
+    <Checkbox key={revision} name="consent" value="approve-contact-reuse" disabled={busy}
+      label="Karera may use these details when it prepares my applications." hint="Saving does not send anything to an employer." />
+    {state.message && <Notice tone={state.status === "error" ? "danger" : "success"} live>{state.message}</Notice>}
+    <div><Button type="submit" disabled={reading} pending={pending} pendingLabel="Saving…">Save details</Button></div>
+  </form>;
 }
-

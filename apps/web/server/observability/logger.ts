@@ -9,6 +9,8 @@ type Sink = (level: Level, line: string) => void;
 const secretKey = /token|secret|password|authorization|cookie|api[-_]?key|credential|refresh|session/i;
 const privateKey = /e-?mail|recipient|phone|address|^name$|first_?name|last_?name|subject|^body$|answer|resume|^cv$|payload|content/i;
 const patterns: [RegExp, string][] = [
+  // Database errors repeat every value of the query: names, answers, whole emails.
+  [/(Failed query:[\s\S]*?)\nparams:[\s\S]*/g, "$1 [values removed]"],
   [/\b(?:postgres(?:ql)?|https?):\/\/[^\s/@:]+:[^\s/@]+@/gi, "[credentials]@"],
   [/\bBearer\s+[A-Za-z0-9._~+/=-]+/gi, "Bearer [secret]"],
   [/\bya29\.[A-Za-z0-9._-]+|\b1\/\/[A-Za-z0-9_-]{20,}|\bGOCSPX-[A-Za-z0-9_-]+|\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/g, "[secret]"],

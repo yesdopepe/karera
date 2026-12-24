@@ -1,0 +1,10 @@
+# Hashes and evaluation fixtures are computed over exact bytes, so every
+# checkout uses the same line endings on Windows, macOS and Linux.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.pdf binary
+*.docx binary
+*.ico binary
+*.woff2 binary

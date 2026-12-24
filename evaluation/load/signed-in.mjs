@@ -11,7 +11,7 @@ if (process.env.KARERA_DISPOSABLE_LOAD !== "1" || process.argv.length !== 2) {
 const origin = "http://127.0.0.1:39176";
 const userCount = 3;
 const iterations = 5;
-const routeLimits = { "/api/health": 500, "/api/ready": 500, "/account": 1000, "/account/assistant": 1000 };
+const routeLimits = { "/api/health": 500, "/api/ready": 500, "/account/assistant": 1000 };
 
 async function call(path, { cookie, body, signal } = {}) {
   const res = await fetch(origin + path, {
@@ -61,12 +61,9 @@ function verify(path, res, user) {
       assert.equal(data.database, "ready");
       break;
     }
-    case "/account":
-      assert.match(res.text, /Open career workspace/, "signed-in account renders");
-      assert.ok(res.text.includes(user.email), "account shows the current fixture");
-      assert.ok(users.every((peer) => peer === user || !res.text.includes(peer.email)), "account excludes peer fixtures");
-      break;
     case "/account/assistant":
+      assert.ok(res.text.includes(user.email), "the menu shows the current fixture");
+      assert.ok(users.every((peer) => peer === user || !res.text.includes(peer.email)), "the menu excludes peer fixtures");
       assert.match(res.text, /Message Karera/, "signed-in assistant composer renders");
       break;
   }

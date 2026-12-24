@@ -1,0 +1,25 @@
+.page { width: min(100% - 2rem, 66rem); margin-inline: auto; padding: 2rem 0 4rem; }
+.page code { font-size: .92em; overflow-wrap: anywhere; }
+.facts, .fields { margin: 0; border-top: 1px solid var(--kc-edge); }
+.facts > div, .fields > div { display: grid; grid-template-columns: minmax(8rem, 15rem) minmax(0, 1fr); gap: .15rem 1.5rem; padding: .6rem 0; border-bottom: 1px solid var(--kc-edge); }
+.facts dt { color: var(--kc-sub); }
+.facts dd, .fields dd { margin: 0; overflow-wrap: anywhere; }
+.fields dt { min-width: 0; overflow-wrap: anywhere; }
+.fields dt span { color: var(--kc-sub); font-size: .85rem; }
+.fields dd { color: var(--kc-sub); }
+.columns { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 3rem; margin-top: 2.5rem; }
+.contents { position: sticky; top: 1.5rem; align-self: start; }
+.contents h2 { margin: 0 0 .1rem; color: var(--kc-sub); font-size: .85rem; font-weight: 500; }
+.contents ul { margin: 0 0 .9rem; padding: 0; list-style: none; }
+.contents a { display: flex; align-items: center; min-height: 44px; color: var(--kc-text); text-decoration: none; }
+.contents a:hover { color: var(--kc-accent); text-decoration: underline; }
+.endpoint + .endpoint { margin-top: 3rem; }
+.endpoint h2 { margin: 0; font-size: 1.25rem; letter-spacing: -.02em; scroll-margin-top: 1.5rem; }
+.endpoint h3 { margin: 1.4rem 0 .5rem; font-size: 1rem; }
+.endpoint p { margin: .4rem 0 0; max-width: 64ch; }
+.address strong { color: var(--kc-accent); }
+@media (max-width: 760px) {
+  .columns { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  .contents { position: static; }
+  .facts > div, .fields > div { grid-template-columns: minmax(0, 1fr); }
+}

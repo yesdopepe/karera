@@ -170,15 +170,15 @@ export function suggestFromCv(text: string): Suggestions {
   const workMode = unanimous(workModes);
   if (role) {
     values.role = role;
-    reasons.role = targets.length ? "Explicit target role in the CV." : "Historical job title in the CV; review whether you still want this role.";
+    reasons.role = targets.length ? "listed as your target role." : "a job title you have held. Change it if you want something else.";
   }
   if (location) {
     values.location = location;
-    reasons.location = "Explicit preferred work location in the CV.";
+    reasons.location = "listed as your preferred location.";
   }
   if (workMode) {
     values.workMode = workMode;
-    reasons.workMode = "Explicit work arrangement preference in the CV.";
+    reasons.workMode = "listed as your preferred arrangement.";
   }
   return { values, reasons };
 }
@@ -196,12 +196,12 @@ function kindOf(file: File): keyof typeof allowedTypes | null {
 
 export async function readCvText(file: File): Promise<string> {
   const kind = kindOf(file);
-  if (!kind) throw new Error("Choose a PDF, DOCX, or UTF-8 plain-text (.txt) file.");
-  if (file.size === 0) throw new Error("The CV file is empty. Choose another file or enter preferences manually.");
+  if (!kind) throw new Error("Choose a PDF, DOCX or TXT file.");
+  if (file.size === 0) throw new Error("This file is empty. Choose another one, or continue without a CV.");
   const maxBytes = kind === "txt" ? cvTextMaxCharacters : cvDocumentMaxBytes;
   if (file.size > maxBytes) throw new Error(kind === "txt"
-    ? "Plain-text files must be 64 KiB or smaller."
-    : "CV documents must be 5 MB or smaller.");
+    ? "This text file is larger than 64 KB. Choose a smaller one."
+    : "This file is larger than 5 MB. Choose a smaller one.");
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (!bytes.length || bytes.length > maxBytes) throw new Error();
@@ -211,7 +211,7 @@ export async function readCvText(file: File): Promise<string> {
       text = await readPdfCv(bytes);
     } else if (kind === "docx") {
       const { readDocxCv } = await import("./cv-docx");
-      text = await readDocxCv(bytes);
+      text = readDocxCv(bytes);
     } else {
       text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
     }
@@ -221,7 +221,7 @@ export async function readCvText(file: File): Promise<string> {
     return text;
   } catch {
     // No parser diagnostics: those may include untrusted/private document text.
-    throw new Error("Could not read selectable text from this CV. Try an unlocked document, a text-based PDF, or enter preferences manually.");
+    throw new Error("Karera found no text it can read in this file. Try a PDF exported from your editor, an unlocked DOCX, or paste the text.");
   }
 }
 

@@ -1,14 +1,29 @@
 import "dotenv/config";
 import { createServer } from "node:http";
 
+import { db } from "../server/db/client";
 import { createLogger } from "../server/observability/logger";
 import { createBoss } from "../server/queue/client";
+import { countFailedWork } from "../server/queue/failed-work";
 import { queues, schedules, type QueueName } from "../server/queue/queues";
 import { handlers } from "./handlers";
 
 const log = createLogger("karera-worker");
 const boss = createBoss({ worker: true });
 let ready = false;
+let failedWork: Awaited<ReturnType<typeof countFailedWork>> | null = null;
+
+/** Logged when it changes. The number alone says whether someone should look. */
+async function watchFailedWork() {
+  try {
+    const next = await countFailedWork(db);
+    if (JSON.stringify(next) !== JSON.stringify(failedWork)) log.info("failed_work_totals", { counts: next });
+    failedWork = next;
+  } catch (error) {
+    failedWork = null;
+    log.error("failed_work_unavailable", { error });
+  }
+}
 
 async function start() {
   await boss.start();
@@ -34,22 +49,27 @@ async function start() {
     if (handlers[queue]) await boss.schedule(queue, cron, {});
     else await boss.unschedule(queue);
   }
+  await watchFailedWork();
+  watch = setInterval(() => void watchFailedWork(), 60_000);
   ready = true;
   log.info("worker_ready", { queues: Object.keys(handlers) });
 }
 
 const health = createServer((request, response) => {
-  const ok = request.url === "/health" || (request.url === "/ready" && ready);
+  // Without counts the database did not answer, so the worker cannot do anything useful either.
+  const ok = request.url === "/health" || (request.url === "/ready" && ready && failedWork !== null);
   response.writeHead(ok ? 200 : 503, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-  response.end(JSON.stringify({ status: ok ? "ok" : "unavailable" }));
+  response.end(JSON.stringify({ status: ok ? "ok" : "unavailable", ...(request.url === "/ready" && failedWork ? { failed: failedWork } : {}) }));
 });
 health.listen(Number(process.env.KARERA_WORKER_PORT ?? 3101), "127.0.0.1");
 
+let watch: NodeJS.Timeout | undefined;
 let stopping = false;
 async function stop(code: number) {
   if (stopping) return;
   stopping = true;
   ready = false;
+  clearInterval(watch);
   health.close();
   // Let an email or form that is already in flight record its result.
   await boss.stop({ graceful: true, timeout: 30_000 }).catch((error: unknown) => log.error("worker_stop_failed", { error }));
@@ -57,6 +77,8 @@ async function stop(code: number) {
 }
 process.on("SIGINT", () => void stop(0));
 process.on("SIGTERM", () => void stop(0));
+// The local start command asks this way, because Windows cannot send a polite signal.
+process.on("message", (message) => { if (message === "stop") void stop(0); });
 
 start().catch((error: unknown) => {
   log.error("worker_start_failed", { error });

@@ -20,6 +20,8 @@ export type LlmRequest<T extends z.ZodType> = {
   schemaName: string;
   maxTokens?: number;
   temperature?: number;
+  /** Lets the model think first. Slower, and the thinking counts against maxTokens. For background work only. */
+  think?: boolean;
 };
 
 export type Llm = {
@@ -48,7 +50,7 @@ export function createLlm(options: {
   const send = options.send ?? fetch;
   return {
     model,
-    async json({ instructions, data, schema, schemaName, maxTokens = 2_000, temperature = 0 }) {
+    async json({ instructions, data, schema, schemaName, maxTokens = 2_000, temperature = 0, think = false }) {
       if (!key) throw new LlmError("not_configured");
       if (!await options.claim()) throw new LlmError("limit_reached");
       let content: unknown;
@@ -63,11 +65,15 @@ export function createLlm(options: {
               { role: "system", content: instructions + guard },
               { role: "user", content: JSON.stringify(data) },
             ],
-            reasoning: { enabled: false },
+            // "enabled: false" alone is ignored by the default model, which then
+            // spends the whole token limit on reasoning and returns no content.
+            reasoning: { enabled: false }, reasoning_effort: "none",
             response_format: {
               type: "json_schema",
               json_schema: { name: schemaName, strict: true, schema: z.toJSONSchema(schema, { io: "input" }) },
             },
+            // Leaving the field out restores the model's own default, which is to think.
+            ...(think ? { reasoning_effort: undefined } : {}),
           }),
         });
         if (!response.ok) throw new LlmError("unavailable");
