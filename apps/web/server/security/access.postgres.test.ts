@@ -222,6 +222,16 @@ describe.skipIf(!enabled)("who may call each procedure", () => {
     expect(await aliceRows()).toEqual(before);
   }, 60_000);
 
+  it("answers for someone else's record exactly as for one that does not exist", async () => {
+    const missing = Object.fromEntries(Object.keys(theirs).map((key) => [key, randomUUID()])) as Theirs;
+    const answer = (name: string, input: unknown) => call(name, mallory, input).then((value) => ({ value }), (error: unknown) =>
+      error instanceof TRPCError ? { code: error.code, message: error.message } : { error: String(error) });
+    for (const [name, rule] of Object.entries(rules)) {
+      if (rule.access !== "named") continue;
+      expect(await answer(name, rule.input(theirs)), name).toEqual(await answer(name, rule.input(missing)));
+    }
+  }, 60_000);
+
   it("stops a flood of changes, for this person only", async () => {
     const { defaultMutationLimit } = await import("../trpc/limits");
     // Twice the limit, because the minute may turn over in the middle.
