@@ -4,19 +4,17 @@ What was run for version 1, on what, and what is still open. Whether a target of
 
 ## Automatic checks
 
-[CI run 51497314962](https://github.com/yesdopepe/karera/actions/runs/51497314962) on commit [`7d92d5b`](https://github.com/yesdopepe/karera/commit/7d92d5bb78a66b0427a75d63b599061c71fa4216), 24 December 2026. All seven jobs passed.
+[CI run 51515881689](https://github.com/yesdopepe/karera/actions/runs/51515881689) on commit [`b821fab`](https://github.com/yesdopepe/karera/commit/b821fab), 24 December 2026. All seven jobs passed. Later commits of version 1 change documents and the version number only.
 
 | Check | Result |
 |---|---|
-| Unit tests of the web app | 675 passed. 203 that need a database were skipped here |
-| Database tests, PostgreSQL 17 | 207 passed |
-| Browser tests of the whole product | 20 passed |
+| Unit tests of the web app | 799 passed. 237 that need a database were skipped here |
+| Database tests, PostgreSQL 17 | 241 passed |
+| Browser tests of the whole product | 27 passed |
 | Preference service, evaluation tools on Linux and Windows, lint, types | Passed |
 | Secret scan of the files and the whole Git history | Passed. It looks for known patterns only |
 
-The same commit also passed [Docker Compose](https://github.com/yesdopepe/karera/actions/runs/51497318770) (the workflow "Container stack") and [every main screen](https://github.com/yesdopepe/karera/actions/runs/51497318797) on phone and desktop, light and dark, with checks for layout, console errors and accessibility.
-
-INTEGRATOR: replace the run above with the run of the final commit.
+The same commit also passed [Docker Compose](https://github.com/yesdopepe/karera/actions/runs/51515881512) (the workflow "Local stack smoke") and [every main screen](https://github.com/yesdopepe/karera/actions/runs/51515881577) on phone and desktop, light and dark, with checks for layout, console errors and accessibility, and compared with the [accepted pictures](../apps/web/e2e/visual/baselines).
 
 ## Measurements
 

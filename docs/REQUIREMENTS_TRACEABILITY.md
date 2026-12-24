@@ -18,7 +18,7 @@ What the [proposal](proposal/230291603_YamenKASHKASH.docx) asked for, what was b
 | R3 Preference learning | Met |
 | R4 Job store | Partly met: few job readings were checked by a person |
 | R5 Contacts and channels | Partly met: live contact lookup was not measured |
-| R6 Email and campaigns | Partly met: not shown with real Gmail |
+| R6 Email and campaigns | Partly met: a returned email was not tried with real Gmail |
 | R7 Applications | Partly met: nothing was submitted to a real employer |
 | R8 Security and logs | Met |
 | Q1 Preference learning | Targets met, with a very small lead |
@@ -140,4 +140,5 @@ After two fixes the same forms gave 209 of 215 (97.2%) and 115 of 121 (95.0%). T
 | Privacy: business addresses only, deleted after 90 days | Met: [contact rules](../apps/web/server/research/contacts.test.ts), [nightly deletion](../apps/web/server/account/purge.postgres.test.ts) |
 | Privacy: a model provider that does not train on the data, legal advice | Needs a person: the project owner has to check Together AI's terms and ask an adviser |
 | User guide, report | [English](USER_GUIDE.md), [Turkish](USER_GUIDE_TR.md), [report](CLASS_REPORT_TR.md) |
-| Demo video, v1.0 tag, presentation | Not in the repository. [Demo script](DEMO.md) |
+| v1.0 | [Release](https://github.com/yesdopepe/karera/releases/tag/v1.0.0) |
+| Demo video, presentation | Made, not in the repository. [Demo script](DEMO.md) |
