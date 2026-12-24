@@ -11,7 +11,6 @@ import { removeApprovedApplicationContact, writeApprovedApplicationContact } fro
 
 export type ProfileActionState = { status: "idle" | "error" | "saved" | "withdrawn"; message: string };
 
-const profilePath = "/account/application-preview/profile";
 
 export async function saveApplicationContact(_previous: ProfileActionState, formData: FormData): Promise<ProfileActionState> {
   const session = await getServerSession();
@@ -58,19 +57,17 @@ export async function saveApplicationContact(_previous: ProfileActionState, form
     return { status: "error", message: "Could not save your approved details. Try again." };
   }
 
-  revalidatePath(profilePath);
   revalidatePath("/account/assistant");
   revalidatePath("/account/settings/profile");
   return { status: "saved", message: "Details saved. Karera fills them into the next form it prepares." };
 }
 
-export async function withdrawApplicationContact(embedded: boolean): Promise<void> {
+export async function withdrawApplicationContact(): Promise<void> {
   const session = await getServerSession();
   if (!session) redirect("/sign-in");
 
   await removeApprovedApplicationContact(db, session.user.id);
-  revalidatePath(profilePath);
   revalidatePath("/account/assistant");
   revalidatePath("/account/settings/profile");
-  redirect(embedded === true ? "/account/settings/profile" : profilePath);
+  redirect("/account/settings/profile");
 }

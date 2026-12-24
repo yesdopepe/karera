@@ -87,23 +87,6 @@
   .save { inline-size: 100%; }
 }
 
-/* Align the standalone route's existing profile header with the form below.
- * The embedded workspace and shared Greenhouse selectors are unchanged. */
-.standalone > main > div > header { padding: .55rem 0 .2rem; }
-.standalone > main > div > header h1 { font-size: clamp(1.45rem, 4vw, 2.15rem); line-height: 1.16; }
-.standalone > main > div > header p:not(:first-child) { margin: .4rem 0; max-inline-size: 63ch; }
-.standalone > main > div > p { margin-block: .4rem; }
-.standalone > main > div > p > a,
-.standalone > main > div > nav > a {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 44px;
-  color: var(--kc-accent);
-  text-underline-offset: .15em;
-}
-.standalone > main > div > nav { margin-block-end: .35rem; }
-.standalone > main > div > section > form button { min-block-size: 44px; }
-
 .importer { min-inline-size: 0; }
 .importer label { display: grid; gap: .4rem; font-weight: 650; }
 .importer input { color: inherit; font: inherit; font-weight: 400; max-inline-size: 100%; min-inline-size: 0; }

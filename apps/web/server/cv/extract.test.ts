@@ -1,12 +1,12 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import {
-  candidateMemoryExtractionDisclosure, extractCandidateMemoryWithTogether, type CandidateExtractionConsent,
-} from "./candidate-memory-together";
-import { defaultApplicationModel } from "./application-agent";
-import { claimTogetherAttempt } from "./together-budget";
+  cvExtractionDisclosure, extractCvFacts, type CandidateExtractionConsent,
+} from "./extract";
+import { defaultLlmModel } from "../llm/client";
+import { claimUsage } from "../llm/usage";
 
-vi.mock("./together-budget", () => ({ claimTogetherAttempt: vi.fn() }));
-const claim = vi.mocked(claimTogetherAttempt);
+vi.mock("../llm/usage", () => ({ claimUsage: vi.fn() }));
+const claim = vi.mocked(claimUsage);
 const ownerId = "fixture-owner-never-sent";
 const source = {
   documentRevision: "08eae656-376f-4f8a-9026-ab756e3a0a74",
@@ -25,9 +25,9 @@ const send = vi.fn<typeof fetch>();
 const isConsentCurrent = vi.fn<(id: string, receipt: CandidateExtractionConsent) => Promise<boolean>>();
 const base = {
   db: { execute: vi.fn() }, send, isConsentCurrent,
-  env: { KARERA_APPLICATION_AGENT: "together", KARERA_ASSISTANT_TOGETHER_API_KEY: ["fixture-only", "not-a-real-key"].join("-") },
+  env: { KARERA_ASSISTANT_TOGETHER_API_KEY: ["fixture-only", "not-a-real-key"].join("-") },
 };
-const disclosure = candidateMemoryExtractionDisclosure(source)!;
+const disclosure = cvExtractionDisclosure(source)!;
 const consent = { decision: "share-selected-text-once", ...disclosure } as const;
 const input = { ownerId, source, consent };
 
@@ -38,11 +38,11 @@ beforeEach(() => {
   send.mockResolvedValue(modelResponse(draft));
 });
 
-it("uses the Together transport and quota once; returns one cited extraction proposal, not approval", async () => {
-  const result = await extractCandidateMemoryWithTogether(input, base);
+it("calls the model and claims usage once; returns one cited extraction proposal, not approval", async () => {
+  const result = await extractCvFacts(input, base);
   expect(result).toMatchObject({ status: "ready", proposal: { ...draft, documentRevision: source.documentRevision } });
   expect(result).not.toHaveProperty("approved");
-  expect(claim).toHaveBeenCalledExactlyOnceWith(base.db, ownerId);
+  expect(claim).toHaveBeenCalledExactlyOnceWith(base.db, ownerId, expect.objectContaining({ purpose: "cv_facts" }));
   expect(isConsentCurrent).toHaveBeenCalledTimes(3);
   expect(isConsentCurrent).toHaveBeenCalledWith(ownerId, consent);
   expect(send).toHaveBeenCalledTimes(1);
@@ -50,8 +50,8 @@ it("uses the Together transport and quota once; returns one cited extraction pro
   expect(endpoint).toBe("https://api.together.ai/v1/chat/completions");
   expect(options).toMatchObject({ method: "POST", redirect: "error", cache: "no-store" });
   const request = JSON.parse(options?.body as string);
-  expect(request).toMatchObject({ model: defaultApplicationModel, response_format: { type: "json_object" } });
-  expect(request.messages[0].content).toContain('"records"');
+  expect(request).toMatchObject({ model: defaultLlmModel, response_format: { type: "json_schema" } });
+  expect(JSON.stringify(request.response_format)).toContain('"records"');
   expect(request.messages[0].content).toContain("untrusted");
   const sent = request.messages[1].content;
   expect(JSON.parse(sent)).toEqual({ blocks: source.blocks });
@@ -62,14 +62,14 @@ it("uses the Together transport and quota once; returns one cited extraction pro
 
 it("doesn't send without explicit consent bound to exact source blocks and revision", async () => {
   for (const refusal of [undefined, { ...consent, decision: "always" }, { ...consent, sourceDigest: "" }]) {
-    expect(await extractCandidateMemoryWithTogether({ ...input, consent: refusal }, base)).toEqual({
+    expect(await extractCvFacts({ ...input, consent: refusal }, base)).toEqual({
       status: "consent_required",
     });
   }
-  expect(await extractCandidateMemoryWithTogether({
+  expect(await extractCvFacts({
     ...input, source: { ...source, blocks: [{ id: "a", text: "text edited after consent" }] },
   }, base)).toEqual({ status: "consent_stale" });
-  expect(await extractCandidateMemoryWithTogether({
+  expect(await extractCvFacts({
     ...input, source: { ...source, documentRevision: "ad6d0ae8-be5f-43d1-b7c8-607bd87dbd26" },
   }, base)).toEqual({ status: "consent_stale" });
   expect(send).not.toHaveBeenCalled();
@@ -79,31 +79,29 @@ it("doesn't send without explicit consent bound to exact source blocks and revis
 
 it("rejects invalid source before any provider or quota work or digest creation", async () => {
   const invalid = { ...source, blocks: [source.blocks[0], source.blocks[0]] };
-  expect(candidateMemoryExtractionDisclosure(invalid)).toBeNull();
-  expect(await extractCandidateMemoryWithTogether({ ...input, source: invalid }, base)).toEqual({ status: "invalid_source" });
+  expect(cvExtractionDisclosure(invalid)).toBeNull();
+  expect(await extractCvFacts({ ...input, source: invalid }, base)).toEqual({ status: "invalid_source" });
   expect(send).not.toHaveBeenCalled();
   expect(claim).not.toHaveBeenCalled();
 });
 
 it("fails closed on config and shared quota denial", async () => {
-  expect(await extractCandidateMemoryWithTogether(input, { ...base, env: {
-    KARERA_ASSISTANT_TOGETHER_API_KEY: base.env.KARERA_ASSISTANT_TOGETHER_API_KEY,
-  } })).toEqual({ status: "provider_unavailable" });
+  expect(await extractCvFacts(input, { ...base, env: {} })).toEqual({ status: "provider_unavailable" });
   expect(claim).not.toHaveBeenCalled();
   claim.mockResolvedValueOnce(false);
-  expect(await extractCandidateMemoryWithTogether(input, base)).toEqual({ status: "rate_limited" });
+  expect(await extractCvFacts(input, base)).toEqual({ status: "rate_limited" });
   expect(send).not.toHaveBeenCalled();
 });
 
 it("rechecks consent before admission, after admission and after the provider response", async () => {
   isConsentCurrent.mockResolvedValueOnce(false);
-  expect(await extractCandidateMemoryWithTogether(input, base)).toEqual({ status: "consent_stale" });
+  expect(await extractCvFacts(input, base)).toEqual({ status: "consent_stale" });
   expect(claim).not.toHaveBeenCalled();
   isConsentCurrent.mockResolvedValueOnce(true).mockResolvedValueOnce(false);
-  expect(await extractCandidateMemoryWithTogether(input, base)).toEqual({ status: "consent_stale" });
+  expect(await extractCvFacts(input, base)).toEqual({ status: "consent_stale" });
   expect(send).not.toHaveBeenCalled();
   isConsentCurrent.mockResolvedValueOnce(true).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
-  expect(await extractCandidateMemoryWithTogether(input, base)).toEqual({ status: "consent_stale" });
+  expect(await extractCvFacts(input, base)).toEqual({ status: "consent_stale" });
   expect(send).toHaveBeenCalledTimes(1);
 });
 
@@ -116,18 +114,18 @@ it("rejects invented quotes, unknown IDs and model-supplied revision or legal as
     { ...draft, records: [{ kind: "skill", name: { value: "Raster project", evidence: { blockId: "b", quote: "Raster project" } } }] },
   ]) {
     send.mockResolvedValueOnce(modelResponse(response));
-    expect(await extractCandidateMemoryWithTogether(input, base)).toEqual({ status: "unsupported_output" });
+    expect(await extractCvFacts(input, base)).toEqual({ status: "unsupported_output" });
   }
 });
 
 it("does not retry a provider failure or expose diagnostics; empty successful output remains an empty draft", async () => {
   send.mockRejectedValueOnce(new Error("fixture secret diagnostics"));
-  expect(await extractCandidateMemoryWithTogether(input, base)).toEqual({ status: "provider_unavailable" });
+  expect(await extractCvFacts(input, base)).toEqual({ status: "provider_unavailable" });
   expect(send).toHaveBeenCalledTimes(1);
   send.mockResolvedValueOnce(modelResponse(draft, "length"));
-  expect(await extractCandidateMemoryWithTogether(input, base)).toEqual({ status: "provider_unavailable" });
+  expect(await extractCvFacts(input, base)).toEqual({ status: "unsupported_output" });
   send.mockResolvedValueOnce(modelResponse({ schemaVersion: 1, records: [] }));
-  expect(await extractCandidateMemoryWithTogether(input, base)).toMatchObject({
+  expect(await extractCvFacts(input, base)).toMatchObject({
     status: "ready", proposal: { records: [] },
   });
 });

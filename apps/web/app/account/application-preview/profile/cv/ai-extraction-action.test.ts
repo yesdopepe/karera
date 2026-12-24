@@ -4,8 +4,8 @@ import { prepareCvAiReview } from "./ai-extraction-action";
 const f = vi.hoisted(() => ({ db: { fixture: true }, session: vi.fn(), disclosure: vi.fn(), extract: vi.fn() }));
 vi.mock("@/server/auth/session", () => ({ getServerSession: f.session }));
 vi.mock("@/server/db/client", () => ({ db: f.db }));
-vi.mock("@/server/assistant/candidate-memory-together", () => ({
-  candidateMemoryExtractionDisclosure: f.disclosure, extractCandidateMemoryWithTogether: f.extract,
+vi.mock("@/server/cv/extract", () => ({
+  cvExtractionDisclosure: f.disclosure, extractCvFacts: f.extract,
 }));
 
 const prior = { status: "idle" as const, message: "", records: [] };

@@ -3,12 +3,14 @@
 // route, parser, job runner, approval writer, or persistence layer.
 import { createHash } from "node:crypto";
 import { z } from "zod";
-import { defaultApplicationModel, togetherCompletion } from "./application-agent";
+import type { Database } from "../db/client";
+import { createLlm, LlmError } from "../llm/client";
+import { claimUsage } from "../llm/usage";
 import {
   candidateMemoryProposalV1, candidateMemorySourceV1, verifyCandidateMemoryProposal,
-} from "./candidate-memory-contract";
-import { claimTogetherAttempt } from "./together-budget";
+} from "./proposal";
 
+const policy = { purpose: "cv_facts", limit: 20, windowSeconds: 86_400 } as const;
 const decision = "share-selected-text-once" as const;
 const receipt = z.strictObject({
   decision: z.literal(decision),
@@ -29,8 +31,7 @@ const instructions = [
   "Use YYYY or YYYY-MM only if the stated date supports that precision. Never infer years, outcomes, or degrees.",
   "For education use completed only when completion is explicit. Do not include anticipated end dates.",
   "Do not emit contact details, legal or demographic information, preferences, consent, or eligibility judgments.",
-  "Return no records if nothing is supported. Do not add keys, comments, or markdown.",
-  JSON.stringify(z.toJSONSchema(modelOutput, { target: "draft-7" })),
+  "Return no records if nothing is supported.",
 ].join("\n");
 
 function sourceAndDigest(input: unknown) {
@@ -47,7 +48,7 @@ function sourceAndDigest(input: unknown) {
  * returned digest is not authorization; the handler must write/verify consent
  * for the authenticated owner, purpose and presentation before dispatch.
  */
-export function candidateMemoryExtractionDisclosure(source: unknown) {
+export function cvExtractionDisclosure(source: unknown) {
   const checked = sourceAndDigest(source);
   if (!checked) return null;
   return {
@@ -62,15 +63,15 @@ export type CandidateExtractionResult =
       "provider_unavailable" | "unsupported_output" };
 
 type Dependencies = {
-  db: Parameters<typeof claimTogetherAttempt>[0];
+  db: Pick<Database, "execute">;
   // Check the current owner-scoped revision and that this exact one-run consent
   // is still usable for the active request. No client-supplied identity.
   isConsentCurrent: (ownerId: string, consent: CandidateExtractionConsent) => Promise<boolean>;
-  env?: Partial<Record<"KARERA_APPLICATION_AGENT" | "KARERA_ASSISTANT_TOGETHER_API_KEY" | "KARERA_APPLICATION_MODEL", string>>;
+  env?: Record<string, string | undefined>;
   send?: typeof fetch;
 };
 
-export async function extractCandidateMemoryWithTogether(
+export async function extractCvFacts(
   input: { ownerId: string; source: unknown; consent: unknown },
   deps: Dependencies,
 ): Promise<CandidateExtractionResult> {
@@ -83,31 +84,25 @@ export async function extractCandidateMemoryWithTogether(
     return { status: "consent_stale" };
   }
 
-  const env = deps.env ?? process.env;
-  const key = env.KARERA_ASSISTANT_TOGETHER_API_KEY?.trim();
-  const model = env.KARERA_APPLICATION_MODEL?.trim() || defaultApplicationModel;
-  if (env.KARERA_APPLICATION_AGENT !== "together" || !key) return { status: "provider_unavailable" };
-
   let admission: "rate_limited" | "consent_stale" | "provider_unavailable" = "provider_unavailable";
   const current = () => deps.isConsentCurrent(input.ownerId, consent.data);
   try {
-    const complete = togetherCompletion(key, model, async () => {
+    const llm = createLlm({ env: deps.env, send: deps.send, claim: async () => {
       if (!await current()) { admission = "consent_stale"; return false; }
-      if (!await claimTogetherAttempt(deps.db, input.ownerId)) { admission = "rate_limited"; return false; }
+      if (!await claimUsage(deps.db, input.ownerId, policy)) { admission = "rate_limited"; return false; }
       // Budget admission can wait on the owner row. Recheck consent before
       // any transfer; quotas are intentionally not refunded on a stale read.
       if (!await current()) { admission = "consent_stale"; return false; }
       return true;
-    }, deps.send);
-    const providerResponse = await complete(instructions, { blocks: source.blocks });
+    } });
+    const output = await llm.json({ instructions, data: { blocks: source.blocks }, schema: modelOutput, schemaName: "cv_facts", maxTokens: 4_000 });
     if (!await current()) return { status: "consent_stale" };
-    const output = modelOutput.safeParse(providerResponse);
-    if (!output.success) return { status: "unsupported_output" };
-    const proposal = { ...output.data, documentRevision: source.documentRevision };
+    const proposal = { ...output, documentRevision: source.documentRevision };
     const verified = verifyCandidateMemoryProposal(source, proposal);
     if (!verified.ok) return { status: "unsupported_output" };
     return { status: "ready", proposal, verified: verified.value };
-  } catch {
+  } catch (error) {
+    if (error instanceof LlmError && error.code === "invalid_output") return { status: "unsupported_output" };
     // No raw input, model responses, headers, payloads, or errors in the result.
     return { status: admission };
   }

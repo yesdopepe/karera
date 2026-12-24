@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { searchMessage } from "../assistant/search-message";
 import { jobsHref } from "./jobs-href";
 import { acceptOffer, applyCv, countFilled, editDraft, startDraft } from "./preference-draft";
 import { blankSearchPreferences } from "./preferences";
@@ -53,11 +52,5 @@ describe("using saved preferences", () => {
     expect(jobsHref({ role: "C++ & data", location: "İzmir", workMode: "any" })).toBe("/account/jobs?search=1&keyword=C%2B%2B+%26+data&location=%C4%B0zmir");
     expect(jobsHref({ role: "", location: "", workMode: "remote" })).toBe("/account/jobs?search=1&location=remote");
     expect(jobsHref(blankSearchPreferences)).toBe("/account/jobs");
-  });
-
-  it("writes the first chat message", () => {
-    expect(searchMessage({ role: "Data Engineer", location: "Istanbul", workMode: "any" })).toBe("Find data engineer jobs in Istanbul");
-    expect(searchMessage({ role: "AI Engineer", location: "", workMode: "remote" })).toBe("Find remote AI engineer jobs");
-    expect(searchMessage({ role: "", location: "Istanbul", workMode: "any" })).toBeNull();
   });
 });

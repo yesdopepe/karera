@@ -29,7 +29,7 @@ export default async function ProfileSettingsPage() {
     <Section id="details" title="Details for applications"
       description="Karera fills these into application forms it prepares. You review every form before it is submitted.">
       <ProfileForm key={contact?.approvedAt ?? "empty"} approvedContact={contact?.contact ?? null} allowExpectedYear={expectedYearWritesEnabled()} />
-      {contact && <RemoveDetails action={withdrawApplicationContact.bind(null, true)} />}
+      {contact && <RemoveDetails action={withdrawApplicationContact} />}
     </Section>
     <Section id="cv-file" title="CV file">
       {resume === "unavailable"
@@ -38,7 +38,7 @@ export default async function ProfileSettingsPage() {
     </Section>
     <Section id="work-facts" title="Work facts from your CV"
       description="Short facts Karera may use in answers and messages. Only the ones you approve are saved.">
-      <WorkFactsReview approved={work} embedded />
+      <WorkFactsReview approved={work} />
     </Section>
   </>;
 }

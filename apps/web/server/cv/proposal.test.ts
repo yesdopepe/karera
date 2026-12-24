@@ -3,7 +3,7 @@ import {
   candidateMemoryLimits, candidateMemoryModelJsonSchema, explicitCandidatePreferencesV1,
   materializeCandidateMemoryApproval, readApprovedCandidateMemory,
   verifyCandidateMemoryProposal, type CandidateMemoryProposal,
-} from "./candidate-memory-contract";
+} from "./proposal";
 
 const documentRevision = "08eae656-376f-4f8a-9026-ab756e3a0a74";
 const replacementRevision = "ad6d0ae8-be5f-43d1-b7c8-607bd87dbd26";

@@ -9,11 +9,11 @@ import { blankCvFacts, cvFactFields, cvFactKeys, type CvFactDraft } from "./fact
 
 const initial: CvActionState = { status: "idle", message: "" };
 
-export function CvReview({ saved, embedded = false }: { saved: CvFactDraft | null; embedded?: boolean }) {
+export function CvReview({ saved }: { saved: CvFactDraft | null }) {
   const [review, setReview] = useState<CvFactDraft>(saved ?? blankCvFacts);
   const [approved, setApproved] = useState(false);
   const [showSaveResult, setShowSaveResult] = useState(false);
-  const [state, action, pending] = useActionState(approveCvFacts.bind(null, embedded), initial);
+  const [state, action, pending] = useActionState(approveCvFacts, initial);
   function stage(field: keyof CvFactDraft, value: string) {
     setReview(current => ({ ...current, [field]: value }));
     setApproved(false);

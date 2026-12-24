@@ -27,11 +27,11 @@ beforeEach(() => {
 });
 
 it("approves only reviewed fields and withdraws in place for the signed-in owner", async () => {
-  expect(await approveCvFacts(true, initial, details())).toMatchObject({ status: "saved" });
+  expect(await approveCvFacts(initial, details())).toMatchObject({ status: "saved" });
   expect(mock.write).toHaveBeenCalledWith("fixture", {
     v: 1, approvedAt: expect.any(String), facts: { role: "Data engineer", skills: "SQL", project: "" },
   });
-  await withdrawCvFacts(true);
+  await withdrawCvFacts();
   expect(mock.remove).toHaveBeenCalledWith("fixture");
   expect(mock.revalidate.mock.calls.filter(([path]) => path === "/account/assistant")).toHaveLength(2);
 });
@@ -39,22 +39,17 @@ it("approves only reviewed fields and withdraws in place for the signed-in owner
 it("does not trust a previous approval or accept duplicate work facts", async () => {
   const form = details();
   form.delete("approval");
-  expect(await approveCvFacts(true, { status: "saved", message: "" }, form)).toMatchObject({ status: "error" });
+  expect(await approveCvFacts({ status: "saved", message: "" }, form)).toMatchObject({ status: "error" });
   form.set("approval", "reuse-reviewed-work-facts");
   form.append("skills", "PHP");
-  expect(await approveCvFacts(true, initial, form)).toMatchObject({ status: "error" });
+  expect(await approveCvFacts(initial, form)).toMatchObject({ status: "error" });
   expect(mock.write).not.toHaveBeenCalled();
 });
 
 it("still requires a session for both actions", async () => {
   mock.session.mockResolvedValue(null);
-  await expect(approveCvFacts(true, initial, details())).rejects.toThrow("/sign-in");
-  await expect(withdrawCvFacts(true)).rejects.toThrow("/sign-in");
+  await expect(approveCvFacts(initial, details())).rejects.toThrow("/sign-in");
+  await expect(withdrawCvFacts()).rejects.toThrow("/sign-in");
   expect(mock.write).not.toHaveBeenCalled();
   expect(mock.remove).not.toHaveBeenCalled();
-});
-
-it("retains standalone CV redirects", async () => {
-  await expect(approveCvFacts(false, initial, details())).rejects.toThrow("/account/application-preview/profile/cv");
-  await expect(withdrawCvFacts(false)).rejects.toThrow("/account/application-preview/profile/cv");
 });
