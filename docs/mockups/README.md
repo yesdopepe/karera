@@ -20,13 +20,13 @@ Use the links in the page or the Screen menu at the top.
 | CAPTCHA handoff | Karera stops and the person continues on the employer's page |
 | Sign-in handoff | The same for an employer account |
 | Company research | A source for each fact, a conflict between sources, and an unverified address |
-| Outreach, Message approval | Evidence behind the text and approval of the exact message |
-| Campaign | Pause, a follow-up that needs approval, and a reply that stops follow-ups |
+| Outreach, Message approval | Evidence behind the text, and one approval for the exact email, its follow-up and their timing |
+| Campaign | Pause, a changed follow-up that needs approval again, and a reply that stops follow-ups |
 | Activity and errors | A message with an unknown result, and a partly finished search |
 | Settings | Gmail connected or not, approved work facts, account deletion |
 | More | The phone menu |
 
-A useful path: Home, sample CV, Jobs, Prepare application, Approve and submit without an answer (error), answer, submit, CAPTCHA, Research the company, Write a message, Approve and send.
+A useful path: Home, sample CV, Jobs, Prepare application, Approve and submit without an answer (error), answer, submit, CAPTCHA, Research the company, Write a message, Approve 1 email and 1 follow-up.
 
 ## Figma
 

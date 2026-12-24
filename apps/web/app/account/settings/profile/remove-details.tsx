@@ -1,5 +1,6 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { Button, ConfirmDialog } from "@/app/ui";
@@ -18,7 +19,7 @@ export function RemoveDetails({ action }: { action: () => Promise<void> }) {
           await action();
         } catch (failure) {
           // A redirect after success arrives as a thrown signal the router must receive.
-          if (failure instanceof Error && "digest" in failure && String(failure.digest).startsWith("NEXT_REDIRECT")) throw failure;
+          unstable_rethrow(failure);
           setError("Your details were not removed. Try again.");
         }
       })} />

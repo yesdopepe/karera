@@ -1,7 +1,11 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
 import { useActionState, useId, useState, type FormEvent } from "react";
 
+import { useToast } from "@/app/ui";
+
+import { submitKeepingFields } from "../../submit-keeping-fields";
 import { blankDraft, applicationFields, type ApplicationFieldKey } from "../greenhouse/answers";
 import type { ApprovedApplicationContact } from "./contact-schema";
 import { saveApplicationContact, type ProfileActionState } from "./actions";
@@ -23,7 +27,18 @@ function revealInvalidField(event: FormEvent<HTMLFormElement>) {
 
 export function ProfileForm({ approvedContact, allowExpectedYear }: { approvedContact: ProfileDraft | null; allowExpectedYear: boolean }) {
   const [draft, setDraft] = useState<ProfileDraft>(approvedContact ?? blankDraft);
-  const [state, action, pending] = useActionState(saveApplicationContact, initial);
+  const toast = useToast();
+  const [state, action, pending] = useActionState(async (previous: ProfileActionState, form: FormData): Promise<ProfileActionState> => {
+    try {
+      const result = await saveApplicationContact(previous, form);
+      // The saved details replace this form at once, so its own message would never be seen.
+      if (result.status === "saved") toast({ message: result.message });
+      return result;
+    } catch (failure) {
+      unstable_rethrow(failure);
+      return { status: "error", message: "Could not reach Karera. Check your connection and try again." };
+    }
+  }, initial);
   const [reading, setReading] = useState(false);
   const [notice, setNotice] = useState("");
   const [revision, setRevision] = useState(0);
@@ -75,7 +90,7 @@ export function ProfileForm({ approvedContact, allowExpectedYear }: { approvedCo
   }
 
   return (
-    <form action={action} className={styles.form} aria-labelledby={`${id}-title`} onInvalidCapture={revealInvalidField}>
+    <form action={action} onSubmit={submitKeepingFields(action)} className={styles.form} aria-labelledby={`${id}-title`} onInvalidCapture={revealInvalidField}>
       <header className={styles.intro}>
         <h3 id={`${id}-title`}>Contact, work and education</h3>
         <p>Leave blank anything you do not want Karera to use.</p>
@@ -135,8 +150,7 @@ export function ProfileForm({ approvedContact, allowExpectedYear }: { approvedCo
           <span>Let Karera reuse these details when it prepares my applications.</span>
         </label>
         <p className={styles.hint}>Saving does not send anything to an employer.</p>
-        {state.message && <p className={state.status === "error" ? styles.error : styles.status}
-          role={state.status === "error" ? "alert" : "status"}>{state.message}</p>}
+        {state.status === "error" && !pending && <p className={styles.error} role="alert">{state.message}</p>}
         <div className={styles.actions}>
           <button className={styles.save} type="submit" disabled={pending || reading}>
             {pending ? "Saving…" : "Approve and save details"}
