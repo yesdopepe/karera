@@ -134,7 +134,7 @@ After two fixes the same forms gave 209 of 215 (97.2%) and 115 of 121 (95.0%). T
 | Figma prototype with at least 6 screens | [Figma file](https://www.figma.com/design/IanYjkdj0aMff1oNMPypCT), page "Karera v1 · Final product" |
 | Data model, data dictionary, diagrams | [Data dictionary](data-dictionary.md), [diagrams](diagrams/README.md) |
 | Fault tests | Met, see R6 |
-| Load test | INTEGRATOR: result of the load test on the production build. Until then only [an early test of the signed-out pages](../evaluation/load/README.md) exists. |
+| Load test | 8 people at the same time, 5,000 jobs, 488 requests, none failed. 95% of the requests were faster than: job search 260 ms, Jobs page 291 ms, Campaigns page 129 ms, preference answer 302 ms. All seven routes stayed inside [their limits](../evaluation/load/product-budget.json). Windows computer with 16 threads, 2026-12-24, [full result](../evaluation/load/product-results.json). |
 | Pictures of every screen compared in CI | INTEGRATOR: are the first pictures (visual baselines) committed? |
 | Running on a server | INTEGRATOR: deployment, address and date |
 | Privacy: business addresses only, deleted after 90 days | Met: [contact rules](../apps/web/server/research/contacts.test.ts), [nightly deletion](../apps/web/server/account/purge.postgres.test.ts) |

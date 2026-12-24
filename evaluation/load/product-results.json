@@ -1,0 +1,74 @@
+{
+  "scenario": "karera-product/v1",
+  "ranAt": "2026-12-24T04:22:48.993Z",
+  "server": "production build",
+  "computer": {
+    "system": "win32",
+    "processors": 16,
+    "node": "v22.14.0"
+  },
+  "people": 8,
+  "rounds": 10,
+  "jobs": 5000,
+  "campaignsPerPerson": 20,
+  "passed": true,
+  "failures": [],
+  "routes": [
+    {
+      "route": "sign_in",
+      "requests": 8,
+      "expected": 8,
+      "p95Ms": 232,
+      "limitMs": 1000,
+      "ok": true
+    },
+    {
+      "route": "job_search",
+      "requests": 80,
+      "expected": 80,
+      "p95Ms": 260,
+      "limitMs": 800,
+      "ok": true
+    },
+    {
+      "route": "jobs_page",
+      "requests": 80,
+      "expected": 80,
+      "p95Ms": 291,
+      "limitMs": 1500,
+      "ok": true
+    },
+    {
+      "route": "preference_next",
+      "requests": 80,
+      "expected": 80,
+      "p95Ms": 264,
+      "limitMs": 1500,
+      "ok": true
+    },
+    {
+      "route": "preference_answer",
+      "requests": 80,
+      "expected": 80,
+      "p95Ms": 302,
+      "limitMs": 1500,
+      "ok": true
+    },
+    {
+      "route": "campaign_list",
+      "requests": 80,
+      "expected": 80,
+      "p95Ms": 84,
+      "limitMs": 500,
+      "ok": true
+    },
+    {
+      "route": "campaigns_page",
+      "requests": 80,
+      "expected": 80,
+      "p95Ms": 129,
+      "limitMs": 1000,
+      "ok": true
+    }
+  ]
+}

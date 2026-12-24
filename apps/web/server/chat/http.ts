@@ -9,7 +9,7 @@ import type { ChatModel } from "../llm/chat";
 import { logger } from "../observability/logger";
 import { createCaller } from "../trpc/routers/_app";
 import { readButton } from "./buttons";
-import { actionInput, chatMissing, streamInput, type StreamEvent } from "./contract";
+import { actionInput, chatMissing, streamInput, type ChatStep, type StreamEvent } from "./contract";
 import { readRecords } from "./records";
 import { answerTurn, runButton, type Finished, type Listener } from "./run";
 import { beginTurn, claimTurn, readTurn, type Begun } from "./store";
@@ -74,7 +74,16 @@ async function respond(deps: ChatDependencies, session: AuthSession, begun: Begu
       else send({ type: "finished", turn, records: await readRecords(db, userId, [turn]) });
       return;
     }
-    const finished = await run(begun, { text: (delta) => send({ type: "text", delta }), reply: (text) => send({ type: "reply", text }), step: (step) => send({ type: "step", step }) });
+    // One after another, so that reading the records of a step cannot change the order.
+    let sent = Promise.resolve();
+    const next = (event: () => StreamEvent | Promise<StreamEvent>) => { sent = sent.then(async () => send(await event())); };
+    const withRecords = async (step: ChatStep): Promise<StreamEvent> => {
+      if (!step.card) return { type: "step", step };
+      const records = await readRecords(db, userId, [{ ...turn, wait: null, steps: [step] }]).catch((error: unknown) => { logger.warn("chat_step_records_failed", { error }); });
+      return { type: "step", step, ...(records ? { records } : {}) };
+    };
+    const finished = await run(begun, { text: (delta) => next(() => ({ type: "text", delta })), reply: (text) => next(() => ({ type: "reply", text })), step: (step) => next(() => withRecords(step)) });
+    await sent;
     send(finished ? { type: "finished", ...finished } : { type: "busy" });
   });
 }

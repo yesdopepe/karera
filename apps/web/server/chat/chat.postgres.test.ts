@@ -134,6 +134,10 @@ describe.skipIf(!enabled)("chat on PostgreSQL", () => {
     const input = message("Submit it");
     const sent = await post(me, input, scriptedModel([{ calls: [{ name: "request_submission", input: { application_id: applicationId } }] }]));
     expect(sent.turn).toMatchObject({ status: "waiting", wait: { kind: "application", recordId: applicationId, status: "waiting" }, resumable: false });
+    // The card is drawn from its record, so the two arrive together and not only at the end.
+    const cards = sent.events.filter((event) => event.type === "step" && event.step.card?.type === "application");
+    expect(cards.length).toBeGreaterThan(0);
+    for (const event of cards) expect(event).toMatchObject({ records: { applications: { [applicationId]: { id: applicationId } } } });
     return input;
   }
   const resume = (input: { conversationId: string; turnId: string }, model = scriptedModel([])) => post(me, { conversationId: input.conversationId, turnId: input.turnId, resume: true }, model);

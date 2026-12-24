@@ -28,7 +28,6 @@ The state is from 24 December 2026. The proof for each target is in [the require
 ## Still open
 
 - A returned email through real Gmail. Sending, a reply and the stop of follow-ups were tried once with real Gmail.
-- INTEGRATOR: load test on the production build.
 - INTEGRATOR: first pictures (visual baselines) for the comparison of screens in CI.
 - INTEGRATOR: deployment.
 - People: check the job readings, the Q1 job labels, the 12 Q2 cases and the expected Q3 answers.

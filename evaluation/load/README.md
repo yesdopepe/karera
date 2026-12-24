@@ -59,7 +59,7 @@ JSON summary with 45/45 checks and the nearest-rank p95 for each route, requirin
 chat. With 15 samples per endpoint this is a smoke guard,
 not a capacity benchmark or an apples-to-apples comparison to the k6 baseline.
 
-## The product scenario · not measured yet
+## The product scenario
 
 [product-run.mts](product-run.mts) measures what a signed-in person does most: sign in, search jobs, open the jobs page, get and answer a preference question, and list campaigns. It starts its own database, preference service and web server on this computer, with 5,000 invented postings and 20 campaigns for each of 8 invented people. Afterwards it removes them. There is no worker, model, employer or email in it, so a question always comes from the built-in list.
 
@@ -82,7 +82,7 @@ It needs a production build, Python with the preference service packages, and fr
 
 The limits are in [product-budget.json](product-budget.json) and were set before any run. One wrong answer also fails the run, for example a campaign of another person.
 
-On 2026-12-24 the scenario ran twice with `--dev`: all 488 answers were correct each time. The development server compiles while it answers, so its times say nothing and are not recorded. **No production build was measured, and the k6 version has never been run**, because k6 is not installed on the computer used.
+On 2026-12-24 the scenario ran on the production build, on a Windows computer with 16 threads and Node 22. All 488 answers were correct and every route stayed inside its limit. 95% of the requests were faster than: sign in 232 ms, job search 260 ms, Jobs page 291 ms, next question 264 ms, answer 302 ms, campaign list 84 ms, Campaigns page 129 ms. [Full result](product-results.json). A run just before gave similar times. The load came from the same computer, so this says nothing about a server on the internet. The k6 version has never been run, because k6 is not installed on the computer used.
 
 ```sh
 node --test evaluation/load/product.test.mjs

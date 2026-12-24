@@ -76,7 +76,8 @@ export type StreamEvent =
   | { type: "text"; delta: string }
   /** Replaces the whole text: after a restart, or when a sentence was not true. */
   | { type: "reply"; text: string }
-  | { type: "step"; step: ChatStep }
+  /** `records` holds what the step's card points at, because the card can appear long before the answer is finished. */
+  | { type: "step"; step: ChatStep; records?: ChatRecords }
   | { type: "finished"; turn: ChatTurn; records: ChatRecords }
   /** Someone else is already writing this answer, in another tab. */
   | { type: "busy" };

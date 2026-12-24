@@ -24,6 +24,13 @@ it("builds an answer from the stream, then takes the stored one", () => {
   expect(withEvent(thread, "a", { type: "finished", turn: stored, records: emptyThread.records }).turns).toEqual([stored]);
 });
 
+it("knows what a card is about as soon as the card appears", () => {
+  const research = { r1: { id: "r1" } } as unknown as Thread["records"]["research"];
+  const thread = withEvent(withTurn(emptyThread, newTurn("a", "Hello")), "a", { type: "step", step: step("s", { type: "research", id: "r1" }, "running"), records: { ...emptyThread.records, research } });
+  expect(thread.records.research).toEqual(research);
+  expect(thread.turns[0]!.steps).toHaveLength(1);
+});
+
 it("keeps older messages that were loaded when the newest page is read again", () => {
   const start = withView(emptyThread, view([turn("c"), turn("d")], 3));
   const all = withOlder(start, view([turn("a"), turn("b"), turn("c")]));
