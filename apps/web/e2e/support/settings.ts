@@ -32,7 +32,10 @@ export function testEnvironment(): Record<string, string | undefined> {
     GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "", KARERA_HUNTER_API_KEY: "", KARERA_ASSISTANT_TOGETHER_API_KEY: "", KARERA_ASSISTANT_OPENAI_API_KEY: "",
     KARERA_ASSISTANT_ENDPOINT_API_KEY: "", KARERA_ASSISTANT_MODE: "deterministic", KARERA_DELIVERY_MODE: "allowlist", DEMO_ALLOWED_RECIPIENTS: "",
     KARERA_APPLICATION_RUNS: "1", KARERA_RESUME_VAULT: "1", KARERA_APPLICATION_SUBMIT: "off", KARERA_BROWSER_CHANNEL: channel ?? "",
-    // The visual tests fix the date. See clock.cjs.
-    ...(process.env.KARERA_E2E_CLOCK ? { KARERA_E2E_CLOCK: process.env.KARERA_E2E_CLOCK, NODE_OPTIONS: `--require "${join(__dirname, "clock.cjs").replaceAll("\\", "/")}"` } : {}),
+    // Reading 70 real job boards is not part of any test. offline.cjs refuses every outside address as well.
+    KARERA_JOBS_ON_START: "0",
+    ...(process.env.KARERA_E2E_CLOCK ? { KARERA_E2E_CLOCK: process.env.KARERA_E2E_CLOCK } : {}),
+    // The visual tests also fix the date. See clock.cjs.
+    NODE_OPTIONS: ["offline.cjs", ...(process.env.KARERA_E2E_CLOCK ? ["clock.cjs"] : [])].map((file) => `--require "${join(__dirname, file).replaceAll("\\", "/")}"`).join(" "),
   };
 }

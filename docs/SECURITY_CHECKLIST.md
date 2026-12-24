@@ -45,7 +45,7 @@ This is every place the server contacts, apart from its own database. `server/se
 | `api.hunter.io` | A company domain, or one address to check | Fixed address, key in a header, a daily budget per person | `server/research/hunter.ts` |
 | `oauth2.googleapis.com` | Google tokens, to refresh or revoke | Fixed address | `server/mail/google-oauth.ts`, `server/mail/connection.ts` |
 | `gmail.googleapis.com` | Approved emails. Reads replies in Karera's own conversations. | Fixed address, redirects refused | `server/mail/gmail.ts` |
-| The preference service | Job features and answers, without a name or address | Address from `PREFERENCE_SERVICE_URL` only | `server/preferences/service.ts`, `app/account/leads/preference-round.ts` |
+| The preference service | Job features and answers, without a name or address | Address from `PREFERENCE_SERVICE_URL` only | `server/preferences/service.ts` |
 | Hugging Face | Nothing about a person. Downloads one pinned model. | Fixed model and revision. Text is embedded on the server. | `server/jobs/embedder.ts` |
 
 `worker/index.ts` also opens a small local server for `/health` and `/ready`. It returns counts only.
@@ -71,8 +71,8 @@ Job posts, company pages, emails and model answers are data. None of them can gi
 | Logs hold no secrets or personal data | Values are masked by name and by shape. Database errors lose their values. After each browser run, the product's logs are searched for the test people and the signing secret. | `server/observability/logger.test.ts`, `e2e/support/product.mts` |
 | The browser receives no secret | The test reads every page and script it loads. A static check follows the imports of client files. | `e2e/specs/routes.spec.ts`, `server/security/boundaries.test.ts` |
 | Google tokens are encrypted | Better Auth encrypts them at rest. Disconnecting revokes them at Google. | `server/campaigns/campaign.postgres.test.ts` |
-| People can take their data and leave | Download and deletion cover every table. The test reads the table list from the database, so a new table fails until it is covered. | `server/account/*.postgres.test.ts`, `e2e/specs/account.spec.ts` |
-| Old data goes away | A daily job removes expired contacts, old activity, closed approvals and old usage counts. | `server/account/*.postgres.test.ts` |
+| People can take their data and leave | Download and deletion cover every table. The test reads the table list from the database, so a new table fails until it is covered. | the database tests in `server/account`, `e2e/specs/account.spec.ts` |
+| Old data goes away | A daily job removes expired contacts, old activity, closed approvals and old usage counts. | the database tests in `server/account` |
 | No secret is committed | `python scripts/secret-hygiene.py` checks tracked files for known key formats. | `scripts/test-secret-hygiene.py` |
 
 If a secret is exposed, replace it. Removing it from the latest commit is not enough.

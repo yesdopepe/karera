@@ -5,6 +5,7 @@ import type pg from "pg";
 import { emptyPrepared, type Prepared } from "../../server/applications/record";
 import type { FormField, FormSnapshot } from "../../server/applications/form";
 import * as schema from "../../server/db/schema";
+import { approvedProfileText } from "../../server/jobs/profile-text";
 import { hashPayload } from "../../server/security/payload-hash";
 
 const minutes = (now: Date, count: number) => new Date(now.getTime() + count * 60_000);
@@ -62,6 +63,10 @@ export async function addExampleData(pool: pg.Pool, userId: string, now: Date) {
     await pool.query("update jobs set current_version_id = $1 where id = $2", [version!.id, job!.id]);
     jobIds.push(job!.id);
   }
+  // The worker compares the profile with the jobs when it can. Here that is already done, so the page does not change later.
+  const text = await approvedProfileText(db, profile!.id);
+  await db.insert(schema.profileEmbeddings).values({ candidateProfileId: profile!.id, model: "example", textHash: text!.hash, embedding: [1, 0], ...at(days(now, -1)) });
+  await db.insert(schema.profileMatches).values(jobIds.map((jobId, index) => ({ candidateProfileId: profile!.id, jobId, score: .9 - index * .1 })));
 
   // Applications: one to check, one sent, one waiting for the person.
   const field = (key: string, label: string, given: Partial<FormField> = {}): FormField => ({ key, label, kind: "text", required: true, section: "main", ...given });
@@ -143,7 +148,7 @@ export async function addExampleData(pool: pg.Pool, userId: string, now: Date) {
       return {
         campaignId: row!.id, contactId: contact.id, kind: "initial" as const, recipient: contact.email!, subject, body: body(contact.name.split(" ")[0]!), idempotencyKey: randomUUID(),
         status: sent ? "sent" as const : status === "active" ? "queued" as const : "draft" as const,
-        ...(sent ? { claimedAt: created, sentAt: minutes(created, 5), repliedAt: days(created, 1), providerMessageId: "example-1", providerThreadId: "example-1", attempts: 1 } : {}),
+        ...(sent ? { claimedAt: created, sentAt: minutes(created, 5), repliedAt: minutes(days(created, 1), 40), providerMessageId: "example-1", providerThreadId: "example-1", attempts: 1 } : {}),
         ...(status === "active" && !sent ? { scheduledAt: days(now, 1) } : {}), ...at(minutes(created, index)),
       };
     })).returning();
@@ -156,7 +161,7 @@ export async function addExampleData(pool: pg.Pool, userId: string, now: Date) {
   await db.insert(schema.auditEvents).values([
     ["outreach.draft.added_to_campaign", "success", { campaignId: draft.id, contactId: people[0]!.id }, minutes(now, -60)],
     ["application.prepared", "success", { applicationId: made[0]!.id }, minutes(now, -25)],
-    ["outreach.message.reply", "success", { campaignId: running.id, messageId: running.messageIds[0] }, days(now, -3)],
+    ["outreach.message.reply", "success", { campaignId: running.id, messageId: running.messageIds[0] }, minutes(days(now, -3), 40)],
     ["application.submit_finished", "success", { applicationId: made[1]!.id }, days(now, -2)],
     ["research.started", "success", { researchId: research!.id }, days(now, -1)],
     ["application.prepared", "failure", { applicationId: made[2]!.id, reason: "captcha" }, days(now, -3)],

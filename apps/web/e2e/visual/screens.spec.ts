@@ -60,6 +60,12 @@ for (const [size, viewport] of Object.entries(sizes)) for (const theme of ["ligh
   test.use({ viewport, colorScheme: theme, timezoneId: "Europe/Istanbul", locale: "en-GB" });
 
   for (const screen of screens) test(screen.name, async ({ page, context, database, browser }, info) => {
+    // Everyone sees the same open jobs, so an empty list needs the examples gone. The next screen that needs them adds them again.
+    if (screen.name === "jobs-empty") {
+      await database.query(`delete from "user" where email = 'ada@example.com'`);
+      await database.query("delete from jobs");
+      delete states.busy;
+    }
     const state = states[screen.who] ??= await (async () => {
       if (screen.who === "visitor") return { cookies: [] };
       // Signs up once per person and worker. The name and address are part of the picture.
@@ -83,6 +89,7 @@ for (const [size, viewport] of Object.entries(sizes)) for (const theme of ["ligh
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     // Everything has arrived once nothing is announced as busy.
     await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+    await expect(page.getByRole("status").filter({ hasText: /…$/ })).toHaveCount(0, { timeout: 20_000 });
 
     expect.soft(await layoutProblems(page), "layout problems").toEqual([]);
     await expectAccessible(page);
