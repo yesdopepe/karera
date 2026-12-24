@@ -97,6 +97,13 @@ try {
     assert.equal(await page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth), true, `no sideways scroll at ${width}px`);
   }
   console.log("PASS settings sections sit in one row");
+
+  await open("/account/settings/profile");
+  const small = await page.locator("main :is(button, input:not([type=hidden], [type=checkbox]))").evaluateAll((controls) => controls
+    .filter((control) => control.checkVisibility() && control.getBoundingClientRect().height < 44)
+    .map((control) => control.textContent || control.getAttribute("name")));
+  assert.deepEqual(small, [], "settings controls are at least 44px high");
+  console.log("PASS settings controls are large enough to touch");
 } finally {
   await browser.close();
 }
