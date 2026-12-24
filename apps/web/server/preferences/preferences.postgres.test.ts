@@ -283,6 +283,19 @@ describe.skipIf(!enabled)("preferences and ranked jobs on PostgreSQL", () => {
     expect(start).toHaveBeenCalledTimes(1);
   });
 
+  it("stops using withdrawn profile facts at once, without waiting for the worker", async () => {
+    const start = vi.fn(async () => null);
+    const profileId = await (await import("./store")).profileIdFor(db, me);
+    await db.insert(schema.profileEmbeddings).values({ candidateProfileId: profileId, model: "test", textHash: "old", embedding: [1] });
+    const [job] = await db.insert(schema.jobs).values({ source: "lever", sourceJobId: "withdrawn:" + randomUUID(), canonicalUrl: "https://jobs.lever.co/x/y" }).returning();
+    await db.insert(schema.profileMatches).values({ candidateProfileId: profileId, jobId: job!.id, score: 0.9 });
+    expect(await overview.profileFit(db, me, start)).toBe("no_facts");
+    expect(await db.select().from(schema.profileMatches).where(eq(schema.profileMatches.candidateProfileId, profileId))).toEqual([]);
+    expect(await db.select().from(schema.profileEmbeddings).where(eq(schema.profileEmbeddings.candidateProfileId, profileId))).toEqual([]);
+    expect(start).not.toHaveBeenCalled();
+    await db.delete(schema.jobs).where(eq(schema.jobs.id, job!.id));
+  });
+
   it("requires a session and hides other people's ids behind the same answer", async () => {
     const [{ createCallerFactory, router }, { jobsRouter }, { preferencesRouter }] = await Promise.all([import("../trpc/init"), import("../trpc/routers/jobs"), import("../trpc/routers/preferences")]);
     const caller = (userId: string | null) => createCallerFactory(router({ jobs: jobsRouter, preferences: preferencesRouter }))({ db, requestId: "test", session: (userId ? { user: { id: userId } } : null) as TRPCContext["session"] });

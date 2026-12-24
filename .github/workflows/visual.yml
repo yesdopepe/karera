@@ -1,0 +1,46 @@
+# Compares every main screen with its accepted picture. docs/DEPLOYMENT_AND_OPERATIONS.md explains how to accept a change.
+name: Screens
+on:
+  push:
+    branches: [main, "release/**"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      record:
+        description: Take new pictures instead of comparing
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screens-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  screens:
+    # A fixed version, because fonts differ between systems.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      KARERA_E2E_WEB: production
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/product
+      - run: pnpm --filter @karera/web e2e:visual ${{ inputs.record && '--update-snapshots=all' || '' }}
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && inputs.record }}
+        with:
+          name: baselines
+          path: apps/web/e2e/visual/baselines
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: screens
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+          retention-days: 7

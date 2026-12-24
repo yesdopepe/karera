@@ -34,8 +34,12 @@ export function testEnvironment(): Record<string, string | undefined> {
     DATABASE_URL: databaseUrl, DATABASE_MIGRATION_URL: "", DATABASE_SSL_CA_BASE64: "", DATABASE_MAX_CONNECTIONS: "8",
     BETTER_AUTH_URL: origin, NEXT_PUBLIC_APP_URL: origin, BETTER_AUTH_SECRET: secretMark + randomBytes(32).toString("hex"), AUTH_TRUSTED_ORIGINS: "", AUTH_TRUSTED_IP_HEADER: "",
     GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "", KARERA_HUNTER_API_KEY: "", KARERA_ASSISTANT_TOGETHER_API_KEY: secretMark + "model", KARERA_E2E_MODEL_ORIGIN: modelOrigin,
-    NODE_OPTIONS: `--import=${pathToFileURL(join(process.cwd(), "e2e/support/model-reroute.mjs")).href}`,
-    KARERA_DELIVERY_MODE: "allowlist", DEMO_ALLOWED_RECIPIENTS: "",
-    KARERA_RESUME_VAULT: "1", KARERA_APPLICATION_SUBMIT: "", KARERA_BROWSER_CHANNEL: channel ?? "",
+    KARERA_DELIVERY_MODE: "allowlist", DEMO_ALLOWED_RECIPIENTS: "", KARERA_RESUME_VAULT: "1", KARERA_APPLICATION_SUBMIT: "off", KARERA_BROWSER_CHANNEL: channel ?? "",
+    // The visual tests fix the date. See clock.cjs.
+    ...(process.env.KARERA_E2E_CLOCK ? { KARERA_E2E_CLOCK: process.env.KARERA_E2E_CLOCK } : {}),
+    NODE_OPTIONS: [
+      `--import=${pathToFileURL(join(__dirname, "model-reroute.mjs")).href}`,
+      ...(process.env.KARERA_E2E_CLOCK ? [`--require "${join(__dirname, "clock.cjs").replaceAll("\\", "/")}"`] : []),
+    ].join(" "),
   };
 }

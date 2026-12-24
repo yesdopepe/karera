@@ -11,13 +11,20 @@ const dot = (a: readonly number[], b: readonly number[]) => {
   return sum;
 };
 
+/** Removes the scores and the vector made from facts that the person withdrew. */
+export async function forgetMatch(db: Database, profileId: string): Promise<void> {
+  await db.transaction(async (tx) => {
+    // The same order as matchProfile, so the two take turns instead of waiting on each other.
+    await tx.delete(profileEmbeddings).where(eq(profileEmbeddings.candidateProfileId, profileId));
+    await tx.delete(profileMatches).where(eq(profileMatches.candidateProfileId, profileId));
+  });
+}
+
 /** Compares one approved profile with every open job and replaces its stored scores. */
 export async function matchProfile(db: Database, profileId: string, embed: Embed): Promise<number> {
   const profile = await approvedProfileText(db, profileId);
   if (!profile) {
-    // The facts were withdrawn, so the scores made from them go too.
-    await db.delete(profileMatches).where(eq(profileMatches.candidateProfileId, profileId));
-    await db.delete(profileEmbeddings).where(eq(profileEmbeddings.candidateProfileId, profileId));
+    await forgetMatch(db, profileId);
     return 0;
   }
   const [stored] = await db.select().from(profileEmbeddings).where(eq(profileEmbeddings.candidateProfileId, profileId)).limit(1);

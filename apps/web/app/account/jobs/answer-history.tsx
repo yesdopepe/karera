@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { Button, Notice, Select } from "@/app/ui";
 import type { PreferenceView } from "@/server/preferences/learn";
@@ -16,7 +16,14 @@ export function AnswerHistory({ answers, onChanged }: { answers: Answered[]; onC
   const [editing, setEditing] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const list = useRef<HTMLOListElement>(null);
   if (!answers.length) return null;
+
+  function cancel(id: string) {
+    setEditing(null);
+    // The Change button comes back after the next render.
+    requestAnimationFrame(() => { list.current?.querySelector<HTMLElement>(`[data-change="${id}"]`)?.focus(); });
+  }
 
   async function run(id: string, name: string, input: object) {
     if (pending) return;
@@ -35,15 +42,15 @@ export function AnswerHistory({ answers, onChanged }: { answers: Answered[]; onC
   return <details className={styles.history}>
     <summary>{count(answers.length, "answer", "answers")} so far</summary>
     {error && <Notice tone="danger" live>{error}</Notice>}
-    <ol>
+    <ol ref={list}>
       {answers.slice().reverse().map((item) => <li key={item.id}>
         <p className={styles.asked}>{item.question}</p>
         <p>{item.kind === "text" ? `“${item.answer}”` : item.answer}</p>
         {item.labels.length > 0 && <p className={styles.understood}>{item.labels.join(". ")}.</p>}
         {editing === item.id
-          ? <AnswerEditor item={item} pending={pending === item.id} onCancel={() => setEditing(null)} onSave={(input) => void run(item.id, "preferences.change", input)} />
+          ? <AnswerEditor item={item} pending={pending === item.id} onCancel={() => cancel(item.id)} onSave={(input) => void run(item.id, "preferences.change", input)} />
           : <div className={styles.panelActions}>
-            <Button variant="quiet" aria-label={`Change answer: ${item.question}`} onClick={() => setEditing(item.id)}>Change</Button>
+            <Button variant="quiet" data-change={item.id} aria-label={`Change answer: ${item.question}`} onClick={() => setEditing(item.id)}>Change</Button>
             <Button variant="quiet" aria-label={`Remove answer: ${item.question}`} pending={pending === item.id} pendingLabel="Removing…"
               onClick={() => void run(item.id, "preferences.remove", {})}>Remove</Button>
           </div>}

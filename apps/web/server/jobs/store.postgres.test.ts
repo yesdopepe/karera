@@ -109,6 +109,17 @@ describe.skipIf(!enabled)("job store on PostgreSQL", () => {
     if (disabled.length) await db.update(schema.jobBoards).set({ enabled: true }).where(inArray(schema.jobBoards.id, disabled.map((row) => row.id)));
   });
 
+  it("reads the boards at start only when nobody read them lately", async () => {
+    const { ingestOverdue } = await import("./ingest");
+    await db.update(schema.jobBoards).set({ lastCheckedAt: null });
+    expect(await ingestOverdue(db, {})).toBe(true);
+    expect(await ingestOverdue(db, { KARERA_JOBS_ON_START: "0" })).toBe(false);
+    await db.update(schema.jobBoards).set({ lastCheckedAt: new Date(Date.now() - 7 * 3_600_000) }).where(eq(schema.jobBoards.id, boardId));
+    expect(await ingestOverdue(db, {})).toBe(true);
+    await db.update(schema.jobBoards).set({ lastCheckedAt: new Date(Date.now() - 60_000) }).where(eq(schema.jobBoards.id, boardId));
+    expect(await ingestOverdue(db, {})).toBe(false);
+  });
+
   describe("reading and matching", () => {
     const embed = vi.fn(async (texts: string[]) => texts.map((text) => Array.from({ length: 384 }, (_, index) => Number(index === (text.includes("Data") ? 0 : 1)))));
     const fact = <T>(quote: string, value: T) => ({ quote, value });

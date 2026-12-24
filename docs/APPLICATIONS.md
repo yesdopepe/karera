@@ -7,7 +7,7 @@ Karera fills in a real Greenhouse or Lever form, shows it to the person, and sub
 1. **Start.** The person gives the link of one job on `job-boards.greenhouse.io`, `boards.greenhouse.io`, `jobs.lever.co` or `jobs.eu.lever.co`. Any board works. Karera reads the public job API and creates the job row if it is new.
 2. **Prepare** (`application.prepare` in the worker). A browser opens the form, reads its fields, fills approved answers and attaches the saved CV. Every request that could change something is blocked, and a chosen file is kept on this machine. Karera takes a picture and stops.
 3. **Review.** The page shows every answer with its source, the picture, and what is missing. Saving a change fills the form again, so the picture and the answers always match.
-4. **Approve.** The approval covers the posting, the form's structure, every answer and the CV version. It lasts 24 hours. Any change needs a new one.
+4. **Approve.** The approval covers the posting, the form's structure, every answer and the CV version. It lasts 24 hours. Any change needs a new one. A choice the form made in advance is shown for review, and clearing it clears it on the form too.
 5. **Submit** (`application.submit`). The worker claims the row, opens the form again, compares it, fills it, checks it and submits once.
 
 ## Who answers what

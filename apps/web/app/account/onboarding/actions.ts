@@ -17,7 +17,7 @@ export async function saveSearchPreferences(
   if (!session) return { status: "error", message: "Sign in to save search preferences." };
 
   const preferences = parseSearchPreferencesForm(formData);
-  if (!preferences) return { status: "error", message: "Enter a role and location of up to 80 characters, or leave them blank. Choose a work mode." };
+  if (!preferences) return { status: "error", message: "Use only letters, numbers and simple punctuation in the role and location, up to 80 characters each. You can also leave them blank." };
 
   try {
     await writeSearchPreferences(db, session.user.id, preferences);
@@ -26,6 +26,7 @@ export async function saveSearchPreferences(
   }
   revalidatePath("/account/onboarding");
   revalidatePath("/account/assistant");
+  revalidatePath("/account/settings/preferences");
   return { status: "success", message: "Search preferences saved." };
 }
 
@@ -45,5 +46,6 @@ export async function removeSearchPreferences(
   }
   revalidatePath("/account/onboarding");
   revalidatePath("/account/assistant");
+  revalidatePath("/account/settings/preferences");
   return { status: "success", message: "Search preferences removed." };
 }

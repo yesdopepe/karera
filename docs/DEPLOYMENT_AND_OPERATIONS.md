@@ -1,44 +1,107 @@
-# Local deployment and operations
+# Running Karera
 
-This is a **local demo topology** for #14, not a hosted production release. It does not enable Gmail, ATS submissions, remote model calls, or hosted provisioning.
+Karera has four parts: PostgreSQL, the web app, a worker for everything that takes time, and a small Python service for job preferences.
 
-## Bring up the full demo
+## On your computer, without Docker
 
-Requires a Docker engine, [Docker Compose v2](https://docs.docker.com/reference/cli/docker/compose/up/), and OpenSSL. Run from the repo root with ports 5432, 3000 and 8000 free:
+You need Node 22.14 or newer, pnpm 10.22 and, for preference questions, Python 3.11 or newer.
+
+```sh
+pnpm install
+pnpm start:all
+```
+
+Open <http://localhost:3000>. The command starts its own PostgreSQL in `apps/web/.karera-db`, applies migrations, builds the web app and starts all four parts. Press Ctrl+C once to stop them in order.
+
+| Command | What it does |
+|---|---|
+| `pnpm start:all` | Builds when needed and starts everything. Add `--build` to build again. |
+| `pnpm dev:all` | The same with the development server, which shows changes at once. |
+| `pnpm db:dev` | Only the database. |
+| `pnpm db:migrate` | Only the migrations, on `DATABASE_URL`. |
+
+Settings come from `apps/web/.env`. [`.env.example`](../.env.example) explains each one. When `DATABASE_URL` names another computer, the command uses it as it is and never migrates it. To use other ports, add `--port 3100` for the web app, and set `KARERA_WORKER_PORT` (3101) or `KARERA_PREFERENCE_PORT` (8000).
+
+Filling in application forms needs a browser. Set `KARERA_BROWSER_CHANNEL=chrome` to use the installed Chrome, or run `pnpm --filter @karera/web exec playwright install chromium` once.
+
+## With Docker Compose
+
+You need Docker with Compose v2, and OpenSSL. Ports 3000, 5432 and 8000 must be free.
 
 ```sh
 infra/stack init
 infra/stack up --build --wait
-infra/stack ps -a
 ```
 
-Use [the workspace](http://localhost:3000) for local email/password sign-in and the review-only demo. `localhost` matches the configured authentication origin. The web and operations worker share the DB service's network namespace to keep Postgres connections on true loopback; this does not add a TLS exception for remote hosts. The preference service is separate. Published ports are localhost-only; worker health is internal. Do not expose this topology publicly.
+`init` writes random passwords to `.env.compose.local`, which Git ignores. Keep that file as long as you keep the data. Add optional settings there, for example `KARERA_ASSISTANT_TOGETHER_API_KEY`. Without them, nothing is sent to a model, by email or to an employer.
 
-The stack has its own project name and database volume. `infra/stack init` creates an ignored permissions-0600 local file with randomly generated credentials. Repeat runs keep the file because the database password is tied to the volume. Set `KARERA_STACK_WEB_PORT` or `KARERA_STACK_PREFERENCE_PORT` in that file to override host defaults. Do not run the PostgreSQL-only project simultaneously on port 5432. `infra/stack down` retains data; only use `down --volumes` on a disposable project after deciding to discard it.
+- Web, worker and migrations share the database's network, so the connection stays on the computer. All ports are open to this computer only. Do not expose this setup to the internet.
+- The images are pinned by digest and run without root. The worker image has its own Chromium. The preference service has a read-only disk.
+- `infra/stack down` keeps the data. `infra/stack down --volumes` deletes it.
 
-## Health, logs, and retries
+This setup runs in the **Container stack** workflow on GitHub.
 
-- PostgreSQL must accept TCP connections before the one-shot container applies Drizzle migrations and initializes private application checkpoints. If migrations fail, web/worker do not start. Use `infra/stack ps -a` and inspect `infra/stack logs migrate` locally.
-- Web liveness: `/api/health`. Readiness: `/api/ready` verifies the DB and required auth/conversation tables and returns a generic 503 otherwise. Preference liveness: `http://localhost:8000/health`.
-- The operations worker is a **read-only observer**, not the issue #11 campaign worker. See `infra/stack logs worker` for aggregate failed workflow, message and application counts. It emits no row content or identifiers, and readiness requires a recent successful query.
-- Observation retries after 15s, 30s, and at most 60s, then returns to 15s after recovery. It never retries application submissions or emails. Do not retry ambiguous provider outcomes, since acceptance is not known.
-- Keep logs private; avoid proxy logging of auth callback query strings and do not share raw Compose configuration, which expands credentials.
+## Is it working?
 
-## Back up and verify a restore
+| Part | Address | Meaning |
+|---|---|---|
+| Web | `/api/health` | The process is running |
+| Web | `/api/ready` | It reaches a migrated database |
+| Worker | `:3101/health`, `:3101/ready` | Ready means it reaches the database and takes jobs. The answer counts failed work. |
+| Preference service | `:8000/health` | The process is running |
 
-Use only on the local Compose project. Restore only your own trusted backups. Archives may contain candidate records and encrypted tokens; protect them and never attach them to GitHub or CI artifacts.
+The worker answers on its own computer only. In Compose, use `infra/stack exec worker node -e "fetch('http://127.0.0.1:3101/ready').then(r=>r.text()).then(console.log)"`.
+
+Logs are one JSON object per line, without names, addresses, message text or secrets. The worker writes `failed_work_totals` whenever the counts change.
+
+## When something fails
+
+- **Jobs** are tried again with growing pauses, up to a limit per kind. After that they count as failed.
+- **Emails and applications** are never repeated after an unclear result, because the first try may have arrived. Karera asks the person to check.
+- **Stopping** the worker lets a running email or form finish, for up to 30 seconds. Work that was cut off is marked as unclear, not repeated.
+- **Migrations** run once at a time, even when two copies start together. If they fail, the web app and worker do not start.
+
+Every night at 03:30 (UTC) the worker deletes data that is past its date: contacts after 90 days, activity after a year, closed approvals after 30 days and usage counts after two days. The numbers are in `apps/web/server/account/purge.ts`.
+
+## Backups
 
 ```sh
 umask 077
-archive="$(mktemp ./karera-backup.XXXXXXXX.dump)"
-infra/stack exec -T postgres karera-db-maintenance backup >"$archive" &&
-infra/stack exec -T postgres karera-db-maintenance restore-check <"$archive"
+infra/stack exec -T postgres karera-db-maintenance backup > karera-backup.dump
+infra/stack exec -T postgres karera-db-maintenance restore-check < karera-backup.dump
 ```
 
-Delete an incomplete archive if backup fails. The restore check creates an empty disposable database, restores the logical archive transactionally, verifies app/auth migrations and private checkpoint tables, then drops only that temporary database. It does not overwrite the live database. Hosted backups need independent verification, roles, retention, encryption, and a separate recovery target.
+The second command restores into a temporary database and removes it again. A backup contains personal data: keep it encrypted, and delete it when a person asks to be forgotten.
 
-## Optional Google OAuth test setup
+## On a server
 
-Google credentials are not required for the demo. For a separate Google test project, [create an OAuth Web client](https://developers.google.com/identity/protocols/oauth2/web-server), configure consent-screen test users, and register the exact origin and callback (e.g. `http://localhost:3000/api/auth/callback/google`). Add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to the web service only using an untracked local Compose override or Preview secrets. Keep Gmail credentials unset. Match the Better Auth origin, verify the returned session using the test identity, and remove temporary credentials afterward. This documents setup; no live OAuth test was run.
+- Use HTTPS. Set `BETTER_AUTH_URL` and `NEXT_PUBLIC_APP_URL` to the public address. Karera then marks cookies as secure and asks browsers to stay on HTTPS.
+- A database on another computer needs TLS. `DATABASE_SSL_CA_BASE64` accepts a private certificate authority.
+- Set `AUTH_TRUSTED_IP_HEADER` only to a header that your proxy always overwrites.
+- Give migrations their own database user through `DATABASE_MIGRATION_URL`.
+- Run one worker. More are safe for data, but each needs memory for the search model and a browser.
 
-For hosted Preview, keep deployment protection and use a separate DB with reviewed migration permissions. Verify auth and migrations on that exact database before enabling associated features. See [demo runbook](./CLASS_DEMO_RUNBOOK.md), [auth](./auth.md), and [resumable applications](./RESUMABLE_APPLICATION_AGENT.md).
+Google sign-in and Gmail are described in [auth.md](auth.md) and [CAMPAIGNS.md](CAMPAIGNS.md).
+
+## Tests
+
+| Command | What it checks |
+|---|---|
+| `pnpm lint`, `pnpm typecheck`, `pnpm test` | Code and unit tests |
+| `pnpm e2e` | The real product in a browser. Starts everything itself on a new database. |
+| `pnpm --filter @karera/web e2e:visual` | Every main screen: pictures, layout, console and accessibility |
+| `pnpm test:evaluation` | The evaluation tools, on Windows and Linux |
+
+To add a browser test, put a file in `apps/web/e2e/specs` and import `test` from `../support/test`. Ask for `person` to start signed in.
+
+### Accepting a changed screen
+
+Pictures are compared on one system only, because fonts differ. When a change is intended:
+
+```sh
+gh workflow run visual.yml --ref your-branch -f record=true
+gh run download <run id> --name baselines --dir apps/web/e2e/visual/baselines
+git diff --stat
+```
+
+Look at every changed picture before you commit it. Add a new screen to the list in `apps/web/e2e/visual/screens.spec.ts`. Until the first pictures are committed, the workflow only runs the other checks.

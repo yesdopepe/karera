@@ -10,7 +10,7 @@ Karera is a career assistant you talk to. It finds jobs that fit you, fills in a
 - Controlled Greenhouse/Lever application automation
 - Reproducible offline evaluation for preference learning, evidence support, and ATS form filling
 
-## Planned stack
+## Stack
 
 - Next.js + tRPC
 - PostgreSQL + pgvector + Drizzle
@@ -20,57 +20,33 @@ Karera is a career assistant you talk to. It finds jobs that fit you, fills in a
 - pg-boss worker
 - Gmail API
 - Playwright adapters for Greenhouse / Lever
-- Docker Compose, Vitest, k6
+- Docker Compose, Vitest, Playwright
 
 ## Repository layout
 
-- `apps/web` — Next.js product UI
-- `packages/contracts` — shared cross-boundary contracts
-- `packages/outreach-core` — evidence, approval, allowlist, and controlled-send primitives
-- `services/preference-service` — FastAPI preference-learning boundary
-- `infra` — local infrastructure
-- `docs` — proposal, diagrams, plans, ADRs, mockups, and traceability
-- `scripts` — executable project/demo helpers
+- `apps/web`: the web app, its API, the worker and the browser tests
+- `packages/contracts`: shared input and output shapes
+- `services/preference-service`: the Python service that learns job preferences
+- `infra`: container images and Docker Compose
+- `evaluation`: measurements of preference learning, outreach and form filling
+- `docs`: guides, decisions, plans and reports
 
 ## Quickstart
 
-Prerequisites: Node 22+, pnpm 10.22.0, and Docker. Start Docker Desktop first on Windows.
+You need Node 22.14 or newer, pnpm 10.22 and, for preference questions, Python 3.11 or newer. Docker is not needed.
 
-1. Run `pnpm install --frozen-lockfile` and `docker compose -f infra/docker-compose.yml up -d --wait postgres` from the repo root.
-2. Copy `.env.example` to `apps/web/.env` on a fresh setup (`Copy-Item .env.example apps/web/.env` in PowerShell). Don't overwrite an existing file. Run `node -p "require('node:crypto').randomBytes(32).toString('hex')"` and use the result as the value of `BETTER_AUTH_SECRET` in that file.
-3. Set these local values in `apps/web/.env`. Make sure neither database URL points to a hosted database before running migrations.
-
-```dotenv
-DATABASE_URL=postgresql://karera:karera@localhost:5432/karera
-DATABASE_MIGRATION_URL=postgresql://karera:karera@localhost:5432/karera
-BETTER_AUTH_URL=http://localhost:3000
-NEXT_PUBLIC_APP_URL=http://localhost:3000
+```sh
+pnpm install
+pnpm start:all
 ```
 
-4. Run `pnpm --filter @karera/web db:migrate` and `pnpm dev`. Check [readiness](http://localhost:3000/api/ready), then [open Karera](http://localhost:3000/account/assistant) and create a local account.
+Open <http://localhost:3000> and create an account. The command starts a private PostgreSQL, applies migrations, and starts the web app, the worker and the preference service. While you change code, use `pnpm dev:all`.
+
+Optional settings go in `apps/web/.env`; [`.env.example`](./.env.example) explains each one. Without it, Karera makes a local signing secret for you. [Running Karera](./docs/DEPLOYMENT_AND_OPERATIONS.md) covers Docker Compose, health checks, backups and tests.
 
 **Set up the assistant.** Add your server-only `KARERA_ASSISTANT_TOGETHER_API_KEY` to the same ignored file and restart. Without a key the chat says that the assistant is not set up, and the buttons and pages still work. Never commit a key or paste it into a chat.
 
-For the full local Compose demo (web, operations observer, preference service, PostgreSQL), see the [deployment runbook](./docs/DEPLOYMENT_AND_OPERATIONS.md).
-
-Preference service, needed for the questions on the Jobs page (Python 3.11+):
-
-```bash
-cd services/preference-service
-python -m venv .venv
-source .venv/bin/activate
-pip install -e .
-uvicorn app.main:app --reload --port 8000
-```
-
-The outreach safety slice has no third-party runtime dependency and can be tested immediately:
-
-```bash
-node --test packages/outreach-core/test/outreach.test.js
-node scripts/demo-outreach.mjs test@example.com
-```
-
-See [docs/EARLY_DEMO.md](./docs/EARLY_DEMO.md) for the 3 December validation flow and [docs/PROJECT_PLAN.md](./docs/PROJECT_PLAN.md) for the full delivery plan.
+The API is described at `/docs/api`. [The security checklist](./docs/SECURITY_CHECKLIST.md) lists what is protected and the test for each rule. [The project plan](./docs/PROJECT_PLAN.md) has the goals and dates.
 
 ## Use it
 

@@ -1,43 +1,11 @@
-# Karera API: Postman quickstart
+# Karera API in Postman
 
-## Import the collection
+Karera writes its own API description, so there is no separate collection to keep up to date.
 
-1. Open [Karera.postman_collection.json](Karera.postman_collection.json). On GitHub, click **Raw** and save the displayed file as `Karera.postman_collection.json`; from a local checkout, use the file directly. If the saved file begins with `<!DOCTYPE html>` or ends in `.html`, you saved GitHub’s viewer, not the collection.
-2. In Postman, click **Import** and select or drop the JSON file. You can also paste the raw JSON into the Import dialog. Import it as a **collection** named **Karera API | Safe smoke checks**, not as an environment. No second file or Postman API key is needed.
-3. To **run** against localhost, use the desktop app or use Postman in your browser with the [Postman Desktop Agent](https://learning.postman.com/docs/getting-started/basics/about-postman-agent) selected. The web app can import the file without the agent, but its Cloud Agent cannot reach your local app.
+1. Start Karera with `pnpm start:all`.
+2. In Postman choose **Import** and enter `http://localhost:3000/api/openapi.json`. The web version of Postman needs the [desktop agent](https://learning.postman.com/docs/getting-started/basics/about-postman-agent) to reach your computer.
+3. Sign in once: send `POST http://localhost:3000/api/auth/sign-in/email` with `{"email": "...", "password": "..."}` and the header `Origin: http://localhost:3000`. Postman keeps the cookie and sends it with the other requests.
 
-## Run locally first
+Use an invented person, and do not export responses that contain a session. The readable version of the same description is at [/docs/api](http://localhost:3000/docs/api).
 
-1. Install dependencies with `pnpm install`. Configure the repo's `.env.example` for **disposable Postgres** and set `BETTER_AUTH_URL=http://localhost:3000` with a generated `BETTER_AUTH_SECRET`. Export `DATABASE_URL` in the shell that runs migrations; the web app’s `.env.local` does not configure Drizzle. Keep actual secrets out of Postman.
-2. Start the database, apply the migration (`pnpm --filter @karera/web db:migrate`), and start the web app (`pnpm --filter @karera/web dev`).
-3. Leave the collection's `baseUrl` at `http://localhost:3000`. Run **01 • Health and auth boundary** to check liveness, database readiness, and an expected unauthenticated 401. The 401 is a passing assertion.
-4. Run the entire **02 • Synthetic authenticated smoke** folder, in order, in Collection Runner. Do not run its requests out of order; sign-in cookies and the generated workflow ID live only within that run.
-5. For the newer chat controls, select and run **03 • Outreach review queue** separately. It starts with fresh synthetic accounts. You don't need folder 02 first. Keep response persistence off in both runs, and don't share session cookies, runner output, or response exports.
-
-For a disposable hosted preview, set `baseUrl` to the preview's **HTTPS origin** without a path and `allowHostedPreview` to `YES_TEST_ONLY`. The preview must allow access to the API and the auth configuration must trust that origin. Do not use production or a shared customer database. This explicit opt-in is a guard against accidental hosted writes, not independent verification of the destination. Select only folders **01** or **02** on a disposable Preview. Folder **03** rejects non-loopback origins, even with this opt-in.
-
-## What this checks
-
-| Area | Expected behavior |
-| --- | --- |
-| Operations | App liveness, DB readiness, tRPC ping with request ID |
-| Auth | Anonymous account lookup is blocked; two synthetic sign-ins produce distinct sessions |
-| Profile | Create and read a synthetic profile; delete it with the explicit confirmation literal and verify it is gone |
-| Workflows | Validate input; create, read, list and cancel an owner-scoped test workflow; reject repeated cancellation |
-| Isolation | Peer receives a 404 for the owner's workflow and cannot see it in the peer list |
-| Assistant | Anonymous chat is rejected. A signed-in person asks what is waiting for them and gets one stored answer. This does not call a model. |
-| Source-backed outreach | Anonymous research is blocked; a hiring claim is unsupported; an unlisted company is rejected; a draft without saved evidence is rejected; no pilot review was saved |
-| Approval queue | Fresh user has no pending approvals |
-| Local pending outreach (03) | Anonymous reads fail. A fresh owner and peer both start with an empty outreach review queue. |
-
-Folder 03 uses `GET /api/trpc/outreach.pending`. It never calls a send or approve endpoint.
-
-These outreach checks do not fetch public company pages or create a review.
-
-Each authenticated folder creates two uniquely named synthetic users and revokes their sessions at the end. Folder 02 cancels its workflow. Users, any cancelled workflow and audit rows remain in the disposable database; reset that database when finished. No Google OAuth credentials, API keys, or Gmail tokens are required.
-
-## Scope and troubleshooting
-
-- This checks HTTP API behavior, **not** a browser or email end-to-end run. In the runtime branch, `workflow.create` writes generic draft state and `approval.decide` changes a previously created approval. Neither sends email. The collection does not call `approval.decide` or `outreach.approve` and never enqueues delivery. The separate [early demo runbook](../EARLY_DEMO.md) covers the clearly labeled CLI dry-run.
-- A ready endpoint returning 503 means the database is not reachable. An auth POST returning 403 usually calls for comparing the request `Origin` to the configured auth/trusted origins. A 401 on an authenticated request calls for checking the preceding sign-in and running the whole folder in order.
-- In HTTPS mode, a missing Better Auth session cookie or an HTML body can indicate a redirect or preview access gate. Fix staging access instead of following redirects; the collection disables automatic redirects and the cookie jar to keep the two synthetic sessions distinct.
+The automatic checks are in `apps/web/e2e/specs/api.spec.ts` and `apps/web/server/api/document.test.ts`.

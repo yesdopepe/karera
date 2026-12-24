@@ -4,6 +4,7 @@ import { startTransition, useActionState, useEffect, useRef, useState, type RefO
 
 import { Actions, Button, Checkbox, ConfirmDialog, DescriptionList, LinkButton, Notice, PageHeader } from "@/app/ui";
 
+import { submitKeepingFields } from "../submit-keeping-fields";
 import { removeSearchPreferences, saveSearchPreferences, type SearchPreferencesActionState } from "./actions";
 import { suggestFromCv } from "./cv-intake";
 import { CvPicker } from "./cv-picker";
@@ -15,6 +16,15 @@ import { blankSearchPreferences, type SearchPreferences } from "./preferences";
 import { canStoreCv, storeFirstCv } from "./save-cv";
 
 const idle: SearchPreferencesActionState = { status: "idle", message: "" };
+
+/** A dropped connection must leave the form and what was typed on screen, not open the error page. */
+async function answered(request: Promise<SearchPreferencesActionState>): Promise<SearchPreferencesActionState> {
+  try {
+    return await request;
+  } catch {
+    return { status: "error", message: "Could not reach Karera. Check your connection and try again." };
+  }
+}
 
 type Step = "cv" | "review" | "done";
 type CvStorage = "not-asked" | "saved" | "failed";
@@ -29,7 +39,7 @@ export function FirstRun({ existing, canSaveCv }: { existing: SearchPreferences 
   const [saved, save, saving] = useActionState(async (previous: SearchPreferencesActionState, form: FormData) => {
     const keepCv = form.get("keepCv") === "yes";
     form.delete("keepCv");
-    const result = await saveSearchPreferences(previous, form);
+    const result = await answered(saveSearchPreferences(previous, form));
     if (result.status !== "success") return result;
     if (keepCv && cv?.file) setStorage(await storeFirstCv(cv.file) ? "saved" : "failed");
     setStep("done");
@@ -50,7 +60,7 @@ export function FirstRun({ existing, canSaveCv }: { existing: SearchPreferences 
     <PageHeader title="Start with your CV" description="Karera reads it to suggest a role and location. You check both on the next page." />
     <CvPicker onText={readCv} />
     <Actions className={styles.actions}>
-      <Button onClick={() => setStep("review")}>Continue without a CV</Button>
+      <Button onClick={() => setStep("review")}>{cv ? "Continue" : "Continue without a CV"}</Button>
       <LinkButton href="/account/assistant" variant="quiet">Skip setup</LinkButton>
     </Actions>
   </div>;
@@ -61,7 +71,7 @@ export function FirstRun({ existing, canSaveCv }: { existing: SearchPreferences 
     {cv && <Notice tone={cv.filled ? "success" : "neutral"}>{cv.filled
       ? "Your CV filled in the fields marked below. Change anything that is wrong."
       : "Your CV did not state a role or location clearly, so nothing was filled in."}</Notice>}
-    <form action={save} className={styles.form}>
+    <form action={save} onSubmit={submitKeepingFields(save)} className={styles.form}>
       <PreferenceFields draft={draft} onChange={setDraft} disabled={saving} />
       {canSaveCv && cv?.file && canStoreCv(cv.file) && <Checkbox name="keepCv" value="yes" label={`Keep ${cv.file.name} in my account`}
         hint="Karera can then attach it to applications you approve. You can delete it in Settings." />}
@@ -116,7 +126,7 @@ export function SearchOnboarding({ existing }: { existing: SearchPreferences | n
   const [saved, save, saving] = useActionState(async (previous: SearchPreferencesActionState, form: FormData) => {
     setCvNote("");
     const values = draft.values;
-    const result = await saveSearchPreferences(previous, form);
+    const result = await answered(saveSearchPreferences(previous, form));
     if (result.status === "success") {
       setStored(values);
       setDraft(startDraft(values));
@@ -126,7 +136,7 @@ export function SearchOnboarding({ existing }: { existing: SearchPreferences | n
   const [removed, remove, removing] = useActionState(async (previous: SearchPreferencesActionState) => {
     const form = new FormData();
     form.set("confirmation", "REMOVE_SEARCH_PREFERENCES");
-    const result = await removeSearchPreferences(previous, form);
+    const result = await answered(removeSearchPreferences(previous, form));
     if (result.status === "success") {
       setStored(null);
       setDraft(startDraft(blankSearchPreferences));
@@ -154,7 +164,7 @@ export function SearchOnboarding({ existing }: { existing: SearchPreferences | n
       <CvPicker label="Choose a CV" disabled={busy} onText={readCv} />
     </details>
     {cvNote && <Notice tone="neutral" live>{cvNote}</Notice>}
-    <form action={save} className={styles.form}>
+    <form action={save} onSubmit={submitKeepingFields(save)} className={styles.form}>
       <PreferenceFields draft={draft} onChange={setDraft} disabled={busy} />
       {saved.status === "error" && !busy && <Notice tone="danger" live>{saved.message}</Notice>}
       {saved.status === "success" && stored && !busy && !changed && <Notice tone="success" live>Preferences saved.</Notice>}

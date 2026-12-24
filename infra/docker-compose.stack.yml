@@ -1,19 +1,31 @@
-# Local-only stack. Always use with docker-compose.yml via infra/stack.
-x-web-service: &web-service
-  image: karera-web-local
-  build:
-    context: ..
-    dockerfile: infra/web.Dockerfile
-  network_mode: service:postgres
-  environment:
-    DATABASE_URL: postgresql://karera:${KARERA_STACK_DB_PASSWORD:?Run infra/stack init}@127.0.0.1:5432/karera
-    BETTER_AUTH_URL: http://localhost:${KARERA_STACK_WEB_PORT:-3000}
-    NEXT_PUBLIC_APP_URL: http://localhost:${KARERA_STACK_WEB_PORT:-3000}
-    BETTER_AUTH_SECRET: ${KARERA_STACK_AUTH_SECRET:?Run infra/stack init}
-    NEXT_TELEMETRY_DISABLED: "1"
+# The whole product on one computer. Always use it with docker-compose.yml, through infra/stack.
+x-app-environment: &app-environment
+  DATABASE_URL: postgresql://karera:${KARERA_STACK_DB_PASSWORD:?Run infra/stack init}@127.0.0.1:5432/karera
+  DATABASE_MAX_CONNECTIONS: "5"
+  BETTER_AUTH_URL: http://localhost:${KARERA_STACK_WEB_PORT:-3000}
+  NEXT_PUBLIC_APP_URL: http://localhost:${KARERA_STACK_WEB_PORT:-3000}
+  BETTER_AUTH_SECRET: ${KARERA_STACK_AUTH_SECRET:?Run infra/stack init}
+  PREFERENCE_SERVICE_URL: http://preference:8000
+  KARERA_APPLICATION_RUNS: "1"
+  KARERA_RESUME_VAULT: "1"
+  # Everything below is optional. Add a value to .env.compose.local to turn it on.
+  KARERA_ASSISTANT_TOGETHER_API_KEY: ${KARERA_ASSISTANT_TOGETHER_API_KEY:-}
+  KARERA_CHAT_MODEL: ${KARERA_CHAT_MODEL:-}
+  KARERA_APPLICATION_SUBMIT: ${KARERA_APPLICATION_SUBMIT:-off}
+  KARERA_HUNTER_API_KEY: ${KARERA_HUNTER_API_KEY:-}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+  KARERA_DELIVERY_MODE: ${KARERA_DELIVERY_MODE:-allowlist}
+  DEMO_ALLOWED_RECIPIENTS: ${DEMO_ALLOWED_RECIPIENTS:-}
+
+x-contained: &contained
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
 
 services:
   postgres:
+    restart: unless-stopped
+    stop_grace_period: 60s
     environment:
       POSTGRES_PASSWORD: ${KARERA_STACK_DB_PASSWORD:?Run infra/stack init}
     volumes:
@@ -21,47 +33,56 @@ services:
     ports:
       - "127.0.0.1:${KARERA_STACK_WEB_PORT:-3000}:3000"
 
+  # These three share the database's network, so the connection never leaves the computer
+  # and the rule that remote databases need TLS has no exception.
   migrate:
-    <<: *web-service
-    command: ["sh", "-ec", "pnpm --filter @karera/web db:migrate"]
+    <<: *contained
+    image: karera-worker-local
+    build: &worker-build { context: .., dockerfile: infra/web.Dockerfile, target: worker }
+    network_mode: service:postgres
+    environment: *app-environment
+    command: ["node", "--import", "tsx", "scripts/migrate.ts"]
+    healthcheck: { disable: true }
     depends_on:
-      postgres:
-        condition: service_healthy
+      postgres: { condition: service_healthy }
 
   web:
-    <<: *web-service
-    command: ["pnpm", "--dir", "apps/web", "exec", "next", "start", "--hostname", "0.0.0.0", "--port", "3000"]
+    <<: *contained
+    image: karera-web-local
+    build: { context: .., dockerfile: infra/web.Dockerfile, target: web }
+    network_mode: service:postgres
+    environment: *app-environment
+    restart: unless-stopped
+    stop_grace_period: 20s
     depends_on:
-      migrate:
-        condition: service_completed_successfully
-      preference:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
-      interval: 5s
-      timeout: 3s
-      retries: 15
+      migrate: { condition: service_completed_successfully }
+      preference: { condition: service_healthy }
 
   worker:
-    <<: *web-service
-    command: ["node", "apps/web/scripts/operations-worker.mjs"]
+    <<: *contained
+    image: karera-worker-local
+    build: *worker-build
+    network_mode: service:postgres
+    environment: *app-environment
+    restart: unless-stopped
+    # Collects the processes that Chromium leaves behind.
+    init: true
+    # Longer than the worker gives a running job to finish.
+    stop_grace_period: 45s
+    volumes:
+      - karera_models:/var/lib/karera/models
     depends_on:
-      migrate:
-        condition: service_completed_successfully
-    healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3101/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
-      interval: 5s
-      timeout: 3s
-      retries: 15
+      migrate: { condition: service_completed_successfully }
 
   preference:
-    build:
-      context: ..
-      dockerfile: infra/preference.Dockerfile
+    <<: *contained
+    image: karera-preference-local
+    build: { context: .., dockerfile: infra/preference.Dockerfile }
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
     ports:
       - "127.0.0.1:${KARERA_STACK_PREFERENCE_PORT:-8000}:8000"
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).close()"]
-      interval: 5s
-      timeout: 3s
-      retries: 15
+
+volumes:
+  karera_models:

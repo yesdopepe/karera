@@ -12,14 +12,14 @@ import { ReasonList } from "./reason-list";
 import { dayLabel, factsLine } from "./words";
 
 export function JobRow({ job }: { job: JobCard }) {
-  const { mark, pending, change } = useJobMark(job.id, job.mark);
+  const { mark, previous, pending, change } = useJobMark(job.id, job.mark);
   const undo = useRef<HTMLDivElement>(null);
   // Hiding removes the button that was pressed, so move focus to the way back.
   const justHidden = mark === "hidden" && job.mark !== "hidden";
   useEffect(() => { if (justHidden) undo.current?.querySelector("button")?.focus(); }, [justHidden]);
   if (justHidden) return <li className={styles.hiddenJob}>
     <span>{job.title} at {job.company} is hidden.</span>
-    <div ref={undo}><Button variant="quiet" pending={pending !== null} onClick={() => void change(job.mark)}>Undo</Button></div>
+    <div ref={undo}><Button variant="quiet" pending={pending !== null} onClick={() => void change(previous)}>Undo</Button></div>
   </li>;
 
   const facts = factsLine(job);
@@ -37,9 +37,9 @@ export function JobRow({ job }: { job: JobCard }) {
     </div>
     <div className={styles.jobActions}>
       {mark === "hidden"
-        ? <Button variant="quiet" aria-label={`Show ${name} again`} pending={pending !== null} onClick={() => void change(null)}>Show again</Button>
+        ? <Button variant="quiet" aria-label={`Show again: ${name}`} pending={pending !== null} onClick={() => void change(null)}>Show again</Button>
         : <>
-          <Button variant="quiet" aria-label={`${mark === "saved" ? "Remove from saved" : "Save"}: ${name}`} pending={pending === "saved" || pending === "clear"}
+          <Button variant="quiet" aria-label={`${mark === "saved" ? "Unsave" : "Save"}: ${name}`} pending={pending === "saved" || pending === "clear"}
             onClick={() => void change(mark === "saved" ? null : "saved")}>{mark === "saved" ? "Unsave" : "Save"}</Button>
           <Button variant="quiet" aria-label={`Hide: ${name}`} pending={pending === "hidden"} onClick={() => void change("hidden")}>Hide</Button>
         </>}

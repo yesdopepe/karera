@@ -2,11 +2,11 @@ import type { Database } from "../db/client";
 import { createLlm, LlmError, type Llm } from "../llm/client";
 import { claimUsage } from "../llm/usage";
 import { logger } from "../observability/logger";
-import { answerLabel, factsLabel, statementLabel, type Answer, type Statement } from "./evidence";
+import { answerLabel, factsLabel, maxAnswers, statementLabel, type Answer, type Statement } from "./evidence";
 import { interpretText, proposeQuestions, type Interpretation, type ProposedQuestion } from "./propose";
 import { preferenceService, PreferenceServiceError, type PlayRound, type Round } from "./service";
 import {
-  answerable, changePreferences, deleteAnswer, insertAnswer, loadPreferences, maxAnswers, openJobFacts, PreferenceError, saveLearned, updateAnswer,
+  answerable, changePreferences, deleteAnswer, insertAnswer, loadPreferences, openJobFacts, PreferenceError, saveLearned, updateAnswer,
   type ModelNotice, type PreferenceState,
 } from "./store";
 

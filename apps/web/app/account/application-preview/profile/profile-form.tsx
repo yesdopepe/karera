@@ -1,9 +1,11 @@
 "use client";
 
+import { unstable_rethrow } from "next/navigation";
 import { useActionState, useId, useState, type FormEvent } from "react";
 
-import { Button, Checkbox, Notice, TextField } from "@/app/ui";
+import { Button, Checkbox, Notice, TextField, useToast } from "@/app/ui";
 
+import { submitKeepingFields } from "../../submit-keeping-fields";
 import { blankDraft, applicationFields, type ApplicationFieldKey } from "../greenhouse/answers";
 import type { ApprovedApplicationContact } from "./contact-schema";
 import { saveApplicationContact, type ProfileActionState } from "./actions";
@@ -29,7 +31,18 @@ function revealInvalidField(event: FormEvent<HTMLFormElement>) {
 
 export function ProfileForm({ approvedContact, allowExpectedYear }: { approvedContact: ProfileDraft | null; allowExpectedYear: boolean }) {
   const [draft, setDraft] = useState<ProfileDraft>(approvedContact ?? blankDraft);
-  const [state, action, pending] = useActionState(saveApplicationContact, initial);
+  const toast = useToast();
+  const [state, action, pending] = useActionState(async (previous: ProfileActionState, form: FormData): Promise<ProfileActionState> => {
+    try {
+      const result = await saveApplicationContact(previous, form);
+      // The saved details replace this form at once, so its own message would never be seen.
+      if (result.status === "saved") toast({ message: result.message });
+      return result;
+    } catch (failure) {
+      unstable_rethrow(failure);
+      return { status: "error", message: "Could not reach Karera. Check your connection and try again." };
+    }
+  }, initial);
   const [reading, setReading] = useState(false);
   const [notice, setNotice] = useState("");
   const [revision, setRevision] = useState(0);
@@ -75,7 +88,7 @@ export function ProfileForm({ approvedContact, allowExpectedYear }: { approvedCo
     });
   }
 
-  return <form action={action} className="grid gap-5" data-slot="details-form" onInvalidCapture={revealInvalidField}>
+  return <form action={action} onSubmit={submitKeepingFields(action)} className="grid gap-5" data-slot="details-form" onInvalidCapture={revealInvalidField}>
     <TextField type="file" label="Fill blank contact fields from a CV" accept={cvFileAccept} disabled={busy}
       hint="PDF, DOCX or TXT. The file stays in this browser." onChange={event => {
         const file = event.target.files?.[0];
@@ -116,7 +129,7 @@ export function ProfileForm({ approvedContact, allowExpectedYear }: { approvedCo
 
     <Checkbox key={revision} name="consent" value="approve-contact-reuse" disabled={busy}
       label="Karera may use these details when it prepares my applications." hint="Saving does not send anything to an employer." />
-    {state.message && <Notice tone={state.status === "error" ? "danger" : "success"} live>{state.message}</Notice>}
+    {state.status === "error" && !pending && <Notice tone="danger" live>{state.message}</Notice>}
     <div><Button type="submit" disabled={reading} pending={pending} pendingLabel="Saving…">Save details</Button></div>
   </form>;
 }

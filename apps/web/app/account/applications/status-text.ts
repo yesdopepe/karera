@@ -14,7 +14,7 @@ export function statusTag({ status, reason, missing }: Stand): { tone: Tone; tex
     case "failed": return { tone: "danger", text: reason === "posting_closed" ? "Job closed" : "Not prepared" };
     case "cancelled": return { tone: "neutral", text: "Removed" };
     case "draft": return { tone: "neutral", text: "Draft" };
-    case "needs_user": return { tone: "warning", text: missing ? `${missing} ${missing === 1 ? "answer" : "answers"} needed` : "Finish it yourself" };
+    case "needs_user": return { tone: "warning", text: reason === "form_changed" ? "Review again" : missing ? `${missing} ${missing === 1 ? "answer" : "answers"} needed` : "Finish it yourself" };
   }
 }
 
@@ -32,6 +32,10 @@ export function groupOf({ status }: Pick<ApplicationSummary, "status">): Group {
   if (status === "submitted") return "submitted";
   return status === "failed" ? "failed" : "needs";
 }
+
+/** False once an attempt may have reached the employer, even if it was turned down. */
+export const nothingSent = ({ status, reason }: Pick<ApplicationSummary, "status" | "reason">) =>
+  ["preparing", "ready_for_preview", "needs_user", "failed"].includes(status) && reason !== "refused" && reason !== "not_received";
 
 type Message = { tone: Tone; title: string; text: string };
 /** What happened, whether anything left Karera, and what to do next. */
@@ -51,7 +55,7 @@ export function explain({ status, reason, missing }: Stand, company: string, pro
     case "unknown_form": return { tone: "warning", title: "Karera cannot read this form", text: `${company} may use its own page for applications. Nothing was sent. Open the form and apply there.` };
     case "unknown_field": return { tone: "warning", title: "One required question needs you", text: `Karera cannot fill every required part of this form. Nothing was sent.${still} Then open the form, copy your answers and submit it there.` };
     case "form_changed": return { tone: "warning", title: "The form changed", text: "The employer’s form no longer matches what you reviewed, so Karera stopped. Nothing was sent. Update the preview and review it again." };
-    case "refused": return { tone: "warning", title: "The form was not accepted", text: `${provider} did not take the application. Nothing was recorded there. Open the form, copy your answers and submit it yourself.` };
+    case "refused": return { tone: "warning", title: "The form was not accepted", text: `${provider} did not take the application. Open the form, copy your answers and submit it yourself.` };
     case "not_received": return { tone: "warning", title: "Not received", text: "You told Karera the employer did not get this application. Open the form and submit it yourself, or update the preview to try again." };
     case "missing_answers": return missing
       ? { tone: "warning", title: "Karera needs your help", text: `Add the missing ${missing === 1 ? "answer" : "answers"} below. Nothing has been sent.` }

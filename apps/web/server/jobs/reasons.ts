@@ -16,7 +16,8 @@ function fromAnswers(answers: readonly Answered[], dimension: Dimension, value: 
     } else if (typeof evidence.answer === "number") {
       const chosen = evidence.options[evidence.answer]?.[dimension];
       const offered = evidence.options.some((option) => option[dimension] === value);
-      if (!offered || !chosen) continue;
+      // A value that every option shares was not part of the choice.
+      if (!offered || !chosen || evidence.options.every((option) => option[dimension] === value)) continue;
       if (liked && chosen === value) return { id, text: "you chose this" };
       if (!liked && chosen !== value) return { id, text: `you chose ${valueLabel(dimension, chosen)} instead` };
     }

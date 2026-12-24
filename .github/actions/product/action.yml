@@ -1,0 +1,22 @@
+name: Prepare the product
+description: Installs everything the browser tests need and builds the web app.
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v4
+    - uses: actions/setup-node@v4
+      with: { node-version: 24, cache: pnpm }
+    - uses: actions/setup-python@v5
+      with: { python-version: "3.13" }
+    - shell: bash
+      run: |
+        pnpm install --frozen-lockfile
+        python -m pip install ./services/preference-service
+        pnpm --filter @karera/web exec playwright install --with-deps chromium
+    - shell: bash
+      # The same address as e2e/support/settings.ts, because the build may write it into pages.
+      env:
+        DATABASE_URL: postgresql://build-only@127.0.0.1:5432/build_only
+        BETTER_AUTH_URL: http://localhost:3180
+        NEXT_PUBLIC_APP_URL: http://localhost:3180
+      run: BETTER_AUTH_SECRET="$(openssl rand -hex 32)" pnpm --filter @karera/web build
