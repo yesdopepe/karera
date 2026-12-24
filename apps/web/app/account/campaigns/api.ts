@@ -19,6 +19,7 @@ type Calls = {
   "campaign.updateEmail": [Inputs["campaign"]["updateEmail"], Campaign];
   "campaign.removeEmail": [Inputs["campaign"]["removeEmail"], Campaign];
   "campaign.combine": [Inputs["campaign"]["combine"], Outputs["campaign"]["combine"]];
+  "campaign.deleteDraft": [Inputs["campaign"]["deleteDraft"], Outputs["campaign"]["deleteDraft"]];
   "campaign.approve": [Inputs["campaign"]["approve"], Campaign];
   "campaign.pause": [Inputs["campaign"]["pause"], Campaign];
   "campaign.resume": [Inputs["campaign"]["resume"], Campaign];

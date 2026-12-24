@@ -8,7 +8,7 @@ Both commands run Karera's own code: the approval, the queue, and worker process
 node evaluation/campaign/run.mjs
 ```
 
-It starts a throwaway PostgreSQL, applies the migrations, runs two workers and writes [results.json](results.json). It takes about 15 minutes, because the workers use the real one-minute schedule and two cases wait for a killed job to expire. To run some cases only, add their ids; this does not change `results.json`.
+It starts a throwaway PostgreSQL, applies the migrations, runs two workers and writes [results.json](results.json). It takes about 18 minutes, because the workers use the real one-minute schedule. To run some cases only, add their ids; this does not change `results.json`.
 
 To use your own disposable database, set `DATABASE_URL` to a loopback database whose name ends in `_eval` or `_test`.
 
@@ -20,7 +20,7 @@ What the stand-in accepted is the truth for every case. A case that ends with a 
 node evaluation/campaign/run.mjs --browser
 ```
 
-Signs up with a password, refuses and then allows a different Gmail address at Google's consent step, combines and edits drafts, approves, waits for the real worker to send, gets a reply, sees the follow-up cancelled, handles an email Google did not confirm, pauses and disconnects. It checks both sizes and both themes with axe and fails on serious findings, sideways scrolling and console errors. Set `KARERA_EVAL_SHOTS` to a folder to keep the screenshots. It needs Google Chrome and port 3102.
+Signs up with a password, refuses and then allows a different Gmail address at Google's consent step, combines and edits drafts, approves, waits for the real worker to send, gets a reply, sees the follow-up cancelled, handles an email Google did not confirm, pauses, loses the permission at Google while a page is open and gets it back, deletes a draft and disconnects. It checks both sizes and both themes with axe and fails on serious findings, sideways scrolling and console errors. Set `KARERA_EVAL_SHOTS` to a folder to keep the screenshots. It needs Google Chrome and port 3102.
 
 ## Limits
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button, ConfirmDialog, LinkButton, Notice, RecordItem, RecordList, StatusTag } from "@/app/ui";
 import { authClient } from "@/lib/auth-client";
@@ -35,8 +35,10 @@ const tags = {
 } as const satisfies Record<Gmail["state"], { label: string; tone: "success" | "neutral" | "warning" }>;
 
 /** The sending account. Used by Campaigns and by Settings, so `returnTo` says where Google brings the person back. */
-export function GmailConnection({ initial, returnTo, returnedError, onChange, headingLevel = 3 }: {
+export function GmailConnection({ initial, returnTo, returnedError, recheck, onChange, headingLevel = 3 }: {
   initial: Gmail; returnTo: string; returnedError?: string; onChange?: (gmail: Gmail) => void; headingLevel?: 3 | 4;
+  /** A new value asks the server again: a running campaign can find out that the permission ended. */
+  recheck?: string;
 }) {
   const [gmail, setGmail] = useState(initial);
   const [pending, setPending] = useState<"connect" | "check" | "disconnect" | null>(null);
@@ -49,6 +51,18 @@ export function GmailConnection({ initial, returnTo, returnedError, onChange, he
     setGmail(next);
     onChange?.(next);
   }
+
+  const changed = useRef(onChange);
+  useEffect(() => { changed.current = onChange; }, [onChange]);
+  useEffect(() => {
+    if (!recheck) return;
+    const controller = new AbortController();
+    query("mail.status", undefined, controller.signal).then((next) => {
+      setGmail(next);
+      changed.current?.(next);
+    }, () => undefined);
+    return () => controller.abort();
+  }, [recheck]);
 
   async function connect() {
     setPending("connect");

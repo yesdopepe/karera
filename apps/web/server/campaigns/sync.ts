@@ -15,6 +15,8 @@ const stuckAfterMs = 5 * minuteMs;
 /** How long Karera looks for an unconfirmed email in the Sent folder. */
 const unknownWindowMs = dayMs;
 const watchDays = 30;
+/** Google's clock and ours can differ a little. */
+const clockSlackMs = 10 * minuteMs;
 const usersAtOnce = 4;
 const dueBatch = 200;
 
@@ -56,7 +58,7 @@ async function giveUpOnUnconfirmed(db: Database, now: Date) {
 
 async function watchedMessages(db: Database, userId: string, now: Date) {
   return db.select({
-    id: messages.id, status: messages.status, threadId: messages.providerThreadId, providerMessageId: messages.providerMessageId, recipient: messages.recipient,
+    id: messages.id, status: messages.status, threadId: messages.providerThreadId, recipient: messages.recipient, claimedAt: messages.claimedAt,
   }).from(messages).innerJoin(campaigns, eq(campaigns.id, messages.campaignId)).where(and(
     eq(campaigns.userId, userId), isNull(messages.repliedAt), isNull(messages.bouncedAt),
     or(
@@ -113,6 +115,11 @@ async function syncUser(deps: SyncDeps, userId: string, now: Date) {
 async function readElsewhere(db: Database, mailbox: Mailbox, userId: string, watched: Watched[], changes: MailChange[], found: { replies: number; bounces: number }, now: Date) {
   const unconfirmed = new Set(watched.filter(({ status }) => status === "sending" || status === "outcome_unknown").map(({ id }) => id));
   const recipients = new Set(watched.map(({ recipient }) => recipient.toLowerCase()));
+  const firstClaim = new Map<string, number>();
+  for (const { recipient, claimedAt } of watched) {
+    const key = recipient.toLowerCase();
+    if (claimedAt) firstClaim.set(key, Math.min(claimedAt.getTime(), firstClaim.get(key) ?? Infinity));
+  }
   let confirmed = 0;
   const relevant = changes.filter(({ labels }) => !labels.includes("SENT") || unconfirmed.size > 0);
   for (const change of relevant) {
@@ -126,6 +133,8 @@ async function readElsewhere(db: Database, mailbox: Mailbox, userId: string, wat
     const recipient = recipients.has(addressOf(header.from)) ? addressOf(header.from) : header.failedRecipients.find((value) => recipients.has(value));
     const signal = recipient && classifyHeader(header, { sender: mailbox.address, recipient });
     if (!recipient || !signal) continue;
+    // After a pause in syncing this can be mail they wrote before Karera wrote to them.
+    if (signal.at && signal.at.getTime() < (firstClaim.get(recipient) ?? 0) - clockSlackMs) continue;
     if (await db.transaction((tx) => applySignal(tx, { userId, recipient, signal, now }))) found[signal.kind === "bounce" ? "bounces" : "replies"] += 1;
   }
   return confirmed;

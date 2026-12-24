@@ -5,10 +5,11 @@ import type { Database } from "../db/client";
 import { approvals, campaigns, gmailConnections, messages, suppressions, workflows } from "../db/schema";
 import type { GmailProvider } from "../mail/connection";
 import { MailUnavailableError } from "../mail/provider";
+import { outgoingTextSchema, subjectSchema } from "../mail/rules";
 import { logger } from "../observability/logger";
 import { enqueue } from "../queue/client";
 import { campaignApprovalAction, maxRecipients, readFollowUpConfig } from "./contract";
-import { CampaignError, deleteDraft, draftEmails, isDraft, lockCampaign, planDraft, type Actor } from "./drafts";
+import { CampaignError, draftEmails, isDraft, lockCampaign, planDraft, type Actor } from "./drafts";
 import { deliveryPolicy, recipientBlocker, type DeliveryPolicy } from "./eligibility";
 import { approvalExpiry, campaignHash, firstEmailTime } from "./plan";
 import { audit, closeCampaign, completeIfDone, pauseCampaign, stopQueued, type Transaction } from "./state";
@@ -39,6 +40,7 @@ async function requireMailbox(gmail: GmailProvider, userId: string) {
   } catch (error) {
     if (!(error instanceof MailUnavailableError)) throw error;
     if (error.reason === "token_rejected") await gmail.expireToken(userId);
+    if (error.reason === "reconnect") await gmail.markReconnect(userId);
     if (error.reason === "temporary" || error.reason === "token_rejected") {
       throw new CampaignError("PRECONDITION_FAILED", "Google did not answer. Nothing was approved or sent. Try again in a minute.");
     }
@@ -79,6 +81,12 @@ export async function approveCampaign(db: Database, gmail: GmailProvider, actor:
         userId: actor.userId, contactId: message.contactId, recipient: message.recipient, sender: connection.email, policy, firstMessageId: message.id,
       });
       if (blocker) throw new CampaignError("PRECONDITION_FAILED", "One of the recipients cannot be emailed. Remove the marked email, then approve.");
+    }
+    for (const { contactId, sequence, subject, body } of plan.emails) {
+      const problem = subjectSchema.safeParse(subject).error ?? outgoingTextSchema.safeParse(body).error;
+      if (!problem) continue;
+      const name = rows.find(({ message }) => message.contactId === contactId)?.contact.name ?? "one person";
+      throw new CampaignError("PRECONDITION_FAILED", `${sequence ? `Follow-up ${sequence}` : "The email"} to ${name} cannot be sent as it is. ${problem.issues[0]?.message ?? "Edit it, then approve."}`);
     }
 
     const now = new Date();
@@ -153,7 +161,7 @@ export async function resumeCampaign(db: Database, gmail: GmailProvider, actor: 
       throw new CampaignError("PRECONDITION_FAILED", `You approved this campaign for ${campaign.senderEmail}. Connect that Gmail account to continue, or cancel the campaign.`);
     }
     const now = new Date();
-    await tx.update(messages).set({ attempts: 0 }).where(and(eq(messages.campaignId, campaign.id), eq(messages.status, "queued")));
+    await tx.update(messages).set({ attempts: 0, failureCode: null }).where(and(eq(messages.campaignId, campaign.id), eq(messages.status, "queued")));
     // Emails that came due during the pause leave one by one, not all at once.
     const overdue = await tx.select({ id: messages.id }).from(messages)
       .where(and(eq(messages.campaignId, campaign.id), eq(messages.status, "queued"), lte(messages.scheduledAt, now))).orderBy(asc(messages.scheduledAt), asc(messages.id));
@@ -172,8 +180,8 @@ export async function cancelCampaign(db: Database, actor: Actor, campaignId: str
   await db.transaction(async (tx) => {
     const campaign = await lockCampaign(tx, actor.userId, campaignId);
     if (campaign.status === "cancelled") return;
+    if (isDraft(campaign)) throw new CampaignError("CONFLICT", "This campaign was never approved. Delete the draft instead.");
     const now = new Date();
-    if (isDraft(campaign)) return deleteDraft(tx, campaign, now);
     if (campaign.status !== "active" && campaign.status !== "paused") throw new CampaignError("CONFLICT", "This campaign has already ended.");
     await stopQueued(tx, { campaignId }, "user", now);
     await closeCampaign(tx, campaign, "cancelled", "user", now);

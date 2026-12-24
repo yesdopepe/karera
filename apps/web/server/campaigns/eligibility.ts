@@ -1,6 +1,7 @@
 import { and, asc, count, desc, eq, gt, inArray, isNotNull, ne, sql } from "drizzle-orm";
 
 import { campaigns, contacts, contactVerifications, messages, suppressions } from "../db/schema";
+import { mailboxSchema } from "../mail/rules";
 import type { RecipientBlocker } from "./contract";
 import type { Reader } from "./state";
 
@@ -38,6 +39,7 @@ export async function recipientBlocker(db: Reader, input: {
   const [contact] = await db.select({ email: contacts.email }).from(contacts)
     .where(and(eq(contacts.id, input.contactId), eq(contacts.userId, input.userId)));
   if (!contact?.email || contact.email.toLowerCase() !== recipient) return "recipient_changed";
+  if (!mailboxSchema.safeParse(recipient).success) return "invalid_address";
   if (await isSuppressed(db, input.userId, recipient)) return "suppressed";
   if (input.sender && input.sender.toLowerCase() === recipient) return "own_address";
   if (input.firstMessageId) {
