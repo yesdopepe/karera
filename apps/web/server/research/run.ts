@@ -55,7 +55,7 @@ export async function runResearch(db: Database, researchId: string, deps: Deps =
     if (channels[0]) await db.update(companies).set({ careersUrl: channels[0].url, updatedAt: new Date() }).where(eq(companies.id, companyId));
     if (research.jobId) {
       const job = await readJob(db, research.jobId);
-      if (job) stored.push(await saveJobEvidence(db, job, companyId));
+      if (job) stored.push(await saveJobEvidence(db, job));
     }
     await save({
       status: "checking", channels,

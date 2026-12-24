@@ -3,10 +3,10 @@ import { createSafeFetch } from "../../security/safe-fetch";
 export type FakePage = string | { status: number; location?: string; type?: string; body?: string };
 
 /** A website at the network boundary. Everything above it, including the URL checks, is the real code. */
-export function fakeSite(pages: Record<string, FakePage>) {
+export function fakeSite(pages: Record<string, FakePage>, resolve?: (host: string) => Promise<never> | undefined) {
   const requested: string[] = [];
   const fetcher = createSafeFetch({
-    resolve: () => Promise.resolve([{ address: "93.184.215.14", family: 4 }]),
+    resolve: (host) => resolve?.(host) ?? Promise.resolve([{ address: "93.184.215.14", family: 4 }]),
     transport: (url) => {
       requested.push(url.href);
       const page = pages[url.href] ?? { status: 404 };

@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
 
 import type { Database } from "../db/client";
 import { contacts, contactVerifications, messages, suppressions } from "../db/schema";
@@ -30,18 +30,23 @@ export async function saveContacts(db: Database, owner: { userId: string; compan
   if (!found.length) return [];
   return db.transaction(async (tx) => {
     const ids: string[] = [];
+    // An expired contact counts as deleted, even before the nightly clean-up:
+    // neither its old details nor its old check may come back.
+    const expired = new Set((await tx.select({ email: contacts.email }).from(contacts).where(and(
+      eq(contacts.userId, owner.userId), eq(contacts.companyId, owner.companyId), inArray(contacts.email, found.map(({ email }) => email)),
+      lte(contacts.expiresAt, new Date()),
+    )).for("update")).map(({ email }) => email));
     for (const item of found) {
-      const [row] = await tx.insert(contacts).values({
-        ...owner, name: item.name, title: item.title, email: item.email, discoverySource: item.source, sourceUrl: item.sourceUrl,
-        expiresAt: new Date(Date.now() + retentionMs),
-      }).onConflictDoUpdate({
+      const details = { name: item.name, title: item.title, discoverySource: item.source, sourceUrl: item.sourceUrl };
+      const renewed = { expiresAt: new Date(Date.now() + retentionMs), updatedAt: new Date() };
+      const [row] = await tx.insert(contacts).values({ ...owner, ...details, email: item.email, expiresAt: renewed.expiresAt }).onConflictDoUpdate({
         target: [contacts.userId, contacts.companyId, contacts.email],
-        set: { expiresAt: new Date(Date.now() + retentionMs), updatedAt: new Date() },
+        set: expired.has(item.email) ? { ...details, ...renewed } : renewed,
       }).returning({ id: contacts.id, source: contacts.discoverySource, isNew: sql<boolean>`xmax = 0` });
       if (!row) throw new Error("Contact was not saved");
       ids.push(row.id);
       const official = item.source === "company_official";
-      const previous = (await latestVerifications(tx, [row.id])).get(row.id);
+      const previous = expired.has(item.email) ? undefined : (await latestVerifications(tx, [row.id])).get(row.id);
       // A finder's guess never replaces a real check, and a page that still
       // prints an address does not overrule a check that found it dead.
       if (official ? previous?.status === "invalid" : previous) continue;

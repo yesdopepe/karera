@@ -1,5 +1,7 @@
 import { parse, type DefaultTreeAdapterTypes } from "parse5";
 
+import { cutText } from "./text";
+
 type Node = DefaultTreeAdapterTypes.Node;
 type Element = DefaultTreeAdapterTypes.Element;
 
@@ -46,12 +48,12 @@ function headDetails(root: DefaultTreeAdapterTypes.Document) {
   for (const node of head?.childNodes ?? []) {
     if (!isElement(node)) continue;
     if (node.tagName === "title") {
-      details.title ??= squash(node.childNodes.map((child) => "value" in child ? child.value : "").join("")).slice(0, 200) || null;
+      details.title ??= cutText(squash(node.childNodes.map((child) => "value" in child ? child.value : "").join("")), 200) || null;
     } else if (node.tagName === "meta") {
       const key = (attribute(node, "property") ?? attribute(node, "name") ?? "").toLowerCase();
       const content = squash(attribute(node, "content") ?? "");
-      if (key === "og:site_name") details.siteName ??= content.slice(0, 80) || null;
-      if (key === "description") details.description ??= content.slice(0, 500) || null;
+      if (key === "og:site_name") details.siteName ??= cutText(content, 80) || null;
+      if (key === "description") details.description ??= cutText(content, 500) || null;
     }
   }
   return details;
@@ -134,7 +136,7 @@ export function chunkBlocks(blockList: string[], { size = 900, limit = 20 } = {}
       let part = rest;
       if (part.length > size) {
         const cut = rest.lastIndexOf(" ", size);
-        part = rest.slice(0, cut > size / 2 ? cut : size);
+        part = cutText(rest, cut > size / 2 ? cut : size);
       }
       rest = rest.slice(part.length).trimStart();
       part = part.trim();

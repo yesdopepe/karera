@@ -89,6 +89,8 @@ export async function removeFact(db: Database, userId: string, factId: string): 
 
 export async function ownsApprovedFacts(tx: Transaction, userId: string, ids: string[]): Promise<boolean> {
   if (!ids.length) return true;
+  // The CV may have changed on another page since these facts were last listed.
+  await syncCvFacts(tx, userId);
   const rows = await tx.select({ id: portfolioRecords.id }).from(portfolioRecords)
     .innerJoin(candidateProfiles, eq(candidateProfiles.id, portfolioRecords.candidateProfileId))
     .where(and(inArray(portfolioRecords.id, ids), eq(portfolioRecords.userApproved, true), eq(candidateProfiles.userId, userId)))

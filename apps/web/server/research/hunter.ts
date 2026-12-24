@@ -5,6 +5,7 @@ import { claimUsage } from "../llm/usage";
 import type { FoundContact } from "./official-contacts";
 import { businessAddress } from "./official-contacts";
 import { onCompanyHost } from "./site";
+import { cutText } from "./text";
 
 const api = "https://api.hunter.io/v2/";
 export type HunterProblem = "not_configured" | "limit_reached" | "provider_limit" | "unavailable" | "still_checking" | "opted_out";
@@ -15,7 +16,7 @@ export class HunterError extends Error {
   }
 }
 
-const text = z.string().nullish().transform((value) => value?.replace(/[\s\p{Cc}\p{Cf}]+/gu, " ").trim().slice(0, 160) || null);
+const text = z.string().nullish().transform((value) => cutText(value?.replace(/[\s\p{Cc}\p{Cf}]+/gu, " ").trim() ?? "", 160) || null);
 const searchResult = z.object({
   data: z.object({
     disposable: z.boolean().nullish(), webmail: z.boolean().nullish(),

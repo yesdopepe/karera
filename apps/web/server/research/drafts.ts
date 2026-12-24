@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 
 import { maxRecipients } from "../campaigns/contract";
 import { lockUserCampaigns } from "../campaigns/state";
@@ -75,8 +75,12 @@ export async function editDraft(db: Database, llm: Llm, owner: DraftOwner, input
   const checked = await checkDraft(llm, context.value, input);
   if (!checked.subject || !checked.body) return problem("no_subject");
   const [saved] = await db.update(outreachDrafts).set({ ...checked, revision: randomUUID(), updatedAt: new Date() })
-    .where(and(eq(outreachDrafts.id, input.draftId), eq(outreachDrafts.revision, input.revision))).returning({ id: outreachDrafts.id });
-  return saved ? { ok: true, value: { removed: checked.removed.length } } : problem("changed");
+    .where(and(eq(outreachDrafts.id, input.draftId), eq(outreachDrafts.revision, input.revision), isNull(outreachDrafts.campaignId)))
+    .returning({ id: outreachDrafts.id });
+  if (saved) return { ok: true, value: { removed: checked.removed.length } };
+  // Another tab won while the sentences were checked. Say which way.
+  const [now] = await ownDraft(db, owner.id, input.draftId);
+  return problem(now?.draft.campaignId && now.draft.revision === input.revision ? "already_saved" : "changed");
 }
 
 /**

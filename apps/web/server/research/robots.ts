@@ -64,7 +64,10 @@ export function robotsAllow({ rules }: RobotsRules, url: string): boolean {
   return best?.allow ?? true;
 }
 
-/** null means the site could not say what is allowed, so nothing is read. */
+/**
+ * null means the site could not say what is allowed, so nothing is read. A host
+ * that did not answer, or that leads elsewhere, throws like any other read.
+ */
 export async function readRobots(origin: string, fetcher: SafeFetch, allowHost: (host: string) => boolean): Promise<RobotsRules | null> {
   try {
     const file = await fetcher(origin + "/robots.txt", {
@@ -77,6 +80,7 @@ export async function readRobots(origin: string, fetcher: SafeFetch, allowHost: 
     if (error.code === "http_error" && error.status && error.status < 500) return allowAll;
     // Some hosts answer with their home page or an odd type instead of 404.
     if (error.code === "unsupported_type") return allowAll;
-    return null;
+    if (error.code === "http_error" || error.code === "too_large") return null;
+    throw error;
   }
 }
