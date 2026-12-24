@@ -1,7 +1,8 @@
-import { postingFromPreviewLink, startApplicationHref } from "../applications/start-link";
+import { filterQuery, readFilter } from "../jobs/filter-url";
+import { isLeverBoard, isLeverPostingId } from "../../../server/leads/lever-boards";
 
 export type WorkspaceParams = Record<string, string | string[] | undefined>;
-export type WorkspaceView = "leads" | "profile" | "preferences";
+export type WorkspaceView = "application" | "outreach" | "profile" | "preferences" | "campaign";
 
 const greenhouseJob = /^[1-9][0-9]{0,17}$/;
 
@@ -28,12 +29,20 @@ export function leadSearchFields(params: WorkspaceParams): Record<string, string
 }
 
 export function leadWorkspaceHref(params: WorkspaceParams) {
-  return workspaceHref("leads", leadSearchFields(params));
+  return "/account/jobs" + filterQuery(readFilter(leadSearchFields(params)));
 }
 
-export function assistantWorkspaceHref(href: string) {
-  const posting = postingFromPreviewLink(href);
-  if (posting) return startApplicationHref(posting);
+export function assistantWorkspaceHref(href: string, { inlineApplication = false } = {}) {
+  const greenhouse = /^\/account\/application-preview\/greenhouse\/([1-9][0-9]{0,17})$/.exec(href);
+  if (greenhouse?.[0] === href) {
+    if (inlineApplication) return `/account/assistant?review=application&job=${greenhouse[1]}&inline=1`;
+    return workspaceHref("application", { job: greenhouse[1] });
+  }
+  const lever = /^\/account\/application-preview\/lever\/([^/]+)\/([^/]+)$/.exec(href);
+  if (lever?.[0] === href && isLeverBoard(lever[1]) && isLeverPostingId(lever[2])) {
+    if (inlineApplication) return `/account/assistant?review=application&board=${lever[1]}&job=${lever[2]}&inline=1`;
+    return workspaceHref("application", { board: lever[1], job: lever[2] });
+  }
   if (href.startsWith("/account/leads?")) {
     const input = new URLSearchParams(href.slice("/account/leads?".length));
     return leadWorkspaceHref(Object.fromEntries(["search", "keyword", "location"].map((key) => {
@@ -42,9 +51,10 @@ export function assistantWorkspaceHref(href: string) {
     })));
   }
   switch (href) {
-    case "/account/leads": return workspaceHref("leads");
-    case "/account/application-preview": return "/account/applications";
+    case "/account/leads": return "/account/jobs";
+    case "/account/application-preview": return workspaceHref("application");
     case "/account/application-preview/profile": return workspaceHref("profile");
+    case "/account/outreach": return workspaceHref("outreach");
     default: return href;
   }
 }

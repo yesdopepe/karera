@@ -1,35 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { applicationPreviewHref, MAX_SEARCH_LENGTH, leverApplicationPreviewHref, officialBoardHref, parseLeadSearch, shouldPrefillLeadSearch, sourceStatus } from "./search-state";
+import { applicationPreviewHref, leverApplicationPreviewHref, officialBoardHref } from "./application-links";
 
-describe("job leads search", () => {
-  it("runs only when explicitly submitted and caps query values", () => {
-    expect(parseLeadSearch({ keyword: " data engineer " })).toEqual({
-      submitted: false, keyword: "data engineer", location: "",
-    });
-    expect(parseLeadSearch({ search: "1", keyword: "A".repeat(500), location: ["Remote", "Europe"] })).toEqual({
-      submitted: true, keyword: "A".repeat(MAX_SEARCH_LENGTH), location: "",
-    });
-    expect(parseLeadSearch({ search: ["1", "2"] }).submitted).toBe(false);
-  });
-
-  it("uses private defaults only on explicit opt-in without an existing query", () => {
-    expect(shouldPrefillLeadSearch({ review: "leads", prefill: "1" })).toBe(true);
-    expect(parseLeadSearch({ review: "leads", prefill: "1" }).submitted).toBe(false);
-    for (const params of [
-      {}, { prefill: "0" }, { prefill: ["1", "1"] },
-      { prefill: "1", search: "1" }, { prefill: "1", search: "" },
-      { prefill: "1", keyword: "manual" }, { prefill: "1", location: "" },
-      { prefill: "1", keyword: ["first", "second"] },
-    ]) expect(shouldPrefillLeadSearch(params)).toBe(false);
-  });
-
-  it("distinguishes partial and total failures from checked boards", () => {
-    expect(sourceStatus([])).toBe("unavailable");
-    expect(sourceStatus([{ status: "unavailable" }])).toBe("unavailable");
-    expect(sourceStatus([{ status: "ok" }, { status: "unavailable" }])).toBe("partial");
-    expect(sourceStatus([{ status: "ok" }])).toBe("complete");
-  });
-
+describe("links to supported applications", () => {
   it("links only to HTTPS public job boards", () => {
     expect(officialBoardHref("https://job-boards.greenhouse.io/gitlab/jobs/123")).toBeTruthy();
     expect(officialBoardHref("https://jobs.lever.co/example/abc")).toBeTruthy();

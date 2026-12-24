@@ -34,6 +34,6 @@ export function ProfileFitNote({ initial, onReady }: { initial: ProfileFit; onRe
   if (fit === "ready") return null;
   if (fit === "updating") return <p className={styles.note}>Karera is comparing your profile with the open jobs. The list changes when this is done.</p>;
   return <p className={styles.note}>
-    Without a profile, the newest jobs come first. <Link href="/account/settings/profile" prefetch={false}>Add your experience</Link> to start with jobs close to it.
+    Karera does not know your experience yet. <Link href="/account/settings/profile" prefetch={false}>Add your experience</Link> to see the jobs closest to it first.
   </p>;
 }

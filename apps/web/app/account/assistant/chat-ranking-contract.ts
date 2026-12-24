@@ -1,4 +1,4 @@
-import { applicationPreviewHref, leverApplicationPreviewHref } from "../leads/search-state";
+import { applicationPreviewHref, leverApplicationPreviewHref } from "../../../server/leads/application-links";
 import { assistantWorkspaceHref } from "./workspace-href";
 
 export type RankingChoice = { recordId: string; field: string };

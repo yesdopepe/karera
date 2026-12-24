@@ -96,7 +96,7 @@ export function JobsWorkspace({ initial }: { initial: JobsInitial }) {
         <ProfileFitNote initial={initial.fit} onReady={() => refresh("Your profile was compared with the jobs. ")} />
         {error && <Notice tone="danger" live title="The list could not be loaded" action={<Button onClick={() => void load(filter)}>Try again</Button>}>{error}</Notice>}
         <div className={styles.summary}>
-          <h2 id="job-list-title">{filter.view === "saved" ? "Saved jobs" : filter.view === "hidden" ? "Hidden jobs" : "Best first"}</h2>
+          <h2 id="job-list-title">{filter.view === "saved" ? "Saved jobs" : filter.view === "hidden" ? "Hidden jobs" : page.jobs[0]?.reasons.length === 0 ? "Newest first" : "Best first"}</h2>
           <p>{count(page.total, "job", "jobs")}</p>
         </div>
         {page.factFilter && page.unread > 0 && <p className={styles.note}>

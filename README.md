@@ -57,7 +57,7 @@ New local templates also enable the CV review controls once the key is present. 
 
 For the full local Compose demo (web, operations observer, preference service, PostgreSQL), see the [deployment runbook](./docs/DEPLOYMENT_AND_OPERATIONS.md).
 
-Optional preference service (Python 3.11+):
+Preference service, needed for the questions on the Jobs page (Python 3.11+):
 
 ```bash
 cd services/preference-service

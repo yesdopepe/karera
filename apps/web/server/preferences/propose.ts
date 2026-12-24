@@ -78,6 +78,8 @@ export async function proposeQuestions(llm: Llm, context: {
 const round = (value: number) => Math.round(value * 100) / 100;
 
 export const interpretationSchema = z.object({
+  // Written first on purpose. Without it the model often returned an empty list.
+  wishes: z.array(z.string().min(1).max(300)).max(10),
   statements: z.array(z.object({
     quote: z.string().min(1).max(300),
     dimension: z.enum(dimensions as [Dimension, ...Dimension[]]),
@@ -89,12 +91,13 @@ export const interpretationSchema = z.object({
 }).strict();
 
 const interpretationInstructions = `A person describes in their own words, in any language, what they want from a job. Turn it into structured preferences.
-For each preference give:
+wishes: first copy each part of the text that says what they want, do not want or do not mind.
+statements: then go through the wishes. For each preference give:
 - quote: the exact words that show it, copied from the text
 - dimension and value: only from "vocabulary". value is null only when stance is indifferent
 - stance: prefer, avoid, or indifferent when they say a dimension does not matter
 - strength: strong for must, never, only, hate, love. mild for maybe, ideally, would be nice, or a plain wish without emphasis
-Report only what the text says. Do not guess related preferences. If the person answers the "question" shown to them, use it to understand words such as "the first one".
+Report only what the text says. Do not guess related preferences. If a word covers several values, such as "a data job", give one preference for each value with the same quote. If the person answers the "question" shown to them, use it to understand words such as "the first one".
 not_covered: one short plain English sentence about wishes that no dimension covers, such as salary, or null.
 If the text states no preference, return an empty list.`;
 
