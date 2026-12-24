@@ -78,7 +78,7 @@ export class FakeGoogle {
   };
 
   addAccount(email: string, scope = gmailScope) {
-    const account = { email, refreshToken: "1//fake-refresh-" + id(), scope, revoked: false, sub: id() };
+    const account = { email, refreshToken: "1//fake-refresh-" + id(), scope, revoked: false, sub: this.accounts.get(email)?.sub ?? id() };
     this.accounts.set(email, account);
     return account;
   }
