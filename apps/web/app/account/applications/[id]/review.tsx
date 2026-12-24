@@ -106,7 +106,7 @@ export function ApplicationReview({ initial, canDraft }: { initial: ApplicationV
 
     {(filled.length > 0 || view.resume) && <Section id="answers" title={editable && !byHand ? "Check your answers" : "Your answers"}
       description={editable && !byHand ? "Change anything that is not right." : undefined}>
-      <ResumeLine view={view} />
+      <div className={styles.resume}><ResumeLine view={view} /></div>
       {editable && !byHand ? <div className={styles.fields}>{fields(filled)}</div>
         : byHand ? <details className={styles.more}><summary>Change an answer</summary><div className={styles.fields}>{fields(filled)}</div></details>
           : <DescriptionList items={filled.map((field) => ({ key: field.key, term: field.label, detail: readable(field.value) }))} />}
@@ -133,8 +133,8 @@ export function ApplicationReview({ initial, canDraft }: { initial: ApplicationV
 
     {view.screenshot && <Section id="picture" title="The filled form" description={stage === "submitted" ? "How the form looked when you reviewed it." : "This is the employer’s page with your answers in it. It has not been sent."}
       actions={<LinkButton href={`/account/applications/${id}/form-image?v=${view.screenshot}`} external>Open full size</LinkButton>}>
-      <div className={styles.picture} tabIndex={0} role="region" aria-labelledby="picture">
-        <Image unoptimized src={`/account/applications/${id}/form-image?v=${view.screenshot}`} width={1100} height={1600}
+      <div className={styles.picture} tabIndex={0} role="region" aria-label="Picture of the filled form">
+        <Image unoptimized loading="eager" src={`/account/applications/${id}/form-image?v=${view.screenshot}`} width={1100} height={1600}
           alt={`${company}’s application form with your answers filled in. The same answers are listed on this page as text.`} />
       </div>
     </Section>}
@@ -203,7 +203,9 @@ function ResumeLine({ view }: { view: ApplicationView }) {
 function CopyList({ fields }: { fields: ReviewField[] }) {
   return <dl className={styles.copies}>{fields.map((field) => <div key={field.key}>
     <dt>{field.label}</dt>
-    <dd><span className={styles.copyText}>{readable(field.value)}</span>{field.source?.kind === "draft" && <span className={styles.notes}>{origin(field)}</span>}</dd>
-    <CopyButton text={readable(field.value)} label={field.label} />
+    <dd>
+      <div><span className={styles.copyText}>{readable(field.value)}</span>{field.source?.kind === "draft" && <p className={styles.notes}>{origin(field)}</p>}</div>
+      <CopyButton text={readable(field.value)} label={field.label} />
+    </dd>
   </div>)}</dl>;
 }

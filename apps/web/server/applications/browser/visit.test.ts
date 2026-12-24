@@ -6,8 +6,8 @@ import type { Posting } from "../posting";
 import { startProviderServer } from "./test-fixtures/provider-server";
 import { prepareForm, submitForm, type PreparedForm } from "./visit";
 
-// Real Chrome against local copies of the forms. Skipped only where no browser is installed.
-process.env.KARERA_BROWSER_CHANNEL ??= process.env.CI ? "" : "chrome";
+// Real Chrome against local copies of the forms. GitHub runners have Chrome too.
+process.env.KARERA_BROWSER_CHANNEL ??= "chrome";
 const greenhouse: Posting = { provider: "greenhouse", region: "global", board: "examplecompany", id: "4000000001" };
 const lever: Posting = { provider: "lever", region: "global", board: "examplecompany", id: "0e0cf60a-07b7-43d8-a591-369dcbbf9154" };
 const facts: ApprovedFacts = {

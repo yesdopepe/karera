@@ -6,26 +6,24 @@ Use a local checkout or protected Preview that actually contains the [ranking an
 
 1. Sign in and stage the fictional CV before filming. In the Assistant, attach it, review the excerpt, and allow extraction. Do not pre-approve ranking or open an application review off camera.
 2. In **Find openings with these facts**, select the facts to use and confirm role, location, and work mode as applicable. Approve the exact selection, then choose **Rank openings with Together AI**. The one-use approval lasts at most five minutes.
-3. Use **Review application** on the exact ranked card in the same tab, without refreshing. A bookmark, direct chat command, or another tab cannot carry the ranked evidence. The application proof inherits the original approval expiry; the clock does not restart here.
-4. In that review, approve Together separately. If the model drafts a supported answer, show the evidence and any required question it leaves blank. Record what actually happened rather than promising both outcomes. No employer receives the CV or an application.
-5. If the approval or proof expires, start again from an explicit approval. If the posting closes, sources fail, or the provider does not run, label that step accurately. Do not substitute another posting or splice a local direct-form flow into the recording as if Together drafted the answer.
+3. Use **Review application** on a ranked card. It opens **Applications** with the job link filled in. Choose **Prepare application**.
+4. Karera opens the employer's form, fills approved answers and shows a picture of it. Show the sources and the questions it left blank. Do not approve a submission in class. Most live forms check for a person, so expect the hand-over with answers to copy.
+5. If the ranking approval expires, start again from an explicit approval. If the posting closes, sources fail, or the provider does not run, label that step accurately. Do not substitute another posting or splice a local direct-form flow into the recording as if Together drafted the answer.
 
 Keep the evidence separate: a successful live search is not live drafting, the direct local form is not this path, and the earlier eight-question synthetic pilot is not a hosted end-to-end run. The [application agent evaluation](APPLICATION_AGENT.md) describes the pilot. Archived static field coverage is not a model score.
 
 ## Four minutes: when should Karera leave an answer blank?
 
-Use the protected Preview with an authorized, disposable account that has **no saved contact or work facts**. Sign in off-screen. Never clear another person's profile. Use the synthetic sentence below, not a real CV. The task is a read of a public form and a private review, not a submission. The direct application-review command is handled locally even when job-search AI is enabled.
+Use a disposable account that has **no saved contact or work facts**, with the worker running. Sign in off-screen. Use the synthetic sentence below, not a real CV. The worker opens the employer's public form and blocks every request that could change something, so nothing reaches the employer.
 
-1. **Start without evidence.** In **Your message**, send `Prepare application for Greenhouse job 8935315002`. Select **Review the Greenhouse application**, then **Full review** in the chat card. Under **Application questions**, look for GitLab's question about building AI-assisted code review and testing tools. Expect “No matching approved project fact. Karera left this answer blank.” An expired posting or missing question is **not** evidence of abstention. Use the fallback below.
-2. **Approve one fact.** Choose **Review approved work facts**. In **Project contribution** only, paste:
+1. **Start without evidence.** Open **Applications**, paste the link of an open Greenhouse or Lever job and choose **Prepare application**. Required questions with no approved answer are listed as missing. If the job has closed, use another link.
+2. **Approve one fact.** In **Settings → CV and details**, save this under the work facts as the project contribution:
 
    > I built an AI-assisted code review and testing tool to prevent regressions. It reduced flaky test failures.
+3. **Prepare again.** Open the application, tick **Draft open questions with AI**, and update the preview. A drafted answer shows the sentence it came from. Read it before you keep it.
+4. **Withdraw and recheck.** Remove the work facts and prepare another job. The project question should be blank again. Remove the applications and sign out.
 
-   Check the reuse permission and choose **Approve and save work facts**. Wait for “Reviewed work facts are approved for reuse.”
-3. **Repeat the same command** after opening the Assistant at `/account/assistant` on the same demo host. Chat should report **1 project draft** without quoting the fact. Select **Review the Greenhouse application → Full review** again. Compare the draft with the exact sentence and expand **Show supporting evidence**. The project answer still needs human review. On the rehearsed form the count remained **0 auto-filled, 12 required questions needing attention**.
-4. **Withdraw and recheck.** From **Review approved work facts**, select **Remove approved work facts**. Open the Assistant afresh at `/account/assistant`, send the same command, and select **Review the Greenhouse application → Full review**. Do not use browser Back or an already-open review as evidence. The question should be blank again. Sign out. If a fresh review still shows the fact, stop and record the discrepancy without saving any personal data.
-
-**What to say:** “Karera copies a matching, approved fact for review. It doesn't infer experience or mark a draft as complete.” The [rehearsal record](RELEASE_EVIDENCE.md) distinguishes hosted observations from tests. See [additional conversation and campaign checks](CONVERSATIONAL_DEMO_RUNBOOK.md) for a longer session.
+**What to say:** “Karera uses only facts you approved, and shows where each answer came from. You decide whether it is sent.” The [rehearsal record](RELEASE_EVIDENCE.md) distinguishes hosted observations from tests. See [additional conversation and campaign checks](CONVERSATIONAL_DEMO_RUNBOOK.md) for a longer session.
 
 ## If Preview or the posting is unavailable
 

@@ -67,6 +67,10 @@ jobs:
           KARERA_DISPOSABLE_TEST_DB: "1"
           KARERA_RUN_RESUME_STORE_TEST: "1"
         run: pnpm --filter @karera/web exec vitest run app/account/application-preview/profile/resume/persistence.postgres.test.ts
+      - name: Verify applications against disposable PostgreSQL
+        env:
+          KARERA_DISPOSABLE_TEST_DB: "1"
+        run: pnpm --filter @karera/web exec vitest run server/applications/applications.postgres.test.ts
       - name: Verify the read-only Preview evidence tool offline
         working-directory: apps/web
         run: node --import tsx --test scripts/preview-schema-evidence.node.mjs

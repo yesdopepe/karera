@@ -8,7 +8,7 @@
 | R4 Job store | source/id/fetch time/fingerprint; idempotent ingestion; versioning; dedupe | Greenhouse/Lever ingestion + DB | ingestion fixtures + idempotency tests |
 | R5 Contact/channel | source, confidence, verification; no sending to unverified address | contact/evidence model | Q2 gold cases |
 | R6 Email/campaign | single/campaign approval; daily limit; configurable follow-ups; reply/bounce cancellation; duplicate-send prevention | Gmail + pg-boss | campaign state tests + fault injection |
-| R7 Applications | Greenhouse/Lever dry run and controlled submit; required-field checks; preview approval; handoff for CAPTCHA/login/unknown | Playwright adapters | Q3 dry-run forms |
+| R7 Applications | Greenhouse/Lever [form preparation and approved submit](APPLICATIONS.md); required-field checks; preview approval; handoff for CAPTCHA/login/unknown | Playwright adapters | Q3 dry-run forms |
 | R8 Security/logging | external text is untrusted; internal-network targets blocked; tokens/secrets protected; sensitive log masking | tool gateway + config + logging | prompt-injection/SSRF/secret tests |
 
 ## Cross-cutting acceptance gates
