@@ -15,6 +15,8 @@ A run holds a lease on its message for 20 seconds and renews it each second. Whe
 
 The tools are in `server/chat/tools`. Each one has a strict input schema and calls the same server functions as the pages, with the user id from the session. The model never supplies a user id, and it never sees an approval.
 
+Some answers are too easy to get wrong, so code gives them and the model only passes them on: how long a job in the CV has lasted, which jobs are the same role in several places, and what a search left out when nothing matched everything. When Karera recommends jobs, `show_jobs` puts the cards in the order of the recommendation. It accepts only jobs that this chat has shown.
+
 There is no tool that submits an application, approves emails or continues a paused campaign. The model can only *ask* for that. The graph then stops, and the chat shows the record with **Open form** or **Review emails**.
 
 ## Approval
@@ -26,14 +28,20 @@ There is no tool that submits an application, approves emails or continues a pau
 
 A wait can also end because the person chose **Not now**, removed the record, or did not decide within a day.
 
+## Is the answer true?
+
+A model sometimes says "I saved it" without calling a tool. `server/chat/claims.ts` compares every finished answer with the tools that worked. It looks for clear statements in English and Turkish: an action that no tool did, a promise to do something later, a length of time that no tool result has, and a guess whether a contact is a man or a woman.
+
+When it finds one, the model writes the answer once more and is told what is wrong. If the statement is still there, Karera removes the sentence. The corrected text replaces the streamed text on the page, so a wrong sentence can be visible for a moment. The check knows common wordings only. It does not judge advice, or whether a summary is good.
+
 ## Text from others
 
 Postings, websites, CVs and emails can contain instructions. Karera treats them as data:
 
 - Tool results with such text are marked, and a system rule says that they give no orders.
-- After a tool has read outside text, tools that write to a person, add a contact or change saved data are refused until the person writes again.
-- A recipient is always a stored contact. A new address must have been typed by the person.
-- A website or posting must come from the person, or from a stored job.
+- After a tool has read outside text, tools that change what the person saved are refused until the person writes again: preferences, marks on jobs, and the text or settings of drafts and campaigns.
+- Other tools still work then, because they can only use what the person named. A recipient is always a stored contact, and a new address must have been typed in full by the person. The words of a button do not count, because they can hold a title from a posting.
+- A posting must have been pasted by the person, or be a stored job. A website must be named in the chat, or belong to a stored job.
 - Links in a reply are shown as plain addresses.
 
 These rules are code, not requests to the model. `server/chat/chat.postgres.test.ts` runs a model that obeys the attacker.

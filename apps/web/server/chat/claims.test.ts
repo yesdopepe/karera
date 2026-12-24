@@ -12,7 +12,7 @@ describe("claims in an answer", () => {
     "İşi kaydettim.", "E-postayı gönderdim.", "Başvurunuz gönderildi.", "Kampanya silindi.", "Tercihini not ettim.", "Senin için başvurdum.",
   ])("finds what nothing supports: %s", (reply) => expect(why(reply)).toEqual(["action"]));
 
-  it.each(["I'll remind you on Friday.", "I will let you know when they reply.", "I'll keep an eye on new jobs.", "I'll send it tomorrow.", "Cuma günü hatırlatırım.", "Yeni ilan çıkınca haber vereceğim."])("finds a promise: %s", (reply) => {
+  it.each(["I'll remind you on Friday.", "I will let you know when they reply.", "I will tell you when it is submitted.", "I'll keep an eye on new jobs.", "I'll send it tomorrow.", "Cuma günü hatırlatırım.", "Yeni ilan çıkınca haber vereceğim."])("finds a promise: %s", (reply) => {
     expect(why(reply, with_(["show_status"]))).toEqual(["promise"]);
   });
 

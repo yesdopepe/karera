@@ -5,8 +5,7 @@ import type { Database } from "../db/client";
 import { conversationWaits } from "../db/schema";
 import type { ChatMessage, ChatModel, ToolCall } from "../llm/chat";
 import { LlmError } from "../llm/client";
-import { languageOf } from "../campaigns/contract";
-import { correction, doubtsIn, withoutDoubts, type Evidence } from "./claims";
+import { correction, doubtsIn, languageIn, withoutDoubts, type Evidence } from "./claims";
 import type { ChatStep } from "./contract";
 import { logger } from "../observability/logger";
 import { limits } from "./limits";
@@ -60,7 +59,6 @@ export function evidenceOf({ context, earlier }: Pick<AgentOptions, "context" | 
   const text = [...context.filter(({ role }) => role !== "system"), ...state.messages.filter(({ role }) => role === "tool")].map(({ content }) => content).join("\n");
   return { done: state.done, earlier, text };
 }
-export const languageOfPerson = (said: readonly string[]) => languageOf(said.at(-1) ?? "");
 
 /** How the record stands after the decision. An approved application may already have run into a check. */
 async function standingNow(context: AgentOptions["tools"], { kind, recordId }: WaitRow): Promise<unknown> {
@@ -202,7 +200,7 @@ export function createAgent(options: AgentOptions) {
         if (context.signal.aborted || !(error instanceof LlmError)) throw error;
       }
     }
-    reply = withoutDoubts(reply, evidence, languageOfPerson(context.said));
+    reply = withoutDoubts(reply, evidence, languageIn(`${context.said.at(-1) ?? ""} ${state.reply}`));
     logger.info("chat_reply_corrected", { turnId: options.turnId, reasons: doubts.map(({ why }) => why), changed: reply !== state.reply });
     options.onReply(reply);
     return { reply, ...spent };

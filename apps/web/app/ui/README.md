@@ -63,7 +63,7 @@ They only draw. The parent fetches, streams and saves.
 ```tsx
 <ChatLayout sidebar={<ChatSidebar … />} title={chat.title} needsYou={waiting > 0}
   panel={open && <SidePanel key={open.id} title={open.title} onClose={close} footer={…}>…</SidePanel>}>
-  <ChatThread sentCount={sent} announcement={busy ? "Karera is writing" : "Reply ready"}>
+  <ChatThread first={turns[0]?.id} last={turns.at(-1)?.id} announcement={busy ? "Karera is writing" : "Reply ready"}>
     <UserMessage text="Apply to the first one" />
     <AssistantMessage text={markdown} streaming={busy} steps={<ActivityStep state="done" label="Filled 11 of 12 fields" />}>
       <ApprovalCard status="Needs one answer" title={jobTitle} actions={<Button variant="primary" onClick={open}>Open form</Button>}>
@@ -79,8 +79,9 @@ They only draw. The parent fetches, streams and saves.
 | --- | --- |
 | `ChatLayout` | Frame for every signed-in view. `mode="chat"` fills the window. `mode="page"` is for Jobs, Settings and the rest, and scrolls the document. Below 768px the sidebar is a drawer. Below 1024px the panel covers the screen. It contains the skip link and `<main>`. Save `onCollapsedChange` and pass it back as `defaultCollapsed`. |
 | `ChatSidebar` | New chat, links, chat history and the account menu with the theme choice. `chats={null}` means loading. `chatActions` adds a menu to each chat. `chatsNote` is for "Show older chats" or an error. |
-| `ChatThread` | Follows new text only while the person is at the end. Raise `sentCount` when they send, which scrolls to the end. |
+| `ChatThread` | Follows new text only while the person is at the end. A new `last` id scrolls to the end. A new `first` id means older messages were added above, and the page stays where it is. |
 | `UserMessage` | Shows the text exactly as typed. |
+| `CopyAnswer`, `EditMessage` | Small buttons for the `actions` of a message. Edit puts the text back into the message box; it does not change the chat. |
 | `AssistantMessage` | `text` is Markdown. Raw HTML is shown as text, only web and mail links work, and pictures become links. |
 | `ActivityStep` | One thing that was done: `running`, `done` or `failed`. Use real numbers. Children open below it. |
 | `ResultList`, `ResultItem` | Found jobs or companies. `reason` must come from the person's answers or CV. |

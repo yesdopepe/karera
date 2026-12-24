@@ -2,6 +2,7 @@ export { ChatLayout } from "./chat-layout";
 export { ChatSidebar, type MenuAction, type SidebarChat, type SidebarLink } from "./chat-sidebar";
 export { ChatThread } from "./thread";
 export { UserMessage, AssistantMessage } from "./messages";
+export { CopyAnswer, EditMessage } from "./message-buttons";
 export { ActivityStep, type StepState } from "./activity-step";
 export { ResultList, ResultItem } from "./result-list";
 export { ApprovalCard, type ApprovalState } from "./approval-card";

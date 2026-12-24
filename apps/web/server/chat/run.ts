@@ -4,9 +4,9 @@ import type { Database } from "../db/client";
 import type { ChatModel } from "../llm/chat";
 import { LlmError } from "../llm/client";
 import { logger } from "../observability/logger";
-import { createAgent, evidenceOf, languageOfPerson, runAgent, runTool, TurnStopped, type AgentState } from "./agent";
+import { createAgent, evidenceOf, runAgent, runTool, TurnStopped, type AgentState } from "./agent";
 import { checkpointsReady } from "./checkpoints";
-import { withoutDoubts } from "./claims";
+import { languageIn, withoutDoubts } from "./claims";
 import type { ChatRecords, ChatStep, ChatTurn, TurnProblem } from "./contract";
 import { limits } from "./limits";
 import { history, systemPrompt } from "./prompt";
@@ -98,7 +98,7 @@ export async function answerTurn(running: Running, tools: { model: ChatModel; ch
         const result = await runAgent(agent, turn.id, signal, (saved) => { if (turn.reply !== saved) replace(saved); });
         state = result.state;
         // The check runs on a finished answer. While it waits, only code looks at it.
-        reply = result.waiting ? withoutDoubts(result.state.reply, evidenceOf(given, result.state), languageOfPerson(said)) : result.state.reply;
+        reply = result.waiting ? withoutDoubts(result.state.reply, evidenceOf(given, result.state), languageIn(`${turn.message} ${result.state.reply}`)) : result.state.reply;
         if (result.waiting) end = { status: "waiting", problem: null };
         else if (!reply && !result.state.calls) end = { status: "failed", problem: "unavailable" };
       });

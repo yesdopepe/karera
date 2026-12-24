@@ -585,7 +585,7 @@ describe.skipIf(!enabled)("chat on PostgreSQL", () => {
     it("removes the sentence when the model insists, or does not answer again", async () => {
       const insists = await post(me, message("Remind me on Friday"), scriptedModel([{ text: "Sure. I'll remind you on Friday." }, { text: "I will remind you then." }]));
       expect(insists.turn).toMatchObject({ status: "done", reply: "Sure." });
-      const fails = await post(me, message("Onu kaydet ve gönder, bu iş için"), scriptedModel([{ text: "Kaydettim." }, { status: 500 }]));
+      const fails = await post(me, message("Başvurumu gönderdin mi?"), scriptedModel([{ text: "Evet, gönderdim." }, { status: 500 }]));
       expect(fails.turn).toMatchObject({ status: "done", reply: "Bunu yapamadım ve hiçbir şey değişmedi." });
     });
 

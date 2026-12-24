@@ -60,7 +60,7 @@ const patterns = actions.map(({ en, tr, enState, trState, ...tools }) => ({
 
 /** What the assistant cannot do later by itself. */
 const promises = new RegExp([
-  String.raw`${start}i(?:['’]ll|\s+will|['’]m going to|\s+am going to)\s+${adverbs}(?:remind|notify|alert|let you know (?:when|if|as soon|once)|keep (?:an eye|watching|checking|monitoring|looking|track)|monitor|watch for|send (?:it|them|the|your|this)|submit|email|apply|get back to you|check back)${end}`,
+  String.raw`${start}i(?:['’]ll|\s+will|['’]m going to|\s+am going to)\s+${adverbs}(?:remind|notify|alert|(?:let you know|tell you|update you) (?:when|if|as soon|once)|keep (?:an eye|watching|checking|monitoring|looking|track)|monitor|watch for|send (?:it|them|the|your|this)|submit|email|apply|get back to you|check back)${end}`,
   String.raw`${start}(?:hatırlatacağım|hatırlatırım|haber vereceğim|haber veririm|takip edeceğim|göndereceğim|gönderirim|başvuracağım|bildireceğim|bildiririm)${end}`,
 ].join("|"), "iu");
 
@@ -122,7 +122,7 @@ export function doubtsIn(reply: string, { done, earlier, text }: Evidence): Doub
   const all = [...done, ...earlier];
   const lengths = done.some((tool) => tool === "read_profile" || tool === "read_job") || earlier.includes("read_profile") ? knownLengths(text) : null;
   // "Her" is an everyday word in Turkish.
-  const english = languageOf(reply) === "en" && !/[ığşİ]/u.test(reply);
+  const english = languageIn(reply) === "en";
   return statements(reply).flatMap(({ sentence, line }): Doubt[] => {
     const usable = earlierWords.test(line) ? all : done;
     for (const { by, seenBy = [], own, bare, state } of patterns) {
@@ -140,6 +140,9 @@ export function doubtsIn(reply: string, { done, earlier, text }: Evidence): Doub
     return [];
   });
 }
+
+/** Short answers have few common words, but almost always a Turkish letter. */
+export const languageIn = (text: string): EmailLanguage => /[ığşİ]/u.test(text) ? "tr" : languageOf(text);
 
 const instead: Record<"shown" | "unknown" | "nothing", Record<EmailLanguage, string>> = {
   shown: { en: "The result is shown above.", tr: "Sonuç yukarıda." },
