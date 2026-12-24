@@ -17,7 +17,10 @@ import { portIsOpen, startProduct } from "./services";
 
 const { values } = parseArgs({ options: { port: { type: "string", default: "3000" }, dev: { type: "boolean", default: false }, build: { type: "boolean", default: false } } });
 const port = Number(values.port);
-if (!Number.isInteger(port) || port < 1024 || port > 65_535) throw new Error("--port must be 1024-65535");
+if (!Number.isInteger(port) || port < 1024 || port > 65_535) {
+  console.error("Choose a port from 1024 to 65535, for example --port 3100.");
+  process.exit(1);
+}
 
 const say = (service: string, line: string) => console.log(`${service.padEnd(18)} ${line}`);
 const url = process.env.DATABASE_URL?.trim() || localDatabaseUrl(Number(process.env.KARERA_DEV_DB_PORT ?? 5432), "karera");

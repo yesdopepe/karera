@@ -11,3 +11,11 @@
 **/backups
 
 **/karera-backup.*.dump
+**/.karera-db
+**/.karera-local
+**/.karera-models
+**/test-results
+**/playwright-report
+**/*.tsbuildinfo
+apps/web/e2e
+.claude

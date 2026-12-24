@@ -1,0 +1,94 @@
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import type { Page } from "@playwright/test";
+
+import { addExampleData } from "../support/example-data";
+import { layoutProblems } from "../support/layout";
+import { origin } from "../support/settings";
+import { expect, expectAccessible, ready, signUp, test } from "../support/test";
+
+type Example = Awaited<ReturnType<typeof addExampleData>>;
+type Screen = { name: string; path: string | ((example: Example) => string); who: "visitor" | "new" | "busy"; prepare?: (page: Page) => Promise<void> };
+
+/** Every main screen. "new" is a person without data, "busy" has the example data. */
+const screens: Screen[] = [
+  { name: "landing", path: "/", who: "visitor" },
+  { name: "sign-in", path: "/sign-in", who: "visitor" },
+  { name: "sign-up", path: "/sign-up", who: "visitor" },
+  { name: "goodbye", path: "/goodbye", who: "visitor" },
+  { name: "api", path: "/docs/api", who: "visitor" },
+  { name: "assistant-empty", path: "/account/assistant", who: "new" },
+  { name: "onboarding", path: "/account/onboarding", who: "new" },
+  { name: "jobs-empty", path: "/account/jobs", who: "new" },
+  { name: "applications-empty", path: "/account/applications", who: "new" },
+  { name: "saved-answers-empty", path: "/account/applications/saved-answers", who: "new" },
+  { name: "campaigns-empty", path: "/account/campaigns", who: "new" },
+  { name: "outreach-empty", path: "/account/outreach", who: "new" },
+  { name: "activity-empty", path: "/account/activity", who: "new" },
+  { name: "jobs", path: "/account/jobs", who: "busy" },
+  { name: "applications", path: "/account/applications", who: "busy" },
+  { name: "application-review", path: (example) => "/account/applications/" + example.applicationId, who: "busy" },
+  { name: "application-sent", path: (example) => "/account/applications/" + example.sentApplicationId, who: "busy" },
+  { name: "application-waiting", path: (example) => "/account/applications/" + example.waitingApplicationId, who: "busy" },
+  { name: "saved-answers", path: "/account/applications/saved-answers", who: "busy" },
+  { name: "campaigns", path: "/account/campaigns", who: "busy" },
+  { name: "campaign-draft", path: (example) => "/account/campaigns/" + example.draftCampaignId, who: "busy" },
+  { name: "campaign-running", path: (example) => "/account/campaigns/" + example.runningCampaignId, who: "busy" },
+  { name: "outreach", path: "/account/outreach", who: "busy" },
+  { name: "company", path: (example) => "/account/outreach/" + example.researchId, who: "busy" },
+  { name: "activity", path: "/account/activity", who: "busy" },
+  { name: "settings-profile", path: "/account/settings/profile", who: "busy" },
+  { name: "settings-preferences", path: "/account/settings/preferences", who: "busy" },
+  { name: "settings-connections", path: "/account/settings/connections", who: "busy" },
+  { name: "settings-privacy", path: "/account/settings/privacy", who: "busy" },
+  { name: "delete-account", path: "/account/settings/privacy", who: "busy", prepare: async (page) => {
+    await page.getByRole("button", { name: "Delete account" }).first().click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+  } },
+];
+const sizes = { desktop: { width: 1440, height: 900 }, phone: { width: 390, height: 844 } };
+
+/** Fonts differ between systems, so pictures are compared on Linux only. Every other check runs everywhere. */
+const comparable = process.platform === "linux";
+const baselines = join(__dirname, "baselines");
+const recorded = existsSync(baselines) && readdirSync(baselines).some((file) => file.endsWith(".png"));
+
+const states: Partial<Record<Screen["who"], { cookies: Awaited<ReturnType<import("@playwright/test").BrowserContext["cookies"]>>; example?: Example }>> = {};
+const now = new Date(process.env.KARERA_E2E_CLOCK ?? "");
+
+for (const [size, viewport] of Object.entries(sizes)) for (const theme of ["light", "dark"] as const) test.describe(`${size} ${theme}`, () => {
+  test.use({ viewport, colorScheme: theme, timezoneId: "Europe/Istanbul", locale: "en-GB" });
+
+  for (const screen of screens) test(screen.name, async ({ page, context, database, browser }, info) => {
+    const state = states[screen.who] ??= await (async () => {
+      if (screen.who === "visitor") return { cookies: [] };
+      // Signs up once per person and worker. The name and address are part of the picture.
+      const email = `${screen.who === "new" ? "deniz" : "ada"}@example.com`;
+      await database.query('delete from "user" where email = $1', [email]);
+      const own = await browser.newContext({ baseURL: origin });
+      const { id } = await signUp(own.request, database, { email, name: screen.who === "new" ? "Deniz Example" : "Ada Example" });
+      const example = screen.who === "busy" ? await addExampleData(database, id, now) : undefined;
+      const cookies = await own.cookies();
+      await own.close();
+      return { cookies, example };
+    })();
+    await context.addCookies(state.cookies);
+    await page.clock.setFixedTime(now);
+    await page.goto(typeof screen.path === "string" ? screen.path : screen.path(state.example!));
+    await ready(page);
+    await screen.prepare?.(page);
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
+    // Everything has arrived once nothing is announced as busy.
+    await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+
+    const file = `${screen.name}-${size}-${theme}.png`;
+    if (comparable && (recorded || info.config.updateSnapshots === "all" || info.config.updateSnapshots === "changed")) {
+      await expect.soft(page).toHaveScreenshot(file, { fullPage: true });
+    } else {
+      await page.screenshot({ path: join(info.project.outputDir, "screens", file), fullPage: true, animations: "disabled" });
+      info.annotations.push({ type: "not compared", description: comparable ? "No picture has been accepted yet." : "Pictures are compared on Linux only." });
+    }
+    expect.soft(await layoutProblems(page), "layout problems").toEqual([]);
+    await expectAccessible(page);
+  });
+});

@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { join } from "node:path";
 
 import { localDatabaseUrl } from "../../scripts/local-database-url";
 
@@ -30,6 +31,8 @@ export function testEnvironment(): Record<string, string | undefined> {
     BETTER_AUTH_URL: origin, NEXT_PUBLIC_APP_URL: origin, BETTER_AUTH_SECRET: secretMark + randomBytes(32).toString("hex"), AUTH_TRUSTED_ORIGINS: "", AUTH_TRUSTED_IP_HEADER: "",
     GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "", KARERA_HUNTER_API_KEY: "", KARERA_ASSISTANT_TOGETHER_API_KEY: "", KARERA_ASSISTANT_OPENAI_API_KEY: "",
     KARERA_ASSISTANT_ENDPOINT_API_KEY: "", KARERA_ASSISTANT_MODE: "deterministic", KARERA_DELIVERY_MODE: "allowlist", DEMO_ALLOWED_RECIPIENTS: "",
-    KARERA_APPLICATION_RUNS: "1", KARERA_RESUME_VAULT: "1", KARERA_APPLICATION_SUBMIT: "", KARERA_BROWSER_CHANNEL: channel ?? "",
+    KARERA_APPLICATION_RUNS: "1", KARERA_RESUME_VAULT: "1", KARERA_APPLICATION_SUBMIT: "off", KARERA_BROWSER_CHANNEL: channel ?? "",
+    // The visual tests fix the date. See clock.cjs.
+    ...(process.env.KARERA_E2E_CLOCK ? { KARERA_E2E_CLOCK: process.env.KARERA_E2E_CLOCK, NODE_OPTIONS: `--require "${join(__dirname, "clock.cjs").replaceAll("\\", "/")}"` } : {}),
   };
 }

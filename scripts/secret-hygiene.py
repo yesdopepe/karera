@@ -25,7 +25,13 @@ LITERALS = {
     ("apps/web/server/assistant/openai-intent.test.ts", "KARERA_ASSISTANT_OPENAI_API_KEY", "test-only-placeholder-key"),
     ("apps/web/server/assistant/openai-intent.test.ts", "KARERA_ASSISTANT_ENDPOINT_API_KEY", "openrouter-fixture-key"),
     ("apps/web/server/assistant/preview-provider.test.ts", "KARERA_ASSISTANT_OPENAI_API_KEY", "fake-key-for-tests-only"),
+    # Removed in v1. The history check still meets it.
     ("apps/web/scripts/http-flow.mjs", "KARERA_ASSISTANT_TOGETHER_API_KEY", "karera-http-fixture-key"),
+}
+
+# Old file versions already checked: invented test values and a README placeholder.
+REVIEWED = {
+    ("93454d671e", 10), ("93454d671e", 11), ("fc62a3d132", 50), ("1fc178c19b", 46), ("a4be3a0d5e", 90),
 }
 
 
@@ -50,19 +56,57 @@ def check_file(path, content):
                 yield number, "literal-service-secret"
 
 
+def text_of(raw):
+    try:
+        return "" if b"\0" in raw else raw.decode()
+    except UnicodeDecodeError:
+        return ""
+
+
+def history(root):
+    """Every version of every file that a branch or tag can still reach."""
+    listed = subprocess.check_output(["git", "-C", str(root), "rev-list", "--objects", "--all"], text=True, encoding="utf-8")
+    named = [line.split(" ", 1) for line in listed.splitlines() if " " in line]
+    reader = subprocess.Popen(["git", "-C", str(root), "cat-file", "--batch"], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+    for object_id, path in named:
+        reader.stdin.write(object_id.encode() + b"\n")
+        reader.stdin.flush()
+        _, kind, size = reader.stdout.readline().split()
+        raw = reader.stdout.read(int(size))
+        reader.stdout.read(1)
+        if kind == b"blob":
+            yield path, object_id[:10], text_of(raw)
+    reader.stdin.close()
+    reader.wait()
+
+
+def scan_history(root):
+    findings = files = 0
+    for path, version, content in history(root):
+        files += 1
+        for number, rule in check_file(path, content):
+            if (version, number) in REVIEWED:
+                continue
+            print(f"{version} {path}:{number}: {rule}", file=sys.stderr)
+            findings += 1
+    if findings:
+        print(f"{findings} potential secret finding(s) in the history; values withheld.", file=sys.stderr)
+        return 1
+    print(f"Git history passed: {files} file versions (known patterns only).")
+    return 0
+
+
 def main():
     root = Path(subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip())
+    if "--history" in sys.argv[1:]:
+        return scan_history(root)
     files = subprocess.check_output(["git", "-C", str(root), "ls-files", "-z"]).decode().split("\0")
     findings = 0
     for original in filter(None, files):
         file = root / original
         if file.is_symlink() or not file.is_file():
             continue
-        raw = file.read_bytes()
-        try:
-            content = "" if b"\0" in raw else raw.decode()
-        except UnicodeDecodeError:
-            content = ""
+        content = text_of(file.read_bytes())
         for number, rule in check_file(original, content):
             print(f"{original}:{number}: {rule}", file=sys.stderr)
             findings += 1
