@@ -63,7 +63,7 @@ const health = createServer((request, response) => {
   response.writeHead(ok ? 200 : 503, { "Content-Type": "application/json", "Cache-Control": "no-store" });
   response.end(JSON.stringify({ status: ok ? "ok" : "unavailable", ...(request.url === "/ready" && failedWork ? { failed: failedWork } : {}) }));
 });
-health.listen(Number(process.env.KARERA_WORKER_PORT ?? 3101), "127.0.0.1");
+health.listen(Number(process.env.KARERA_WORKER_PORT || 3101), "127.0.0.1");
 
 let watch: NodeJS.Timeout | undefined;
 let stopping = false;

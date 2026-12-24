@@ -18,7 +18,7 @@ MANAGED_PG = re.compile(
 )
 ENV_SECRET = re.compile(
     r"""^\s*(?:export\s+)?(BETTER_AUTH_SECRET|GOOGLE_CLIENT_SECRET|GMAIL_CLIENT_SECRET|"""
-    r"""GMAIL_REFRESH_TOKEN|KARERA_ASSISTANT_(?:OPENAI|ENDPOINT|TOGETHER)_API_KEY)\s*[:=]\s*(["']?)([^\s"'#,]+)"""
+    r"""GMAIL_REFRESH_TOKEN|KARERA_HUNTER_API_KEY|KARERA_STACK_(?:DB_PASSWORD|AUTH_SECRET)|KARERA_ASSISTANT_(?:OPENAI|ENDPOINT|TOGETHER)_API_KEY)\s*[:=]\s*(["']?)([^\s"'#,]+)"""
 )
 LITERALS = {
     (".github/workflows/ci.yml", "BETTER_AUTH_SECRET", "ci-only-karera-auth-secret-0123456789abcdef"),
