@@ -36,8 +36,7 @@ This is every place the server contacts, apart from its own database. `server/se
 
 | Destination | What is sent | What limits it | Code |
 |---|---|---|---|
-| `api.together.ai` | Text for one task: a posting, page passages, approved facts, an email draft | Fixed address, redirects refused, a budget claimed first | `server/llm/client.ts`, `server/assistant/application-agent.ts` |
-| `api.together.ai`, `api.openai.com` or `openrouter.ai` | Known job-search words from a chat message, after the person agrees | Exact list of three addresses | `server/assistant/openai-intent.ts` |
+| `api.together.ai` | Text for one task: a posting, page passages, approved facts, an email draft, or a chat with the results of its tools | Fixed address, redirects refused, a budget claimed first | `server/llm/client.ts`, `server/llm/chat.ts` |
 | `boards-api.greenhouse.io`, `api.lever.co`, `api.eu.lever.co` | A board name and posting id | Fixed hosts, read only | `server/jobs/feed.ts`, `server/leads/public-leads.ts`, `server/leads/greenhouse-questions.ts`, `server/leads/job-corpus.ts`, `server/trpc/routers/application.ts` |
 | `jobs.lever.co`, `jobs.eu.lever.co`, `job-boards.greenhouse.io` | Public form page: a posting id only | Fixed hosts, read only | `server/leads/lever-form.ts` |
 | The employer's form at Greenhouse or Lever | The answers and CV the person approved | A browser that reaches only that provider's hosts through a local tunnel. One submission, after approval. It stops at a CAPTCHA or sign-in page. | `server/applications/browser/session.ts`, `server/applications/browser/tunnel.ts` |
@@ -58,7 +57,9 @@ Job posts, company pages, emails and model answers are data. None of them can gi
 
 | Attack | What stops it | Evidence |
 |---|---|---|
-| A page or posting tells the model what to do | Instructions are constants in the code. Outside text goes in a separate message. Answers must match a fixed schema, and a model has no tools. | `server/security/boundaries.test.ts`, `server/llm/client.test.ts`, `server/jobs/extract.test.ts` |
+| A page or posting tells the model what to do | Instructions are constants in the code. Outside text goes in a separate message. Answers must match a fixed schema. Only the chat has tools, and none of them can approve, submit or send. | `server/security/boundaries.test.ts`, `server/llm/client.test.ts`, `server/jobs/extract.test.ts` |
+| Outside text in a chat calls a tool, changes a recipient or asks for approval | After outside text was read, tools that write or change data are refused until the person writes again. Recipients are stored contacts only. The test uses a model that obeys the attacker. | `server/chat/chat.postgres.test.ts` |
+| "Yes" typed in a chat is taken as approval | Only the button under the exact content stores an approval. The chat reads it from the database. | `server/chat/chat.postgres.test.ts` |
 | A page plants a false claim | A claim needs a quote found in the stored page and a second check. The test uses a model that obeys the attacker. | `server/research/claims.test.ts` |
 | A draft carries an instruction or an invented fact | Sentences without a source are removed. | `server/research/draft.test.ts` |
 | An address leads into the private network | HTTPS on port 443 only. Every resolved address must be public, and the connection uses the checked address. Each redirect is checked again. | `server/security/safe-fetch.test.ts` |

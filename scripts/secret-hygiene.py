@@ -22,10 +22,6 @@ ENV_SECRET = re.compile(
 )
 LITERALS = {
     (".github/workflows/ci.yml", "BETTER_AUTH_SECRET", "ci-only-karera-auth-secret-0123456789abcdef"),
-    ("apps/web/server/assistant/openai-intent.test.ts", "KARERA_ASSISTANT_OPENAI_API_KEY", "test-only-placeholder-key"),
-    ("apps/web/server/assistant/openai-intent.test.ts", "KARERA_ASSISTANT_ENDPOINT_API_KEY", "openrouter-fixture-key"),
-    ("apps/web/server/assistant/preview-provider.test.ts", "KARERA_ASSISTANT_OPENAI_API_KEY", "fake-key-for-tests-only"),
-    ("apps/web/scripts/http-flow.mjs", "KARERA_ASSISTANT_TOGETHER_API_KEY", "karera-http-fixture-key"),
 }
 
 

@@ -10,7 +10,6 @@ x-web-service: &web-service
     BETTER_AUTH_URL: http://localhost:${KARERA_STACK_WEB_PORT:-3000}
     NEXT_PUBLIC_APP_URL: http://localhost:${KARERA_STACK_WEB_PORT:-3000}
     BETTER_AUTH_SECRET: ${KARERA_STACK_AUTH_SECRET:?Run infra/stack init}
-    KARERA_ASSISTANT_MODE: deterministic
     NEXT_TELEMETRY_DISABLED: "1"
 
 services:

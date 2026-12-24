@@ -35,7 +35,7 @@ Read official company sources and verified channels; let the model draft sourced
 
 ## Preview configuration for the first gate
 
-Use the existing Preview database and authentication configuration; verify migrations and sign-in on the deployed revision. Model credentials are server-only in Vercel. For the current branch the draft flag is `KARERA_APPLICATION_AGENT=together`; `KARERA_APPLICATION_MODEL` is an optional exact provider ID. `KARERA_ASSISTANT_TOGETHER_API_KEY` is the existing shared Preview secret entry; replace exposed values directly in Vercel, never in code or chat. The chat interpreter has separate Preview settings and does not yet implement the general planner above. `PREFERENCE_SERVICE_URL` is needed when testing the hosted preference service, not for the first model-backed application test. No Gmail, contact-finder credentials, or personal CV are necessary for that gate. Keep Preview protected and Production unchanged while the gate is being verified.
+Use the existing Preview database and authentication configuration; verify migrations and sign-in on the deployed revision. Model credentials are server-only in Vercel.
 
 ## Observed on protected Preview (17 December 2026)
 
@@ -74,8 +74,3 @@ Use the [LangGraph separation of short-term task state and long-term memory](htt
   informed the source next to an answer. Reuse Karera’s existing chat/card system
   instead of introducing a wizard. No new dependencies. Figma parity for the
   combined sourced-CV-to-draft journey is not yet verified.
-- **Verification boundary:** The disposable browser story in
-  `evaluation/ui/chat-application-flow.py` uses a model-transport fixture and a
-  published-question fixture; it rejects external browser traffic. It is not a
-  live-model quality result or an application receipt. Confirm a protected
-  deployment independently before claiming the workflow is live.

@@ -198,7 +198,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 401 without a session\", () => { pm.expect(pm.response.code).to.eql(401); });",
-                  "pm.test(\"No workflow or handoff returned\", () => { const body = pm.response.json(); pm.expect(body.error).to.be.a(\"string\"); pm.expect(body).not.to.have.property(\"handoff\"); });"
+                  "pm.test(\"Nothing is shown\", () => { pm.expect(pm.response.json()).to.have.all.keys(\"error\"); });"
                 ]
               }
             }
@@ -219,10 +219,10 @@
                 "value": "{{safeBaseUrl}}"
               }
             ],
-            "url": "{{safeBaseUrl}}/api/assistant",
+            "url": "{{safeBaseUrl}}/api/chat/button",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"turns\": [\n    \"Plan a campaign\"\n  ]\n}",
+              "raw": "{\n  \"conversationId\": \"{{$guid}}\",\n  \"turnId\": \"{{$guid}}\",\n  \"action\": { \"type\": \"show_status\" }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -684,7 +684,7 @@
           }
         },
         {
-          "name": "Assistant hands campaigns to their own page",
+          "name": "Ask what is waiting",
           "protocolProfileBehavior": {
             "disableCookies": true,
             "followRedirects": false
@@ -704,8 +704,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 200 with a session\", () => { pm.expect(pm.response.code).to.eql(200); });",
-                  "pm.test(\"Handoff only, nothing sent\", () => { const body = pm.response.json(); pm.expect(body.handoff.href).to.eql(\"/account/campaigns\"); pm.expect(body.text).to.include(\"Nothing is sent before you approve\"); pm.expect(body).not.to.have.property(\"receipt\"); pm.expect(body).not.to.have.property(\"leadInterpretation\"); });"
+                  "pm.test(\"HTTP 200\", () => { pm.expect(pm.response.code).to.eql(200); });",
+                  "pm.test(\"The answer ends with a stored message\", () => { const lines = pm.response.text().trim().split(\"\\n\").map((line) => JSON.parse(line)); pm.expect(lines[0].type).to.eql(\"started\"); const last = lines[lines.length - 1]; pm.expect(last.type).to.eql(\"finished\"); pm.expect(last.turn.status).to.eql(\"done\"); pm.expect(last.turn.steps).to.have.length(1); });"
                 ]
               }
             }
@@ -730,10 +730,10 @@
                 "value": "{{ownerCookie}}"
               }
             ],
-            "url": "{{safeBaseUrl}}/api/assistant",
+            "url": "{{safeBaseUrl}}/api/chat/button",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"turns\": [\n    \"Plan a campaign\"\n  ]\n}",
+              "raw": "{\n  \"conversationId\": \"{{$guid}}\",\n  \"turnId\": \"{{$guid}}\",\n  \"action\": { \"type\": \"show_status\" }\n}",
               "options": {
                 "raw": {
                   "language": "json"

@@ -25,14 +25,14 @@ For a disposable hosted preview, set `baseUrl` to the preview's **HTTPS origin**
 | Profile | Create and read a synthetic profile; delete it with the explicit confirmation literal and verify it is gone |
 | Workflows | Validate input; create, read, list and cancel an owner-scoped test workflow; reject repeated cancellation |
 | Isolation | Peer receives a 404 for the owner's workflow and cannot see it in the peer list |
-| Assistant | Anonymous chat is rejected. A direct signed-in “Plan a campaign” API call links to the Campaigns page and sends nothing. This prompt does not call the model. |
+| Assistant | Anonymous chat is rejected. A signed-in person asks what is waiting for them and gets one stored answer. This does not call a model. |
 | Source-backed outreach | Anonymous research is blocked; a hiring claim is unsupported; an unlisted company is rejected; a draft without saved evidence is rejected; no pilot review was saved |
 | Approval queue | Fresh user has no pending approvals |
 | Local pending outreach (03) | Anonymous reads fail. A fresh owner and peer both start with an empty outreach review queue. |
 
 Folder 03 uses `GET /api/trpc/outreach.pending`. It never calls a send or approve endpoint.
 
-These outreach checks do not fetch public company pages or create a review. To show a successful source → draft → dry-run receipt with no mail, use the existing [fixture-backed HTTP smoke](../../apps/web/scripts/http-flow.mjs). It starts its own local production server with [synthetic provider responses](../../apps/web/scripts/career-agent-http-fixtures.cjs). With a production build, export `DATABASE_URL` for a migrated, disposable `karera_test` database on literal loopback (`127.0.0.1` or `[::1]`), including an explicit port and no query or fragment. For port 5432, run `KARERA_DISPOSABLE_TEST_DB=1 KARERA_HTTP_TEST_DB_PORT=5432 node apps/web/scripts/http-flow.mjs` from the repository root; use the port from your URL if different. Its signed-in outreach check verifies a single receipt and zero emails. It is not a hosted or Postman Runner result.
+These outreach checks do not fetch public company pages or create a review.
 
 Each authenticated folder creates two uniquely named synthetic users and revokes their sessions at the end. Folder 02 cancels its workflow. Users, any cancelled workflow and audit rows remain in the disposable database; reset that database when finished. No Google OAuth credentials, API keys, or Gmail tokens are required.
 

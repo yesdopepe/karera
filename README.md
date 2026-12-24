@@ -1,8 +1,6 @@
 # Karera
 
-Karera is a conversational career assistant. Search supported job boards, review application answers, and prepare evidence-backed outreach without contacting an employer. Some integrations are available only on a configured protected Preview. Nothing here sends email or submits an application.
-
-Optional [contextual drafts](docs/APPLICATION_AGENT.md) let signed-in applicants request source-backed answers to unresolved work questions on Greenhouse and Lever. This is a separate, opt-in Together integration.
+Karera is a career assistant you talk to. It finds jobs that fit you, fills in application forms and writes emails to companies from facts it can show you. You approve everything before it leaves Karera.
 
 ## Project goals
 
@@ -51,9 +49,7 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 
 4. Run `pnpm --filter @karera/web db:migrate` and `pnpm dev`. Check [readiness](http://localhost:3000/api/ready), then [open Karera](http://localhost:3000/account/assistant) and create a local account.
 
-**Enable the model.** Add your server-only `KARERA_ASSISTANT_TOGETHER_API_KEY` to the same ignored file and restart. New setups use `KARERA_ASSISTANT_MODE=auto`. If you copied an older template, change `deterministic` to `auto`. The default for supported chat search is [Qwen3.5 9B on Together](https://www.together.ai/models/qwen3-5-9b). Without a key, local sign-in and built-in search still work; they are not model responses. Don't commit or paste keys into chat.
-
-New local templates also enable the CV review controls once the key is present. Existing setups need `KARERA_APPLICATION_AGENT=together`, `KARERA_CHAT_CV_EXCERPT=1`, and `KARERA_JOB_RANKING=1` to try the full review flow. These are not permission to share a CV or send anything.
+**Set up the assistant.** Add your server-only `KARERA_ASSISTANT_TOGETHER_API_KEY` to the same ignored file and restart. Without a key the chat says that the assistant is not set up, and the buttons and pages still work. Never commit a key or paste it into a chat.
 
 For the full local Compose demo (web, operations observer, preference service, PostgreSQL), see the [deployment runbook](./docs/DEPLOYMENT_AND_OPERATIONS.md).
 
@@ -76,24 +72,8 @@ node scripts/demo-outreach.mjs test@example.com
 
 See [docs/EARLY_DEMO.md](./docs/EARLY_DEMO.md) for the 3 December validation flow and [docs/PROJECT_PLAN.md](./docs/PROJECT_PLAN.md) for the full delivery plan.
 
-## Signed-in career workspace
+## Use it
 
-Sign in and open `/account/assistant`. Start in the conversation, open filtered job results, and pick a supported Greenhouse or Lever posting to review. You can move between job results, applications, approved profile details, and source-backed outreach without clearing the conversation. The standalone review URLs still work.
+Sign in and write what you want, in English or Turkish. Karera searches real job postings, asks what you prefer, fills in application forms, researches companies and writes emails. Every step is listed with its result and sources.
 
-Greenhouse confirmations are temporary and rechecking clears them. Supported application answers are prepared for copying, not sent to employers. Source-backed outreach reviews do not send or schedule email. Live controlled delivery, expanded contact research, general application automation and the full proposal evaluation remain open.
-
-### Try the CV-to-application flow
-
-Use the configured local setup above or a **protected Preview with CV attachment, ranking and Together configured**. Being on `main` alone does not enable a hosted feature. For a smoke test, use a fictional résumé with one project contribution and two concrete skills. Do not use a real applicant's file.
-
-1. In the same signed-in assistant tab, attach the sample CV. Preview the excerpt and choose explicitly whether to share it with Together for extraction. Select only supported facts and choose **Approve facts for this tab**.
-2. Confirm a role, location or remote-work preference, then choose **Rank openings with Together AI** separately. Review listing citations and the unknowns; the results indicate relevance, not eligibility. If no openings match, **Broaden search** returns to the preference without automatically ranking again.
-3. Open **Review application** for a supported listing in the same tab. If unresolved work questions qualify for drafting, open **Draft answers with approved facts**, review the second consent and choose **Prepare drafts**. Check the cited draft and any answer the app could not support. Opening a listing or approving ranking does not share facts for drafting.
-4. Stop at review. Nothing is entered on the employer’s form, sent by email or submitted. A new tab or reload drops the ranked application permission; if it expires or was used, rerank before granting a new draft approval.
-
-See [ranking setup and limitations](./docs/RANKED_JOB_RECOMMENDATIONS.md) and [application handoff](./docs/RANKED_APPLICATION_EVIDENCE.md). Hosted Production does not enable ranking. Local checks use disposable data and fixture transports; they do not verify a hosted provider.
-
-To send drafts from your own Gmail, see [Campaigns and Gmail](./docs/CAMPAIGNS.md). To research a company and write the drafts, see [Company research and drafts](./docs/OUTREACH_RESEARCH.md).
-
-For the tool loop and authority boundaries, see [Career agent architecture](./docs/CAREER_AGENT_ARCHITECTURE.md).
-
+Nothing leaves Karera by itself. An application or a campaign opens beside the chat, and only its own button approves exactly what it shows. See [how the assistant works](./docs/ASSISTANT.md).

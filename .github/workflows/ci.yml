@@ -53,10 +53,6 @@ jobs:
       - run: pnpm --filter @karera/web db:migrate
       - run: pnpm typecheck
       - run: pnpm test
-      - name: Verify Together attempt accounting against disposable PostgreSQL
-        env:
-          KARERA_DISPOSABLE_TEST_DB: "1"
-        run: pnpm --filter @karera/web exec vitest run server/assistant/together-budget.postgres.test.ts
       - name: Verify private onboarding preferences against disposable PostgreSQL
         env:
           KARERA_DISPOSABLE_TEST_DB: "1"
@@ -82,19 +78,14 @@ jobs:
         env:
           KARERA_DISPOSABLE_TEST_DB: "1"
         run: pnpm --filter @karera/web exec vitest run server/jobs server/preferences
-      - name: Verify resumable application checkpoints against disposable PostgreSQL
+      - name: Verify the chat, its approvals and its checkpoints against disposable PostgreSQL
         env:
-          KARERA_RUN_CHECKPOINT_TEST: "1"
-        run: pnpm --filter @karera/web exec vitest run server/assistant/runs/application-run.postgres.test.ts
+          KARERA_DISPOSABLE_TEST_DB: "1"
+        run: pnpm --filter @karera/web exec vitest run server/chat
       - name: Verify campaigns and Gmail delivery against PostgreSQL and a local Google
         env:
           KARERA_DISPOSABLE_TEST_DB: "1"
         run: pnpm --filter @karera/web exec vitest run server/campaigns server/mail server/auth
-      - name: Verify authenticated HTTP approval flow against disposable PostgreSQL
-        env:
-          KARERA_DISPOSABLE_TEST_DB: "1"
-          KARERA_APPLICATION_RUNS: "1"
-        run: node apps/web/scripts/http-flow.mjs
 
   preference-service:
     runs-on: ubuntu-latest
