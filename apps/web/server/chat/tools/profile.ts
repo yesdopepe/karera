@@ -100,7 +100,7 @@ export const savePreference = defineTool({
     const labels = view.answers.at(-1)?.labels ?? [];
     return {
       label: `Saved ${labels.length ? short(labels.join(", "), 160) : count(read.statements.length, "preference")}`,
-      output: { saved: labels, not_covered: read.notCovered, note: "The job ranking uses this now. It can be changed on the Jobs page." },
+      output: { saved: labels, not_covered: read.notCovered, note: "Jobs like this now rank higher. Other jobs stay in the list, further down. It can be changed on the Jobs page." },
     };
   },
 });

@@ -484,6 +484,28 @@ describe.skipIf(!enabled)("chat on PostgreSQL", () => {
       expect(JSON.stringify(first.model.sent) + next).not.toContain("real.person@example.com");
     });
 
+    it("shows an address in the activity list to the person, and not to the model", async () => {
+      const { campaignId } = await seedDraft(db, me, [{ email: "real.person@example.com", name: "Real Person" }]);
+      const [sent] = await db.select().from(schema.messages).where(eq(schema.messages.campaignId, campaignId));
+      await db.insert(schema.auditEvents).values({ userId: me, eventType: "outreach.message.sent", outcome: "success", metadata: { messageId: sent!.id } });
+      const { turn, model } = await post(me, message("What was sent?"), scriptedModel([{ calls: [{ name: "show_activity", input: { only_sent: true } }] }, { text: "One email." }]));
+      expect(JSON.stringify(turn!.steps)).toContain("real.person@example.com");
+      const told = JSON.stringify(model.sent);
+      expect(told).toContain("Sent an email to Real Person");
+      expect(told).not.toContain("real.person@example.com");
+    });
+
+    it("keeps the text of a follow-up when only its delay changes, and the known people when no search is set up", async () => {
+      const { campaignId, companyId } = await seedDraft(db, me, [{ email: "real.person@example.com", name: "Real Person" }], { followUpEnabled: true, followUpConfig: { steps: [{ delayDays: 5, body: "My own words, once more." }], startAt: null } });
+      await post(me, message("Make it 7 days"), scriptedModel([{ calls: [{ name: "update_campaign", input: { campaign_id: campaignId, follow_ups: [{ delay_days: 7 }] } }] }]));
+      const [campaign] = await db.select().from(schema.campaigns).where(eq(schema.campaigns.id, campaignId));
+      expect(campaign!.followUpConfig).toMatchObject({ steps: [{ delayDays: 7, body: "My own words, once more." }] });
+
+      const [research] = await db.insert(schema.companyResearch).values({ userId: me, companyId, website: "https://robotics.example.com/", status: "ready" }).returning();
+      const { turn } = await post(me, message("Who works there?"), scriptedModel([{ calls: [{ name: "find_contacts", input: { research_id: research!.id } }] }]));
+      expect(turn!.steps[0]).toMatchObject({ status: "done", label: "Checked the 1 person already found at Example Robotics" });
+    });
+
     it("accepts an address only when the person typed it", async () => {
       const { companyId } = await seedDraft(db, me, [{ email: "real.person@example.com" }]);
       const [research] = await db.insert(schema.companyResearch).values({ userId: me, companyId, website: "https://robotics.example.com/", status: "ready" }).returning();

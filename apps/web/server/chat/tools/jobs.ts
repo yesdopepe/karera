@@ -23,7 +23,7 @@ const forModel = (job: JobCard) => ({
 export const searchJobs = defineTool({
   name: "search_jobs",
   description: "Search the open jobs stored in Karera. They are ranked by what the person told Karera they prefer. The list is shown to the person as cards. "
-    + "Put role words, a company or a city in `text`; every word must match, so use few words and prefer the filters. If nothing is found, search once more with fewer words or filters.",
+    + "Put role words, a company or a city in `text`; every word must match, so use few words and prefer the filters. Set a filter only for something the person asked for. If nothing is found, search once more with fewer words or filters.",
   input: z.object({
     text: z.string().max(100).optional().describe("Role, company, skill or city, for example \"backend istanbul\". Leave out for the best matches overall."),
     view: filters.view.unwrap().optional().describe("\"saved\" or \"hidden\" to list jobs the person marked."),
@@ -42,7 +42,7 @@ export const searchJobs = defineTool({
     const href = "/account/jobs" + (query.size ? "?" + query : "");
     return {
       label: page.total ? `Found ${count(page.total, "job")}${page.total > page.jobs.length ? `, showing the best ${page.jobs.length}` : ""}` : "Found no matching jobs",
-      output: { total: page.total, shown: page.jobs.map(forModel), ...(page.factFilter && page.unread ? { note: `${page.unread} more open jobs match the words, but their details are not read yet, so the filters leave them out.` } : {}) },
+      output: { searched_for: wanted, total: page.total, shown: page.jobs.map(forModel), ...(page.factFilter && page.unread ? { note: `${page.unread} more open jobs match the words, but their details are not read yet, so the filters leave them out.` } : {}) },
       shown: page.jobs.length ? { card: { type: "jobs", jobs: page.jobs.map(chatJob), total: page.total, href } } : {},
     };
   },

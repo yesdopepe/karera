@@ -93,6 +93,9 @@ export const findContacts = defineTool({
   repeatable: false, outside: true, remember: without("facts"),
   running: () => "Looking for people to write to",
   async run({ caller }, { research_id }) {
+    const known = await caller.outreach.get({ researchId: research_id });
+    // Without a search, the people already found are still a useful answer.
+    if (!known.canFindContacts && known.contacts.length) return researchResult(known, `Checked the ${count(known.contacts.length, "person", "people")} already found at ${nameOf(known)}`);
     const { found, research } = await caller.outreach.findContacts({ researchId: research_id });
     return researchResult(research, found ? `Found ${count(found, "person", "people")} at ${nameOf(research)}` : `Found nobody new at ${nameOf(research)}`);
   },

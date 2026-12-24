@@ -2,12 +2,16 @@ import { z } from "zod";
 
 import { asJson } from "../../../app/account/campaigns/as-json";
 import { blockerText, campaignReason, campaignStatus, emailStatus } from "../../../app/account/campaigns/words";
-import { campaignSettingsInput, followUpConfigSchema, maxFollowUps } from "../../campaigns/contract";
+import { campaignSettingsInput, defaultFollowUp, followUpConfigSchema, maxFollowUps } from "../../campaigns/contract";
 import type { CampaignView } from "../../campaigns/view";
-import { count, defineTool, short, ToolProblem, type ToolContext } from "./tool";
+import { count, defineTool, replyNote, short, ToolProblem, type ToolContext } from "./tool";
 
-const followUps = z.array(z.object({ delay_days: z.number().int().min(1).max(30).describe("Days after the email before it."), body: z.string().min(1).max(4_000) }).strict()).max(maxFollowUps);
+const followUps = z.array(z.object({ delay_days: z.number().int().min(1).max(30).describe("Days after the email before it."),
+  body: z.string().min(1).max(4_000).optional().describe("Only when the person wants other words. Left out, the text stays as it is.") }).strict()).max(maxFollowUps);
+/** The usual follow-up is English. After a Turkish email it would look like a mistake. */
+const turkishFollowUp = { delay_days: defaultFollowUp.delayDays, body: "Merhaba,\n\nBirkaç gün önce size yazmıştım ve e-postamın ulaşıp ulaşmadığını sormak istedim. Bu konuda doğru kişi başka biriyse, bir isim paylaşmanız bana çok yardımcı olur." };
 const emailsIn = (view: CampaignView) => ({ first: view.people.length, more: view.people.reduce((sum, person) => sum + person.emails.filter(({ sequence }) => sequence > 0).length, 0) });
+const sentIn = (view: CampaignView) => view.people.flatMap(({ emails }) => emails).filter(({ sentAt }) => sentAt).length;
 const total = (view: CampaignView) => {
   const { first, more } = emailsIn(view);
   return count(first, "email") + (more ? ` and ${count(more, "follow-up")}` : "");
@@ -18,8 +22,10 @@ function standing(view: CampaignView) {
   const reason = campaignReason(view);
   return {
     campaign_id: view.id, name: view.name, status: campaignStatus(view.status).label, ...(reason ? { reason } : {}),
-    emails: total(view), send_from: view.sender ? "Gmail is connected" : "Gmail is not connected. The person connects it in Settings before they can approve.",
+    // The total covers planned emails too, so what has really left is said beside it.
+    emails_in_campaign: total(view), already_sent: sentIn(view), send_from: view.sender ? "Gmail is connected" : "Gmail is not connected. The person connects it in Settings before they can approve.",
     follow_ups: view.followUpEnabled ? view.steps.map(({ delayDays, body }) => ({ delay_days: delayDays, body })) : [],
+    ...(view.people.some(({ emails }) => emails.some(({ repliedAt }) => repliedAt)) ? { replies: replyNote } : {}),
     daily_limit: view.dailyLimit, starts: view.startAt ?? "when approved",
     people: view.people.slice(0, 20).map((person) => ({
       name: short(person.name), company: short(person.company), message_id: person.messageId,
@@ -46,7 +52,8 @@ export const readCampaign = defineTool({
 });
 
 async function applySettings({ caller }: ToolContext, view: CampaignView, change: { name?: string; daily_limit?: number; start_at?: string | null; follow_ups?: z.infer<typeof followUps> }) {
-  const steps = change.follow_ups?.length ? change.follow_ups.map(({ delay_days, body }) => ({ delayDays: delay_days, body })) : view.steps;
+  // A new delay alone must not cost the person the text they have.
+  const steps = change.follow_ups?.length ? change.follow_ups.map(({ delay_days, body }, index) => ({ delayDays: delay_days, body: body ?? view.steps[index]?.body ?? defaultFollowUp.body })) : view.steps;
   return caller.campaign.updateSettings(campaignSettingsInput.parse({
     campaignId: view.id, name: change.name ?? view.name, dailyLimit: change.daily_limit ?? view.dailyLimit,
     followUpEnabled: change.follow_ups ? change.follow_ups.length > 0 : view.followUpEnabled, steps, startAt: change.start_at === undefined ? view.startAt : change.start_at,
@@ -55,10 +62,10 @@ async function applySettings({ caller }: ToolContext, view: CampaignView, change
 
 export const buildCampaign = defineTool({
   name: "build_campaign",
-  description: "Put one or more email drafts into a new campaign, or into a campaign that is still a draft. A new campaign has one follow-up after five days; pass follow_ups to change that, or an empty list for none. Nothing is sent.",
+  description: "Put one or more email drafts into a new campaign, or into a campaign that is still a draft. Give a name to start a new campaign. Give campaign_id only when the person named that campaign or is already working on it. A new campaign has one follow-up after five days; pass follow_ups to change that, or an empty list for none. Nothing is sent.",
   input: z.object({
     drafts: z.array(z.object({ research_id: z.uuid(), draft_id: z.uuid() }).strict()).min(1).max(20),
-    name: z.string().min(1).max(120).optional(), campaign_id: z.uuid().optional(), follow_ups: followUps.optional(),
+    name: z.string().min(1).max(120).optional().describe("For a new campaign. The usual choice."), campaign_id: z.uuid().optional().describe("Only to add to a campaign the person asked to add to."), follow_ups: followUps.optional(),
   }).strict().refine(({ name, campaign_id }) => Boolean(name) !== Boolean(campaign_id), "Give a name for a new campaign, or the campaign_id of a draft"),
   repeatable: false,
   running: ({ drafts }) => `Adding ${count(drafts.length, "email")} to the campaign`,
@@ -66,6 +73,7 @@ export const buildCampaign = defineTool({
     const { caller } = context;
     let id = campaign_id ?? null;
     const notAdded: string[] = [];
+    const languages = new Set<string>();
     for (const { research_id, draft_id } of drafts) {
       const research = await caller.outreach.get({ researchId: research_id });
       const draft = research.drafts.find((item) => item.id === draft_id);
@@ -73,6 +81,7 @@ export const buildCampaign = defineTool({
       try {
         const saved = await caller.outreach.saveDraft({ researchId: research_id, draftId: draft_id, revision: draft.revision, campaign: id ? { id } : { name: name ?? "Outreach" } });
         id ??= saved.campaignId;
+        languages.add(draft.language);
       } catch (error) {
         // The first problem ends it when nothing exists yet. Later ones must not hide the emails that were added.
         if (!id) throw error;
@@ -81,17 +90,18 @@ export const buildCampaign = defineTool({
     }
     if (!id) throw new ToolProblem(notAdded[0] ?? "Nothing was added.");
     let view = await caller.campaign.get({ campaignId: id });
-    if (follow_ups) view = await applySettings(context, view, { follow_ups });
+    const wanted = follow_ups ?? (!campaign_id && languages.size === 1 && languages.has("tr") ? [turkishFollowUp] : null);
+    if (wanted) view = await applySettings(context, view, { follow_ups: wanted });
     return {
       label: `${campaign_id ? "Updated" : "Created"} the campaign ${short(view.name)} with ${total(view)}. Nothing was sent`,
-      output: { ...standing(view), not_added: notAdded, next_step: "When the person wants to send it, call request_sending." }, shown: shownFor(view),
+      output: { ...standing(view), created_new_campaign: !campaign_id, not_added: notAdded, next_step: "When the person wants to send it, call request_sending." }, shown: shownFor(view),
     };
   },
 });
 
 export const updateCampaign = defineTool({
   name: "update_campaign",
-  description: "Change the name, daily limit, start time or follow-ups of a campaign that is still a draft. follow_ups replaces all of them; an empty list removes them.",
+  description: "Change the name, daily limit, start time or follow-ups of a campaign that is still a draft. follow_ups lists every follow-up that should remain, in order; an empty list removes them.",
   input: z.object({
     campaign_id: z.uuid(), name: z.string().min(1).max(120).optional(), daily_limit: z.number().int().min(1).max(50).optional(),
     start_at: followUpConfigSchema.shape.startAt.unwrap().unwrap().optional().describe("ISO time in UTC."), follow_ups: followUps.optional(),

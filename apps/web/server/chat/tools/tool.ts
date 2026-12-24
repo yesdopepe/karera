@@ -53,6 +53,9 @@ export type Tool = Omit<Definition<z.ZodType>, "input" | "running" | "run"> & {
   read: (raw: string) => { ok: true; running: string; run: (context: ToolContext) => Promise<ToolResult | ApprovalRequest> } | { ok: false; problem: string };
 };
 
+/** Gmail access covers sending and headers only, so no one may offer to show a reply. */
+export const replyNote = "Karera only knows that someone replied. It cannot read or show the reply: the person reads it in Gmail.";
+
 /** Models often send null for "not given". */
 const withoutNulls = (value: unknown) => value && typeof value === "object" && !Array.isArray(value)
   ? Object.fromEntries(Object.entries(value).filter(([, item]) => item !== null)) : value;
