@@ -89,7 +89,7 @@ export function JobsWorkspace({ initial }: { initial: JobsInitial }) {
       ? <p>{count(sources.openJobs, "open job", "open jobs")} from {count(sources.boards, "company board", "company boards")}, checked {recentLabel(sources.checkedAt)}</p>
       : <p>Open jobs from company job boards.</p>}
       actions={<Button onClick={() => setShowSources(true)}>Job sources</Button>} />
-    <div className={styles.columns}>
+    <div className={styles.columns} data-width="wide">
       <PreferencePanel initial={initial.preferences} onLearned={() => refresh("List updated. ")} />
       <div className={styles.results}>
         <JobFilters filter={filter} languages={sources.languages} onChange={show} />

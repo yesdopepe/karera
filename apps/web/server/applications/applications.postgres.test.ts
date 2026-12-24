@@ -97,6 +97,15 @@ describe.skipIf(!enabled)("applications on PostgreSQL", () => {
     expect((await row(id)).status).toBe("ready_for_preview");
   });
 
+  it("does not record a form as filled in when the browser could not read it", async () => {
+    server.state.variant = { login: true };
+    const id = await start();
+    await work.prepare(id, never, deps());
+    expect(await row(id)).toMatchObject({ status: "needs_user", handoffReason: "login" });
+    const [event] = await database.db.select().from(tables.auditEvents).where(and(eq(tables.auditEvents.userId, owner), eq(tables.auditEvents.eventType, "application.prepared")));
+    expect(event).toMatchObject({ outcome: "failure" });
+  });
+
   it("refuses an approval of answers that are no longer the ones shown", async () => {
     const id = await ready();
     const { approvalHash } = await view(id);

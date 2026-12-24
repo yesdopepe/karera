@@ -69,7 +69,7 @@ export async function startProduct({ env: given, workerEnv, ports, database, web
       say("karera", "Python 3.11 or newer was not found, so questions about job preferences will not be available.");
     }
     start("worker", process.execPath, ["--import", "tsx", "worker/index.ts"], webDir, true, workerEnv);
-    start("web", process.execPath, ["node_modules/next/dist/bin/next", web === "dev" ? "dev" : "start", "--port", String(ports.web)], webDir);
+    start("web", process.execPath, ["node_modules/next/dist/bin/next", web === "dev" ? "dev" : "start", "--hostname", "127.0.0.1", "--port", String(ports.web)], webDir);
 
     await Promise.race([broken, Promise.all([
       python ? answers(`http://127.0.0.1:${ports.preference}/health`) : undefined,

@@ -37,6 +37,11 @@ describe("activity in words", () => {
     expect(Object.keys(activityWords).filter((name) => !events.includes(name))).toEqual([]);
   });
 
+  it("says a form was not filled in when Karera could not read it", () => {
+    const facts = { outcome: "failure", reason: "unknown_form", count: null, company: "Example", role: "Engineer", person: null, address: null, subject: null, campaign: null };
+    expect(activityWords["application.prepared"]!.say(facts)).toMatchObject({ text: "Could not fill in the form for Engineer at Example", detail: expect.stringContaining("could not read") as string });
+  });
+
   it("never claims that something certainly left when nobody confirmed it", () => {
     const facts = { reason: null, count: null, company: "Example", role: "Engineer", person: "Deniz", address: null, subject: null, campaign: null };
     for (const [type, { say }] of Object.entries(activityWords)) for (const outcome of ["success", "failure", "unknown"]) {

@@ -84,7 +84,7 @@ export function ChatLayout({ sidebar, mode = "chat", title, actions, panel, pane
         <ChatTitle page={page}>{title}</ChatTitle>
         <div data-slot="chat-actions" className="-mr-3 flex min-w-8 shrink-0 items-center justify-end md:min-w-0">{actions}</div>
       </header>
-      <main id="main" tabIndex={-1} data-slot="main" className={cn("min-w-0 focus:outline-none", page ? "mx-auto w-full max-w-200 px-4 pt-2 pb-16 md:px-10 md:pt-8" : "flex min-h-0 flex-1 flex-col")}>{children}</main>
+      <main id="main" tabIndex={-1} data-slot="main" className={cn("min-w-0 focus:outline-none", page ? "mx-auto w-full max-w-200 has-data-[width=wide]:max-w-280 px-4 pt-2 pb-16 md:px-10 md:pt-8" : "flex min-h-0 flex-1 flex-col")}>{children}</main>
     </div>
     {panel}
   </div>;
