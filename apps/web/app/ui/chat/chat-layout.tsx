@@ -28,6 +28,8 @@ type ChatLayoutProps = {
   actions?: ReactNode;
   /** A SidePanel, or nothing. */
   panel?: ReactNode;
+  /** Set this when `panel` is an empty place that the chat draws its SidePanel into. */
+  panelOpen?: boolean;
   /** Puts the dot on the menu button, so it is not missed while the sidebar is closed. */
   needsYou?: boolean;
   defaultCollapsed?: boolean;
@@ -35,14 +37,14 @@ type ChatLayoutProps = {
   children: ReactNode;
 };
 
-export function ChatLayout({ sidebar, mode = "chat", title, actions, panel, needsYou = false, defaultCollapsed = false, onCollapsedChange, children }: ChatLayoutProps) {
+export function ChatLayout({ sidebar, mode = "chat", title, actions, panel, panelOpen, needsYou = false, defaultCollapsed = false, onCollapsedChange, children }: ChatLayoutProps) {
   const [collapsed, setCollapsed] = useState(defaultCollapsed);
   const [drawer, setDrawer] = useState(false);
   const aside = useRef<HTMLElement>(null);
   const showButton = useRef<HTMLButtonElement>(null);
   const moveFocus = useRef(false);
   const page = mode === "page";
-  const hasPanel = Boolean(panel);
+  const hasPanel = panelOpen ?? Boolean(panel);
 
   function collapse(next: boolean) {
     moveFocus.current = true;

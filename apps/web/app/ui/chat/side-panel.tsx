@@ -6,6 +6,8 @@ import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { currentFocus, returnFocus } from "@/lib/focus";
 
+import { InPanel } from "../in-panel";
+
 /** From this width the chat stays visible beside the panel. Matches the lg: classes. */
 const besideChat = "(min-width: 64rem)";
 
@@ -31,8 +33,8 @@ export function SidePanel({ title, onClose, children, footer }: {
     // A panel that Karera opens must not take the cursor out of a message being typed.
     if (!typing || !window.matchMedia(besideChat).matches) heading.current?.focus({ preventScroll: true });
     return () => {
-      // Still in the page means React is only re-running the effect.
-      if (element?.isConnected) return;
+      // Still on screen means React is only re-running the effect.
+      if (element?.getClientRects().length) return;
       const active = document.activeElement;
       if (!active || active === document.body) returnFocus(opener.current);
     };
@@ -52,7 +54,7 @@ export function SidePanel({ title, onClose, children, footer }: {
       <h2 ref={heading} tabIndex={-1} data-slot="panel-title" title={title} className="-mx-1.5 min-w-0 flex-1 truncate rounded-sm px-1.5 text-center text-[0.9375rem] font-medium lg:text-left">{title}</h2>
       <Button type="button" variant="ghost" size="icon" className="-mr-3 lg:mr-0" aria-label="Close panel" onClick={onClose}><XIcon aria-hidden="true" /></Button>
     </header>
-    <div data-slot="panel-body" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-1 pb-6 wrap-anywhere lg:px-6">{children}</div>
+    <div data-slot="panel-body" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-1 pb-6 wrap-anywhere lg:px-6"><InPanel value>{children}</InPanel></div>
     {footer && <footer data-slot="panel-footer" className="flex shrink-0 flex-wrap items-center gap-2 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-sm text-muted-foreground lg:px-6">{footer}</footer>}
   </section>;
 }

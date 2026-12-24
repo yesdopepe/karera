@@ -1,4 +1,3 @@
-import { ArrowLeftIcon } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -6,36 +5,15 @@ import { cn } from "@/lib/utils";
 
 const heading = "leading-snug font-semibold tracking-[-0.01em]";
 
-function HeaderRow({ children, actions, className }: { children: ReactNode; actions?: ReactNode; className?: string }) {
+export function HeaderRow({ children, actions, className }: { children: ReactNode; actions?: ReactNode; className?: string }) {
   return <div data-slot="header-row" className={cn("flex flex-wrap items-start justify-between gap-x-6 gap-y-3", className)}>
     <div data-slot="header-text" className="min-w-0 flex-[1_1_22rem] wrap-anywhere">{children}</div>
     {actions && <Actions>{actions}</Actions>}
   </div>;
 }
 
-function Description({ children }: { children: ReactNode }) {
+export function Description({ children }: { children: ReactNode }) {
   return <div data-slot="description" className="mt-1 max-w-[64ch] text-muted-foreground *:my-0">{children}</div>;
-}
-
-/** The one h1 of an account page, with the main action beside it. */
-export function PageHeader({ title, description, status, actions, back }: {
-  title: ReactNode;
-  description?: ReactNode;
-  status?: ReactNode;
-  actions?: ReactNode;
-  back?: { href: string; label: string };
-}) {
-  return <header data-slot="page-header" className="mb-6 grid gap-1">
-    {back && <Link data-slot="page-back" href={back.href} prefetch={false}
-      className="-mt-2.5 inline-flex min-h-11 w-fit items-center gap-1.5 text-[0.9375rem] font-medium text-muted-foreground hover:text-foreground">
-      <ArrowLeftIcon data-slot="page-back-icon" aria-hidden="true" className="size-4" /> {back.label}
-    </Link>}
-    <HeaderRow actions={actions}>
-      <h1 data-slot="page-title" className="text-[1.625rem] leading-tight font-medium tracking-[-0.025em] sm:text-[1.875rem]">{title}</h1>
-      {status && <div data-slot="page-status" className="mt-2 flex flex-wrap gap-1.5">{status}</div>}
-      {description && <Description>{description}</Description>}
-    </HeaderRow>
-  </header>;
 }
 
 /** A titled part of a page. */

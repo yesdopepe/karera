@@ -2,12 +2,12 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
 import { countAttention, readAttention } from "../../chat/attention";
-import { conversationId, maxTitleLength } from "../../chat/contract";
+import { chatMissing, conversationId, maxTitleLength } from "../../chat/contract";
 import { deleteConversation, listConversations, readConversation, renameConversation, requestStop } from "../../chat/store";
 import { declineWait } from "../../chat/waits";
 import { protectedProcedure, router } from "../init";
 
-const missing = () => new TRPCError({ code: "NOT_FOUND", message: "This chat no longer exists." });
+const missing = () => new TRPCError({ code: "NOT_FOUND", message: chatMissing });
 const byId = z.object({ conversationId }).strict();
 const byTurn = byId.extend({ turnId: z.uuid() }).strict();
 

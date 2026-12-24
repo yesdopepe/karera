@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { KareraMark } from "./account/assistant/karera-mark";
+import { KareraMark } from "./ui/karera-mark";
 import styles from "./auth-screen.module.css";
 import { ChatThemeButton } from "./chat-theme";
 

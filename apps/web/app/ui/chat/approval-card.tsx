@@ -1,19 +1,21 @@
-import { CheckIcon, CircleXIcon, LoaderCircleIcon } from "lucide-react";
+import { CheckIcon, CircleXIcon, ClockIcon, LoaderCircleIcon } from "lucide-react";
 import { useId, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
-export type ApprovalState = "needs-you" | "working" | "done" | "failed";
+/** `working` ends within minutes. `running` goes on for days, such as a campaign. */
+export type ApprovalState = "needs-you" | "working" | "running" | "done" | "failed";
 
 function StateMark({ state }: { state: ApprovalState }) {
   if (state === "needs-you") return <span data-slot="approval-dot" aria-hidden="true" className="size-2 shrink-0 rounded-full bg-dot" />;
   if (state === "working") return <LoaderCircleIcon data-slot="approval-icon" aria-hidden="true" className="size-4 animate-spin motion-reduce:animate-none" />;
+  if (state === "running") return <ClockIcon data-slot="approval-icon" aria-hidden="true" className="size-4" />;
   if (state === "done") return <CheckIcon data-slot="approval-icon" aria-hidden="true" className="size-4" />;
   return <CircleXIcon data-slot="approval-icon" aria-hidden="true" className="size-4" />;
 }
 
 const inks: Record<ApprovalState, string> = {
-  "needs-you": "text-signal", working: "text-muted-foreground", done: "text-primary", failed: "text-destructive",
+  "needs-you": "text-signal", working: "text-muted-foreground", running: "text-primary", done: "text-primary", failed: "text-destructive",
 };
 
 /**

@@ -9,7 +9,7 @@ import type { ChatModel } from "../llm/chat";
 import { logger } from "../observability/logger";
 import { createCaller } from "../trpc/routers/_app";
 import { readButton } from "./buttons";
-import { actionInput, streamInput, type StreamEvent } from "./contract";
+import { actionInput, chatMissing, streamInput, type StreamEvent } from "./contract";
 import { readRecords } from "./records";
 import { answerTurn, runButton, type Finished, type Listener } from "./run";
 import { beginTurn, claimTurn, readTurn, type Begun } from "./store";
@@ -63,10 +63,10 @@ type Started = Extract<Begun, { state: "started" }>;
 async function respond(deps: ChatDependencies, session: AuthSession, begun: Begun, run: (started: Started, listener: Listener) => Promise<Finished | null>): Promise<Response> {
   const { db } = deps;
   const userId = session.user.id;
-  if (begun.state === "not_found") return refuse(404, "This chat no longer exists.");
+  if (begun.state === "not_found") return refuse(404, chatMissing);
   if (begun.state === "busy") return refuse(409, "Karera is still answering in this chat. Wait for it to finish, or press Stop.");
   const turn = await readTurn(db, begun.turn.id);
-  if (!turn) return refuse(404, "This chat no longer exists.");
+  if (!turn) return refuse(404, chatMissing);
   return stream(deps, async (send) => {
     send({ type: "started", conversationId: begun.turn.conversationId, title: begun.title, turn });
     if (begun.state === "known") {

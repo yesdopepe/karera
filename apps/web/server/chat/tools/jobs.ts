@@ -1,10 +1,11 @@
 import { z } from "zod";
 
 import { jobFilterSchema } from "../../jobs/filter";
-import type { JobCard } from "../../jobs/search";
 import { dimensions, valueLabel } from "../../jobs/vocabulary";
 import type { ChatJob } from "../contract";
-import { count, defineTool, short, without } from "./tool";
+import { count, defineTool, short, without, type ToolContext } from "./tool";
+
+type JobCard = Awaited<ReturnType<ToolContext["caller"]["jobs"]["list"]>>["jobs"][number];
 
 const filters = jobFilterSchema.shape;
 const facts = (job: Pick<JobCard, "facts">) => dimensions.flatMap((dimension) => job.facts?.[dimension] ? [valueLabel(dimension, job.facts[dimension])] : []).join(" · ");

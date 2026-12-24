@@ -4,7 +4,7 @@ import { EllipsisIcon, PanelLeftCloseIcon, SquarePenIcon, XIcon, type LucideIcon
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
 
-import { KareraMark } from "@/app/account/assistant/karera-mark";
+import { KareraMark } from "../karera-mark";
 import { useThemeChoice, type ThemeChoice } from "@/app/chat-theme";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";

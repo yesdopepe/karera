@@ -1,7 +1,9 @@
 import { Lexer, type Token, type Tokens } from "marked";
-import { Fragment, type ReactNode } from "react";
+import { createContext, Fragment, useContext, type ReactNode } from "react";
 
 import { VisuallyHidden } from "../visually-hidden";
+
+const LinksAllowed = createContext(true);
 
 const entities: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": "\"", "&#39;": "'", "&nbsp;": "\u00a0" };
 const decode = (text: string) => text.replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (entity) => entities[entity] ?? entity);
@@ -68,11 +70,11 @@ function render(token: Tokens.Generic): ReactNode {
       </div>;
     }
     case "link":
-      return <SafeLink href={(token as Tokens.Link).href}>{renderAll(token.tokens)}</SafeLink>;
+      return <SafeLink href={(token as Tokens.Link).href} label={(token as Tokens.Link).text}>{renderAll(token.tokens)}</SafeLink>;
     case "image": {
       // Loading a picture would tell its server that this person read the message.
       const image = token as Tokens.Image;
-      return <SafeLink href={image.href}>{decode(image.text) || "Image"}</SafeLink>;
+      return <SafeLink href={image.href} label={image.text}>{decode(image.text) || "Image"}</SafeLink>;
     }
     case "text":
       return token.tokens ? renderAll(token.tokens) : decode(token.text as string);
@@ -84,15 +86,22 @@ function render(token: Tokens.Generic): ReactNode {
   }
 }
 
-function SafeLink({ href, children }: { href: string; children: ReactNode }) {
+function SafeLink({ href, label, children }: { href: string; label: string; children: ReactNode }) {
+  const allowed = useContext(LinksAllowed);
   const safe = safeHref(href);
   if (!safe) return children;
+  // The address stays readable, so a harmless name cannot hide where it leads.
+  if (!allowed) return <>{children}{href === label || href === `mailto:${label}` || href === `http://${label}` ? null : ` (${href})`}</>;
   return <a data-slot="md-link" href={safe} target="_blank" rel="noopener noreferrer nofollow" className="text-primary underline underline-offset-3">
     {children}<VisuallyHidden> (opens in a new tab)</VisuallyHidden>
   </a>;
 }
 
-/** Markdown as React elements. No HTML string is ever built, so none can be injected. */
-export function Markdown({ text }: { text: string }) {
-  return <div data-slot="markdown" className="grid min-w-0 gap-3.5 wrap-anywhere *:min-w-0">{renderAll(new Lexer({ gfm: true }).lex(text))}</div>;
+/**
+ * Markdown as React elements. No HTML string is ever built, so none can be injected.
+ * `links={false}` writes addresses as plain text. Use it for text a model wrote: a page it
+ * has read could make it write a link that carries private details away with one click.
+ */
+export function Markdown({ text, links = true }: { text: string; links?: boolean }) {
+  return <LinksAllowed value={links}><div data-slot="markdown" className="grid min-w-0 gap-3.5 wrap-anywhere *:min-w-0">{renderAll(new Lexer({ gfm: true }).lex(text))}</div></LinksAllowed>;
 }

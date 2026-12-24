@@ -15,7 +15,8 @@ export function UserMessage({ text, children }: { text: string; children?: React
 const Text = memo(Markdown);
 
 /**
- * One reply. `steps` shows what was done, `text` is Markdown, and `children`
+ * One reply. `steps` shows what was done, `text` is Markdown without
+ * clickable links, and `children`
  * holds results, questions and approval cards.
  */
 export function AssistantMessage({ text, steps, streaming = false, children }: {
@@ -27,7 +28,7 @@ export function AssistantMessage({ text, steps, streaming = false, children }: {
   return <article data-slot="assistant-message" aria-busy={streaming || undefined} className="grid min-w-0 gap-3.5 *:min-w-0">
     <VisuallyHidden as="h2">Karera</VisuallyHidden>
     {steps && <div data-slot="steps" className="grid gap-1.5">{steps}</div>}
-    {text && <Text text={text} />}
+    {text && <Text text={text} links={false} />}
     {streaming && !text && !steps && <p data-slot="thinking" className="animate-pulse text-muted-foreground motion-reduce:animate-none">Thinking…</p>}
     {children}
   </article>;
