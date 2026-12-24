@@ -58,7 +58,8 @@ export function SidePanel({ title, onClose, children, footer }: {
       <h2 ref={heading} tabIndex={-1} data-slot="panel-title" title={title} className="-mx-1.5 min-w-0 flex-1 truncate rounded-sm px-1.5 text-center text-[0.9375rem] font-medium lg:text-left">{title}</h2>
       <Button type="button" variant="ghost" size="icon" className="-mr-3 lg:mr-0" aria-label="Close panel" onClick={onClose}><XIcon aria-hidden="true" /></Button>
     </header>
-    <div data-slot="panel-body" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-1 pb-6 wrap-anywhere lg:px-6"><InPanel value>{children}</InPanel></div>
+    {/* Relative, so the hidden parts of its form fields scroll in here and cannot make the page taller than the window. */}
+    <div data-slot="panel-body" className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-1 pb-6 wrap-anywhere lg:px-6"><InPanel value>{children}</InPanel></div>
     {footer && <footer data-slot="panel-footer" className="flex shrink-0 flex-wrap items-center gap-2 border-t px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-sm text-muted-foreground lg:px-6">{footer}</footer>}
   </section>;
 }
