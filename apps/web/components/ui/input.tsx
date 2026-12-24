@@ -6,9 +6,11 @@ import { cn } from "@/lib/utils";
 
 // 16px text stops iOS from zooming the page when a field gets focus.
 const control = "min-h-11 w-full min-w-0 rounded-[9px] border border-input bg-field px-3 py-2 text-base leading-normal text-foreground transition-colors focus-visible:outline-offset-1 disabled:cursor-not-allowed disabled:opacity-60 aria-invalid:border-destructive aria-invalid:inset-ring aria-invalid:inset-ring-destructive";
+// Only file inputs have this part. The button sits inside the frame of the field.
+const fileButton = "file:mr-3 file:h-7 file:cursor-pointer file:rounded-md file:border-0 file:bg-secondary file:px-2.5 file:font-sans file:text-sm file:font-medium file:text-secondary-foreground";
 
 function Input({ className, ...props }: ComponentProps<"input">) {
-  return <input data-slot="input" className={cn(control, className)} {...props} />;
+  return <input data-slot="input" className={cn(control, fileButton, className)} {...props} />;
 }
 
 function Textarea({ className, ...props }: ComponentProps<"textarea">) {

@@ -22,7 +22,7 @@ export async function startModel(port: number) {
         return;
       }
       const messages = body.messages ?? [];
-      const last = messages.findLastIndex(({ role }) => role === "user");
+      const last = messages.map(({ role }) => role).lastIndexOf("user");
       const rounds = messages.slice(last + 1).filter(({ role }) => role === "assistant").length;
       const reply = body.stream ? scripts.find(({ when }) => messages[last]?.content?.includes(when))?.replies[rounds] : undefined;
       if (!reply || reply.status) {

@@ -48,13 +48,13 @@ export async function saveApplicationContact(_previous: ProfileActionState, form
 
   const approved = approvedContactSchema.safeParse({ v: 1, approvedAt: new Date().toISOString(), contact: contact.data });
   if (!approved.success) {
-    return { status: "error", message: "Enter at least one reusable detail, or remove already approved details below." };
+    return { status: "error", message: "Enter at least one detail, or remove your saved details below." };
   }
 
   try {
     await writeApprovedApplicationContact(db, session.user.id, approved.data);
   } catch {
-    return { status: "error", message: "Could not save your approved details. Try again." };
+    return { status: "error", message: "Your details were not saved. Try again." };
   }
 
   revalidatePath("/account/assistant");

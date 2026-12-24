@@ -19,7 +19,7 @@ export async function approveCvFacts(_previous: CvActionState, formData: FormDat
   const session = await getServerSession();
   if (!session) redirect("/sign-in");
   if (formData.get("approval") !== "reuse-reviewed-work-facts") {
-    return { status: "error", message: "Check the approval box to save these reviewed work facts." };
+    return { status: "error", message: "Tick the box to save these work facts." };
   }
 
   if (["role", "skills", "project", "approval"].some((key) => formData.getAll(key).length !== 1)) {
@@ -37,11 +37,11 @@ export async function approveCvFacts(_previous: CvActionState, formData: FormDat
   try {
     await writeApprovedCvFacts(session.user.id, approved.data);
   } catch {
-    return { status: "error", message: "Could not save the reviewed work facts. Try again." };
+    return { status: "error", message: "Your work facts were not saved. Try again." };
   }
 
   refreshCvViews();
-  return { status: "saved", message: "Reviewed work facts saved." };
+  return { status: "saved", message: "Work facts saved." };
 }
 
 export async function withdrawCvFacts(): Promise<void> {

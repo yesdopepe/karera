@@ -2,7 +2,8 @@
 
 import { useActionState, useState } from "react";
 
-import styles from "../../greenhouse/greenhouse.module.css";
+import { Button, Checkbox, Notice, TextField } from "@/app/ui";
+
 import { CvAiExtractionReview } from "./ai-extraction-review";
 import { approveCvFacts, type CvActionState } from "./actions";
 import { blankCvFacts, cvFactFields, cvFactKeys, type CvFactDraft } from "./facts";
@@ -20,41 +21,19 @@ export function CvReview({ saved }: { saved: CvFactDraft | null }) {
     setShowSaveResult(false);
   }
 
-  return (
-    <>
-      <CvAiExtractionReview disabled={pending} current={review} onSelect={stage} />
-      <form className={styles.details} action={action} aria-labelledby="cv-review-heading" onSubmit={() => setShowSaveResult(true)}>
-        <h2 id="cv-review-heading">2. Review the facts to reuse</h2>
-        <p id="cv-review-help">Correct or remove anything you don’t want saved. Keep only work facts. Do not enter contact details, identity numbers, or sensitive information.</p>
-        <fieldset className={styles.plainFieldset} disabled={pending}>
-          <div className={styles.cvInputs}>
-            {cvFactKeys.map((key) => (
-              <label className={styles.detailsLabel} key={key}>
-                {cvFactFields[key].label}
-                <input
-                  aria-describedby="cv-review-help"
-                  autoComplete="off"
-                  maxLength={cvFactFields[key].limit}
-                  name={key}
-                  type="text"
-                  value={review[key]}
-                  onChange={(event) => {
-                    const value = event.target.value;
-                    setReview((current) => ({ ...current, [key]: value }));
-                    setApproved(false);
-                    setShowSaveResult(false);
-                  }}
-                />
-              </label>
-            ))}
-          </div>
-          <p>
-            <label><input checked={approved} name="approval" type="checkbox" value="reuse-reviewed-work-facts" onChange={(event) => setApproved(event.target.checked)} /> Allow Karera to save these reviewed facts and reuse them in my applications.</label>
-          </p>
-          <button className={styles.clear} type="submit">{pending ? "Saving…" : "Approve and save work facts"}</button>
-        </fieldset>
-        {showSaveResult && !pending && state.message && <p role={state.status === "saved" ? "status" : "alert"}>{state.message}</p>}
-      </form>
-    </>
-  );
+  return <>
+    <CvAiExtractionReview disabled={pending} current={review} onSelect={stage} />
+    <form className="grid gap-3" data-slot="work-facts-form" action={action} aria-labelledby="cv-review-heading" onSubmit={() => setShowSaveResult(true)}>
+      <h3 className="m-0 text-base font-semibold" data-slot="work-facts-title" id="cv-review-heading">Facts to save</h3>
+      <fieldset className="m-0 grid min-w-0 gap-4 border-0 p-0" data-slot="work-facts-fields" disabled={pending}>
+        {cvFactKeys.map((key) => <TextField key={key} name={key} label={cvFactFields[key].label} autoComplete="off" maxLength={cvFactFields[key].limit}
+          value={review[key]} onChange={(event) => stage(key, event.target.value)} aria-describedby="cv-review-help" />)}
+        <p className="m-0 text-sm text-muted-foreground" data-slot="work-facts-help" id="cv-review-help">Leave out contact details, identity numbers and anything sensitive.</p>
+        <Checkbox checked={approved} name="approval" value="reuse-reviewed-work-facts" onChange={(event) => setApproved(event.target.checked)}
+          label="Karera may save these facts and use them in my applications and messages." />
+        <div><Button type="submit" pending={pending} pendingLabel="Saving…">Save work facts</Button></div>
+      </fieldset>
+      {showSaveResult && !pending && state.message && <Notice tone={state.status === "saved" ? "success" : "danger"} live>{state.message}</Notice>}
+    </form>
+  </>;
 }

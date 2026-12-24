@@ -1,7 +1,9 @@
 "use client";
 
 import { useActionState, useEffect, useId, useRef, useState, type ChangeEvent } from "react";
-import styles from "../../greenhouse/greenhouse.module.css";
+
+import { Actions, Button, Checkbox, Notice, TextArea, TextField } from "@/app/ui";
+
 import { cvFileAccept, readCvText } from "../../../onboarding/cv-intake";
 import { prepareCvAiReview, type CvAiReviewState } from "./ai-extraction-action";
 import { cvFactFields, type CvFactDraft } from "./facts";
@@ -84,57 +86,48 @@ export function CvAiExtractionReview({ disabled, current, onSelect }: {
     document.getElementById(id + "-excerpt")?.focus();
   }
 
-  return <section className={styles.details} aria-labelledby={id + "-heading"}>
-    <h2 id={id + "-heading"}>1. Review a CV excerpt with AI</h2>
-    <p>The file opens only in this browser. Select or paste work, projects, skills or education. Remove personal details you don’t want to share.</p>
-    <label className={styles.detailsLabel}>Import a CV for fact review
-      <input type="file" accept={cvFileAccept} disabled={busy} onChange={readFile} />
-    </label>
-    {reading && <p role="status">Reading CV in this browser…</p>}
+  return <div className="grid gap-4" data-slot="cv-suggestions">
+    <TextField type="file" label="Read facts from a CV" accept={cvFileAccept} disabled={busy} onChange={(event) => void readFile(event)}
+      hint="The file is read in this browser and is not uploaded. You can also paste text below." />
+    {reading && <p className="m-0 text-sm text-muted-foreground" data-slot="cv-reading" role="status">Reading your CV…</p>}
     {source && <>
-      <label className={styles.detailsLabel}>Local CV text (not sent)
-        <textarea ref={localText} readOnly value={source} disabled={busy} rows={5} spellCheck={false} />
-      </label>
-      <button type="button" className={styles.clear} disabled={busy} onClick={selectExcerpt}>Use highlighted text</button>{" "}
-      <button type="button" className={styles.clear} disabled={busy} onClick={() => { setSource(""); editExcerpt(""); }}>Clear imported CV and excerpt</button>
+      <TextArea ref={localText} readOnly value={source} disabled={busy} rows={6} spellCheck={false} label="Text of your CV"
+        hint="Only you see this. Select the lines about your work, then use them." />
+      <Actions>
+        <Button disabled={busy} onClick={selectExcerpt}>Use selected text</Button>
+        <Button variant="quiet" disabled={busy} onClick={() => { setSource(""); editExcerpt(""); }}>Clear</Button>
+      </Actions>
     </>}
     <form action={action} onSubmit={() => setShowResult(true)}>
-      <fieldset className={styles.plainFieldset} disabled={busy}>
-        <label className={styles.detailsLabel}>Exact excerpt Together AI will receive
-          <textarea id={id + "-excerpt"} name="excerpt" autoComplete="off" rows={4} maxLength={max} value={excerpt}
-            onChange={event => editExcerpt(event.target.value)} spellCheck={false} />
-        </label>
-        <p><label><input type="checkbox" name="decision" value="share-selected-text-once" required checked={consent}
-          onChange={event => setConsent(event.target.checked)} /> Send only this excerpt to Together AI for this run. Do not save any facts.</label></p>
-        <button type="submit" className={styles.clear} disabled={!consent || !excerpt.trim()}>
-          {pending ? "Checking excerpt…" : "Suggest sourced facts"}
-        </button>
+      <fieldset className="m-0 grid min-w-0 gap-3 border-0 p-0" data-slot="cv-excerpt" disabled={busy}>
+        <TextArea id={id + "-excerpt"} name="excerpt" autoComplete="off" rows={4} maxLength={max} value={excerpt} spellCheck={false}
+          onChange={(event) => editExcerpt(event.target.value)} label="Text to send to Together AI" hint="Remove personal details you do not want to share." />
+        <Checkbox name="decision" value="share-selected-text-once" required checked={consent} onChange={(event) => setConsent(event.target.checked)}
+          label="Send only this text to Together AI, once. Nothing is saved." />
+        <div><Button type="submit" pending={pending} pendingLabel="Reading…" disabled={!consent || !excerpt.trim()}>Suggest facts</Button></div>
       </fieldset>
     </form>
-    {localError && <p role="alert">{localError}</p>}
-    {pending && <p role="status">Checking excerpt with Together AI…</p>}
-    {showResult && !pending && state.message && <p role={state.status === "error" ? "alert" : "status"}>{state.message}</p>}
-    {showResult && !pending && state.records.map(({ recordId, fact }) => {
-      const { kind, ...fields } = fact;
-      return <article key={recordId}>
-        <h3>{labels[kind]}</h3>
-        <dl>{(Object.entries(fields) as Array<[string, Cited | undefined]>).map(([field, item]) => {
-          if (!item) return null;
-          const target = destination(kind, field);
-          const alreadySelected = target ? current[target] === item.value : false;
-          return <div key={field}>
-            <dt>{labels[field] ?? field}</dt>
-            <dd>{item.value}<blockquote>{item.evidence.quote}</blockquote>
-              {target && item.value.length <= cvFactFields[target].limit && <button type="button"
-                className={styles.clear} disabled={disabled || alreadySelected} onClick={() => onSelect(target, item.value)}>
-                {alreadySelected ? "In review below" : current[target] ? "Replace " + cvFactFields[target].label.toLowerCase() + " in review below"
-                  : "Use " + cvFactFields[target].label.toLowerCase() + " in review below"}
-              </button>}
-            </dd>
-          </div>;
-        })}</dl>
-      </article>;
-    })}
-    {showResult && !pending && state.records.length > 0 && <p>Compare each proposed value with its quote. Choosing a value moves it to your review below; only the separate approval saves it.</p>}
-  </section>;
+    {localError && <Notice tone="danger" live>{localError}</Notice>}
+    {showResult && !pending && state.message && <Notice tone={state.status === "error" ? "danger" : "info"} live>{state.message}</Notice>}
+    {showResult && !pending && state.records.length > 0 && <ul className="m-0 grid list-none gap-3 p-0" data-slot="cv-facts" aria-label="Suggested facts">
+      {state.records.map(({ recordId, fact }) => {
+        const { kind, ...fields } = fact;
+        return <li key={recordId} className="rounded-xl border border-border px-4 py-3" data-slot="cv-fact">
+          <p className="m-0 text-sm font-medium text-muted-foreground" data-slot="cv-fact-kind">{labels[kind]}</p>
+          {(Object.entries(fields) as Array<[string, Cited | undefined]>).map(([field, item]) => {
+            if (!item) return null;
+            const target = destination(kind, field);
+            const chosen = target ? current[target] === item.value : false;
+            return <div key={field} className="mt-2 grid gap-1" data-slot="cv-fact-value">
+              <p className="m-0" data-slot="cv-fact-text"><span className="font-medium">{labels[field] ?? field}:</span> {item.value}</p>
+              <blockquote className="m-0 border-l-2 border-border pl-3 text-sm text-muted-foreground" data-slot="cv-fact-quote">{item.evidence.quote}</blockquote>
+              {target && item.value.length <= cvFactFields[target].limit && <div><Button variant="quiet" disabled={disabled || chosen} onClick={() => onSelect(target, item.value)}>
+                {chosen ? "Added below" : `${current[target] ? "Replace" : "Use as"} ${cvFactFields[target].label.toLowerCase()}`}
+              </Button></div>}
+            </div>;
+          })}
+        </li>;
+      })}
+    </ul>}
+  </div>;
 }
