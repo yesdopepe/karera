@@ -62,6 +62,8 @@ test("a person goes from a company to a reviewed email without leaving the chat"
   const order = await review.getByRole("heading", { level: 2 }).allInnerTexts();
   expect(order.indexOf("What each person will get")).toBeLessThan(order.indexOf("Schedule and follow-ups"));
   await expect(review.getByRole("button", { name: /^Approve/ })).toBeDisabled();
+  // Only the panel scrolls. The page never grows past the window, or the whole app could be scrolled away.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight)).toBe(0);
   await expectAccessible(page);
   const { rows: [sent] } = await database.query<{ approvals: number; queued: number }>(`select (select count(*)::int from approvals where user_id = $1 and created_at > now() - interval '1 hour') as approvals,
     (select count(*)::int from messages m join campaigns c on c.id = m.campaign_id where c.user_id = $1 and c.created_at > now() - interval '10 minutes' and m.status <> 'draft') as queued`, [person.id]);

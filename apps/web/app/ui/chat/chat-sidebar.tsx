@@ -90,7 +90,7 @@ export function ChatSidebar({ homeHref, newChat, links, chats, chatActions, chat
         {inDrawer ? <XIcon aria-hidden="true" /> : <PanelLeftCloseIcon aria-hidden="true" />}
       </Button>
     </div>
-    <div data-slot="sidebar-scroll" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 pb-3">
+    <div data-slot="sidebar-scroll" className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 pb-3">
       <nav data-slot="sidebar-main" aria-label="Main">
         <ul data-slot="sidebar-list">
           <li><Link data-slot="sidebar-link" href={newChat.href} prefetch={false} aria-current={newChat.current ? "page" : undefined} onNavigate={() => { newChat.onSelect?.(); place.used(); }} className={row}><SquarePenIcon data-slot="sidebar-icon" aria-hidden="true" className="size-4.75" strokeWidth={1.7} />New chat</Link></li>
