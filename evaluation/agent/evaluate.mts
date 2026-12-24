@@ -18,6 +18,10 @@ if (!process.env.KARERA_ASSISTANT_TOGETHER_API_KEY?.trim()) throw new Error("Set
 const named = process.argv.find((value) => value.startsWith("--model="))?.slice("--model=".length);
 if (named) process.env.KARERA_CHAT_MODEL = named;
 const only = process.argv.slice(2).filter((value) => !value.startsWith("--"));
+/** Only the cases nobody tuned for, how often each one runs, and where to write a run that is not the published one. */
+const freshOnly = process.argv.includes("--fresh");
+const repeat = Number(process.argv.find((value) => value.startsWith("--repeat="))?.slice("--repeat=".length) ?? 1);
+const out = process.argv.find((value) => value.startsWith("--out="))?.slice("--out=".length);
 
 /** Asks about one trait after another, like the preference service does. The model never sees the difference. */
 const questions = createServer((request, response) => {
@@ -130,7 +134,8 @@ const prices: Record<string, [number, number]> = { "zai-org/GLM-5.3-Flash": [0.1
 const stopWorker = startStandInWorker(pool);
 const { model } = createChatModel({ claim: async () => true });
 const results: Awaited<ReturnType<typeof runCase>>[] = [];
-for (const item of cases.filter(({ id }) => !only.length || only.includes(id))) {
+const chosen = cases.filter(({ id, fresh }) => (!only.length || only.includes(id)) && (!freshOnly || fresh));
+for (const item of Array.from({ length: repeat }, () => chosen).flat()) {
   const result = await runCase(item).catch((error: unknown) => ({ id: item.id, fresh: item.fresh ?? false, kind: item.kind, language: item.language, say: item.say, tools: [], rightTools: false, problems: [error instanceof Error ? error.message : String(error)], reply: "", waiting: false, firstMs: 0, totalMs: 0 }));
   results.push(result);
   console.log(`${result.problems.length ? "✗" : "✓"} ${result.id}  ${result.tools.join(", ") || "no tools"}  ${(result.firstMs / 1000).toFixed(1)} s / ${(result.totalMs / 1000).toFixed(1)} s${result.problems.length ? "\n    " + result.problems.join("\n    ") : ""}`);
@@ -149,7 +154,8 @@ const summary = {
   costUsd: price ? Number(((spent.input * price[0] + spent.output * price[1]) / 1e6).toFixed(4)) : null,
 };
 console.log(summary);
-if (!only.length) {
+if (out) await writeFile(out, JSON.stringify({ summary, results }, null, 2) + "\n");
+else if (!only.length && !freshOnly && repeat === 1) {
   // One entry for each model, so a comparison keeps the runs it compares.
   const file = fileURLToPath(new URL("results.json", import.meta.url));
   const before = await readFile(file, "utf8").then((text) => JSON.parse(text) as Record<string, unknown>, () => ({}));
