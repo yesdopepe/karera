@@ -739,6 +739,9 @@ describe.skipIf(!enabled)("chat on PostgreSQL", () => {
       const answer = { type: "answer_question", stepId: step.id, questionId: step.card.questionId, answer: 0 };
       const saved = await press(answer);
       expect(saved.turn).toMatchObject({ status: "done", message: step.card.choices[0]!.label, steps: [{ status: "done", tool: "answer_preference" }] });
+      const next = saved.turn!.steps[0]!.card;
+      expect(next).toMatchObject({ type: "question", chosen: null });
+      expect(next).not.toMatchObject({ questionId: step.card.questionId });
       expect((await callerFor(me).preferences.get()).answers).toHaveLength(1);
       expect((await chatOf(me, chat)).turns[0]!.steps[0]!.card).toMatchObject({ chosen: "0" });
       expect((await press(answer)).status).toBe(409);

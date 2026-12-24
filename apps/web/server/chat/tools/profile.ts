@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getApprovedApplicationContact } from "../../../app/account/application-preview/profile/persistence";
 import { getSavedResumeMetadata } from "../../../app/account/application-preview/profile/resume/persistence";
 import { getSearchPreferences } from "../../../app/account/onboarding/persistence";
+import { logger } from "../../observability/logger";
 import type { PreferenceView } from "../../preferences/learn";
 import { durationsIn } from "../../research/durations";
 import { listFacts } from "../../research/facts";
@@ -79,11 +80,13 @@ export const answerPreference = defineTool({
   description: "Store the person's answer to the question that is on screen, when their message clearly picks one of its options. The next question is then shown.",
   input: z.object({ question_id: z.string().min(1).max(200), choice: z.union([z.number().int().min(0).max(5).describe("Index of the option, from 0."), z.enum(["none", "skip"])]) }).strict(),
   guarded: true, repeatable: false,
-  running: () => "Saving your answer",
+  running: () => "Saving your answer and choosing the next question",
   async run({ caller }, { question_id, choice }) {
     const view = await caller.preferences.answer({ questionId: question_id, answer: choice });
     const saved = view.answers.at(-1);
-    return questionResult(view, saved ? `Saved your answer: ${short(saved.answer, 120)}` : "Saved your answer");
+    // The answer is stored. When the next question cannot be chosen, that is still a success.
+    const next = await caller.preferences.next({ more: false }).catch((error: unknown) => { logger.warn("chat_next_question_failed", { error }); return view; });
+    return questionResult(next, saved ? `Saved your answer: ${short(saved.answer, 120)}` : "Saved your answer");
   },
 });
 
