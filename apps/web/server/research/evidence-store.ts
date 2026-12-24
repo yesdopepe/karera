@@ -7,6 +7,7 @@ import { foldText } from "../jobs/search-text";
 import { chunkBlocks } from "./page-text";
 import type { SitePage } from "./read-site";
 import type { CompanySite } from "./site";
+import { cutText } from "./text";
 
 export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 export type StoredChunk = { id: string; text: string };
@@ -74,7 +75,7 @@ export type ResearchJob = { id: string; title: string; company: string | null; l
 
 export async function readJob(db: Pick<Database, "select">, jobId: string) {
   const [row] = await db.select({
-    id: jobs.id, url: jobs.canonicalUrl, title: jobs.title, company: jobs.companyName, location: jobs.location,
+    id: jobs.id, url: jobs.canonicalUrl, title: jobs.title, company: jobs.companyName, location: jobs.location, companyId: jobs.companyId,
     description: sql<string | null>`${jobVersions.normalized}->>'description'`,
   }).from(jobs).leftJoin(jobVersions, eq(jobVersions.id, jobs.currentVersionId)).where(eq(jobs.id, jobId));
   return row?.title ? { ...row, title: row.title } : null;
@@ -105,12 +106,16 @@ export async function findJob(db: Pick<Database, "select">, jobId: string): Prom
   return listed(await db.select(jobRow).from(jobs).leftJoin(companies, eq(companies.id, jobs.companyId)).where(eq(jobs.id, jobId)))[0] ?? null;
 }
 
-/** The saved posting becomes citable evidence next to the company's own pages. */
-export function saveJobEvidence(db: Database, job: NonNullable<Awaited<ReturnType<typeof readJob>>>, companyId: string | null) {
+/**
+ * The saved posting becomes citable evidence next to the company's own pages.
+ * Snapshots are shared, so it belongs to the job's company, not to the website
+ * this person typed.
+ */
+export function saveJobEvidence(db: Database, job: NonNullable<Awaited<ReturnType<typeof readJob>>>) {
   const heading = [job.title, job.company, job.location].filter(Boolean).join(" \u00b7 ");
   const chunks = chunkBlocks([heading, ...(job.description ?? "").split(/\n+/).map((line) => line.trim()).filter(Boolean)], { limit: 6 });
   return db.transaction((tx) => saveSnapshot(tx, {
-    type: "job_board", url: job.url, title: heading.slice(0, 200), readAt: new Date().toISOString(), chunks, companyId, jobId: job.id,
+    type: "job_board", url: job.url, title: cutText(heading, 200), readAt: new Date().toISOString(), chunks, companyId: job.companyId, jobId: job.id,
     metadata: { extraction: "job-text/v1", kind: "job" },
   }));
 }

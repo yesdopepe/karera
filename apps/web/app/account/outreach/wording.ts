@@ -37,6 +37,14 @@ export function contactStatus(contact: Pick<ContactView, "blocked" | "verificati
     : "Karera cannot check addresses on this server yet. A campaign only sends to checked addresses." };
 }
 
+/** A link is removed because it is a link, not because its sentence is untrue. */
+export function removedReason(removed: { reason: string }[]): string {
+  const links = removed.filter(({ reason }) => reason === "link").length;
+  if (!links) return `Nothing on this page or in your facts supports ${removed.length === 1 ? "it" : "them"}.`;
+  const why = "Links and email addresses are left out, because Karera cannot check them against a source.";
+  return links === removed.length ? why : why + " Nothing on this page or in your facts supports the rest.";
+}
+
 const pageKinds: Record<string, string> = {
   home: "Home", about: "About", product: "Product", careers: "Careers", contact: "Contact", docs: "Documentation", blog: "Blog", job: "Job posting",
 };

@@ -9,6 +9,12 @@ export function normalizeText(value: string): string {
     .trim();
 }
 
+/** At most `max` units, never half of an emoji: PostgreSQL refuses that in JSON. */
+export function cutText(value: string, max: number): string {
+  const cut = value.slice(0, max);
+  return cut.length < value.length ? cut.replace(/[\ud800-\udbff]$/, "") : cut;
+}
+
 export function containsQuote(text: string, quote: string): boolean {
   const needle = normalizeText(quote);
   return needle.length > 0 && normalizeText(text).includes(needle);
