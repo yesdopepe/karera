@@ -128,6 +128,7 @@ export function currentEmploymentTitle(text: string) {
 export function suggestFromCv(text: string): Suggestions {
   if (text.length > cvTextMaxCharacters) return { values: {}, reasons: {} };
   const targets: (string | undefined)[] = [];
+  const headline: string[] = [];
   const history: (string | undefined)[] = [];
   const locations: (string | undefined)[] = [];
   const workModes: (WorkMode | undefined)[] = [];
@@ -150,10 +151,10 @@ export function suggestFromCv(text: string): Suggestions {
       else if (labels.location.has(key)) locations.push(approvedLocation(answer));
       else if (labels.workMode.has(key)) workModes.push(modes.get(fold(answer)));
     } else if (inHeader && lineNumber <= 6) {
-      // An exact, recognized plain title in the CV header is experience context,
-      // not evidence of the job the candidate wants next.
-      const title = approvedRole(line);
-      if (title) history.push(title);
+      // The title under the name, alone or as "Title · City · email". It says what the
+      // person does now, so older jobs do not cancel it. The city is where they live,
+      // not where they want to work, so it is not suggested.
+      headline.push(...line.split(/\s*[|·•\t]\s*|\s+[-–—]\s+/).map(approvedRole).filter((title) => title !== undefined));
     } else if (inHistory && line.length <= 180) {
       const parts = line.split(/\s+[|·]\s+/);
       const end = parts.at(-1) ?? "";
@@ -165,7 +166,8 @@ export function suggestFromCv(text: string): Suggestions {
   }
   const values: Suggestions["values"] = {};
   const reasons: Suggestions["reasons"] = {};
-  const role = targets.length || history.length ? unanimous(targets.length ? targets : history) : currentEmploymentTitle(text);
+  const stated = [targets, headline, history].find((titles) => titles.length > 0);
+  const role = stated ? unanimous(stated) : currentEmploymentTitle(text);
   const location = unanimous(locations);
   const workMode = unanimous(workModes);
   if (role) {

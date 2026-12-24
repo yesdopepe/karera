@@ -25,6 +25,13 @@ describe("CV preferences are explicit or clearly labeled suggestions", () => {
     expect(suggestFromCv("Experience\nData Engineer | 2022 – Present").values).toEqual({ role: "Data Engineer" });
   });
 
+  it("reads the title from a one-line header, and older jobs do not cancel it", () => {
+    const cv = "Elif Demir\nBackend Engineer · Istanbul, Türkiye · elif@example.com\nExperience\nSoftware Engineering Intern · Example · 2023 - 2024";
+    expect(suggestFromCv(cv).values).toEqual({ role: "Backend Engineer" });
+    expect(suggestFromCv("Elif Demir\nSenior Data Engineer | Berlin").values).toEqual({ role: "Senior Data Engineer" });
+    expect(suggestFromCv("Elif Demir\nBackend Engineer | Data Analyst").values).toEqual({});
+  });
+
   it("refuses contradictory, unsupported, or identity-bearing values", () => {
     expect(suggestFromCv([
       "Target role: Data Engineer or Data Scientist", "Current role: Software Engineer",
