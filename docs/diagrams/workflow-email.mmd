@@ -1,0 +1,18 @@
+flowchart TD
+  A[Draft campaign] --> B[Person reads every email and the schedule]
+  B --> C{Approve?}
+  C -- Edit --> B
+  C -- No --> R[Nothing is sent]
+  C -- Yes --> D[Store a hash of everything shown]
+  D --> E[Worker checks before each email:<br/>hash, address, limit, replies]
+  E --> F{All as approved?}
+  F -- No --> S[Stop or wait, and say why]
+  F -- Yes --> G[Record the attempt, then call Gmail once]
+  G --> H{Answer from Gmail}
+  H -- Sent --> I[Wait for the next follow-up]
+  H -- Surely not sent --> J[Try later, or stop when it cannot work]
+  J --> E
+  H -- Unclear --> K[Never send again.<br/>Look in the Sent folder or ask the person]
+  I --> L{Reply, returned email<br/>or request to stop?}
+  L -- Yes --> M[Cancel the follow-ups]
+  L -- No --> E

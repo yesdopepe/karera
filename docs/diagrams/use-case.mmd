@@ -1,15 +1,16 @@
 flowchart LR
-  U((Job seeker))
-  U --> P[Manage candidate profile]
-  U --> C[Chat with career agent]
-  U --> S[Review job shortlist]
-  U --> R[Research company/contact]
-  U --> E[Review & approve outreach]
-  U --> A[Preview & approve application]
-  U --> D[Track campaigns/applications]
-  C --> S
-  C --> R
-  C --> A
+  U((Person))
+  U --> C[Ask in the chat]
+  U --> J[Look at jobs and answer questions]
+  U --> P[Save details, work facts and a CV]
+  U --> R[Read about a company and find a contact]
+  U --> A[Check and submit an application]
+  U --> E[Check and send emails]
+  U --> D[Download or delete everything]
+  C -.prepares.-> J
+  C -.prepares.-> R
+  C -.prepares.-> A
+  C -.prepares.-> E
+  P --> A
+  P --> R
   R --> E
-  E --> D
-  A --> D

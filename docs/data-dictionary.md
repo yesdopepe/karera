@@ -1,1 +1,108 @@
-# Karera data dictionary\n\nThis document describes the initial relational model used by the web/API application.\n\n## Authentication tables\n\nThese four singular table names intentionally match Better Auth's core schema.\n\n| Table | Purpose | Important constraints |\n|---|---|---|\n| user | Better Auth user identity | unique email |\n| session | Server-side sessions | unique token, cascading user FK, expiry index |\n| account | Credential/OAuth identities linked to a user | unique provider + provider account identifier |\n| verification | Time-bounded verification records | identifier + expiry indexes |\n\nAuthentication secrets/tokens live only in account and must never be copied into application audit metadata or logs.\n\n## Candidate and preference model\n\n| Table | Purpose |\n|---|---|\n| candidate_profiles | One application-owned career profile per user; user-controlled profile facts and consent metadata |\n| portfolio_records | CV/portfolio facts that can support generated claims; user_approved gates use in outbound content |\n| preference_states | Current structured preference model/posterior for a candidate |\n| preference_responses | Round-by-round questions, natural-language answers, structured evidence and expected information gain |\n\n## Jobs and evidence\n\n| Table | Purpose |\n|---|---|\n| companies | Canonical company record, deduplicated by normalized domain where available |\n| jobs | Stable source identity for a job posting |\n| job_versions | Immutable content versions keyed by content hash |\n| source_snapshots | Versioned copies of external source content with URL, fetch time and hash |\n| evidence_chunks | Claim-addressable chunks derived from a source snapshot |\n| company_research | One reading of a company for one user: status, pages, quoted facts and careers links. Deleted with the user |\n\njobs(source, source_job_id) and job_versions(job_id, content_hash) make ingestion idempotent and preserve change history.\n\n## Contact research\n\n| Table | Purpose |\n|---|---|\n| contacts | Candidate contact/channel records for a company |\n| contact_verifications | Provider-specific verification result and confidence |\n\nSending logic must use the latest acceptable verification result and must not infer verified status from the mere presence of an email address.\n\n## Workflows and approvals\n\n| Table | Purpose |\n|---|---|\n| workflows | Durable state machine for preference learning, outreach and application automation |\n| approvals | Immutable approval requests and decisions for side-effecting actions |\n| audit_events | Redacted operational/security events; raw OAuth tokens, passwords, full CV text and email bodies do not belong here |\n\nApproval rows contain a payload_hash so execution can verify that the exact reviewed payload is the one being executed.\n\n## Outreach\n\n| Table | Purpose |\n|---|---|\n| campaigns | Campaign policy including daily limits and configurable follow-up behavior |\n| messages | Initial/follow-up messages and provider delivery state. claimed_at is set only while an email is on its way, sent or not confirmed; a partial unique index allows one claimed first email per contact |\n| gmail_connections | The Gmail address a user sends from, the position in its history, and whether Google asks to reconnect. Tokens stay in account |\n| suppressions | Addresses a user must not email again |\n| message_claims | Claim-level grounding links |\n| outreach_drafts | One draft per research and contact, with the source of each sentence and the removed sentences. Deleted with the research or the contact |\n\nmessage_claims has a database check requiring exactly one supporting source: an external evidence chunk or a user-approved portfolio record. messages.idempotency_key prevents duplicate initial sends/retries from becoming duplicate side effects.\n\n## Applications\n\n| Table | Purpose |\n|---|---|\n| applications | Greenhouse/Lever dry-run/submit state, mapped fields and evaluation metrics |\n\nThe default is dry_run=true. CAPTCHA, authentication challenges and unknown fields are represented as application/workflow states and must hand control back to the user.\n\n## Tenant isolation\n\nThe Supabase connection used by the application is a privileged server-side PostgreSQL connection, so application authorization must not depend on browser-supplied user IDs. Every user-owned query must derive user_id from the authenticated server session.\n\nRepository code should expose repository/service helpers that always accept an authenticated user ID from server context rather than a free-form client value. Cross-user authorization tests are required before production use.\n\n## Connection policy\n\nThe supplied connection is Supabase shared transaction-pooler mode on port 6543. Runtime uses Drizzle's node-postgres driver with an application-side pool default of one connection per warm instance. Remote connections require TLS. DATABASE_SSL_CA_BASE64 can pin Supabase's database root certificate for full verification.\n\nPostgres.js is intentionally not used for this connection mode because current Supabase guidance warns that Postgres.js query pipelining can misbehave with the shared transaction pooler.\n\nPrefer a direct or session-pooler URL as DATABASE_MIGRATION_URL for schema tooling when available.\n
+# Data dictionary
+
+Karera keeps everything in one PostgreSQL 17 database. The tables are defined in [`apps/web/server/db/schema`](../apps/web/server/db/schema), and the SQL is in [`apps/web/drizzle`](../apps/web/drizzle), migrations 0000 to 0005. There are 41 tables in the `public` schema. The [data model diagram](diagrams/data-model.mmd) shows how the main ones connect.
+
+"Leaves with" says what deletes a row: the account, or another record it belongs to.
+
+## Account
+
+The names follow Better Auth.
+
+| Table | What it holds | Rules |
+|---|---|---|
+| `user` | Name, email and picture address | One row per email |
+| `session` | Signed-in devices, with address and browser | Unique token. Leaves with the user |
+| `account` | How a person signs in. Google tokens are encrypted, passwords are hashed, Google ID tokens are not stored | Unique provider and provider account. Leaves with the user |
+| `verification` | Short-lived codes | Removed after they run out |
+| `rateLimit` | Counters for sign-in limits and for daily budgets of the model and Hunter | The budget key holds a hash of the user id. Removed after 2 days |
+
+## Person
+
+| Table | What it holds | Rules |
+|---|---|---|
+| `candidate_profiles` | One profile per person. `profile_data` has separate parts for contact details, work facts and job preferences, each saved only after the person confirms it | Leaves with the user |
+| `candidate_resumes` | The original CV file | One PDF or DOCX per person, at most 3 MiB. A new file gets a new `revision` |
+| `portfolio_records` | Single facts about the person that an email may use | Used only when `user_approved` is true. Leaves with the profile |
+| `saved_answers` | Answers to form questions that the person asked Karera to remember | One per person and question |
+| `profile_embeddings` | Numbers that describe the approved facts, for comparing with jobs. The text is not copied, only its hash | Leaves with the profile |
+
+## Preferences
+
+| Table | What it holds | Rules |
+|---|---|---|
+| `preference_responses` | Each question, the answer, its structured meaning and the expected gain in bits | One per round. Leaves with the profile |
+| `preference_states` | The latest weights and their uncertainty | One per profile, computed again after each answer |
+
+## Jobs
+
+Shared by everyone, except the last two tables.
+
+| Table | What it holds | Rules |
+|---|---|---|
+| `companies` | Name, domain and website | One per domain |
+| `job_boards` | Public Greenhouse and Lever boards, when each was last read and whether that worked | One per provider, region and board name |
+| `jobs` | One posting, with a copy of its current title, company and place for fast lists. `first_seen_at` and `last_seen_at` are fetch times | Unique source and source job id, so reading a board twice adds nothing |
+| `job_versions` | Each version of a posting's text with fetch time and content hash | Unique job and hash. Older versions stay |
+| `job_features` | Six facts a model read from one version, each with its quote in `evidence`. A fact the posting does not state is null | One per version and extraction version |
+| `job_embeddings` | Numbers that describe one version, as a `real[]` column | One per version and model |
+| `profile_matches` | How close each open job is to one approved profile | Leaves with the profile or the job |
+| `job_marks` | Jobs a person saved or hid | Leaves with the user |
+
+## Company research and contacts
+
+| Table | What it holds | Rules |
+|---|---|---|
+| `source_snapshots` | A page Karera read: address, fetch time, hash and text | Unique address and hash |
+| `evidence_chunks` | Passages of a page, so that a claim can point at one | Leaves with the page |
+| `company_research` | One reading of a company for one person: status, pages, facts with quotes, careers links | Leaves with the user |
+| `contacts` | People and addresses found for one person, with the source | Personal data. `expires_at` is 90 days after they were found |
+| `contact_verifications` | Each check of an address, with its result and confidence | Only the latest result `verified` allows sending |
+| `outreach_drafts` | One email per company reading and contact, with the source of each sentence and the sentences that were removed | Leaves with the research or the contact |
+
+## Emails
+
+| Table | What it holds | Rules |
+|---|---|---|
+| `campaigns` | Settings, sender, status and the reason it stopped | Points at the approval that covers it |
+| `messages` | Every first email and follow-up with its text, plan and result | `idempotency_key` is unique. A partial unique index allows one first email per contact that was sent, is being sent or is not confirmed |
+| `message_claims` | Which source supports a sentence | Exactly one of a page passage or a fact about the person |
+| `gmail_connections` | The Gmail address a person sends from and the position in its history | Tokens stay in `account` |
+| `suppressions` | Addresses a person must not write to again | One per person and address. Kept until the account is deleted |
+
+## Applications
+
+| Table | What it holds | Rules |
+|---|---|---|
+| `applications` | One prepared form: status, fields, answers, form hash and result | A partial unique index allows one submission per person and job, also when its result is not known |
+| `application_screenshots` | The picture of the filled form | At most 5 MiB. Leaves with the application |
+
+`applications.required_field_accuracy` is a left-over column that nothing fills in. The Q3 numbers come from [the evaluation](../evaluation/q3/product/README.md).
+
+## Approvals and activity
+
+| Table | What it holds | Rules |
+|---|---|---|
+| `workflows` | One row for each application or campaign that can ask for approval | Leaves with the user |
+| `approvals` | What the person approved, its SHA-256 hash, and when it runs out | Checked again just before sending or submitting |
+| `audit_events` | What Karera did, as ids and results. No passwords, tokens, CV text or email text | Deleted after 365 days |
+
+## Chat
+
+| Table | What it holds | Rules |
+|---|---|---|
+| `conversations` | One chat and its title | Leaves with the user |
+| `conversation_turns` | One message and the reply, its status, and the tokens used | One running answer per chat |
+| `conversation_steps` | One tool call: what the person sees and what the model was told | A finished one never runs again |
+| `conversation_waits` | A stop until the person decides about one application or campaign | `approved` needs the id of a stored approval |
+| `assistant_saved_conversations` | The single saved chat of earlier versions | Read once, moved to `conversations`, then deleted |
+
+## Outside the `public` schema
+
+- `karera_agent` holds the LangGraph checkpoints of each chat answer.
+- `karera_queue` holds the pg-boss jobs. A job carries ids only.
+
+## Who can read a row
+
+The server uses one database user, so the code decides who sees what. Every query for a person's data takes the user id from the session, never from the browser. [A test](../apps/web/server/security/access.postgres.test.ts) calls every API procedure as a second person. Row-level security is on for every table without any policy, so a public database API can read nothing.
+
+[Privacy times](../apps/web/server/account/purge.ts) are applied every night. Download and deletion cover every table; [a test](../apps/web/server/account/account-data.postgres.test.ts) reads the table list from the database.
