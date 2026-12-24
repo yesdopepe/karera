@@ -302,16 +302,17 @@ describe.skipIf(!enabled)("chat on PostgreSQL", () => {
 
   it("tells the model how long a job in the CV has lasted, so that it does not calculate", async () => {
     await db.insert(schema.candidateProfiles).values({ userId: me, profileData: {} });
-    const { writeApprovedCvFacts } = await import("../../app/account/application-preview/profile/cv/persistence");
+    const { addFact } = await import("../research/facts");
     const start = new Date();
     start.setUTCDate(1);
     start.setUTCMonth(start.getUTCMonth() - 29);
-    const since = start.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-    await writeApprovedCvFacts(me, { v: 1, approvedAt: new Date().toISOString(), facts: { role: `Backend Engineer at Kuzey Lojistik since ${since}`, skills: "TypeScript, Python", project: "Built a job queue in 2025" } });
+    // The form in which facts from a CV are saved.
+    const since = start.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+    for (const text of [`Backend Engineer, Kuzey Lojistik (${since} – Present)`, "TypeScript, Python", "Built a job queue in 2025"]) await addFact(db, me, text);
     const { model } = await post(me, message("How long have I worked there?"), scriptedModel([{ calls: [{ name: "read_profile", input: {} }] }]));
     const { data } = JSON.parse(model.sent[1]!.messages.at(-1)!.content) as { data: { work_facts: { how_long?: string[] }[] } };
     expect(data.work_facts).toHaveLength(3);
-    expect(data.work_facts.flatMap(({ how_long }) => how_long ?? [])).toEqual([`since ${since}: 2 years 5 months so far`]);
+    expect(data.work_facts.flatMap(({ how_long }) => how_long ?? [])).toEqual([expect.stringMatching(new RegExp(`${since}.*: 2 years 5 months so far$`))]);
   });
 
   describe("approval of an application", () => {
@@ -681,6 +682,16 @@ describe.skipIf(!enabled)("chat on PostgreSQL", () => {
       for (const eventType of ["outreach.message.sent", "outreach.message.reply"]) await db.insert(schema.auditEvents).values({ userId: me, eventType, outcome: "success", metadata: { messageId: sent!.id } });
       const { model } = await post(me, message("Did anybody answer?"), scriptedModel([{ calls: [{ name: "show_activity", input: { only_sent: true } }] }, { text: "Yes." }]));
       expect(JSON.stringify(model.sent)).toContain("Real Person replied");
+    });
+
+    it("tells the model which wish was not saved", async () => {
+      const learn = await import("../preferences/learn");
+      const read = vi.spyOn(learn, "readText").mockResolvedValue({ statements: [{ dimension: "work_mode", value: "remote", stance: "prefer", strength: "strong", quote: "only remote" }], notCovered: "Salary is not covered." });
+      try {
+        const { model } = await post(me, message("only remote and at least 50k"), scriptedModel([{ calls: [{ name: "save_preference", input: {} }] }, { text: "Remote is saved." }]));
+        const { data } = JSON.parse(model.sent[1]!.messages.at(-1)!.content) as { data: { not_saved?: string } };
+        expect(data.not_saved).toMatch(/Salary is not covered.*was not saved/);
+      } finally { read.mockRestore(); }
     });
 
     it("keeps the text of a follow-up when only its delay changes, and the known people when no search is set up", async () => {
