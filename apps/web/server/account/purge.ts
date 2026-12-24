@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 
 import { lockUserCampaigns, type Transaction } from "../campaigns/state";
+import { forgetContactsInChats } from "../chat/forget";
 import type { Database } from "../db/client";
 
 /** Shown on the privacy page. Contacts carry their own date, set when they are found. */
@@ -14,7 +15,10 @@ const changed = (result: { rowCount: number | null }) => result.rowCount ?? 0;
 /** Deletes personal data that is past its date. Safe to run twice, and safe to stop halfway. */
 export async function purgeExpiredData(db: Database, signal?: AbortSignal) {
   const { rows: people } = await db.execute<{ userId: string }>(sql`
-    select distinct user_id as "userId" from contacts where expires_at <= now() and (email is not null or name <> ${removedContactName})`);
+    select distinct user_id as "userId" from contacts where expires_at <= now() and (email is not null or name <> ${removedContactName})
+      -- An answer that is being written now could store the name again. The next run takes these.
+      and not exists (select 1 from conversation_turns t join conversations c on c.id = t.conversation_id
+        where c.user_id = contacts.user_id and t.status = 'running' and t.lease_until > now())`);
   const contacts = { deleted: 0, anonymised: 0 };
   for (const { userId } of people) {
     signal?.throwIfAborted();
@@ -48,6 +52,7 @@ async function purgeContacts(tx: Transaction, userId: string) {
       select 1 from messages m join campaigns c on c.id = m.campaign_id join approvals a on a.id = c.approval_id
       where m.contact_id = k.id and c.status in ('active', 'paused') and a.status = 'approved' and a.expires_at > now()
     )`;
+  await forgetContactsInChats(tx, userId, due, { name: removedContactName, text: removedText });
   // An approval holds the address and the full text, whether or not the email was ever sent.
   await tx.execute(sql`update approvals set payload = '{"removed": true}'::jsonb, updated_at = now() where user_id = ${userId}
     and jsonb_typeof(payload->'emails') = 'array' and exists (

@@ -1,11 +1,10 @@
 import { PostgresSaver } from "@langchain/langgraph-checkpoint-postgres";
 
 import { pool } from "../db/client";
-
-export const checkpointSchema = "karera_agent";
+import { checkpointSchema } from "./limits";
 
 let saver: PostgresSaver | undefined;
-/** Uses the app's own pool. The tables are created by scripts/agent-checkpoints.mjs, not by a request. */
+/** Uses the app's own pool. The tables are created by scripts/migrate.ts, not by a request. */
 export const checkpointer = () => saver ??= new PostgresSaver(pool, undefined, { schema: checkpointSchema });
 
 let ready = false;

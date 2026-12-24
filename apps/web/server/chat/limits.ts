@@ -13,3 +13,6 @@ export const limits = {
 const hour = 3_600;
 export const turnPolicy = { purpose: "chat_turn", limit: 60, windowSeconds: hour } as const;
 export const modelPolicy = { purpose: "chat_model", limit: 500, windowSeconds: 24 * hour } as const;
+
+/** Where the agent keeps the state of an unfinished turn. */
+export const checkpointSchema = "karera_agent";

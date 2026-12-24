@@ -95,6 +95,49 @@ describe.skipIf(!enabled)("deleting data past its date on PostgreSQL", () => {
     expect((await contact(kept!))?.email).toBe(emails[1]);
   });
 
+  it("clears a removed contact out of the chats and leaves the rest of them", async () => {
+    const { campaignId, contactIds: [id], emails: [email] } = await campaign(1);
+    const [chat] = await db.insert(schema.conversations).values({ userId, title: "Write to Deniz Example" }).returning();
+    const [named, step, other, waiting] = await db.insert(schema.conversationTurns).values([
+      { conversationId: chat!.id, position: 0, message: `Add DENIZ EXAMPLE, ${email}`, reply: "Deniz is added.", status: "done" as const },
+      { conversationId: chat!.id, position: 1, message: "Who can I write to?", reply: "Their engineering manager.", status: "done" as const },
+      { conversationId: chat!.id, position: 2, message: "Find data jobs", reply: "Here are five.", status: "done" as const },
+      { conversationId: chat!.id, position: 3, message: "Send it", status: "waiting" as const },
+    ]).returning();
+    await db.insert(schema.conversationSteps).values([
+      { turnId: step!.id, position: 0, callId: "a", tool: "find_contacts", status: "done", label: "Found 1 person", output: { contacts: [{ contact_id: id }] } },
+      { turnId: other!.id, position: 0, callId: "a", tool: "search_jobs", status: "done", label: "Found 5 jobs", output: { total: 5 } },
+    ]);
+    await db.insert(schema.conversationWaits).values({ turnId: waiting!.id, callId: "a", kind: "campaign", recordId: campaignId });
+    await db.execute(sql`insert into karera_agent.checkpoints (thread_id, checkpoint_ns, checkpoint_id, checkpoint, metadata)
+      values (${waiting!.id}, '', '1', ${JSON.stringify({ text: email })}::jsonb, '{}'::jsonb)`);
+    const read = async () => ({
+      chat: (await db.select().from(schema.conversations).where(eq(schema.conversations.id, chat!.id)))[0],
+      turns: await db.select().from(schema.conversationTurns).where(eq(schema.conversationTurns.conversationId, chat!.id)).orderBy(schema.conversationTurns.position),
+      steps: await db.select().from(schema.conversationSteps).where(inArray(schema.conversationSteps.turnId, [named!.id, step!.id, other!.id])),
+      waits: await db.select().from(schema.conversationWaits).where(eq(schema.conversationWaits.turnId, waiting!.id)),
+      saved: (await db.execute(sql`select checkpoint from karera_agent.checkpoints where thread_id = ${waiting!.id}`)).rows,
+    });
+
+    // While an answer is being written, nothing is removed yet.
+    await db.update(schema.conversationTurns).set({ status: "running", leaseUntil: new Date(Date.now() + 60_000) }).where(eq(schema.conversationTurns.id, other!.id));
+    await purge.purgeExpiredData(db);
+    expect((await contact(id!))?.email).toBe(email);
+    await db.update(schema.conversationTurns).set({ status: "done", leaseUntil: null }).where(eq(schema.conversationTurns.id, other!.id));
+
+    await purge.purgeExpiredData(db);
+    const left = await read();
+    expect(JSON.stringify(left).toLowerCase()).not.toMatch(/deniz|engineering manager/);
+    expect(JSON.stringify(left)).not.toContain(email);
+    expect(JSON.stringify(left)).not.toContain(id);
+    expect(left.turns[1]?.message).toBe("Who can I write to?");
+    expect(left.turns[2]).toMatchObject({ message: "Find data jobs", reply: "Here are five.", status: "done" });
+    expect(left.steps.find(({ turnId }) => turnId === other!.id)).toMatchObject({ label: "Found 5 jobs", output: { total: 5 } });
+    expect(left.turns[3]?.status).toBe("stopped");
+    expect(left.waits).toMatchObject([{ status: "expired", approvalId: null }]);
+    expect(left.saved).toEqual([]);
+  });
+
   it("does not touch a running campaign until its approval has run out", async () => {
     const { campaignId, contactIds, emails } = await campaign(2);
     // One person already has the email; the other is still waiting.
