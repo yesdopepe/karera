@@ -6,7 +6,7 @@ Outreach (`/account/outreach`) reads one company's own website, lists what it sa
 
 The person enters a website or chooses a job. The web app saves a `company_research` row and queues `research.company` in the same transaction, so **the worker must run**. The worker:
 
-1. Reads `robots.txt`. If it forbids a page, or the site refuses, the page is not read. A site that refuses its home page ends the run as "does not allow automated reading".
+1. Reads `robots.txt`. If it forbids a page, or the site refuses, the page is not read. A site that refuses its home page ends the run as "does not allow automated reading". A site that is down or that moved to another domain is reported as such.
 2. Reads at most 8 pages of the company's own domain (home, about, product, careers, contact, docs, blog), one at a time, through `safeFetch`.
 3. Saves each page as a `source_snapshots` row with address, time and hash, and its text as `evidence_chunks`.
 4. Asks the model for facts, each with an exact quote. A fact is kept only when its quote is in the saved text. Lines that address a machine ("ignore previous instructions") are removed before the model sees the page and can never be a quote.
@@ -30,7 +30,7 @@ Personal mail services are refused. Contacts belong to one person and expire aft
 
 ## Writing the email
 
-The model gets the company facts and the CV or portfolio facts the person approved. It does not get the person's name; the app adds the greeting and the signature. Then a second request judges each sentence against the evidence, and fixed rules check what a model could miss: figures, names, hiring claims, invented dates, links and instructions. A sentence without proof is removed before saving, and the person sees which ones. If no specific company fact remains, one more attempt is made and then the draft is refused. Every edit is checked the same way.
+The model gets the company facts and the CV or portfolio facts the person approved. It does not get the person's name; the app adds the greeting and the signature. Then a second request judges each sentence against the evidence, and fixed rules check what a model could miss: figures, names, hiring claims, invented dates, links and instructions. A sentence without proof is removed before saving, and the person sees which ones. Unfilled blanks such as "[your name]" are removed too. If no specific company fact remains, one more attempt is made and then the draft is refused. Every edit is checked the same way.
 
 The check is strict on names: a place or product must be written as on the source page. Countries and continents also match in the other language.
 
