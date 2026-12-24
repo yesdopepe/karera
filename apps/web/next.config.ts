@@ -10,6 +10,8 @@ const config: NextConfig = {
   output: process.env.KARERA_STANDALONE === "1" ? "standalone" : undefined,
   // The badge covers the sign-out button while developing.
   devIndicators: false,
+  // The development server would print what people type, such as the text of a CV.
+  logging: { serverFunctions: false },
   outputFileTracingRoot: root,
   turbopack: { root },
   // proxy.ts covers every other response.

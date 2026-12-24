@@ -40,7 +40,7 @@ export function CvFacts({ initial, cv, text, personName, canSuggest, brief = fal
   const add = <AddFact open={addOpen} onOpen={setAddOpen} onChange={(next) => { setFacts(next); onSaved?.(); }} />;
   if (brief && done) return <Notice tone="success" live title={`${count(done)} saved`}>Karera uses them to rank jobs and to write your emails and form answers. Change them any time in Settings.</Notice>;
   return <div className="grid gap-5" data-slot="cv-facts">
-    <SuggestFacts cv={cv} text={text} personName={personName} canSuggest={canSuggest} onSaved={saved} onEmpty={() => setAddOpen(true)} />
+    <SuggestFacts cv={cv} text={text} personName={personName} canSuggest={canSuggest} startsOpen={!initial.length} onSaved={saved} onEmpty={() => setAddOpen(true)} />
     {!brief && facts.length > 0 && <div data-slot="saved-facts">
       <h3 ref={heading} tabIndex={-1} className="m-0 text-base font-semibold" data-slot="saved-title">Saved facts ({facts.length})</h3>
       {[...cvFactKinds, null].map((kind) => {

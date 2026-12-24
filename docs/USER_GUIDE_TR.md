@@ -29,7 +29,7 @@ Aynı işleri düğmelerle de yapabilirsin: **Jobs**, **Applications**, **Compan
 **Settings → CV and details** sayfasında üç ayrı kayıt vardır:
 
 - **Save details**: ad, e-posta, telefon gibi bilgiler. Boş bıraktığın alan kullanılmaz.
-- **Save work facts**: rolün, becerilerin ve bir projen. Karera deneyimini anlatırken yalnızca burada yazanları kullanır.
+- **Facts about your work**: işlerin, projelerin, becerilerin ve eğitimin hakkında kısa cümleler. **Suggest facts from my CV** düğmesi CV metnini, tanıyabildiği ad ve iletişim bilgilerini çıkararak bir kez Together AI’a gönderir. Gelen listeden doğru olanları seçip kaydedersin. Karera deneyimini anlatırken yalnızca bunları kullanır.
 - **Save CV**: başvurulara eklenecek dosya (PDF veya DOCX, en fazla 3 MiB).
 
 Her birini ayrı ayrı silebilirsin. Karera kayıtlı bilgilerini sohbette okur, ama değiştiremez.

@@ -27,10 +27,17 @@ export async function addExampleData(pool: pg.Pool, userId: string, now: Date) {
   const [profile] = await db.insert(schema.candidateProfiles).values({
     userId, headline: "Backend developer", location: "Istanbul", ...at(days(now, -20)),
   }).returning();
-  const [fact] = await db.insert(schema.portfolioRecords).values({
+  const [fact] = await db.insert(schema.portfolioRecords).values([{
     candidateProfileId: profile!.id, kind: "project", title: "Job queue in TypeScript", organization: "University project",
     description: "Built a job queue in TypeScript and PostgreSQL.", userApproved: true, ...at(days(now, -20)),
-  }).returning();
+    evidenceData: { source: "cv", quote: "Built a job queue in TypeScript and PostgreSQL." },
+  }, ...([
+    ["experience", "Work experience", "Backend Developer, Example Studio (Jul 2028 – Present)", "Backend Developer, Example Studio … Jul 2028 – Present"],
+    ["skill", "Skills", "TypeScript, Node.js, PostgreSQL, Docker", "TypeScript, Node.js, PostgreSQL, Docker"],
+    ["education", "Education", "BSc Computer Engineering, Example University (2024 – 2028)", "BSc Computer Engineering, Example University … 2024 – 2028"],
+  ] as const).map(([kind, title, description, quote], index) => ({
+    candidateProfileId: profile!.id, kind, title, description, userApproved: true, evidenceData: { source: "cv", quote }, ...at(new Date(days(now, -20).getTime() + (index + 1) * 1_000)),
+  }))]).returning();
 
   const [robotics] = await db.insert(schema.companies).values([
     { name: "Example Robotics", normalizedDomain: "robotics.example.com", websiteUrl: "https://robotics.example.com", ...at(days(now, -9)) },

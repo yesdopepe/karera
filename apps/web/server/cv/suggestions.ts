@@ -1,15 +1,15 @@
 import { hasContactDetails } from "../../app/account/cv/shareable-text";
 import { cvFactKinds, maxFactLength, type CvFactInput } from "../research/fact-rules";
 import { normalizeText } from "../research/text";
+import { monthBefore, presentWord } from "./dates";
 import type { VerifiedRecords } from "./extract";
-import { presentWord, type CandidateMemoryRecord } from "./proposal";
+import type { CandidateMemoryRecord } from "./proposal";
 
 export const maxSuggestions = 15;
 
-const month = "(?:(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|oca|şub|nis|haz|tem|ağu|eyl|eki|kas|ara)\\p{L}{0,7}\\.?\\s*|\\d{1,2}[./-])?";
 /** The date in the CV's own words and language. A quote can hold both ends of "Jun 2023 – Sep 2023". */
 const asWritten = (quote: string, year: string, which: "first" | "last") =>
-  [...quote.matchAll(new RegExp(`(?<![\\p{L}\\d])${month}${year}(?!\\d)`, "giu"))].at(which === "first" ? 0 : -1)?.[0] ?? year;
+  [...quote.matchAll(new RegExp(`(?<![\\p{L}\\d])${monthBefore}${year}(?!\\d)`, "giu"))].at(which === "first" ? 0 : -1)?.[0] ?? year;
 
 function period({ start, end }: Pick<Extract<CandidateMemoryRecord, { kind: "experience" }>, "start" | "end">): string {
   const from = start && asWritten(normalizeText(start.evidence.quote), start.value.slice(0, 4), "first");

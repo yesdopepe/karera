@@ -1,5 +1,7 @@
 import { foldWords } from "@/server/research/text";
 
+import { isDateLine } from "../onboarding/pdf-lines";
+
 /** Fits a normal two page CV about twice. */
 export const shareableCharacters = 16_000;
 
@@ -30,6 +32,15 @@ export function personNameIn(line: string): string | null {
   if (words.length < 2 || words.length > 4 || first.length > 60) return null;
   if (!words.every((word) => /^\p{Lu}[\p{L}\p{M}'’.-]*$/u.test(word))) return null;
   return notAName.test(foldWords(first)) ? null : first;
+}
+
+/** The name at the top. A file can store dates or a side column first, so a line that agrees with the email counts too. */
+export function personNameOf(text: string): string | null {
+  const lines = text.split("\n").map((line) => line.trim()).filter((line) => line && !titleLine.test(foldWords(line)) && !isDateLine(line));
+  const top = personNameIn(lines[0] ?? "");
+  if (top) return top;
+  const mailboxes = (text.match(email) ?? []).map((address) => foldWords(address.split(/@|\(at\)|\[at\]/i)[0]!));
+  return lines.map(personNameIn).find((name) => name && foldWords(name).split(/\s+/).some((word) => word.length > 2 && mailboxes.some((mailbox) => mailbox.includes(word)))) ?? null;
 }
 
 const variants: Record<string, string> = { i: "ıiİI", c: "cçCÇ", g: "gğGĞ", o: "oöOÖ", s: "sşSŞ", u: "uüUÜ", a: "aâAÂ" };
@@ -127,9 +138,8 @@ function removeAll(source: string, names: readonly (RegExp | null)[], removed: S
  */
 export function shareableText(source: string, accountName = ""): ShareableText {
   const plain = source.normalize("NFKC").replace(/\r\n?/g, "\n").replace(/[^\S\n]+/g, " ").replace(/[\p{Cf}]|(?!\n)\p{Cc}/gu, "");
-  const firstLine = plain.split("\n").map((line) => line.trim()).filter((line) => line && !titleLine.test(foldWords(line)))[0] ?? "";
   const removed = new Set<Removed>();
-  const text = removeAll(plain, [accountName, personNameIn(firstLine) ?? ""].map(namePattern), removed);
+  const text = removeAll(plain, [accountName, personNameOf(plain) ?? ""].map(namePattern), removed);
   const cut = text.length > shareableCharacters;
   return { text: cut ? cutAtLine(text) : text, removed: [...removed], cut };
 }

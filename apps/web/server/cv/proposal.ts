@@ -4,6 +4,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 
+import { presentWord } from "./dates";
 import { containsQuote, foldWords, normalizeText } from "../research/text";
 
 export const candidateMemoryLimits = {
@@ -117,8 +118,6 @@ function wrongOrder(start: string, end: string) {
   const precision = Math.min(start.length, end.length);
   return start.slice(0, precision) > end.slice(0, precision);
 }
-
-export const presentWord = /present|current|ongoing|today|\bnow\b|h[aâ]len|h[aâ]l[aâ]|g[uü]n[uü]m[uü]z|devam|şu an/iu;
 
 /** The value has to be in the words that are quoted for it, not only near them. */
 function supports(field: string, value: string, quote: string): boolean {

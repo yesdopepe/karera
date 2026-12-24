@@ -4,7 +4,7 @@
 
 Use a local checkout with a Together key and the worker running. Write down the commit first. Use a new account and an invented CV. The live list of jobs changes, so try the same requests on the day.
 
-1. Press **+** in the message box and save the CV. Approve the work facts that are right.
+1. Press **+** in the message box and save the CV. Press **Suggest facts from my CV** and save the facts that are right.
 2. Write "Find remote data jobs in Europe". Open a source or a step to show where a result comes from.
 3. Answer one question with a button and one in your own words. Ask for the jobs again and point at the reasons.
 4. Press **Apply** on a Greenhouse or Lever job, then **Open form**. Show the source of each answer and the questions left blank. Do not submit in class. Many live forms check for a person, so expect the hand-over with answers to copy.
@@ -17,11 +17,11 @@ If the model does not answer, the chat says so. Say it as well, and go on with t
 Use a disposable account that has **no saved contact or work facts**, with the worker running. Sign in off-screen. Use the synthetic sentence below, not a real CV. The worker opens the employer's public form and blocks every request that could change something, so nothing reaches the employer.
 
 1. **Start without evidence.** Open **Applications**, paste the link of an open Greenhouse or Lever job and choose **Prepare application**. Required questions with no approved answer are listed as missing. If the job has closed, use another link.
-2. **Approve one fact.** In **Settings → CV and details**, save this under the work facts as the project contribution:
+2. **Approve one fact.** In **Settings → CV and details**, open **Add a fact yourself**, paste this and press **Add fact**:
 
    > I built an AI-assisted code review and testing tool to prevent regressions. It reduced flaky test failures.
 3. **Prepare again.** Open the application, tick **Draft open questions with AI**, and update the preview. A drafted answer shows the sentence it came from. Read it before you keep it.
-4. **Withdraw and recheck.** Remove the work facts and prepare another job. The project question should be blank again. Remove the applications and sign out.
+4. **Withdraw and recheck.** Remove the fact and prepare another job. The project question should be blank again. Remove the applications and sign out.
 
 **What to say:** “Karera uses only facts you approved, and shows where each answer came from. You decide whether it is sent.” The [rehearsal record](RELEASE_EVIDENCE.md) distinguishes hosted observations from tests.
 

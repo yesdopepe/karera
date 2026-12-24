@@ -30,7 +30,7 @@ export const readProfile = defineTool({
       output: {
         work_facts: facts.map(({ label, text }) => ({ label, text })), cv_file_saved: Boolean(resume), contact_details_filled: filled, search_set_up: search,
         preferences: preferences.answers.slice(-20).map(({ question, answer, labels }) => labels.length ? labels.join(", ") : `${question} → ${answer}`),
-        ...(facts.length ? {} : { next_step: "The person can add a CV with the + button in the message box, or in Settings, CV and details." }),
+        ...(facts.length ? {} : { next_step: "The person can add a CV with the + button in the message box, or in Settings, CV and details. There Karera can suggest facts from it." }),
       },
       shown: { detail: facts.map(({ label, text }) => `${label}: ${text}`) },
     };

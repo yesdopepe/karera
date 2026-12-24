@@ -22,14 +22,16 @@ type Found = { rows: Row[]; known: number; cut: boolean };
  * Reads a CV once with AI and lets the person choose what to keep. It takes the
  * text that was just read, or the CV saved in the account, or pasted text.
  */
-export function SuggestFacts({ cv, text = "", personName, canSuggest, onSaved, onEmpty }: {
+export function SuggestFacts({ cv, text = "", personName, canSuggest, startsOpen, onSaved, onEmpty }: {
   cv: SavedCv | null; text?: string; personName: string; canSuggest: boolean;
+  /** Without a file and without facts, pasting is the way in. */
+  startsOpen: boolean;
   onSaved: (facts: CandidateFact[], saved: number) => void;
   /** There is nothing to choose from, so typing a fact is the next step. */
   onEmpty: () => void;
 }) {
   const [pasted, setPasted] = useState("");
-  const [pasteOpen, setPasteOpen] = useState(!cv && !text);
+  const [pasteOpen, setPasteOpen] = useState(startsOpen && !cv && !text);
   const [shown, setShown] = useState<{ from: string; result: ShareableText } | null>(null);
   const [busy, setBusy] = useState<"" | "reading" | "saving">("");
   const [error, setError] = useState("");
@@ -179,11 +181,11 @@ function SuggestedFact({ row, onChange }: { row: Row; onChange: (next: Partial<R
       </div>
       : <Checkbox label={row.text} checked={row.ticked} onChange={(event) => onChange({ ticked: event.target.checked })} />}
     <div className="ml-7.5 flex flex-wrap items-start gap-x-4" data-slot="suggested-more">
+      {!editing && <button type="button" data-edit="" data-slot="suggested-change" aria-label={"Edit: " + row.text} className={summaryClass + " min-w-11 text-left"} onClick={toggle}>Edit</button>}
       {row.quote && <details className="min-w-0 open:basis-full" data-slot="suggested-source">
         <summary className={summaryClass} data-slot="suggest-summary">In your CV</summary>
         <blockquote className="m-0 mb-2 border-l-2 border-border pl-3 text-sm text-muted-foreground wrap-anywhere" data-slot="suggested-quote">{row.quote}</blockquote>
       </details>}
-      {!editing && <button type="button" data-edit="" data-slot="suggested-change" aria-label={"Edit: " + row.text} className={summaryClass} onClick={toggle}>Edit</button>}
     </div>
   </li>;
 }

@@ -10,9 +10,9 @@
 
 ## What Karera remembers
 
-- **CV:** Read a user-selected local file in the browser using bounded parsing. Do not send, save, log or retain the filename, raw bytes, extracted text or suggestion evidence. Test file choice, replacement and failure with synthetic files. Only advertise the file formats actually verified.
+- **CV:** Read a user-selected local file in the browser using bounded parsing. Until the person asks for more, do not send, save, log or retain the filename, raw bytes, extracted text or suggestion evidence. Test file choice, replacement and failure with synthetic files. Only advertise the file formats actually verified.
 - **Work preferences:** Explicitly confirmed fields belong to the signed-in account. Do not share this record across accounts or let generic profile edits silently replace it. An occasional search does not silently become a preference. Clear only these fields when the person forgets them.
-- **Application facts:** Keep separate. An old role, employer location or preference does not become a verified fact for an ATS form. Never infer visa eligibility, salary, preferred location or work arrangement from employment history alone. This flow does not submit applications or send outreach.
+- **Application facts:** Keep separate. The last step may offer to suggest facts from the CV: that sends its text without contact details to the AI model, only after the person presses the button that says so, and saves only the facts the person keeps. An old role, employer location or preference does not become a verified fact for an ATS form. Never infer visa eligibility, salary, preferred location or work arrangement from employment history alone. This flow does not submit applications or send outreach.
 - **Search:** For the first version, reuse confirmed role/location as editable input defaults. If a saved preference cannot yet be enforced by the feed, label it as saved but not applied. Do not include preferences in an external model prompt for onboarding.
 
 ## Before release

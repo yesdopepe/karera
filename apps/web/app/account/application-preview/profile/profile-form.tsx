@@ -46,6 +46,7 @@ export function ProfileForm({ approvedContact, allowExpectedYear, cv }: { approv
   const [reading, setReading] = useState(false);
   const [notice, setNotice] = useState("");
   const [revision, setRevision] = useState(0);
+  const [filled, setFilled] = useState<readonly string[]>([]);
   const id = useId();
   const busy = pending || reading;
 
@@ -60,6 +61,7 @@ export function ProfileForm({ approvedContact, allowExpectedYear, cv }: { approv
         return;
       }
       setDraft({ ...draft, ...Object.fromEntries(additions) });
+      setFilled(additions.map(([key]) => key));
       setRevision(value => value + 1);
       setNotice(`Filled in from your CV: ${additions.map(([key]) => applicationFields[key as ApplicationFieldKey].label.toLowerCase()).join(", ")}. Check them, then save.`);
     } catch (failure) {
@@ -101,13 +103,13 @@ export function ProfileForm({ approvedContact, allowExpectedYear, cv }: { approv
       <div className={grid} data-slot="details-fields">{fields(contact, description.contact)}</div>
     </fieldset>
 
-    <details className={group} data-slot="details-group" open={hasWork || work.some((key) => Boolean(draft[key]))}>
+    <details className={group} data-slot="details-group" open={hasWork || work.some((key) => filled.includes(key))}>
       <summary className={summary} data-slot="details-summary">Work and links</summary>
       <p className={help} data-slot="details-help" id={description.work}>Use where you live and work now, not where you want to. Links must be public and start with https.</p>
       <div className={grid} data-slot="details-fields">{fields(work, description.work)}</div>
     </details>
 
-    <details className={group} data-slot="details-group" open={hasEducation || education.some((key) => Boolean(draft[key]))}>
+    <details className={group} data-slot="details-group" open={hasEducation || education.some((key) => filled.includes(key))}>
       <summary className={summary} data-slot="details-summary">Education</summary>
       <p className={help} data-slot="details-help" id={description.education}>
         {allowExpectedYear

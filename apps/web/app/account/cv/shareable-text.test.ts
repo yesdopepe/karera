@@ -74,3 +74,15 @@ describe("what a CV says to the AI model", () => {
     expect(isShareable(text)).toBe(true);
   });
 });
+
+describe("a name that is not on the first line", () => {
+  it.each([
+    ["dates that the PDF stores first", "Jul 2024 – Present\n2020 – 2024\nElif Demir\nBackend Engineer · elif@example.com"],
+    ["a side column", "Skills\nTypeScript, SQL\nELİF DEMİR\nBackend Engineer\nelif.demir@example.com"],
+  ])("is removed after %s", (_reason, text) => {
+    const { text: sent, removed } = shareableText(text);
+    expect(sent).not.toMatch(/el[iİ]f|dem[iİ]r/iu);
+    expect(sent).toContain("Backend Engineer");
+    expect(removed).toContain("name");
+  });
+});
