@@ -14,7 +14,7 @@ What was run for version 1, on what, and what is still open. Whether a target of
 | Preference service, evaluation tools on Linux and Windows, lint, types | Passed |
 | Secret scan of the files and the whole Git history | Passed. It looks for known patterns only |
 
-The same commit also passed [Docker Compose](https://github.com/yesdopepe/karera/actions/runs/51515881512) (the workflow "Local stack smoke") and [every main screen](https://github.com/yesdopepe/karera/actions/runs/51515881577) on phone and desktop, light and dark, with checks for layout, console errors and accessibility, and compared with the [accepted pictures](../apps/web/e2e/visual/baselines).
+The same commit also passed [Docker Compose](https://github.com/yesdopepe/karera/actions/runs/51515881512) (the workflow "Container stack") and [every main screen](https://github.com/yesdopepe/karera/actions/runs/51515881577) on phone and desktop, light and dark, with checks for layout, console errors and accessibility, and compared with the [accepted pictures](../apps/web/e2e/visual/baselines).
 
 ## Measurements
 
