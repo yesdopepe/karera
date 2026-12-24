@@ -66,10 +66,10 @@ The chat agent can read, prepare and suggest. It has no tool that approves, send
 | `pnpm test` | Unit tests. Tests that need a database are skipped. |
 | `pnpm test:evaluation` | The evaluation tools |
 | `pnpm docs:check` | Every relative link in the documents |
-| `pnpm e2e` | The real product in a browser, on its own new database. Needs the browser from the table above. |
+| `pnpm e2e` | The real product in a browser, on its own new database. It does not read `.env` and needs Playwright's Chromium: `pnpm --filter @karera/web exec playwright install chromium` |
 | `python -m pytest` in `services/preference-service` | The preference service. First run `python -m pip install -e ".[dev]"` there. |
 
-GitHub runs all of these for every change, together with the database tests and Docker Compose. [Running Karera](docs/DEPLOYMENT_AND_OPERATIONS.md) has the database tests, Compose, backups and servers.
+GitHub runs all of these for every pull request, together with the database tests and Docker Compose. [Running Karera](docs/DEPLOYMENT_AND_OPERATIONS.md) has the database tests, Compose, backups and servers.
 
 ## What is not shown
 

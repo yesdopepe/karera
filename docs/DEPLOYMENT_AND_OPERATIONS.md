@@ -95,7 +95,7 @@ Google sign-in and Gmail are described in [auth.md](auth.md) and [CAMPAIGNS.md](
 
 ### Tests that need a database
 
-`pnpm test` skips them, because they write and delete rows. GitHub runs them for every change. To run them here, start `pnpm db:dev` in one terminal. It also makes an empty `karera_test` database. In a second terminal (macOS, Linux or Git Bash):
+`pnpm test` skips them, because they write and delete rows. GitHub runs them for every pull request. To run them here, start `pnpm db:dev` in one terminal. It also makes an empty `karera_test` database. In a second terminal (macOS, Linux or Git Bash):
 
 ```sh
 cd apps/web
