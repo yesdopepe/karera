@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button, ConfirmDialog, Notice, PageHeader, Section, StatusTag } from "@/app/ui";
@@ -14,7 +15,7 @@ import { PersonEmails } from "./person-emails";
 import { SettingsForm, settingsKey } from "./settings-form";
 
 const refreshMs = 5_000;
-/** With more people than this, only the first is open, so the page can be scanned. */
+/** With more people than this, each can be folded. A draft starts open, because one approval covers all of it. */
 const openPeople = 3;
 
 export function CampaignDetail({ initial, gmail, returnedError }: { initial: Campaign; gmail: Gmail; returnedError?: string }) {
@@ -61,6 +62,8 @@ export function CampaignDetail({ initial, gmail, returnedError }: { initial: Cam
     }
   }, [refresh]);
 
+  // Google can end the permission while this page is open, so ask again instead of trusting the first answer.
+  const mailboxNeeded = campaign.editable ? !campaign.sender || Boolean(returnedError) : campaign.status === "paused" && Boolean(campaign.stopReason?.startsWith("gmail_"));
   const showSummary = useCallback(() => summary.current?.focus(), []);
   const status = campaignStatus(campaign.status);
   return <>
@@ -70,15 +73,15 @@ export function CampaignDetail({ initial, gmail, returnedError }: { initial: Cam
       <Summary campaign={campaign} />
       {stale && <Notice tone="warning">Karera could not be reached, so this page may be out of date. It tries again every few seconds.</Notice>}
     </div>
-    {(campaign.editable ? gmail.state !== "connected" || Boolean(returnedError) : campaign.status === "paused" && campaign.stopReason?.startsWith("gmail_")) &&
-      <Section id="gmail" title="Sending account"><GmailConnection initial={gmail} returnTo={`/account/campaigns/${id}`} returnedError={returnedError} onChange={() => void refresh()} /></Section>}
+    {mailboxNeeded &&
+      <Section id="gmail" title="Sending account"><GmailConnection initial={gmail} recheck={campaign.stopReason ?? "draft"} returnTo={`/account/campaigns/${id}`} returnedError={returnedError} onChange={() => void refresh()} /></Section>}
     {campaign.editable && <Section id="settings" title="Schedule and follow-ups">
       <SettingsForm key={settingsKey(campaign)} campaign={campaign} onDirtyChange={setSettingsDirty} onSaved={(next) => { change.current += 1; setCampaign(next); }} />
     </Section>}
     <Section id="emails" title={campaign.editable ? "What each person will get" : "Emails"} description={campaign.editable ? "This is the exact text. Marked sentences have a source." : undefined}>
       {campaign.people.length <= openPeople
         ? campaign.people.map((person) => <PersonEmails key={person.contactId} campaign={campaign} person={person} editing={editing === person.messageId} onEdit={setEditing} act={act} />)
-        : campaign.people.map((person, index) => <details key={person.contactId} className={styles.fold} open={index === 0}>
+        : campaign.people.map((person, index) => <details key={person.contactId} className={styles.fold} open={campaign.editable || index === 0}>
           <summary><strong>{person.name}</strong> <span className={styles.note}>{person.email}{person.blocker ? " · needs your attention" : ""}</span></summary>
           <PersonEmails campaign={campaign} person={person} editing={editing === person.messageId} onEdit={setEditing} act={act} />
         </details>)}
@@ -108,6 +111,7 @@ function Summary({ campaign }: { campaign: Campaign }) {
 }
 
 function Controls({ campaign, act }: { campaign: Campaign; act: (work: () => Promise<Campaign>) => Promise<string | null> }) {
+  const router = useRouter();
   const [pending, setPending] = useState<"pause" | "resume" | "cancel" | null>(null);
   const [error, setError] = useState("");
   const [asking, setAsking] = useState(false);
@@ -120,6 +124,17 @@ function Controls({ campaign, act }: { campaign: Campaign; act: (work: () => Pro
     if (!problem) setAsking(false);
   }
 
+  async function deleteDraft() {
+    setPending("cancel");
+    try {
+      await mutate("campaign.deleteDraft", { campaignId: campaign.id });
+      router.replace("/account/campaigns");
+    } catch (problem) {
+      setError(messageOf(problem));
+      setPending(null);
+    }
+  }
+
   if (!campaign.editable && campaign.status !== "active" && campaign.status !== "paused") return null;
   const waiting = campaign.people.flatMap(({ emails }) => emails).filter(({ status }) => status === "queued").length;
   return <>
@@ -127,7 +142,7 @@ function Controls({ campaign, act }: { campaign: Campaign; act: (work: () => Pro
     {campaign.status === "paused" && <Button variant="primary" pending={pending === "resume"} pendingLabel="Continuing…" onClick={() => void run("resume")}>Continue sending</Button>}
     <Button variant="quiet" onClick={() => { setError(""); setAsking(true); }}>{campaign.editable ? "Delete draft" : "Cancel campaign"}</Button>
     {error && !asking && <Notice tone="danger" live>{error}</Notice>}
-    <ConfirmDialog open={asking} tone="danger" pending={pending === "cancel"} error={error || undefined} cancelLabel="Go back" onCancel={() => { setAsking(false); setError(""); }} onConfirm={() => void run("cancel")}
+    <ConfirmDialog open={asking} tone="danger" pending={pending === "cancel"} error={error || undefined} cancelLabel="Go back" onCancel={() => { setAsking(false); setError(""); }} onConfirm={() => void (campaign.editable ? deleteDraft() : run("cancel"))}
       title={campaign.editable ? "Delete this draft?" : "Cancel this campaign?"} pendingLabel={campaign.editable ? "Deleting…" : "Cancelling…"} confirmLabel={campaign.editable ? "Delete draft" : "Cancel campaign"}
       description={campaign.editable ? "Nothing was sent. You cannot get the draft back."
         : `${waiting ? `${plural(waiting, "waiting email")} will not be sent. ` : ""}Emails that were already sent stay sent. You cannot start this campaign again.`} />

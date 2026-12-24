@@ -6,7 +6,7 @@ import { Button, ConfirmDialog, DescriptionList, Notice, Section } from "@/app/u
 
 import { mutate, type Campaign } from "../api";
 import { LocalTime } from "../local-time";
-import { plural } from "../words";
+import { approvedCount, plural } from "../words";
 import styles from "./campaign.module.css";
 
 /** What still has to happen before this draft can be approved, in the order the person would fix it. */
@@ -29,6 +29,7 @@ export function Approval({ campaign, unsaved, act, onApproved }: {
   const tasks = openTasks(campaign, unsaved);
   const people = campaign.people.length;
   const total = campaign.people.reduce((sum, { emails }) => sum + emails.length, 0);
+  const covered = approvedCount(people, total - people);
   const planned = campaign.people.flatMap(({ emails }) => emails.flatMap(({ plannedAt }) => plannedAt ? [plannedAt] : [])).sort();
   const first = campaign.startAt ? <LocalTime value={campaign.startAt} /> : "Right after you approve";
 
@@ -55,12 +56,12 @@ export function Approval({ campaign, unsaved, act, onApproved }: {
     ]} />
     <div className={styles.approve}>
       {tasks.length > 0 && <Notice tone="warning" title="Before you can approve"><ul className={styles.tasks}>{tasks.map((task) => <li key={task}>{task}</li>)}</ul></Notice>}
-      <div><Button variant="primary" disabled={tasks.length > 0 || !campaign.hash} onClick={() => { setError(""); setAsking(true); }}>Approve and send</Button></div>
+      <div><Button variant="primary" disabled={tasks.length > 0 || !campaign.hash} onClick={() => { setError(""); setAsking(true); }}>Approve {covered}</Button></div>
       <p className={styles.note}>A reply, a returned email or a request to stop cancels the follow-ups to that person. You can pause or cancel at any time.</p>
     </div>
     <ConfirmDialog open={asking} title={`Send to ${plural(people, "person", "people")}?`} confirmLabel={people === 1 ? `Send to ${campaign.people[0]?.name ?? "1 person"}` : `Send to ${people} people`}
       pendingLabel="Approving…" pending={pending} error={error || undefined} onCancel={() => setAsking(false)} onConfirm={() => void approve()}
-      description={`Real emails leave from ${campaign.sender ?? "your Gmail"}. An email that was sent cannot be taken back.`}>
+      description={`You approve ${covered}. Real emails leave from ${campaign.sender ?? "your Gmail"}. An email that was sent cannot be taken back.`}>
       <ul className={styles.recipients} aria-label="Recipients">
         {campaign.people.map((person) => <li key={person.contactId}><strong>{person.name}</strong> <span>{person.email}</span></li>)}
       </ul>

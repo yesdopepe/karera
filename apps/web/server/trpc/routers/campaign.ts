@@ -2,7 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
 import { approveInput, campaignIdInput, campaignSettingsInput, draftEmailInput } from "../../campaigns/contract";
-import { CampaignError, combineDrafts, removeRecipient, updateDraftEmail, updateSettings, type Actor } from "../../campaigns/drafts";
+import { CampaignError, combineDrafts, deleteDraft, removeRecipient, updateDraftEmail, updateSettings, type Actor } from "../../campaigns/drafts";
 import { approveCampaign, blockRecipient, cancelCampaign, pauseByUser, resolveUnknown, resumeCampaign } from "../../campaigns/lifecycle";
 import { listCampaigns, readCampaign } from "../../campaigns/view";
 import { createGmailProvider } from "../../mail/connection";
@@ -52,6 +52,11 @@ export const campaignRouter = router({
 
   combine: protectedProcedure.input(z.object({ campaignIds: z.array(z.uuid()).min(2).max(50) }).strict())
     .mutation(({ ctx, input }) => safely(combineDrafts(ctx.db, actorOf(ctx), input.campaignIds))),
+
+  deleteDraft: protectedProcedure.input(campaignIdInput).mutation(async ({ ctx, input }) => {
+    await safely(deleteDraft(ctx.db, actorOf(ctx), input.campaignId));
+    return { deleted: true as const };
+  }),
 
   approve: protectedProcedure.input(approveInput).mutation(async ({ ctx, input }) => {
     await safely(approveCampaign(ctx.db, createGmailProvider(ctx.db), actorOf(ctx), input));

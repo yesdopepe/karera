@@ -20,7 +20,7 @@ describe("outgoing mail", () => {
     const words = [...(headerOf(text, "Subject") ?? "").matchAll(/=\?UTF-8\?B\?([^?]*)\?=/g)].map(([, data]) => Buffer.from(data ?? "", "base64").toString("utf8"));
     expect(words.join("")).toBe(mail.subject);
     for (const line of body.split("\r\n")) expect(line.length).toBeLessThanOrEqual(76);
-    expect(Buffer.from(body.replace(/\s/g, ""), "base64").toString("utf8")).toBe(mail.text.trim().replace(/\r\n|\n/g, "\r\n"));
+    expect(Buffer.from(body.replace(/\s/g, ""), "base64").toString("utf8")).toBe(mail.text.replace(/\r\n|\n/g, "\r\n"));
   });
 
   it("puts a follow-up in its conversation and names one unsubscribe address", () => {

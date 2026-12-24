@@ -46,7 +46,7 @@ export const approveInput = campaignIdInput.extend({ expectedHash: z.string().re
 
 export const messageStopReasons = [
   "reply", "bounce", "opted_out", "suppressed", "not_verified", "recipient_changed", "not_allowed", "already_contacted",
-  "earlier_not_sent", "earlier_unconfirmed", "conversation_missing", "user", "campaign_stopped", "workflow_cancelled",
+  "invalid_address", "earlier_not_sent", "earlier_unconfirmed", "conversation_missing", "user", "campaign_stopped", "workflow_cancelled",
 ] as const;
 export type MessageStopReason = typeof messageStopReasons[number];
 
@@ -57,5 +57,5 @@ export const campaignStopReasons = [
 export type CampaignStopReason = typeof campaignStopReasons[number];
 
 /** Why a recipient cannot be emailed right now. Shown before approval and rechecked before every send. */
-export const recipientBlockers = ["not_verified", "recipient_changed", "suppressed", "already_contacted", "not_allowed", "own_address"] as const;
+export const recipientBlockers = ["not_verified", "recipient_changed", "suppressed", "already_contacted", "not_allowed", "own_address", "invalid_address"] as const;
 export type RecipientBlocker = typeof recipientBlockers[number];

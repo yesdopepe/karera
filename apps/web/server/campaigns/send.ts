@@ -179,7 +179,7 @@ export async function sendCampaignMessage(deps: SendDeps, messageId: string): Pr
     }
   } catch (error) {
     if (!(error instanceof MailUnavailableError)) throw error;
-    return beforeClaim(deps, messageId, error, clock());
+    return beforeClaim(deps, userId, messageId, error, clock());
   }
 
   const claim = await withMessage(db, messageId, async (tx, campaign, message): Promise<Decision> => {
@@ -207,12 +207,15 @@ export async function sendCampaignMessage(deps: SendDeps, messageId: string): Pr
     outcome = { outcome: "unknown", reason: "connection_lost" };
   }
   if (outcome.outcome === "reconnect") {
-    await (outcome.reason === "unauthorized" && message.attempts < 2 ? mail.expireToken(userId) : mail.markReconnect(userId));
+    await (deservesNewToken(message, outcome.reason) ? mail.expireToken(userId) : mail.markReconnect(userId));
   }
   return record(db, message, outcome, clock());
 }
 
-async function beforeClaim(deps: SendDeps, messageId: string, error: MailUnavailableError, now: Date): Promise<SendResult> {
+/** One 401 can be a spent token. A second in a row means Google no longer trusts this connection. */
+const deservesNewToken = (claimed: Message, reason: "unauthorized" | "permission") => reason === "unauthorized" && claimed.failureCode !== "unauthorized";
+
+async function beforeClaim(deps: SendDeps, userId: string, messageId: string, error: MailUnavailableError, now: Date): Promise<SendResult> {
   const result = await withMessage(deps.db, messageId, async (tx, campaign, message): Promise<SendResult> => {
     if (message.status !== "queued") return "nothing_due";
     if (error.reason === "temporary" || error.reason === "token_rejected") {
@@ -221,10 +224,9 @@ async function beforeClaim(deps: SendDeps, messageId: string, error: MailUnavail
     await pauseCampaign(tx, campaign, error.reason === "reconnect" ? "gmail_reconnect" : "gmail_disconnected", now);
     return "paused";
   });
-  if (result && error.reason === "token_rejected") {
-    const reference = await deps.db.select({ userId: campaigns.userId }).from(messages).innerJoin(campaigns, eq(campaigns.id, messages.campaignId)).where(eq(messages.id, messageId));
-    if (reference[0]) await deps.mail.expireToken(reference[0].userId);
-  }
+  if (error.reason === "token_rejected") await deps.mail.expireToken(userId);
+  // Without this the page would call the account connected and offer no way to reconnect it.
+  if (error.reason === "reconnect") await deps.mail.markReconnect(userId);
   return result ?? "nothing_due";
 }
 
@@ -250,7 +252,7 @@ async function record(db: Database, claimed: Message, outcome: SendOutcome, now:
       case "retry":
         return reschedule(tx, campaign, message, message.attempts, outcome.retryAfterMs, outcome.reason, now);
       case "reconnect":
-        if (outcome.reason === "unauthorized" && message.attempts < 2) return reschedule(tx, campaign, message, message.attempts, undefined, "unauthorized", now);
+        if (deservesNewToken(claimed, outcome.reason)) return reschedule(tx, campaign, message, message.attempts, undefined, "unauthorized", now);
         await tx.update(messages).set({ status: "queued", claimedAt: null, failureCode: outcome.reason, updatedAt: now }).where(eq(messages.id, message.id));
         await pauseCampaign(tx, campaign, outcome.reason === "permission" ? "gmail_permission" : "gmail_reconnect", now);
         return "paused";

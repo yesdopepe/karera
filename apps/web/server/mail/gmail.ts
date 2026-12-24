@@ -88,7 +88,7 @@ async function classifySend(response: Response): Promise<SendOutcome> {
 
 function toHeaders(message: z.infer<typeof messageSchema>): MailHeaders {
   const read = (name: string) => message.payload.headers.find((header) => header.name.toLowerCase() === name)?.value ?? "";
-  const ids = (value: string) => value.match(/<[^<>\s]{1,900}>/g) ?? [];
+  const ids = (value: string) => value.match(/<[^<>\s]{1,898}>/g) ?? [];
   return {
     id: message.id, threadId: message.threadId, labels: message.labelIds,
     receivedAt: message.internalDate ? new Date(Number(message.internalDate)) : null,
@@ -144,7 +144,13 @@ export function createGmailMailbox({ address, accessToken, http = fetch, sendTim
     address,
 
     async send(mail) {
-      const body = JSON.stringify({ raw: encodeMail(mail), ...(mail.thread ? { threadId: mail.thread.id } : {}) });
+      let body: string;
+      try {
+        body = JSON.stringify({ raw: encodeMail(mail), ...(mail.thread ? { threadId: mail.thread.id } : {}) });
+      } catch {
+        // Refused here, before any call, so it certainly was not sent.
+        return { outcome: "rejected", reason: "invalid_message" };
+      }
       const signal = AbortSignal.timeout(timeoutMs);
       try {
         return await classifySend(await http(base + "/messages/send", {
