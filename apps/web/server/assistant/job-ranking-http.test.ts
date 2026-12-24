@@ -109,6 +109,13 @@ it("uses the exact owner-approved values on one scoped request, then returns ver
   expect(send).toHaveBeenCalledTimes(1);
 });
 
+it("refuses a visitor who is not signed in before reading anything", async () => {
+  const proof = await issue();
+  owner = "";
+  for (const body of [approve(), rank(proof)]) expect((await call(body)).status).toBe(401);
+  for (const step of [readSources, claimReceipt, claimModel, send]) expect(step).not.toHaveBeenCalled();
+});
+
 it("stops cross-origin, wrong-owner, forged and unconfirmed inputs before sources or quota", async () => {
   const proof = await issue();
   expect((await call(rank(proof), "https://other.example.invalid")).status).toBe(403);

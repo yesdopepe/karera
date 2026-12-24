@@ -14,6 +14,9 @@ export const webMode = process.env.KARERA_E2E_WEB === "production" ? "production
 /** Uses the installed Chrome when set, for example "chrome". Otherwise Playwright's own Chromium. */
 export const channel = process.env.KARERA_BROWSER_CHANNEL?.trim() || undefined;
 
+/** Starts the signing secret of every test run, so a test can recognise the secret anywhere. */
+export const secretMark = "e2e-secret-";
+
 /**
  * Built from nothing instead of from process.env, so a developer's keys never
  * reach a test. No model, Gmail, Hunter or live submission is configured.
@@ -24,7 +27,7 @@ export function testEnvironment(): Record<string, string | undefined> {
   return {
     ...Object.fromEntries(system.map((name) => [name, process.env[name]])),
     DATABASE_URL: databaseUrl, DATABASE_MIGRATION_URL: "", DATABASE_SSL_CA_BASE64: "", DATABASE_MAX_CONNECTIONS: "8",
-    BETTER_AUTH_URL: origin, NEXT_PUBLIC_APP_URL: origin, BETTER_AUTH_SECRET: randomBytes(32).toString("hex"), AUTH_TRUSTED_ORIGINS: "", AUTH_TRUSTED_IP_HEADER: "",
+    BETTER_AUTH_URL: origin, NEXT_PUBLIC_APP_URL: origin, BETTER_AUTH_SECRET: secretMark + randomBytes(32).toString("hex"), AUTH_TRUSTED_ORIGINS: "", AUTH_TRUSTED_IP_HEADER: "",
     GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "", KARERA_HUNTER_API_KEY: "", KARERA_ASSISTANT_TOGETHER_API_KEY: "", KARERA_ASSISTANT_OPENAI_API_KEY: "",
     KARERA_ASSISTANT_ENDPOINT_API_KEY: "", KARERA_ASSISTANT_MODE: "deterministic", KARERA_DELIVERY_MODE: "allowlist", DEMO_ALLOWED_RECIPIENTS: "",
     KARERA_APPLICATION_RUNS: "1", KARERA_RESUME_VAULT: "1", KARERA_APPLICATION_SUBMIT: "", KARERA_BROWSER_CHANNEL: channel ?? "",

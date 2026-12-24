@@ -7,10 +7,11 @@ type Column = { name: string; type: string; category: string; firstLabel: string
 type Row = Record<string, unknown>;
 
 /**
- * Tables with a CHECK rule that generated values would break. A new table needs
+ * Tables with a rule that generated values would break. A new table needs
  * an entry only if it has such a rule.
  */
 const fixed: Record<string, Row> = {
+  jobs: { source: "lever" },
   assistant_saved_conversations: { exchanges: "[{}]" },
   candidate_resumes: { mime_type: "application/pdf" },
   message_claims: { evidence_chunk_id: null },
