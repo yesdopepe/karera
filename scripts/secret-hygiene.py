@@ -32,6 +32,7 @@ LITERALS = {
 # Old file versions already checked: invented test values and a README placeholder.
 REVIEWED = {
     ("93454d671e", 10), ("93454d671e", 11), ("fc62a3d132", 50), ("1fc178c19b", 46), ("a4be3a0d5e", 90),
+    ("100065b594", 32),
 }
 
 

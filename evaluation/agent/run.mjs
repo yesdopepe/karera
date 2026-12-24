@@ -2,6 +2,7 @@
 //   node --env-file=apps/web/.env evaluation/agent/run.mjs [--model=<name>] [case ids...]
 // Starts a throwaway PostgreSQL and asks the real model. A full run costs about US$0.20.
 import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
@@ -29,7 +30,7 @@ try {
   const env = {
     ...process.env, DATABASE_URL: `postgresql://karera:karera@127.0.0.1:${port}/karera_eval`, DATABASE_MIGRATION_URL: "", DATABASE_SSL_CA_BASE64: "", KARERA_DISPOSABLE_TEST_DB: "1",
     GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "", KARERA_HUNTER_API_KEY: "", KARERA_DELIVERY_MODE: "allowlist", DEMO_ALLOWED_RECIPIENTS: "",
-    BETTER_AUTH_SECRET: "only-for-one-evaluation-run-0123456789", BETTER_AUTH_URL: "http://localhost:3108", NEXT_PUBLIC_APP_URL: "http://localhost:3108",
+    BETTER_AUTH_SECRET: randomBytes(32).toString("hex"), BETTER_AUTH_URL: "http://localhost:3108", NEXT_PUBLIC_APP_URL: "http://localhost:3108",
   };
   process.exitCode = await new Promise((resolve, reject) => {
     const child = spawn(process.execPath, ["--import", "tsx", fileURLToPath(new URL("evaluate.mts", import.meta.url)), ...process.argv.slice(2)], { cwd: web, env, stdio: "inherit" });
