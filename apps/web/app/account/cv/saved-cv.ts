@@ -6,7 +6,7 @@ export type SavedCv = Omit<SavedResumeMetadata, "updatedAt"> & { updatedAt: stri
 export async function openSavedCv(cv: Pick<SavedCv, "id" | "filename" | "mimeType">): Promise<File> {
   let response: Response;
   try {
-    response = await fetch(`${resumeRoute}?revision=${cv.id}`, { credentials: "same-origin", cache: "no-store" });
+    response = await fetch(resumeRoute + "?revision=" + cv.id, { credentials: "same-origin", cache: "no-store" });
   } catch {
     throw new Error("Could not reach Karera. Check your connection and try again.");
   }

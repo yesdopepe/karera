@@ -1,3 +1,4 @@
+import { createHash, randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 
 import { teach } from "../support/chat";
@@ -74,6 +75,7 @@ test("a new person chooses their CV once and keeps the facts that are right", as
 });
 
 test("saved facts can be changed, removed and added by hand", async ({ page, person }) => {
+  expect(person.id).toBeTruthy();
   await teach(cvReading);
   await saveCv(page);
   await suggest(page).click();
@@ -105,7 +107,6 @@ test("saved facts can be changed, removed and added by hand", async ({ page, per
   await expect(facts(page)).toHaveCount(5);
   await expect(suggest(page)).toBeVisible();
   await expectAccessible(page);
-  expect(person.id).toBeTruthy();
 });
 
 test("details for applications are filled from the saved CV and saved only by the person", async ({ page, person, database }) => {
@@ -139,9 +140,13 @@ test("every way a reading can fail says why and leaves typing a fact", async ({ 
   }
   await expectAccessible(page);
 
-  await database.query(`update "rateLimit" set count = 20 where key like 'karera:usage:cv_facts:%'`);
-  await paste(page, "One reading too many");
-  await expect(page.getByRole("alert").filter({ hasText: "as often as one day allows" })).toBeVisible();
+  // Another test's sign-up clears every limit, so this one is set again when that happens in between.
+  await expect(async () => {
+    await database.query(`insert into "rateLimit" (id, key, count, "lastRequest") values ($1, $2, 20, floor(extract(epoch from now()) / 86400)::bigint * 86400000) on conflict (key) do update set count = 20`,
+      [randomUUID(), "karera:usage:cv_facts:v1:" + createHash("sha256").update(person.id).digest("hex")]);
+    await paste(page, "One reading too many");
+    await expect(page.getByRole("alert").filter({ hasText: "as often as one day allows" })).toBeVisible({ timeout: 3_000 });
+  }).toPass({ timeout: 20_000 });
 
   // A scan: a real PDF without any text.
   const blank = await page.context().newPage();
@@ -158,5 +163,4 @@ test("every way a reading can fail says why and leaves typing a fact", async ({ 
   await own.fill("I run a small bakery website");
   await page.getByRole("button", { name: "Add fact" }).click();
   await expect(facts(page)).toHaveText(["I run a small bakery website"]);
-  expect(person.id).toBeTruthy();
 });
