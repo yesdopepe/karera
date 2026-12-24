@@ -36,7 +36,7 @@ export const jobFeatures = pgTable(
   (table) => [
     uniqueIndex("job_features_version_extraction_unique").on(table.jobVersionId, table.extractionVersion),
   ],
-);
+).enableRLS();
 
 /** Embedding of the profile facts the person approved. The text itself is not copied here. */
 export const profileEmbeddings = pgTable("profile_embeddings", {
@@ -47,7 +47,7 @@ export const profileEmbeddings = pgTable("profile_embeddings", {
   textHash: text("text_hash").notNull(),
   embedding: real("embedding").array().notNull(),
   ...timestamps,
-});
+}).enableRLS();
 
 /** Similarity of each open job to the approved profile, used for the starting rank. */
 export const profileMatches = pgTable(
@@ -65,7 +65,7 @@ export const profileMatches = pgTable(
     primaryKey({ columns: [table.candidateProfileId, table.jobId] }),
     index("profile_matches_job_idx").on(table.jobId),
   ],
-);
+).enableRLS();
 
 /** A job the person saved or hid. */
 export const jobMarks = pgTable(
@@ -85,4 +85,4 @@ export const jobMarks = pgTable(
     primaryKey({ columns: [table.userId, table.jobId] }),
     index("job_marks_job_idx").on(table.jobId),
   ],
-);
+).enableRLS();

@@ -130,7 +130,7 @@ export const candidateProfiles = pgTable(
   (table) => [
     uniqueIndex("candidate_profiles_user_unique").on(table.userId),
   ],
-);
+).enableRLS();
 
 export const portfolioRecords = pgTable(
   "portfolio_records",
@@ -151,7 +151,7 @@ export const portfolioRecords = pgTable(
   (table) => [
     index("portfolio_records_candidate_idx").on(table.candidateProfileId),
   ],
-);
+).enableRLS();
 
 export const companies = pgTable(
   "companies",
@@ -166,7 +166,7 @@ export const companies = pgTable(
   (table) => [
     uniqueIndex("companies_normalized_domain_unique").on(table.normalizedDomain),
   ],
-);
+).enableRLS();
 
 /** A public Greenhouse or Lever board that the worker reads. Shared by everyone. */
 export const jobBoards = pgTable(
@@ -193,7 +193,7 @@ export const jobBoards = pgTable(
     uniqueIndex("job_boards_provider_region_slug_unique").on(table.provider, table.region, table.slug),
     index("job_boards_added_by_idx").on(table.addedByUserId),
   ],
-);
+).enableRLS();
 
 export const jobs = pgTable(
   "jobs",
@@ -223,7 +223,7 @@ export const jobs = pgTable(
     index("jobs_board_idx").on(table.boardId),
     index("jobs_current_version_idx").on(table.currentVersionId),
   ],
-);
+).enableRLS();
 
 export const jobVersions = pgTable(
   "job_versions",
@@ -243,7 +243,7 @@ export const jobVersions = pgTable(
     uniqueIndex("job_versions_job_hash_unique").on(table.jobId, table.contentHash),
     index("job_versions_job_fetched_idx").on(table.jobId, table.fetchedAt),
   ],
-);
+).enableRLS();
 
 /** Multilingual text embedding of one job version, used for the starting rank. */
 export const jobEmbeddings = pgTable(
@@ -260,7 +260,7 @@ export const jobEmbeddings = pgTable(
   (table) => [
     uniqueIndex("job_embeddings_version_model_unique").on(table.jobVersionId, table.model),
   ],
-);
+).enableRLS();
 
 export const sourceSnapshots = pgTable(
   "source_snapshots",
@@ -282,7 +282,7 @@ export const sourceSnapshots = pgTable(
     index("source_snapshots_company_idx").on(table.companyId),
     index("source_snapshots_job_idx").on(table.jobId),
   ],
-);
+).enableRLS();
 
 export const evidenceChunks = pgTable(
   "evidence_chunks",
@@ -301,7 +301,7 @@ export const evidenceChunks = pgTable(
     uniqueIndex("evidence_chunks_snapshot_ordinal_unique").on(table.sourceSnapshotId, table.ordinal),
     index("evidence_chunks_hash_idx").on(table.contentHash),
   ],
-);
+).enableRLS();
 
 export const contacts = pgTable(
   "contacts",
@@ -329,7 +329,7 @@ export const contacts = pgTable(
     uniqueIndex("contacts_user_company_email_unique").on(table.userId, table.companyId, table.email),
     index("contacts_expires_idx").on(table.expiresAt),
   ],
-);
+).enableRLS();
 
 export const contactVerifications = pgTable(
   "contact_verifications",
@@ -348,7 +348,7 @@ export const contactVerifications = pgTable(
   (table) => [
     index("contact_verifications_contact_idx").on(table.contactId),
   ],
-);
+).enableRLS();
 
 export const workflows = pgTable(
   "workflows",
@@ -368,7 +368,7 @@ export const workflows = pgTable(
     index("workflows_user_status_idx").on(table.userId, table.status),
     index("workflows_type_idx").on(table.type),
   ],
-);
+).enableRLS();
 
 export const approvals = pgTable(
   "approvals",
@@ -393,7 +393,7 @@ export const approvals = pgTable(
     index("approvals_workflow_idx").on(table.workflowId),
     index("approvals_user_status_idx").on(table.userId, table.status),
   ],
-);
+).enableRLS();
 
 export const preferenceStates = pgTable(
   "preference_states",
@@ -412,7 +412,7 @@ export const preferenceStates = pgTable(
   (table) => [
     uniqueIndex("preference_states_candidate_unique").on(table.candidateProfileId),
   ],
-);
+).enableRLS();
 
 export const preferenceResponses = pgTable(
   "preference_responses",
@@ -433,7 +433,7 @@ export const preferenceResponses = pgTable(
     uniqueIndex("preference_responses_candidate_round_unique").on(table.candidateProfileId, table.round),
     index("preference_responses_workflow_idx").on(table.workflowId),
   ],
-);
+).enableRLS();
 
 export const campaigns = pgTable(
   "campaigns",
@@ -459,7 +459,7 @@ export const campaigns = pgTable(
   (table) => [
     index("campaigns_user_status_idx").on(table.userId, table.status),
   ],
-);
+).enableRLS();
 
 export const messages = pgTable(
   "messages",
@@ -503,7 +503,7 @@ export const messages = pgTable(
     uniqueIndex("messages_contact_initial_claim_unique").on(table.contactId)
       .where(sql`${table.kind} = 'initial' and ${table.claimedAt} is not null`),
   ],
-);
+).enableRLS();
 
 /** The Google account a user sends from. Tokens stay in the encrypted account row. */
 export const gmailConnections = pgTable("gmail_connections", {
@@ -515,7 +515,7 @@ export const gmailConnections = pgTable("gmail_connections", {
   reconnectRequired: boolean("reconnect_required").default(false).notNull(),
   syncedAt: timestamp("synced_at", { withTimezone: true }),
   ...timestamps,
-});
+}).enableRLS();
 
 /** Addresses this user must never email again: opt-outs, bounces and manual blocks. */
 export const suppressions = pgTable(
@@ -533,7 +533,7 @@ export const suppressions = pgTable(
   (table) => [
     uniqueIndex("suppressions_user_email_unique").on(table.userId, table.email),
   ],
-);
+).enableRLS();
 
 export const messageClaims = pgTable(
   "message_claims",
@@ -555,7 +555,7 @@ export const messageClaims = pgTable(
       sql`num_nonnulls(${table.evidenceChunkId}, ${table.portfolioRecordId}) = 1`,
     ),
   ],
-);
+).enableRLS();
 
 /** One person's reading of a company's public pages. Written only by the server. */
 export const companyResearch = pgTable(
@@ -580,7 +580,7 @@ export const companyResearch = pgTable(
   (table) => [
     index("company_research_user_created_idx").on(table.userId, table.createdAt),
   ],
-);
+).enableRLS();
 
 export type ResearchPage = { snapshotId: string; url: string; kind: string; title: string; readAt: string };
 export type ResearchClaim = { id: string; text: string; quote: string; evidenceChunkId: string; url: string; readAt: string };
@@ -619,7 +619,7 @@ export const outreachDrafts = pgTable(
     uniqueIndex("outreach_drafts_research_contact_unique").on(table.researchId, table.contactId),
     index("outreach_drafts_contact_idx").on(table.contactId),
   ],
-);
+).enableRLS();
 
 export const applications = pgTable(
   "applications",
@@ -655,7 +655,7 @@ export const applications = pgTable(
     index("applications_user_status_idx").on(table.userId, table.status),
     index("applications_job_idx").on(table.jobId),
   ],
-);
+).enableRLS();
 
 /** The filled form as the browser showed it. Personal data, so it lives and dies with the application. */
 export const applicationScreenshots = pgTable("application_screenshots", {
@@ -699,4 +699,4 @@ export const auditEvents = pgTable(
     index("audit_events_workflow_created_idx").on(table.workflowId, table.createdAt),
     index("audit_events_request_idx").on(table.requestId),
   ],
-);
+).enableRLS();

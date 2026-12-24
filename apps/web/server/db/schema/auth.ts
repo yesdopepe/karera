@@ -23,7 +23,7 @@ export const user = pgTable(
   (table) => [
     uniqueIndex("user_email_unique").on(table.email),
   ],
-);
+).enableRLS();
 
 export const session = pgTable(
   "session",
@@ -44,7 +44,7 @@ export const session = pgTable(
     index("session_user_id_idx").on(table.userId),
     index("session_expires_at_idx").on(table.expiresAt),
   ],
-);
+).enableRLS();
 
 export const account = pgTable(
   "account",
@@ -69,7 +69,7 @@ export const account = pgTable(
     uniqueIndex("account_provider_account_unique").on(table.providerId, table.accountId),
     index("account_user_id_idx").on(table.userId),
   ],
-);
+).enableRLS();
 
 export const verification = pgTable(
   "verification",
@@ -85,7 +85,7 @@ export const verification = pgTable(
     index("verification_identifier_idx").on(table.identifier),
     index("verification_expires_at_idx").on(table.expiresAt),
   ],
-);
+).enableRLS();
 
 export const rateLimit = pgTable(
   "rateLimit",
@@ -98,4 +98,4 @@ export const rateLimit = pgTable(
   (table) => [
     uniqueIndex("rate_limit_key_unique").on(table.key),
   ],
-);
+).enableRLS();
