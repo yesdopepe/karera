@@ -8,17 +8,14 @@ import { expect, open, test } from "../support/test";
 const app = join(__dirname, "..", "..", "app");
 const files = readdirSync(app, { recursive: true }).map((file) => String(file).replaceAll("\\", "/"));
 
-type Guest = "open" | "private" | "switched-off" | "own-rules";
+type Guest = "open" | "private" | "own-rules";
 /** What a visitor without an account gets. A new route fails the first test until it is listed here. */
 const routes: Record<string, Guest> = {
   "/account/application-preview/profile/resume/file": "private",
   "/account/applications/[id]/form-image": "private",
   "/api/account/export": "private",
-  "/api/assistant": "private",
-  "/api/assistant/application-task": "private",
-  "/api/assistant/conversation": "private",
-  // Needs a model key, which the tests never have. job-ranking-http.test.ts checks that it refuses a visitor.
-  "/api/assistant/ranked-jobs": "switched-off",
+  "/api/chat": "private",
+  "/api/chat/button": "private",
   "/api/health": "open",
   "/api/ready": "open",
   "/api/openapi.json": "open",
@@ -40,7 +37,6 @@ test("every route handler has a rule, and private ones refuse a visitor", async 
       if (!new RegExp(`\\b${method}\\b`).test(code)) continue;
       const response = await request.fetch(url, { method, headers: { Origin: origin }, ...(method === "GET" ? {} : { data: {} }), maxRedirects: 0 });
       if (routes[path] === "open") expect(response.status(), `${method} ${path}`).toBe(200);
-      else if (routes[path] === "switched-off") expect(response.status(), `${method} ${path}`).toBe(503);
       else expect([401, 403, 404], `${method} ${path} gave ${response.status()}`).toContain(response.status());
     }
   }

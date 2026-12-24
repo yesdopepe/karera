@@ -6,7 +6,8 @@ import { join } from "node:path";
 
 import { startProduct } from "../../scripts/services";
 import { migrateDatabase } from "../../server/db/migrate";
-import { ports, testEnvironment, webMode } from "./settings";
+import { startModel } from "./model";
+import { modelOrigin, ports, testEnvironment, webMode } from "./settings";
 
 const logFile = process.argv[2] ?? "product.log";
 const log = createWriteStream(logFile);
@@ -18,6 +19,7 @@ const stopped = new Promise<void>((resolve) => {
   process.once("disconnect", () => resolve());
 });
 
+const model = await startModel(Number(new URL(modelOrigin).port));
 try {
   const product = await startProduct({
     env, ports, web: webMode, database: { directory },
@@ -37,5 +39,6 @@ try {
   process.send?.(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;
 }
+await model.stop();
 await remove();
 if (process.connected) process.disconnect();
