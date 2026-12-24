@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
+import { jobsOutput, restMeta } from "../../api/rest";
 import { addBoard, BoardError, jobSources, profileFit } from "../../jobs/overview";
 import { jobListInput, listJobs, markJob, readJob } from "../../jobs/search";
 import { protectedProcedure, router } from "../init";
@@ -17,7 +18,9 @@ const jobId = z.uuid();
 const missing = () => new TRPCError({ code: "NOT_FOUND", message: "This job was not found." });
 
 export const jobsRouter = router({
-  list: protectedProcedure.input(jobListInput).query(({ ctx, input }) => listJobs(ctx.db, ctx.session.user.id, input)),
+  list: protectedProcedure
+    .meta(restMeta("GET", "/jobs", "Jobs", "List ranked jobs", "Open jobs in your order, with the reasons for each place. Send nextCursor back as cursor for the next page."))
+    .input(jobListInput).output(jobsOutput).query(({ ctx, input }) => listJobs(ctx.db, ctx.session.user.id, input)),
   get: protectedProcedure.input(z.object({ jobId }).strict()).query(async ({ ctx, input }) => {
     const job = await readJob(ctx.db, ctx.session.user.id, input.jobId);
     if (!job) throw missing();

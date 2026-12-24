@@ -14,7 +14,9 @@ const fixed: Record<string, Row> = {
   assistant_saved_conversations: { exchanges: "[{}]" },
   candidate_resumes: { mime_type: "application/pdf" },
   message_claims: { evidence_chunk_id: null },
-  "karera_agent.application_run_owners": { goal: "{}" },
+  conversation_turns: { status: "done", problem: null },
+  conversation_steps: { status: "done" },
+  conversation_waits: { kind: "application", status: "waiting", approval_id: null, approved_hash: null },
 };
 
 export const nameOf = (schema: string, table: string) => schema === "public" ? table : `${schema}.${table}`;

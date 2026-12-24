@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 
+import { applicationsOutput, restMeta } from "../../api/rest";
 import { submitEnabled } from "../../applications/approval";
 import { parsePostingUrl, postingFromJob, readPosting } from "../../applications/posting";
 import {
@@ -37,7 +38,9 @@ const byId = z.object({ id: z.uuid() }).strict();
 const answerValue = z.union([z.string().max(10_000), z.array(z.string().min(1).max(1_000)).max(100)]);
 
 export const applicationRouter = router({
-  list: protectedProcedure.query(({ ctx }) => applicationList(ctx.db, ctx.session.user.id)),
+  list: protectedProcedure
+    .meta(restMeta("GET", "/applications", "Applications", "List applications", "Every application, with what it still needs from you."))
+    .output(applicationsOutput).query(({ ctx }) => applicationList(ctx.db, ctx.session.user.id)),
 
   get: protectedProcedure.input(byId).query(({ ctx, input }) => translated(applicationView(ctx.db, ctx.session.user.id, input.id))),
 

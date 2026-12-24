@@ -3,7 +3,7 @@ import { z } from "zod";
 import { statusTag } from "../../../app/account/applications/status-text";
 import { asJson } from "../../../app/account/campaigns/as-json";
 import { campaignStatus, progress } from "../../../app/account/campaigns/words";
-import { readActivity } from "../../activity/feed";
+import { readActivity } from "../../account/activity";
 import { readAttention } from "../attention";
 import { count, defineTool, short } from "./tool";
 
@@ -38,11 +38,11 @@ export const showActivity = defineTool({
   repeatable: true,
   running: () => "Reading your activity",
   async run({ db, userId }, { only_sent = false }) {
-    const { items } = await readActivity(db, userId, { show: only_sent ? "left" : "all", cursor: null, limit: 10 });
+    const { items } = await readActivity(db, userId, { filter: only_sent ? "left" : "all", limit: 10 });
     return {
       label: items.length ? `Found the last ${count(items.length, "event")}` : only_sent ? "Nothing has left Karera yet" : "Nothing has happened yet",
-      output: { events: items.map(({ at, text }) => ({ at, text })) },
-      shown: items.length ? { card: { type: "activity", items } } : {},
+      output: { events: items.map(({ at, text, detail, left }) => ({ at, text, detail, left_karera: left })) },
+      shown: items.length ? { card: { type: "activity", items: items.map(({ id, at, text, href, left }) => ({ id, at, text, href, left: left !== "no" })) } } : {},
     };
   },
 });

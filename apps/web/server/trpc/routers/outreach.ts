@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
+import { researchOutput, restMeta } from "../../api/rest";
 import type { Database } from "../../db/client";
 import { LlmError } from "../../llm/client";
 import { saveContacts, verifyContact } from "../../research/contacts";
@@ -50,7 +51,9 @@ const oneLine = (max: number) => z.string().trim().max(max).refine((value) => !/
 const draftId = researchId.extend({ draftId: z.uuid(), revision: z.uuid() }).strict();
 
 export const outreachRouter = router({
-  list: protectedProcedure.query(({ ctx }) => listResearch(ctx.db, ctx.session.user.id)),
+  list: protectedProcedure
+    .meta(restMeta("GET", "/research", "Research", "List researched companies", "The ten most recent companies."))
+    .output(researchOutput).query(({ ctx }) => listResearch(ctx.db, ctx.session.user.id)),
 
   get: protectedProcedure.input(researchId).query(({ ctx, input }) => current(ctx.db, ctx.session.user.id, input.researchId)),
 

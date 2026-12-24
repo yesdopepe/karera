@@ -1,0 +1,32 @@
+import { randomBytes } from "node:crypto";
+
+import { localDatabaseUrl } from "../../scripts/local-database-url";
+
+const port = (name: string, fallback: number) => Number(process.env[name] || fallback);
+
+/** Every port can be moved, so two checkouts can run the tests at the same time. */
+export const ports = { web: port("KARERA_E2E_PORT", 3180), worker: port("KARERA_E2E_WORKER_PORT", 3181), preference: port("KARERA_E2E_PREFERENCE_PORT", 3182) };
+export const databasePort = port("KARERA_E2E_DB_PORT", 55_480);
+export const origin = `http://localhost:${ports.web}`;
+export const databaseUrl = localDatabaseUrl(databasePort, "karera_e2e");
+/** CI tests the production build. Locally the development server is quicker to change. */
+export const webMode = process.env.KARERA_E2E_WEB === "production" ? "production" : "dev";
+/** Uses the installed Chrome when set, for example "chrome". Otherwise Playwright's own Chromium. */
+export const channel = process.env.KARERA_BROWSER_CHANNEL?.trim() || undefined;
+
+/**
+ * Built from nothing instead of from process.env, so a developer's keys never
+ * reach a test. No model, Gmail, Hunter or live submission is configured.
+ */
+export function testEnvironment(): Record<string, string | undefined> {
+  const system = ["PATH", "Path", "SystemRoot", "SystemDrive", "TEMP", "TMP", "TMPDIR", "HOME", "USERPROFILE", "LOCALAPPDATA", "APPDATA", "ProgramFiles",
+    "ProgramFiles(x86)", "ComSpec", "PATHEXT", "LANG", "PLAYWRIGHT_BROWSERS_PATH", "KARERA_PYTHON", "CI"];
+  return {
+    ...Object.fromEntries(system.map((name) => [name, process.env[name]])),
+    DATABASE_URL: databaseUrl, DATABASE_MIGRATION_URL: "", DATABASE_SSL_CA_BASE64: "", DATABASE_MAX_CONNECTIONS: "8",
+    BETTER_AUTH_URL: origin, NEXT_PUBLIC_APP_URL: origin, BETTER_AUTH_SECRET: randomBytes(32).toString("hex"), AUTH_TRUSTED_ORIGINS: "", AUTH_TRUSTED_IP_HEADER: "",
+    GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "", KARERA_HUNTER_API_KEY: "", KARERA_ASSISTANT_TOGETHER_API_KEY: "", KARERA_ASSISTANT_OPENAI_API_KEY: "",
+    KARERA_ASSISTANT_ENDPOINT_API_KEY: "", KARERA_ASSISTANT_MODE: "deterministic", KARERA_DELIVERY_MODE: "allowlist", DEMO_ALLOWED_RECIPIENTS: "",
+    KARERA_APPLICATION_RUNS: "1", KARERA_RESUME_VAULT: "1", KARERA_APPLICATION_SUBMIT: "", KARERA_BROWSER_CHANNEL: channel ?? "",
+  };
+}

@@ -63,7 +63,7 @@ describe.skipIf(!enabled)("a person's data on PostgreSQL", () => {
     const person = await filler.person(tables, "mark-" + randomUUID().slice(0, 8), [
       { table: "audit_events", values: (own) => ({ user_id: own("user").id }) },
       ...["checkpoints", "checkpoint_blobs", "checkpoint_writes"].map((table) => ({
-        table: "karera_agent." + table, values: (own: (name: string) => Record<string, unknown>) => ({ thread_id: own("karera_agent.application_run_owners").run_id }),
+        table: "karera_agent." + table, values: (own: (name: string) => Record<string, unknown>) => ({ thread_id: own("conversation_turns").id }),
       })),
     ]);
     const messageId = (await database.pool.query<{ id: string }>(

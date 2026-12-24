@@ -50,8 +50,8 @@ const byHand: { schema: string; table: string; parents: string[]; where: (userId
   { schema: "public", table: "audit_events", parents: ["user", "workflows"], where: (userId) => sql`user_id = ${userId}
     or workflow_id in (select id from workflows where user_id = ${userId})` },
   ...["checkpoints", "checkpoint_blobs", "checkpoint_writes"].map((table) => ({
-    schema: "karera_agent", table, parents: ["karera_agent.application_run_owners"],
-    where: (userId: string) => sql`thread_id in (select run_id::text from karera_agent.application_run_owners where owner_id = ${userId})`,
+    schema: "karera_agent", table, parents: ["conversation_turns"],
+    where: (userId: string) => sql`thread_id in (select t.id::text from conversation_turns t join conversations c on c.id = t.conversation_id where c.user_id = ${userId})`,
   })),
 ];
 

@@ -2,6 +2,7 @@ import { Geist } from "next/font/google";
 import type { ReactNode } from "react";
 import "./chat-theme.css";
 import "./base.css";
+import { ThemeScript } from "./theme-script";
 
 // Downloaded at build time and served from Karera. latin-ext holds ğ, ş and İ.
 const geist = Geist({ subsets: ["latin", "latin-ext"], variable: "--font-geist", display: "swap" });
@@ -13,7 +14,7 @@ export const metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return <html lang="en" className={geist.variable} suppressHydrationWarning>
-    <head><script dangerouslySetInnerHTML={{ __html: "try{const t=localStorage.getItem('karera-chat-theme');if(t==='dark'||t==='light')document.documentElement.dataset.kareraTheme=t}catch{}" }} /></head>
+    <head><ThemeScript /></head>
     <body>{children}</body>
   </html>;
 }

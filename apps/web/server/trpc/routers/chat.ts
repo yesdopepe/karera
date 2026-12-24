@@ -1,7 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
-import { activityInput, readActivity } from "../../activity/feed";
 import { countAttention, readAttention } from "../../chat/attention";
 import { conversationId, maxTitleLength } from "../../chat/contract";
 import { deleteConversation, listConversations, readConversation, renameConversation, requestStop } from "../../chat/store";
@@ -45,6 +44,4 @@ export const chatRouter = router({
     const items = await readAttention(ctx.db, ctx.session.user.id);
     return { items, counts: countAttention(items) };
   }),
-
-  activity: protectedProcedure.input(activityInput).query(({ ctx, input }) => readActivity(ctx.db, ctx.session.user.id, input)),
 });

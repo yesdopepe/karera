@@ -24,7 +24,7 @@ services:
 
   migrate:
     <<: *web-service
-    command: ["sh", "-ec", "pnpm --filter @karera/web db:migrate && pnpm --filter @karera/web db:agent"]
+    command: ["sh", "-ec", "pnpm --filter @karera/web db:migrate"]
     depends_on:
       postgres:
         condition: service_healthy
