@@ -1,0 +1,14 @@
+[
+  { "id": "canonical-ubuntu-core", "website": "https://canonical.com" },
+  { "id": "cloudflare-platform-engineering", "website": "https://www.cloudflare.com" },
+  { "id": "docker-container-tooling", "website": "https://www.docker.com" },
+  { "id": "dropbox-recruiter-contact-only", "website": "https://www.dropbox.com" },
+  { "id": "elastic-search-infrastructure", "website": "https://www.elastic.co" },
+  { "id": "gitlab-build-infrastructure", "website": "https://about.gitlab.com" },
+  { "id": "grafana-observability", "website": "https://grafana.com" },
+  { "id": "mongodb-document-data", "website": "https://www.mongodb.com" },
+  { "id": "mozilla-firefox-webcompat", "website": "https://www.mozilla.org" },
+  { "id": "shopify-commerce-integrations", "website": "https://www.shopify.com" },
+  { "id": "stripe-payments-vacancy-only", "website": "https://stripe.com" },
+  { "id": "vercel-deployment-platform", "website": "https://vercel.com" }
+]

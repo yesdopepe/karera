@@ -50,7 +50,7 @@ export function pageKind(url: string, text = ""): Exclude<PageKind, "home"> | nu
   let path = pathname;
   try { path = decodeURIComponent(pathname); } catch { /* Keep the encoded path. */ }
   // An article about a career fair is news, not a place to apply.
-  if (/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:blog|news|newsroom|press|haberler)\//.test(path.toLowerCase())) return "blog";
+  if (/^(?:blog|news|newsroom|press)\./.test(hostname) || /^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?(?:blog|news|newsroom|press|haberler)\//.test(path.toLowerCase())) return "blog";
   const target = foldWords(hostname.split(".").slice(0, -2).join(" ") + " " + path);
   // The address says more than the label: "Join our product team" is careers.
   return kindPatterns.find(([, pattern]) => pattern.test(target))?.[0]
@@ -126,7 +126,7 @@ export function careersChannels(pages: { url: string; kind: PageKind; links: Pag
       let url: URL;
       try { url = checkPublicUrl(link.url); } catch { continue; }
       const board = jobBoardHosts.some((base) => under(url.hostname, base));
-      if (!board && !(allowed(url.hostname) && !unusable.test(url.pathname.toLowerCase()) && isCareersHome(url))) continue;
+      if (!board && !(allowed(url.hostname) && !unusable.test(url.pathname.toLowerCase()) && isCareersHome(url) && pageKind(url.href) !== "blog")) continue;
       // One entry per board, not one per opening.
       const first = url.pathname.split("/").filter(Boolean)[0];
       const target = board ? url.origin + (first ? "/" + first : "/") : url.origin + url.pathname;

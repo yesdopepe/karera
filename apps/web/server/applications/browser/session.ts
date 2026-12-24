@@ -58,7 +58,10 @@ export class FormSession {
       // Before approval the CV stays here. The page gets a local "stored" reply, so the
       // picture shows the finished form, and nothing reaches the provider.
       this.heldUploads += 1;
-      await route.fulfill({ status: 201, contentType: "application/xml", headers: { "Access-Control-Allow-Origin": "*" }, body: "<PostResponse/>" }).catch(() => undefined);
+      await route.fulfill({
+        status: 201, contentType: "application/xml", body: "<PostResponse/>",
+        headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Expose-Headers": heldHeader, [heldHeader]: "1" },
+      }).catch(() => undefined);
       return;
     }
     const allow = this.decide(url, method);
@@ -94,6 +97,21 @@ export class FormSession {
     // Answered, so the page may go on to the confirmation over a new connection.
     this.tunnel.release();
   }
+}
+
+const heldHeader = "x-karera-held";
+/**
+ * Runs inside the page. A reply made here reports no upload progress, and Greenhouse shows
+ * the CV as attached only at 100%. Real uploads do not carry the header and are left alone.
+ */
+function finishHeldUploads(header: string) {
+  const send = XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.send = function (body) {
+    this.addEventListener("load", () => {
+      if (this.getAllResponseHeaders().toLowerCase().includes(header)) this.upload.dispatchEvent(new ProgressEvent("progress", { lengthComputable: true, loaded: 1, total: 1 }));
+    });
+    send.call(this, body);
+  };
 }
 
 const isStaticAsset = (url: URL) => /\.(?:js|css|woff2?|ttf|png|jpe?g|gif|svg|webp|ico|json)$/i.test(url.pathname) && !url.search;
@@ -156,6 +174,7 @@ export function withFormSession<T>(policy: NetworkPolicy, signal: AbortSignal, s
     try {
       // Compiled code can refer to this helper, which does not exist inside the page.
       await context.addInitScript({ content: "globalThis.__name ??= (value) => value;" });
+      await context.addInitScript(finishHeldUploads, heldHeader);
       const page = await context.newPage();
       page.setDefaultTimeout(10_000);
       page.on("dialog", (dialog) => void dialog.dismiss().catch(() => undefined));

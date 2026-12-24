@@ -1,0 +1,3593 @@
+{
+ "capturedAt": "2026-12-24T01:40:15.414Z",
+ "rule": "One posting per employer from the Q1 pool, ordered by a hash; the first 10 per provider whose form opened.",
+ "forms": [
+  {
+   "id": "greenhouse:canonical:3257589",
+   "employer": "canonical",
+   "title": "Software Engineer - Python - Cloud - graduate level",
+   "url": "https://job-boards.greenhouse.io/canonical/jobs/3257589",
+   "captcha": true,
+   "openHash": "c1bf823f8b723169cff9d7da82434db8d3104381556131add56e66c0012f1693",
+   "fields": [
+    {
+     "key": "first_name",
+     "kind": "text",
+     "label": "First Name",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "last_name",
+     "kind": "text",
+     "label": "Last Name",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "email",
+     "kind": "email",
+     "label": "Email",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "country",
+     "kind": "select",
+     "label": "Country",
+     "required": false,
+     "section": "main",
+     "optionCount": 244,
+     "firstOptions": [
+      "United States +1",
+      "Afghanistan +93",
+      "Åland Islands +358",
+      "Albania +355",
+      "Algeria +213",
+      "American Samoa +1",
+      "Andorra +376",
+      "Angola +244"
+     ]
+    },
+    {
+     "key": "phone",
+     "kind": "phone",
+     "label": "Phone",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "resume",
+     "kind": "file",
+     "label": "Resume/CV",
+     "required": true,
+     "section": "main"
+    },
+    {
+     "key": "school--0",
+     "kind": "lookup",
+     "label": "School",
+     "required": false,
+     "section": "education"
+    },
+    {
+     "key": "degree--0",
+     "kind": "lookup",
+     "label": "Degree",
+     "required": false,
+     "section": "education"
+    },
+    {
+     "key": "discipline--0",
+     "kind": "lookup",
+     "label": "Discipline",
+     "required": false,
+     "section": "education"
+    },
+    {
+     "key": "question_41099993",
+     "kind": "select",
+     "label": "How did you perform in mathematics at high school?",
+     "required": true,
+     "section": "main",
+     "optionCount": 9,
+     "firstOptions": [
+      "Cannot recall",
+      "Not a strength",
+      "Top 50% at school",
+      "Top 20% at school",
+      "Top 10% at school",
+      "Top 5% at school",
+      "Top 1% in the region",
+      "Top 0.1% in the region"
+     ]
+    },
+    {
+     "key": "question_41099994",
+     "kind": "select",
+     "label": "How did you perform in your native language at high school?",
+     "required": true,
+     "section": "main",
+     "optionCount": 9,
+     "firstOptions": [
+      "Cannot recall",
+      "Not a strength",
+      "Top 50% at school",
+      "Top 20% at school",
+      "Top 10% at school",
+      "Top 5% at school",
+      "Top 1% in the region",
+      "Top 0.1% in the region"
+     ]
+    },
+    {
+     "key": "question_41099995",
+     "kind": "textarea",
+     "label": "Please share your rationale or evidence for the high school performance selections above. Make reference to provincial, state or nation-wide scoring systems, rankings, or recognition awards, or to competitive or selective college entrance results such as SAT or ACT scores, JAMB, matriculation results, IB results etc. We recognise every system is different but we will ask you to justify your selections above.",
+     "required": true,
+     "section": "main"
+    },
+    {
+     "key": "question_41099992",
+     "kind": "textarea",
+     "label": "What was your bachelor's university degree result, or expected result if you have not yet graduated? Please include the grading system to help us understand your result e.g. ‘85 out of 100’, ‘2:1 (Grading system: first class, 2:1, 2:2, third class)’ or ‘GPA score of 3.8/4.0 (predicted)’. We have hired outstanding individuals who did not attend or complete university. If this describes you, please continue with your application and enter ‘no degree’.",
+     "required": true,
+     "section": "main",
+     "help": "Universities around the world score degrees in different ways. Please indicate your result, or expected result if you are close to graduation, along with information about the grading system."
+    },
+    {
+     "key": "question_41099996",
+     "kind": "select",
+     "label": "We require all colleagues to meet in person 2-4 times a year, at internal company events lasting between 1-2 weeks. We try to pick new and interesting locations that will likely require international travel and entry requirement visas and vaccinations. Are you willing and able to commit to this?",
+     "required": true,
+     "section": "main",
+     "help": "Please note that if you require any accommodation for travel that relates to a physical disability, do let us know during your hiring process and we will be happy to discuss your requirements further.",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "question_41099997",
+     "kind": "text",
+     "label": "Website",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_41099998",
+     "kind": "text",
+     "label": "LinkedIn Profile",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_41843699",
+     "kind": "select",
+     "label": "In which country do you currently work?",
+     "required": true,
+     "section": "main",
+     "help": "Please select your current location from the dropdown.",
+     "optionCount": 314,
+     "firstOptions": [
+      "Afghanistan",
+      "Åland Islands",
+      "Albania",
+      "Algeria",
+      "American Samoa",
+      "Andorra",
+      "Angola",
+      "Anguilla"
+     ]
+    },
+    {
+     "key": "question_41099999",
+     "kind": "select",
+     "label": "Please confirm that you have read and agree to Canonical's Recruitment Privacy Notice and Privacy Policy.",
+     "required": true,
+     "section": "main",
+     "help": "Recruitment Privacy Notice \nPrivacy Policy",
+     "optionCount": 1,
+     "firstOptions": [
+      "Acknowledge/Confirm"
+     ]
+    },
+    {
+     "key": "question_25980460",
+     "kind": "text",
+     "label": "Github / Gitlab or similar URLs",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_56821164",
+     "kind": "textarea",
+     "label": "Describe your experience with Go or Rust",
+     "required": true,
+     "section": "main"
+    },
+    {
+     "key": "question_25980461",
+     "kind": "textarea",
+     "label": "Describe your experience with Python on Linux",
+     "required": true,
+     "section": "main"
+    },
+    {
+     "key": "question_25980462",
+     "kind": "textarea",
+     "label": "Describe your experience with public clouds and Linux machine provisioning",
+     "required": true,
+     "section": "main"
+    },
+    {
+     "key": "question_42874707",
+     "kind": "select",
+     "label": "During this application process I agree to use only my own words. I understand that plagiarism, the use of AI or other generated content will disqualify my application.",
+     "required": true,
+     "section": "main",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "question_55239507",
+     "kind": "select",
+     "label": "In the past ten years, looking only at the time since you graduated your first undergraduate degree, how many companies have you worked for?",
+     "required": true,
+     "section": "main",
+     "help": "We're focused specifically on the last ten years, and only the portion of that since you left undergrad university. If you graduated three years ago, just count the number of companies you have worked for in those three years. If you graduated 25 years ago, just count the companies in the last ten years.\nIf you worked for a company which was acquired or renamed, then please count that as one company not two. Don't count any university jobs or internships. If you have your own company or do private contracting work in addition to your employment, please count that as one company.",
+     "optionCount": 11,
+     "firstOptions": [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7"
+     ]
+    },
+    {
+     "key": "question_55376048",
+     "kind": "select",
+     "label": "Which gender do you identify as?",
+     "required": true,
+     "section": "main",
+     "help": "This information is being requested to help us maintain equal opportunities, best practices and comply with legal requirements. The submission of this information is entirely voluntary. The information you provide will not be used in our decision making and will not subject you to any adverse treatment.",
+     "optionCount": 4,
+     "firstOptions": [
+      "Female",
+      "Male",
+      "Not listed above",
+      "Prefer not to say"
+     ]
+    },
+    {
+     "key": "question_65017090[]",
+     "kind": "multiselect",
+     "label": "Please indicate your nationality:",
+     "required": true,
+     "section": "main",
+     "help": "This information is being requested to help us maintain equal opportunities, best practices and comply with legal requirements. The submission of this information is entirely voluntary. The information you provide will not be visible to, or used by, our decision makers, and will not subject you to any adverse treatment.",
+     "optionCount": 226,
+     "firstOptions": [
+      "Afghan",
+      "Albanian",
+      "Algerian",
+      "American",
+      "Andorran",
+      "Angolan",
+      "Anguillan",
+      "Argentine"
+     ]
+    },
+    {
+     "key": "question_65017111",
+     "kind": "select",
+     "label": "Please indicate your race or ethnicity:",
+     "required": true,
+     "section": "main",
+     "help": "This information is being requested to help us maintain equal opportunities, best practices and comply with legal requirements. The submission of this information is entirely voluntary. The information you provide will not be visible to, or used by, our decision makers, and will not subject you to any adverse treatment.",
+     "optionCount": 9,
+     "firstOptions": [
+      "Asian",
+      "Black or African",
+      "Hispanic or Latino",
+      "White / European",
+      "Middle Eastern / North African",
+      "Indigenous / First Nations",
+      "Multiple Ethnic Groups",
+      "Other"
+     ]
+    },
+    {
+     "key": "gender",
+     "kind": "select",
+     "label": "Gender",
+     "required": false,
+     "section": "demographic",
+     "optionCount": 3,
+     "firstOptions": [
+      "Male",
+      "Female",
+      "Decline To Self Identify"
+     ]
+    },
+    {
+     "key": "hispanic_ethnicity",
+     "kind": "select",
+     "label": "Are you Hispanic/Latino?",
+     "required": false,
+     "section": "demographic",
+     "optionCount": 3,
+     "firstOptions": [
+      "Yes",
+      "No",
+      "Decline To Self Identify"
+     ]
+    },
+    {
+     "key": "veteran_status",
+     "kind": "select",
+     "label": "Veteran Status",
+     "required": false,
+     "section": "demographic",
+     "optionCount": 3,
+     "firstOptions": [
+      "I am not a protected veteran",
+      "I identify as one or more of the classifications of a protected veteran",
+      "I don't wish to answer"
+     ]
+    },
+    {
+     "key": "disability_status",
+     "kind": "select",
+     "label": "Disability Status",
+     "required": false,
+     "section": "demographic",
+     "optionCount": 3,
+     "firstOptions": [
+      "Yes, I have a disability, or have had one in the past",
+      "No, I do not have a disability and have not had one in the past",
+      "I do not want to answer"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "greenhouse:celonis:7986212003",
+   "employer": "celonis",
+   "title": "Associate Applied (AI) Value Engineer (France) - Orbit Program",
+   "url": "https://job-boards.greenhouse.io/celonis/jobs/7986212003",
+   "captcha": true,
+   "openHash": "cbd432aa7342459cc68678dffa6ecfb839cdd1e54f4225f95e3b2bb30897cde9",
+   "fields": [
+    {
+     "key": "first_name",
+     "kind": "text",
+     "label": "First Name",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "last_name",
+     "kind": "text",
+     "label": "Last Name",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "email",
+     "kind": "email",
+     "label": "Email",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "country",
+     "kind": "select",
+     "label": "Country",
+     "required": true,
+     "section": "main",
+     "optionCount": 244,
+     "firstOptions": [
+      "United States +1",
+      "Afghanistan +93",
+      "Åland Islands +358",
+      "Albania +355",
+      "Algeria +213",
+      "American Samoa +1",
+      "Andorra +376",
+      "Angola +244"
+     ]
+    },
+    {
+     "key": "phone",
+     "kind": "phone",
+     "label": "Phone",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "resume",
+     "kind": "file",
+     "label": "Resume/CV",
+     "required": true,
+     "section": "main"
+    },
+    {
+     "key": "cover_letter",
+     "kind": "file",
+     "label": "Cover Letter",
+     "required": false,
+     "section": "main"
+    },
+    {
+     "key": "question_35722455003",
+     "kind": "text",
+     "label": "LinkedIn Profile",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_35722456003",
+     "kind": "select",
+     "label": "Do you speak French on, at least, a C1 level (or higher)?",
+     "required": true,
+     "section": "main",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "question_35722457003",
+     "kind": "select",
+     "label": "Are you legally authorized to work in the country you are applying to?",
+     "required": true,
+     "section": "main",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "question_35722458003",
+     "kind": "select",
+     "label": "Will you now or in the future require immigration sponsorship for employment visa status?",
+     "required": true,
+     "section": "main",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "question_35722459003",
+     "kind": "select",
+     "label": "Are you open to relocate to Madrid, Spain, for the Orbit Program (max. 2 years)?",
+     "required": true,
+     "section": "main",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "question_35722460003",
+     "kind": "text",
+     "label": "Salary Expectation",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_35722461003",
+     "kind": "text",
+     "label": "Preferred Start Date",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_35722462003",
+     "kind": "select",
+     "label": "How did you hear about this job?",
+     "required": false,
+     "section": "main",
+     "optionCount": 13,
+     "firstOptions": [
+      "Careers Site",
+      "Social Media",
+      "AI Search",
+      "Google",
+      "Built In",
+      "Reddit",
+      "Glassdoor",
+      "Comparably"
+     ]
+    },
+    {
+     "key": "question_35722463003",
+     "kind": "text",
+     "label": "Most Recent Employer",
+     "required": true,
+     "maxLength": 255,
+     "section": "main",
+     "help": "Please add here the name of your most recent employer, where available. If you are currently studying or this is your first job, please add \"n/a\"."
+    },
+    {
+     "key": "question_35722464003",
+     "kind": "text",
+     "label": "Most Recent Job Title",
+     "required": true,
+     "maxLength": 255,
+     "section": "main",
+     "help": "Please add here the name of your current or most recent job title, where available. If you are currently studying please add \"Student\". If this is your first job, please add \"n/a\"."
+    },
+    {
+     "key": "question_35722465003",
+     "kind": "select",
+     "label": "I confirm, that I have read the Celonis Privacy Notice for the handling of my personal data in the application process.",
+     "required": true,
+     "section": "main",
+     "help": "Celonis Privacy Notice",
+     "optionCount": 1,
+     "firstOptions": [
+      "I confirm"
+     ]
+    },
+    {
+     "key": "question_35722466003",
+     "kind": "select",
+     "label": "I confirm the information provided in this application, including but not limited to my resume and the above information, is true and correct. I understand that false statements or material omissions of any kind during the hiring process may result in the rescinding of any offer of employment or dismissal once employed.",
+     "required": true,
+     "section": "main",
+     "optionCount": 1,
+     "firstOptions": [
+      "I confirm"
+     ]
+    },
+    {
+     "key": "4017704003",
+     "kind": "select",
+     "label": "Please indicate your gender identity",
+     "required": false,
+     "section": "demographic",
+     "optionCount": 5,
+     "firstOptions": [
+      "Man",
+      "Woman",
+      "Nonbinary/Genderqueer",
+      "I prefer to self describe",
+      "I prefer not to answer"
+     ]
+    },
+    {
+     "key": "4023666003",
+     "kind": "select",
+     "label": "What does \"The Best Team Wins\" mean to you?",
+     "required": false,
+     "section": "demographic",
+     "optionCount": 2,
+     "firstOptions": [
+      "\"The Best Team Wins\" means to me...",
+      "I prefer not to answer"
+     ]
+    },
+    {
+     "key": "gdpr_demographic_data_consent_given",
+     "kind": "checkboxes",
+     "label": "By checking this box, I consent to Celonis collecting, storing, and processing my responses to the demographic data surveys above.",
+     "required": false,
+     "section": "consent",
+     "optionCount": 1,
+     "firstOptions": [
+      "By checking this box, I consent to Celonis collecting, storing, and processing my responses to the demographic data surveys above."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "greenhouse:dataiku:6271324004",
+   "employer": "dataiku",
+   "title": "Analytics Engineer",
+   "url": "https://job-boards.greenhouse.io/dataiku/jobs/6271324004",
+   "captcha": false,
+   "openHash": "ee5d8dfae51b2e013ce4a5f5b162b95bea42fd96065abc434302d4e484596b46",
+   "fields": [
+    {
+     "key": "first_name",
+     "kind": "text",
+     "label": "First Name",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "last_name",
+     "kind": "text",
+     "label": "Last Name",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "preferred_name",
+     "kind": "text",
+     "label": "Preferred First Name",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "email",
+     "kind": "email",
+     "label": "Email",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "country",
+     "kind": "select",
+     "label": "Country",
+     "required": true,
+     "section": "main",
+     "optionCount": 244,
+     "firstOptions": [
+      "United States +1",
+      "Afghanistan +93",
+      "Åland Islands +358",
+      "Albania +355",
+      "Algeria +213",
+      "American Samoa +1",
+      "Andorra +376",
+      "Angola +244"
+     ]
+    },
+    {
+     "key": "phone",
+     "kind": "phone",
+     "label": "Phone",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "candidate-location",
+     "kind": "lookup",
+     "label": "Location (City)",
+     "required": true,
+     "section": "main"
+    },
+    {
+     "key": "resume",
+     "kind": "file",
+     "label": "Resume/CV",
+     "required": true,
+     "section": "main"
+    },
+    {
+     "key": "cover_letter",
+     "kind": "file",
+     "label": "Cover Letter",
+     "required": false,
+     "section": "main"
+    },
+    {
+     "key": "question_20819733004",
+     "kind": "select",
+     "label": "Are you currently an employee at Dataiku?",
+     "required": true,
+     "section": "main",
+     "help": "If you answer yes, your application will be automatically rejected and you'll be redirected to apply using your Dataiku email address via our internal career site.",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "question_20819734004",
+     "kind": "select",
+     "label": "Would you require a visa sponsorship or visa transfer for this opportunity?",
+     "required": true,
+     "section": "main",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "question_20819735004",
+     "kind": "text",
+     "label": "What are your salary expectations?",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_20819736004",
+     "kind": "text",
+     "label": "Are you located in or willing to relocate to this job posting's city?",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_20819737004",
+     "kind": "select",
+     "label": "Where did you see or hear about this job?",
+     "required": true,
+     "section": "main",
+     "optionCount": 10,
+     "firstOptions": [
+      "A recruiter from Dataiku contacted me",
+      "Someone I know shared the job with me",
+      "Dataiku Career Site",
+      "LinkedIn",
+      "myGwork",
+      "50inTech",
+      "JobTeaser",
+      "Welcome to the Jungle"
+     ]
+    },
+    {
+     "key": "question_20819738004",
+     "kind": "text",
+     "label": "Current Company",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_20819739004",
+     "kind": "text",
+     "label": "LinkedIn URL",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_20819740004",
+     "kind": "text",
+     "label": "Twitter URL",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_20819741004",
+     "kind": "text",
+     "label": "Github URL",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_20819742004",
+     "kind": "text",
+     "label": "Other URL",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "gdpr_processing_consent_given",
+     "kind": "checkboxes",
+     "label": "By checking this box, I agree to allow Dataiku to store and process my data for the purpose of considering my eligibility regarding my current application for employment.",
+     "required": true,
+     "section": "consent",
+     "optionCount": 1,
+     "firstOptions": [
+      "By checking this box, I agree to allow Dataiku to store and process my data for the purpose of considering my eligibility regarding my current application for employment."
+     ]
+    },
+    {
+     "key": "gdpr_retention_consent_given",
+     "kind": "checkboxes",
+     "label": "By checking this box, I agree to allow Dataiku to retain my data for future opportunities for employment for up to 720 days after the conclusion of consideration of my current application for employment.",
+     "required": false,
+     "section": "consent",
+     "optionCount": 1,
+     "firstOptions": [
+      "By checking this box, I agree to allow Dataiku to retain my data for future opportunities for employment for up to 720 days after the conclusion of consideration of my current application for employment."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "greenhouse:grafanalabs:6278548004",
+   "employer": "grafanalabs",
+   "title": "Staff AI Engineer, Grafana AI/ML | Ireland | Remote",
+   "url": "https://job-boards.greenhouse.io/grafanalabs/jobs/6278548004",
+   "captcha": true,
+   "openHash": "737285a674f3becc3d41aa06f5b6dcafe2dc2b7f2234178bafc23d15776e50b5",
+   "fields": [
+    {
+     "key": "first_name",
+     "kind": "text",
+     "label": "First Name",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "last_name",
+     "kind": "text",
+     "label": "Last Name",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "preferred_name",
+     "kind": "text",
+     "label": "Preferred First Name",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "email",
+     "kind": "email",
+     "label": "Email",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "country",
+     "kind": "select",
+     "label": "Country",
+     "required": true,
+     "section": "main",
+     "optionCount": 244,
+     "firstOptions": [
+      "United States +1",
+      "Afghanistan +93",
+      "Åland Islands +358",
+      "Albania +355",
+      "Algeria +213",
+      "American Samoa +1",
+      "Andorra +376",
+      "Angola +244"
+     ]
+    },
+    {
+     "key": "phone",
+     "kind": "phone",
+     "label": "Phone",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "candidate-location",
+     "kind": "lookup",
+     "label": "Location (City)",
+     "required": true,
+     "section": "main"
+    },
+    {
+     "key": "resume",
+     "kind": "file",
+     "label": "Resume/CV",
+     "required": true,
+     "section": "main"
+    },
+    {
+     "key": "question_20902256004",
+     "kind": "select",
+     "label": "Are you based and plan to work from Ireland?",
+     "required": true,
+     "section": "main",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "question_20902257004",
+     "kind": "text",
+     "label": "Please share any public artifacts (code, docs, write-ups, blog posts or even social media discussions) that demonstrate your practical experience with LLMs, evaluation pipelines, or GenAI tooling. If your work is not public, a brief written summary of a key project and your role is welcome.",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_20902258004",
+     "kind": "select",
+     "label": "Are you currently eligible to work in your country of residence?",
+     "required": true,
+     "section": "main",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "question_20902259004",
+     "kind": "select",
+     "label": "Do you now or in the future require visa sponsorship to continue working in your country of residence?",
+     "required": true,
+     "section": "main",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "question_20902260004",
+     "kind": "text",
+     "label": "Anything else you'd like to share with our hiring team?",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_20902261004",
+     "kind": "select",
+     "label": "Which of the following best describes you?",
+     "required": true,
+     "section": "main",
+     "optionCount": 2,
+     "firstOptions": [
+      "I am an AI or automated program",
+      "I am a human being"
+     ]
+    },
+    {
+     "key": "question_20902262004",
+     "kind": "select",
+     "label": "How did you hear about this opportunity at Grafana?",
+     "required": true,
+     "section": "main",
+     "optionCount": 7,
+     "firstOptions": [
+      "Built-In",
+      "Company Website",
+      "Grafana Event",
+      "Grot Community",
+      "LinkedIn",
+      "Referral",
+      "Other"
+     ]
+    },
+    {
+     "key": "question_20902263004",
+     "kind": "text",
+     "label": "LinkedIn Profile",
+     "required": true,
+     "maxLength": 255,
+     "section": "main",
+     "help": "Share a link to your LI profile."
+    }
+   ]
+  },
+  {
+   "id": "greenhouse:isomorphiclabs:5539669004",
+   "employer": "isomorphiclabs",
+   "title": "Senior Software Engineer (Platform & Infrastructure), London",
+   "url": "https://job-boards.greenhouse.io/isomorphiclabs/jobs/5539669004",
+   "captcha": false,
+   "openHash": "274a0a7cc4a24b643de7a0fcb4cfa13413cb2553efb862f6dd331489eb46d7ab",
+   "fields": [
+    {
+     "key": "first_name",
+     "kind": "text",
+     "label": "First Name",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "last_name",
+     "kind": "text",
+     "label": "Last Name",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "email",
+     "kind": "email",
+     "label": "Email",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "country",
+     "kind": "select",
+     "label": "Country",
+     "required": false,
+     "section": "main",
+     "optionCount": 244,
+     "firstOptions": [
+      "United States +1",
+      "Afghanistan +93",
+      "Åland Islands +358",
+      "Albania +355",
+      "Algeria +213",
+      "American Samoa +1",
+      "Andorra +376",
+      "Angola +244"
+     ]
+    },
+    {
+     "key": "phone",
+     "kind": "phone",
+     "label": "Phone",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "resume",
+     "kind": "file",
+     "label": "Resume/CV",
+     "required": true,
+     "section": "main"
+    },
+    {
+     "key": "cover_letter",
+     "kind": "file",
+     "label": "Cover Letter",
+     "required": false,
+     "section": "main"
+    },
+    {
+     "key": "question_13271995004",
+     "kind": "select",
+     "label": "Do you have strong Python coding skills - ideally from previous experience as a production software engineer or from studying computer science?",
+     "required": true,
+     "section": "main",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "question_13626944004[]",
+     "kind": "checkboxes",
+     "label": "As an AI-first company, we embrace tools like Gemini. However, our interview process is designed to understand your unique expertise and problem-solving skills, as well as what motivates you. Therefore, we ask that you refrain from using any AI tools, transcription services, or other assistants during your interview and assessment process, unless you've made prior arrangements with our Talent team for specific needs or accommodations. (If you require any adjustments, please discuss this with the Talent team during your initial screening call.)",
+     "required": true,
+     "section": "main",
+     "optionCount": 1,
+     "firstOptions": [
+      "By checking this box and proceeding with your application, you confirm that you have read and agreed to these terms and will not use any AI tools or assistants during the interview and assessment process."
+     ]
+    },
+    {
+     "key": "question_13626945004",
+     "kind": "select",
+     "label": "In which of our office locations would you prefer to be based? (Note that certain jobs may only be available in one location - please check the details before applying)",
+     "required": true,
+     "section": "main",
+     "optionCount": 9,
+     "firstOptions": [
+      "I'm already based in the UK and I'm happy to work in London",
+      "I'm already based in the US and I'm happy to work in Cambridge, MA",
+      "I'm already based in Switzerland and I'm happy to work in Lausanne",
+      "I would be willing to relocate and work in London (UK)",
+      "I would be willing to relocate and work in Cambridge, MA (US)",
+      "I would be willing to relocate and work in Lausanne (Switzerland)",
+      "I would be willing to relocate to any location",
+      "Working in Cambridge, MA (US), Lausanne (Switzerland) or London (UK) is not currently an option for me"
+     ]
+    },
+    {
+     "key": "question_13626946004",
+     "kind": "text",
+     "label": "What are your salary expectations (base / total package)? Please note that this is what you would be looking for in your next role, NOT your current package.",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_13626947004",
+     "kind": "text",
+     "label": "What is your current notice period?",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_13626948004[]",
+     "kind": "checkboxes",
+     "label": "Where did you hear about Iso?",
+     "required": false,
+     "section": "main",
+     "optionCount": 13,
+     "firstOptions": [
+      "Press article / publication",
+      "DeepMind website",
+      "LinkedIn",
+      "Twitter",
+      "Glassdoor",
+      "Indeed",
+      "Other job board",
+      "Search engine"
+     ]
+    },
+    {
+     "key": "question_13626949004",
+     "kind": "text",
+     "label": "Where did you hear about Iso? (Additional info)",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_13626950004",
+     "kind": "textarea",
+     "label": "Is there anything else you'd like us to know?",
+     "required": false,
+     "section": "main"
+    },
+    {
+     "key": "question_13626951004",
+     "kind": "text",
+     "label": "LinkedIn Profile",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_13626952004",
+     "kind": "text",
+     "label": "Website",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    }
+   ]
+  },
+  {
+   "id": "greenhouse:mozilla:8351060",
+   "employer": "mozilla",
+   "title": "Staff Software Engineer, Firefox Enterprise",
+   "url": "https://job-boards.greenhouse.io/mozilla/jobs/8351060",
+   "captcha": true,
+   "openHash": "9f7963785135c943a3fc6c6a3288ed3b335773531eadb9973df57b13f43581e0",
+   "fields": [
+    {
+     "key": "first_name",
+     "kind": "text",
+     "label": "First Name",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "last_name",
+     "kind": "text",
+     "label": "Last Name",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "email",
+     "kind": "email",
+     "label": "Email",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "country",
+     "kind": "select",
+     "label": "Country",
+     "required": false,
+     "section": "main",
+     "optionCount": 244,
+     "firstOptions": [
+      "United States +1",
+      "Afghanistan +93",
+      "Åland Islands +358",
+      "Albania +355",
+      "Algeria +213",
+      "American Samoa +1",
+      "Andorra +376",
+      "Angola +244"
+     ]
+    },
+    {
+     "key": "phone",
+     "kind": "phone",
+     "label": "Phone",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "candidate-location",
+     "kind": "lookup",
+     "label": "Location (City)",
+     "required": true,
+     "section": "main"
+    },
+    {
+     "key": "resume",
+     "kind": "file",
+     "label": "Resume/CV",
+     "required": true,
+     "section": "main"
+    },
+    {
+     "key": "cover_letter",
+     "kind": "file",
+     "label": "Cover Letter",
+     "required": false,
+     "section": "main"
+    },
+    {
+     "key": "question_70436532",
+     "kind": "text",
+     "label": "LinkedIn Profile",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_70436533",
+     "kind": "text",
+     "label": "Website",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_70436534[]",
+     "kind": "multiselect",
+     "label": "How did you hear about this job?",
+     "required": true,
+     "section": "main",
+     "optionCount": 10,
+     "firstOptions": [
+      "Referred by Current Mozilla Employee",
+      "I am a Mozilla Contributor",
+      "LinkedIn",
+      "Career Site",
+      "University Career Fair/Event",
+      "Recruiting Open House Event",
+      "Tech Talk",
+      "Hackathon"
+     ]
+    },
+    {
+     "key": "question_70436535",
+     "kind": "select",
+     "label": "Have you been employed by Mozilla before?",
+     "required": true,
+     "section": "main",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "question_70436536",
+     "kind": "text",
+     "label": "If referred by a current Mozilla employee, please tell us who.",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_70436537",
+     "kind": "select",
+     "label": "If offered this position would you be able to fill the position in one of the countries listed on the job posting without relocation assistance from Mozilla?",
+     "required": true,
+     "section": "main",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "question_70436538",
+     "kind": "select",
+     "label": "Are you authorized to work lawfully in the country to which you are applying for Mozilla?",
+     "required": true,
+     "section": "main",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "question_70436539",
+     "kind": "select",
+     "label": "(Skip this question if you are applying to work in Canada or the UK). Do you now or in the future require sponsorship?",
+     "required": false,
+     "section": "main",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "question_70436540",
+     "kind": "select",
+     "label": "Applicant Privacy Notice",
+     "required": true,
+     "section": "main",
+     "help": "I have received, read and understand the privacy notice for job applicants at Mozilla.",
+     "optionCount": 1,
+     "firstOptions": [
+      "Yes"
+     ]
+    },
+    {
+     "key": "question_70436541",
+     "kind": "text",
+     "label": "Current Employer",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_70436542",
+     "kind": "text",
+     "label": "Current Job Title",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_70436543",
+     "kind": "select",
+     "label": "Are you currently located in Germany?",
+     "required": true,
+     "section": "main",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "question_70436544",
+     "kind": "text",
+     "label": "What are your strongest programming languages (what you use in your professional work)?",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    }
+   ]
+  },
+  {
+   "id": "greenhouse:quberesearchandtechnologies:4727006002",
+   "employer": "quberesearchandtechnologies",
+   "title": "Quant Signals External Contributors",
+   "url": "https://job-boards.greenhouse.io/quberesearchandtechnologies/jobs/4727006002",
+   "captcha": true,
+   "openHash": "2810a8941ca351bc05eec653f276439a30bd0708ba294a50fb05167d1fef21f8",
+   "fields": [
+    {
+     "key": "first_name",
+     "kind": "text",
+     "label": "First Name",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "last_name",
+     "kind": "text",
+     "label": "Last Name",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "email",
+     "kind": "email",
+     "label": "Email",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "country",
+     "kind": "select",
+     "label": "Country",
+     "required": true,
+     "section": "main",
+     "optionCount": 244,
+     "firstOptions": [
+      "United States +1",
+      "Afghanistan +93",
+      "Åland Islands +358",
+      "Albania +355",
+      "Algeria +213",
+      "American Samoa +1",
+      "Andorra +376",
+      "Angola +244"
+     ]
+    },
+    {
+     "key": "phone",
+     "kind": "phone",
+     "label": "Phone",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "candidate-location",
+     "kind": "lookup",
+     "label": "Location (City)",
+     "required": true,
+     "section": "main"
+    },
+    {
+     "key": "resume",
+     "kind": "file",
+     "label": "Resume/CV",
+     "required": true,
+     "section": "main"
+    },
+    {
+     "key": "cover_letter",
+     "kind": "file",
+     "label": "Cover Letter",
+     "required": false,
+     "section": "main"
+    },
+    {
+     "key": "school--0",
+     "kind": "lookup",
+     "label": "School",
+     "required": false,
+     "section": "education"
+    },
+    {
+     "key": "degree--0",
+     "kind": "lookup",
+     "label": "Degree",
+     "required": false,
+     "section": "education"
+    },
+    {
+     "key": "discipline--0",
+     "kind": "lookup",
+     "label": "Discipline",
+     "required": false,
+     "section": "education"
+    },
+    {
+     "key": "start-month--0",
+     "kind": "select",
+     "label": "Start date month",
+     "required": false,
+     "section": "education",
+     "optionCount": 12,
+     "firstOptions": [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August"
+     ]
+    },
+    {
+     "key": "start-year--0",
+     "kind": "text",
+     "label": "Start date year",
+     "required": false,
+     "section": "education"
+    },
+    {
+     "key": "end-month--0",
+     "kind": "select",
+     "label": "End date month",
+     "required": false,
+     "section": "education",
+     "optionCount": 12,
+     "firstOptions": [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August"
+     ]
+    },
+    {
+     "key": "end-year--0",
+     "kind": "text",
+     "label": "End date year",
+     "required": false,
+     "section": "education"
+    },
+    {
+     "key": "question_8500829002",
+     "kind": "text",
+     "label": "LinkedIn Profile",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_8500830002",
+     "kind": "text",
+     "label": "How did you hear about this job?",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_8500831002[]",
+     "kind": "checkboxes",
+     "label": "Privacy Policy",
+     "required": true,
+     "section": "main",
+     "help": "I consent to my data being stored in line with the guidelines set out in the QRT Privacy Policy",
+     "optionCount": 1,
+     "firstOptions": [
+      "Acknowledge & Confirm"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "greenhouse:scopely:4596685008",
+   "employer": "scopely",
+   "title": "Senior Analytics Engineer",
+   "url": "https://job-boards.greenhouse.io/scopely/jobs/4596685008",
+   "captcha": false,
+   "openHash": "c65badd7eb8cbdd476bfadc6cdd7211bada1ae0bb160c30db1062611aca60c28",
+   "fields": [
+    {
+     "key": "first_name",
+     "kind": "text",
+     "label": "First Name",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "last_name",
+     "kind": "text",
+     "label": "Last Name",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "email",
+     "kind": "email",
+     "label": "Email",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "country",
+     "kind": "select",
+     "label": "Country",
+     "required": false,
+     "section": "main",
+     "optionCount": 244,
+     "firstOptions": [
+      "United States +1",
+      "Afghanistan +93",
+      "Åland Islands +358",
+      "Albania +355",
+      "Algeria +213",
+      "American Samoa +1",
+      "Andorra +376",
+      "Angola +244"
+     ]
+    },
+    {
+     "key": "phone",
+     "kind": "phone",
+     "label": "Phone",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "resume",
+     "kind": "file",
+     "label": "Resume/CV",
+     "required": true,
+     "section": "main"
+    },
+    {
+     "key": "question_9837076008",
+     "kind": "text",
+     "label": "LinkedIn Profile",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_9837077008",
+     "kind": "text",
+     "label": "Website",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_9837078008",
+     "kind": "select",
+     "label": "Are you legally authorized to work in this role's location?",
+     "required": true,
+     "section": "main",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "question_9837079008",
+     "kind": "select",
+     "label": "Will you now or will you in the future require sponsorship for employment visa status to work in the country to which you are applying?",
+     "required": true,
+     "section": "main",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "question_9837080008[]",
+     "kind": "multiselect",
+     "label": "Have you ever worked for Scopely Inc. or a subsidiary or affiliate in the past?",
+     "required": true,
+     "section": "main",
+     "help": "If yes, please select the subsidiary/affiliate(s).",
+     "optionCount": 11,
+     "firstOptions": [
+      "No",
+      "Boundless",
+      "DIGIT",
+      "Genjoy",
+      "GSN Games",
+      "Hijump",
+      "Scopely Explore (formerly known as Niantic)",
+      "Omnidrone"
+     ]
+    },
+    {
+     "key": "question_9837081008",
+     "kind": "text",
+     "label": "If yes, please provide the name used during your employment and the approximate dates.",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_10096688008",
+     "kind": "text",
+     "label": "Country",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_10096689008",
+     "kind": "text",
+     "label": "City",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_10096690008",
+     "kind": "text",
+     "label": "State",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_10097478008",
+     "kind": "select",
+     "label": "Are you open to relocation?",
+     "required": false,
+     "section": "main",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "greenhouse:truecaller:8045044",
+   "employer": "truecaller",
+   "title": "Data Engineer",
+   "url": "https://job-boards.greenhouse.io/truecaller/jobs/8045044",
+   "captcha": false,
+   "openHash": "24569482b79653c2511bf34a5bde740c8e363ef5311cb740797516ad567fbf83",
+   "fields": [
+    {
+     "key": "first_name",
+     "kind": "text",
+     "label": "First Name",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "last_name",
+     "kind": "text",
+     "label": "Last Name",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "email",
+     "kind": "email",
+     "label": "Email",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "country",
+     "kind": "select",
+     "label": "Country",
+     "required": true,
+     "section": "main",
+     "optionCount": 244,
+     "firstOptions": [
+      "United States +1",
+      "Afghanistan +93",
+      "Åland Islands +358",
+      "Albania +355",
+      "Algeria +213",
+      "American Samoa +1",
+      "Andorra +376",
+      "Angola +244"
+     ]
+    },
+    {
+     "key": "phone",
+     "kind": "phone",
+     "label": "Phone",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "resume",
+     "kind": "file",
+     "label": "Resume/CV",
+     "required": true,
+     "section": "main"
+    },
+    {
+     "key": "cover_letter",
+     "kind": "file",
+     "label": "Cover Letter",
+     "required": false,
+     "section": "main"
+    },
+    {
+     "key": "question_67944695[]",
+     "kind": "checkboxes",
+     "label": "Point of Data Transfer",
+     "required": true,
+     "section": "main",
+     "help": "I have read and understood Truecaller's Candidate Privacy Policy.",
+     "optionCount": 1,
+     "firstOptions": [
+      "Acknowledge/Confirm"
+     ]
+    },
+    {
+     "key": "question_67944696",
+     "kind": "select",
+     "label": "Do you hold a valid work permit in Sweden, or are you an EU/EEA citizen? Please note that we are not offering visa sponsorship for this role.",
+     "required": true,
+     "section": "main",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "question_67944697",
+     "kind": "select",
+     "label": "Do you have at least 5 years of experience in data engineering?",
+     "required": true,
+     "section": "main",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "greenhouse:wikimedia:8346045",
+   "employer": "wikimedia",
+   "title": "Group Product Manager, Data Platforms",
+   "url": "https://job-boards.greenhouse.io/wikimedia/jobs/8346045",
+   "captcha": false,
+   "openHash": "704f1b172751cb84c265f8dddfc358d9eba8fbe07dc7cd099651d114071c52cc",
+   "fields": [
+    {
+     "key": "first_name",
+     "kind": "text",
+     "label": "First Name",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "last_name",
+     "kind": "text",
+     "label": "Last Name",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "preferred_name",
+     "kind": "text",
+     "label": "Preferred First Name",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "email",
+     "kind": "email",
+     "label": "Email",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "country",
+     "kind": "select",
+     "label": "Country",
+     "required": true,
+     "section": "main",
+     "optionCount": 244,
+     "firstOptions": [
+      "United States +1",
+      "Afghanistan +93",
+      "Åland Islands +358",
+      "Albania +355",
+      "Algeria +213",
+      "American Samoa +1",
+      "Andorra +376",
+      "Angola +244"
+     ]
+    },
+    {
+     "key": "phone",
+     "kind": "phone",
+     "label": "Phone",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "candidate-location",
+     "kind": "lookup",
+     "label": "Location (City)",
+     "required": true,
+     "section": "main"
+    },
+    {
+     "key": "resume",
+     "kind": "file",
+     "label": "Resume/CV",
+     "required": true,
+     "section": "main"
+    },
+    {
+     "key": "cover_letter",
+     "kind": "file",
+     "label": "Cover Letter",
+     "required": true,
+     "section": "main"
+    },
+    {
+     "key": "question_70493769",
+     "kind": "textarea",
+     "label": "What high-scale data platform have you worked on that presented a unique challenge? How did you solve that challenge?",
+     "required": true,
+     "section": "main"
+    },
+    {
+     "key": "question_70493770",
+     "kind": "textarea",
+     "label": "How many direct reports have you managed in past roles? Describe your team setup.",
+     "required": true,
+     "section": "main"
+    },
+    {
+     "key": "question_70384028",
+     "kind": "select",
+     "label": "Are you legally authorized to work in the country with which you reside?",
+     "required": true,
+     "section": "main",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "question_70384029",
+     "kind": "select",
+     "label": "Will you require sponsorship to work in the country with which you reside now or in the future?",
+     "required": true,
+     "section": "main",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "question_70384030",
+     "kind": "select",
+     "label": "Please select your country of residence",
+     "required": true,
+     "section": "main",
+     "optionCount": 250,
+     "firstOptions": [
+      "Afghanistan",
+      "Åland Islands",
+      "Albania",
+      "Algeria",
+      "American Samoa",
+      "Andorra",
+      "Angola",
+      "Anguilla"
+     ]
+    },
+    {
+     "key": "question_70384031",
+     "kind": "select",
+     "label": "What is your time zone?",
+     "required": true,
+     "section": "main",
+     "optionCount": 26,
+     "firstOptions": [
+      "UTC-12: Baker Island, Howland Island",
+      "UTC-11: American Samoa, Niue",
+      "UTC-10: Hawaii, Aleutian Islands",
+      "UTC-9: Alaska",
+      "UTC-8: Pacific Time (US West Coast)",
+      "UTC-7: Mountain Time (US), Arizona",
+      "UTC-6: Central Time (US), Mexico",
+      "UTC-5: Eastern Time (US), Colombia"
+     ]
+    },
+    {
+     "key": "question_70384032",
+     "kind": "text",
+     "label": "If you are based in the U.S. please provide your zipcode:",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_70384033",
+     "kind": "text",
+     "label": "How did you hear about this job?",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_70384034",
+     "kind": "select",
+     "label": "Are you currently an active member or contributor to any of our communities?",
+     "required": true,
+     "section": "main",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "question_70384035",
+     "kind": "text",
+     "label": "LinkedIn Profile",
+     "required": false,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_70384036",
+     "kind": "select",
+     "label": "I understand that if my application proceeds to the final round, it will be subject to further review via a formal background check including employment verification before a final offer can be made, as appropriate under applicable law",
+     "required": true,
+     "section": "main",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "question_70384037",
+     "kind": "text",
+     "label": "I certify that the information in this application is true and correct to the best of my knowledge. I understand that providing false information is grounds for denial of employment, or termination of employment should I be hired. Please type your name to electronically sign this document.",
+     "required": true,
+     "maxLength": 255,
+     "section": "main"
+    },
+    {
+     "key": "question_70384038",
+     "kind": "select",
+     "label": "I understand that the following questions below are intended for U.S.-based applicants only and are voluntary.",
+     "required": true,
+     "section": "main",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "gender",
+     "kind": "select",
+     "label": "Gender",
+     "required": false,
+     "section": "demographic",
+     "optionCount": 3,
+     "firstOptions": [
+      "Male",
+      "Female",
+      "Decline To Self Identify"
+     ]
+    },
+    {
+     "key": "hispanic_ethnicity",
+     "kind": "select",
+     "label": "Are you Hispanic/Latino?",
+     "required": false,
+     "section": "demographic",
+     "optionCount": 3,
+     "firstOptions": [
+      "Yes",
+      "No",
+      "Decline To Self Identify"
+     ]
+    },
+    {
+     "key": "veteran_status",
+     "kind": "select",
+     "label": "Veteran Status",
+     "required": false,
+     "section": "demographic",
+     "optionCount": 3,
+     "firstOptions": [
+      "I am not a protected veteran",
+      "I identify as one or more of the classifications of a protected veteran",
+      "I don't wish to answer"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lever:alice-bob:b6135aa8-d30a-403a-831f-2844b1b502e1",
+   "employer": "alice-bob",
+   "title": "Experimental Quantum Physics Intern M/F",
+   "url": "https://jobs.lever.co/alice-bob/b6135aa8-d30a-403a-831f-2844b1b502e1",
+   "captcha": true,
+   "openHash": "2430abf8e331100b969e7a25b925bcefd353a973ffb61cc8eb7ed1fda01895f8",
+   "fields": [
+    {
+     "key": "resume",
+     "required": true,
+     "section": "main",
+     "kind": "file",
+     "label": "Resume/CV"
+    },
+    {
+     "key": "name",
+     "required": true,
+     "section": "main",
+     "kind": "text",
+     "label": "Full name"
+    },
+    {
+     "key": "pronouns",
+     "required": false,
+     "section": "demographic",
+     "help": "Let the employer know what pronouns you use so that they can address you correctly.",
+     "kind": "checkboxes",
+     "label": "Pronouns",
+     "optionCount": 10,
+     "firstOptions": [
+      "He/him",
+      "She/her",
+      "They/them",
+      "Xe/xem",
+      "Ze/hir",
+      "Ey/em",
+      "Hir/hir",
+      "Fae/faer"
+     ]
+    },
+    {
+     "key": "email",
+     "required": true,
+     "section": "main",
+     "kind": "email",
+     "label": "Email"
+    },
+    {
+     "key": "phone",
+     "required": true,
+     "section": "main",
+     "kind": "phone",
+     "label": "Phone"
+    },
+    {
+     "key": "location",
+     "required": true,
+     "section": "main",
+     "kind": "lookup",
+     "label": "Current location",
+     "maxLength": 100
+    },
+    {
+     "key": "org",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "Current company"
+    },
+    {
+     "key": "urls[LinkedIn]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "LinkedIn URL"
+    },
+    {
+     "key": "urls[Twitter]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "Twitter URL"
+    },
+    {
+     "key": "urls[GitHub]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "GitHub URL"
+    },
+    {
+     "key": "urls[Portfolio]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "Portfolio URL"
+    },
+    {
+     "key": "urls[Other]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "Other website"
+    },
+    {
+     "key": "cards[21408637-b059-4003-949a-06678d0dda2a][field0]",
+     "required": true,
+     "section": "main",
+     "kind": "textarea",
+     "label": "What is your expected salary range for this role (annual gross in EUR)?"
+    },
+    {
+     "key": "cards[428d622f-9ce6-45b9-a247-1e8ec9ad8854][field0]",
+     "required": true,
+     "section": "main",
+     "kind": "text",
+     "label": "When can you start your internship? (Include start and end dates)"
+    },
+    {
+     "key": "cards[428d622f-9ce6-45b9-a247-1e8ec9ad8854][field1]",
+     "required": true,
+     "section": "main",
+     "kind": "radio",
+     "label": "Are you available for 5-6 months?",
+     "optionCount": 2,
+     "firstOptions": [
+      "YES",
+      "NO"
+     ]
+    },
+    {
+     "key": "cards[428d622f-9ce6-45b9-a247-1e8ec9ad8854][field2]",
+     "required": true,
+     "section": "main",
+     "kind": "text",
+     "label": "Will you be able to provide us with an internship agreement from your school or university?"
+    },
+    {
+     "key": "cards[428d622f-9ce6-45b9-a247-1e8ec9ad8854][field3]",
+     "required": true,
+     "section": "main",
+     "kind": "checkboxes",
+     "label": "Do you currently hold a valid work permit for France?",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "cards[428d622f-9ce6-45b9-a247-1e8ec9ad8854][field4]",
+     "required": true,
+     "section": "main",
+     "kind": "textarea",
+     "label": "Are you currently located in the Paris region?"
+    }
+   ]
+  },
+  {
+   "id": "lever:finn:4331d901-4d33-487c-ac94-53a3b63c21b7",
+   "employer": "finn",
+   "title": "AI Analytics Engineer (m/f/x)",
+   "url": "https://jobs.lever.co/finn/4331d901-4d33-487c-ac94-53a3b63c21b7",
+   "captcha": true,
+   "openHash": "5eee2322a6a7f103c1421a25e91c2f3a41dd12ca9c0d386e8b2d24c399f547c0",
+   "fields": [
+    {
+     "key": "resume",
+     "required": true,
+     "section": "main",
+     "kind": "file",
+     "label": "Resume/CV"
+    },
+    {
+     "key": "name",
+     "required": true,
+     "section": "main",
+     "kind": "text",
+     "label": "Full name"
+    },
+    {
+     "key": "email",
+     "required": true,
+     "section": "main",
+     "kind": "email",
+     "label": "Email"
+    },
+    {
+     "key": "phone",
+     "required": false,
+     "section": "main",
+     "kind": "phone",
+     "label": "Phone"
+    },
+    {
+     "key": "location",
+     "required": true,
+     "section": "main",
+     "kind": "lookup",
+     "label": "Current location",
+     "maxLength": 100
+    },
+    {
+     "key": "org",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "Current company"
+    },
+    {
+     "key": "urls[LinkedIn]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "LinkedIn URL"
+    },
+    {
+     "key": "cards[a44a8cdb-f179-4720-82fd-640ddd6357a7][field0]",
+     "required": true,
+     "section": "main",
+     "kind": "radio",
+     "label": "This position is based in our Munich office. Please select the option that best applies to you:",
+     "optionCount": 4,
+     "firstOptions": [
+      "I am currently located in Munich.",
+      "I am willing to commute to the Munich office a few days a week.",
+      "I am open to relocating to the Munich area for this role.",
+      "I am not open to commuting or relocating to Munich for this role."
+     ]
+    },
+    {
+     "key": "cards[93a2fb69-212a-42b7-b78d-e9cb67d9895e][field0]",
+     "required": true,
+     "section": "main",
+     "kind": "text",
+     "label": "When is your earliest starting date?"
+    },
+    {
+     "key": "cards[1fe85573-e33c-4494-946f-0ca25413d16d][field0]",
+     "required": true,
+     "section": "main",
+     "kind": "radio",
+     "label": "Do you have the legal right to work in Germany currently?",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "cards[1fe85573-e33c-4494-946f-0ca25413d16d][field1]",
+     "required": true,
+     "section": "main",
+     "kind": "radio",
+     "label": "Will you now or in the future require support with work authorization to work in Germany?",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "cards[1fe85573-e33c-4494-946f-0ca25413d16d][field2]",
+     "required": false,
+     "section": "main",
+     "kind": "textarea",
+     "label": "If you are based outside of Germany, do you currently possess valid, unrestricted legal authorization to work in your country of residence?"
+    },
+    {
+     "key": "cards[9ad123ac-0291-45d1-bc86-a4d334440b20][field0]",
+     "required": true,
+     "section": "main",
+     "kind": "text",
+     "label": "What are your salary expectations in Euros (gross/year)?"
+    },
+    {
+     "key": "cards[ec046e18-db31-4062-a0b1-11a7757d9966][field0]",
+     "required": true,
+     "section": "main",
+     "kind": "radio",
+     "label": "How would you rate your GERMAN skills?",
+     "optionCount": 5,
+     "firstOptions": [
+      "None",
+      "Beginner (A1 - A2)",
+      "Conversational (B1 - B2)",
+      "Advanced (C1)",
+      "Native or similar (C2)"
+     ]
+    },
+    {
+     "key": "cards[ec046e18-db31-4062-a0b1-11a7757d9966][field1]",
+     "required": true,
+     "section": "main",
+     "kind": "radio",
+     "label": "How would you rate your ENGLISH skills?",
+     "optionCount": 5,
+     "firstOptions": [
+      "None",
+      "Beginner (A1 - A2)",
+      "Conversational (B1 - B2)",
+      "Advanced (C1)",
+      "Native or similar (C2)"
+     ]
+    },
+    {
+     "key": "cards[1ed3f914-5f3d-456a-9cd8-2e6419db0928][field0]",
+     "required": true,
+     "section": "main",
+     "kind": "textarea",
+     "label": "Tell me about the last time you used AI in your workflow."
+    }
+   ]
+  },
+  {
+   "id": "lever:getmidas:d18b92b4-1c03-4903-9c5d-f4604164a733",
+   "employer": "getmidas",
+   "title": "Software Engineer, Data Platform",
+   "url": "https://jobs.lever.co/getmidas/d18b92b4-1c03-4903-9c5d-f4604164a733",
+   "captcha": true,
+   "openHash": "7f88867d0e3c57bcb4ae02fd461b6b6e2b59fe7d01d726bc73c0c5c7c8160cf6",
+   "fields": [
+    {
+     "key": "resume",
+     "required": true,
+     "section": "main",
+     "kind": "file",
+     "label": "Resume/CV"
+    },
+    {
+     "key": "name",
+     "required": true,
+     "section": "main",
+     "kind": "text",
+     "label": "Full name"
+    },
+    {
+     "key": "email",
+     "required": true,
+     "section": "main",
+     "kind": "email",
+     "label": "Email"
+    },
+    {
+     "key": "phone",
+     "required": true,
+     "section": "main",
+     "kind": "phone",
+     "label": "Phone"
+    },
+    {
+     "key": "location",
+     "required": true,
+     "section": "main",
+     "kind": "lookup",
+     "label": "Current location",
+     "maxLength": 100
+    },
+    {
+     "key": "org",
+     "required": true,
+     "section": "main",
+     "kind": "text",
+     "label": "Current company"
+    },
+    {
+     "key": "urls[LinkedIn]",
+     "required": true,
+     "section": "main",
+     "kind": "text",
+     "label": "LinkedIn URL"
+    },
+    {
+     "key": "urls[Twitter]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "Twitter URL"
+    },
+    {
+     "key": "urls[GitHub]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "GitHub URL"
+    },
+    {
+     "key": "urls[Other]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "Other website"
+    },
+    {
+     "key": "cards[dffe23ff-495d-43d3-850d-bc25ed7d3b71][field0]",
+     "required": true,
+     "section": "main",
+     "kind": "select",
+     "label": "University",
+     "optionCount": 236,
+     "firstOptions": [
+      "OTHER",
+      "ABDULLAH GÜL ÜNİVERSİTESİ",
+      "ACIBADEM MEHMET ALİ AYDINLAR ÜNİVERSİTESİ",
+      "ADANA ALPARSLAN TÜRKEŞ BİLİM VE TEKNOLOJİ ÜNİVERSİTESİ",
+      "ADIYAMAN ÜNİVERSİTESİ",
+      "AFYON KOCATEPE ÜNİVERSİTESİ",
+      "AFYONKARAHİSAR SAĞLIK BİLİMLERİ ÜNİVERSİTESİ",
+      "AĞRI İBRAHİM ÇEÇEN ÜNİVERSİTESİ"
+     ]
+    },
+    {
+     "key": "cards[dffe23ff-495d-43d3-850d-bc25ed7d3b71][field1]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "University (If other)"
+    },
+    {
+     "key": "cards[dffe23ff-495d-43d3-850d-bc25ed7d3b71][field2]",
+     "required": true,
+     "section": "main",
+     "kind": "text",
+     "label": "Graduation Year"
+    },
+    {
+     "key": "cards[dffe23ff-495d-43d3-850d-bc25ed7d3b71][field3]",
+     "required": true,
+     "section": "main",
+     "kind": "select",
+     "label": "Major",
+     "optionCount": 31,
+     "firstOptions": [
+      "Other",
+      "Computer Engineering",
+      "Software Engineering",
+      "Electrical and Electronics Engineering",
+      "Mechanical Engineering",
+      "Civil Engineering",
+      "Industrial Engineering",
+      "Chemical Engineering"
+     ]
+    },
+    {
+     "key": "cards[dffe23ff-495d-43d3-850d-bc25ed7d3b71][field4]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "Major (If other)"
+    },
+    {
+     "key": "cards[dffe23ff-495d-43d3-850d-bc25ed7d3b71][field5]",
+     "required": true,
+     "section": "main",
+     "kind": "select",
+     "label": "Highest Degree Completed",
+     "optionCount": 6,
+     "firstOptions": [
+      "High School / Lise",
+      "Associate Degree / Ön Lisans",
+      "Bachelor’s Degree / Lisans",
+      "Master’s Degree / Yüksek Lisans",
+      "PhD / Doktora",
+      "Other (please specify) / Diğer (lütfen belirtin)"
+     ]
+    },
+    {
+     "key": "cards[dffe23ff-495d-43d3-850d-bc25ed7d3b71][field6]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "Highest Degree Completed (If other)"
+    },
+    {
+     "key": "cards[dffe23ff-495d-43d3-850d-bc25ed7d3b71][field7]",
+     "required": true,
+     "section": "main",
+     "kind": "select",
+     "label": "Preferred Working Arrangement",
+     "optionCount": 3,
+     "firstOptions": [
+      "Onsite",
+      "Hybrid",
+      "Remote"
+     ]
+    },
+    {
+     "key": "cards[dffe23ff-495d-43d3-850d-bc25ed7d3b71][field8]",
+     "required": true,
+     "section": "main",
+     "kind": "text",
+     "label": "Current Company"
+    },
+    {
+     "key": "consent[marketing]",
+     "required": false,
+     "section": "consent",
+     "kind": "checkboxes",
+     "label": "Yes, Midas can contact me about future job opportunities for up to 10 yearsPrivacy policy",
+     "optionCount": 1,
+     "firstOptions": [
+      "Yes, Midas can contact me about future job opportunities for up to 10 yearsPrivacy policy"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lever:insiderone:49f7e3c9-2a0e-4f45-99bd-1af880b7615b",
+   "employer": "insiderone",
+   "title": "AI Transformation Engineer (Remote)",
+   "url": "https://jobs.lever.co/insiderone/49f7e3c9-2a0e-4f45-99bd-1af880b7615b",
+   "captcha": true,
+   "openHash": "d0022037b2aed40efb1cfd67564e159b3b5a13ffa06e3c3f4264ad44a9ee745b",
+   "fields": [
+    {
+     "key": "resume",
+     "required": false,
+     "section": "main",
+     "kind": "file",
+     "label": "Resume/CV"
+    },
+    {
+     "key": "name",
+     "required": true,
+     "section": "main",
+     "kind": "text",
+     "label": "Full name"
+    },
+    {
+     "key": "email",
+     "required": true,
+     "section": "main",
+     "kind": "email",
+     "label": "Email"
+    },
+    {
+     "key": "phone",
+     "required": true,
+     "section": "main",
+     "kind": "phone",
+     "label": "Phone"
+    },
+    {
+     "key": "location",
+     "required": false,
+     "section": "main",
+     "kind": "lookup",
+     "label": "Current location",
+     "maxLength": 100
+    },
+    {
+     "key": "org",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "Current company"
+    },
+    {
+     "key": "urls[LinkedIn]",
+     "required": true,
+     "section": "main",
+     "kind": "text",
+     "label": "LinkedIn URL"
+    },
+    {
+     "key": "urls[Portfolio]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "Portfolio URL"
+    },
+    {
+     "key": "cards[099f87c0-142e-43d0-a40f-409d38506ccb][field0]",
+     "required": true,
+     "section": "main",
+     "kind": "select",
+     "label": "On a scale of 1-5 how would you rate your English speaking level?",
+     "optionCount": 5,
+     "firstOptions": [
+      "1 - Can't attend an English speaking meeting",
+      "2",
+      "3",
+      "4",
+      "5 - Fluent"
+     ]
+    },
+    {
+     "key": "consent[marketing]",
+     "required": false,
+     "section": "consent",
+     "kind": "checkboxes",
+     "label": "Yes, Insider One can contact me about future job opportunities for up to 2 yearsPrivacy policy",
+     "optionCount": 1,
+     "firstOptions": [
+      "Yes, Insider One can contact me about future job opportunities for up to 2 yearsPrivacy policy"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lever:malt:0fbb04fd-2896-4228-b723-dc4b251540d0",
+   "employer": "malt",
+   "title": "Senior Machine Learning Researcher",
+   "url": "https://jobs.lever.co/malt/0fbb04fd-2896-4228-b723-dc4b251540d0",
+   "captcha": true,
+   "openHash": "ce2396fc6b3a36d7ff13eb78f9da77b11f6948ba6f7c8dfeb5a18c54d3308c79",
+   "fields": [
+    {
+     "key": "opportunityLocationId",
+     "required": false,
+     "section": "main",
+     "kind": "select",
+     "label": "Which location are you applying for?",
+     "optionCount": 4,
+     "firstOptions": [
+      "Paris",
+      "Lyon",
+      "London",
+      "Bordeaux"
+     ]
+    },
+    {
+     "key": "resume",
+     "required": false,
+     "section": "main",
+     "kind": "file",
+     "label": "Resume/CV"
+    },
+    {
+     "key": "name",
+     "required": true,
+     "section": "main",
+     "kind": "text",
+     "label": "Full name"
+    },
+    {
+     "key": "pronouns",
+     "required": false,
+     "section": "demographic",
+     "help": "Let the employer know what pronouns you use so that they can address you correctly.",
+     "kind": "checkboxes",
+     "label": "Pronouns",
+     "optionCount": 10,
+     "firstOptions": [
+      "He/him",
+      "She/her",
+      "They/them",
+      "Xe/xem",
+      "Ze/hir",
+      "Ey/em",
+      "Hir/hir",
+      "Fae/faer"
+     ]
+    },
+    {
+     "key": "email",
+     "required": true,
+     "section": "main",
+     "kind": "email",
+     "label": "Email"
+    },
+    {
+     "key": "phone",
+     "required": true,
+     "section": "main",
+     "kind": "phone",
+     "label": "Phone"
+    },
+    {
+     "key": "location",
+     "required": false,
+     "section": "main",
+     "kind": "lookup",
+     "label": "Current location",
+     "maxLength": 100
+    },
+    {
+     "key": "org",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "Current company"
+    },
+    {
+     "key": "urls[LinkedIn]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "LinkedIn URL"
+    },
+    {
+     "key": "urls[Other]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "Other website"
+    },
+    {
+     "key": "cards[dd24b40f-11db-44fc-b3a7-0a7cfdabf618][field0]",
+     "required": true,
+     "section": "main",
+     "kind": "radio",
+     "label": "How would you describe your current integration of Generative AI tools (e.g., ChatGPT, Claude, Midjourney, GitHub Copilot, etc.) into your professional workflow?",
+     "optionCount": 5,
+     "firstOptions": [
+      "I rarely use AI tools for my core tasks.",
+      "I use AI sporadically for simple tasks like drafting emails or basic research.",
+      "I use AI daily to assist with standard tasks, content creation, or data synthesis.",
+      "I have redesigned my workflow around AI, using it for complex problem-solving, advanced prompting, or data analysis.",
+      "I build my own custom GPTs/automations, experiment with API integrations, or actively mentor others on AI efficiency."
+     ]
+    },
+    {
+     "key": "cards[31d2a5a7-6114-4d40-a48e-fb233080ab72][field0]",
+     "required": true,
+     "section": "main",
+     "kind": "textarea",
+     "label": "Please describe an example of an original machine learning model, architecture or algorithm that you personally designed and developed. What problem were you solving, why were existing approaches insufficient, what was novel about your solution, and what measurable impact did it deliver? Please focus on your individual technical contribution rather than the wider team's achievements."
+    },
+    {
+     "key": "cards[31d2a5a7-6114-4d40-a48e-fb233080ab72][field1]",
+     "required": true,
+     "section": "main",
+     "kind": "text",
+     "label": "What is your highest academic qualification, and in which field?"
+    },
+    {
+     "key": "cards[31d2a5a7-6114-4d40-a48e-fb233080ab72][field2]",
+     "required": true,
+     "section": "main",
+     "kind": "radio",
+     "label": "How many years of commercial or industrial machine learning research experience do you have, excluding purely academic research?",
+     "optionCount": 3,
+     "firstOptions": [
+      "0-2 years",
+      "2-4 years",
+      "5 years +"
+     ]
+    },
+    {
+     "key": "cards[31d2a5a7-6114-4d40-a48e-fb233080ab72][field3]",
+     "required": true,
+     "section": "main",
+     "kind": "radio",
+     "label": "Have you personally designed and developed original machine learning models, architectures or algorithms, rather than solely implementing existing technologies?",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "cards[31d2a5a7-6114-4d40-a48e-fb233080ab72][field4]",
+     "required": true,
+     "section": "main",
+     "kind": "radio",
+     "label": "Have you successfully translated machine learning research into a production environment or commercial product?",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "cards[31d2a5a7-6114-4d40-a48e-fb233080ab72][field5]",
+     "required": true,
+     "section": "main",
+     "kind": "text",
+     "label": "Please provide links to any relevant research publications, patents, GitHub repositories or open-source contributions, where available."
+    },
+    {
+     "key": "consent[marketing]",
+     "required": false,
+     "section": "consent",
+     "kind": "checkboxes",
+     "label": "Malt has my consent to contact me about future job opportunities.",
+     "optionCount": 1,
+     "firstOptions": [
+      "Malt has my consent to contact me about future job opportunities."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lever:metabase:1b702919-4d0b-4085-baec-8947f9b7e4ee",
+   "employer": "metabase",
+   "title": "Senior SRE/DevOps Engineer",
+   "url": "https://jobs.lever.co/metabase/1b702919-4d0b-4085-baec-8947f9b7e4ee",
+   "captcha": true,
+   "openHash": "c786fceef303e8fe1cfe82c6a9dbc7e151f39a9826c7106c80101ea651bf4ac1",
+   "fields": [
+    {
+     "key": "resume",
+     "required": true,
+     "section": "main",
+     "kind": "file",
+     "label": "Resume/CV"
+    },
+    {
+     "key": "name",
+     "required": true,
+     "section": "main",
+     "kind": "text",
+     "label": "Full name"
+    },
+    {
+     "key": "email",
+     "required": true,
+     "section": "main",
+     "kind": "email",
+     "label": "Email"
+    },
+    {
+     "key": "phone",
+     "required": false,
+     "section": "main",
+     "kind": "phone",
+     "label": "Phone"
+    },
+    {
+     "key": "location",
+     "required": true,
+     "section": "main",
+     "kind": "lookup",
+     "label": "Current location",
+     "maxLength": 100
+    },
+    {
+     "key": "org",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "Current company"
+    },
+    {
+     "key": "urls[LinkedIn]",
+     "required": true,
+     "section": "main",
+     "kind": "text",
+     "label": "LinkedIn URL"
+    },
+    {
+     "key": "urls[GitHub]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "GitHub URL"
+    },
+    {
+     "key": "urls[Other]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "Other website"
+    },
+    {
+     "key": "cards[cd14dc9b-549f-43d0-aa16-bb3efd9ff968][field0]",
+     "required": true,
+     "section": "main",
+     "kind": "text",
+     "label": "(city, country)"
+    },
+    {
+     "key": "cards[d501d355-303e-438c-9d19-5f5fd267154e][field0]",
+     "required": false,
+     "section": "main",
+     "kind": "textarea",
+     "label": "If there's anything more you'd like to tell us about you or your interests, use this section. We are real humans looking at applications and we love to hear what you have to say!"
+    }
+   ]
+  },
+  {
+   "id": "lever:palantir:f10a06c2-0589-4b4b-8a4d-04deac23c82d",
+   "employer": "palantir",
+   "title": "Forward Deployed Software Engineer, New Grad - Commercial",
+   "url": "https://jobs.lever.co/palantir/f10a06c2-0589-4b4b-8a4d-04deac23c82d",
+   "captcha": true,
+   "openHash": "dec4254fdbb30be5b1cb1dc8d6cb3bbd1016bee7dd8592a14ef6c536629f655b",
+   "fields": [
+    {
+     "key": "resume",
+     "required": true,
+     "section": "main",
+     "kind": "file",
+     "label": "Resume/CV"
+    },
+    {
+     "key": "name",
+     "required": true,
+     "section": "main",
+     "kind": "text",
+     "label": "Full name"
+    },
+    {
+     "key": "email",
+     "required": true,
+     "section": "main",
+     "kind": "email",
+     "label": "Email"
+    },
+    {
+     "key": "phone",
+     "required": false,
+     "section": "main",
+     "kind": "phone",
+     "label": "Phone"
+    },
+    {
+     "key": "location",
+     "required": true,
+     "section": "main",
+     "kind": "lookup",
+     "label": "Current location",
+     "maxLength": 100
+    },
+    {
+     "key": "org",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "Current company"
+    },
+    {
+     "key": "urls[LinkedIn]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "LinkedIn URL"
+    },
+    {
+     "key": "urls[GitHub]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "GitHub URL"
+    },
+    {
+     "key": "urls[Portfolio]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "Portfolio URL"
+    },
+    {
+     "key": "cards[a69a985a-eae9-4c14-90fb-b5a4b891523e][field0]",
+     "required": true,
+     "section": "main",
+     "kind": "checkboxes",
+     "label": "Language Skill(s) (Check all that apply)",
+     "optionCount": 33,
+     "firstOptions": [
+      "English (ENG)",
+      "Spanish (SPA)",
+      "French (FRA)",
+      "German (DEU)",
+      "Japanese (JPN)",
+      "Cantonese (CANT)",
+      "Mandarin (MAN)",
+      "Dutch (NLD)"
+     ]
+    },
+    {
+     "key": "cards[a69a985a-eae9-4c14-90fb-b5a4b891523e][field1]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "Preferred Name | What would you like us to call you?"
+    },
+    {
+     "key": "cards[a69a985a-eae9-4c14-90fb-b5a4b891523e][field2]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "Name Pronunciation | How do you pronounce your name?"
+    },
+    {
+     "key": "cards[1c719ca9-5069-4afe-9e82-39ca420e0edb][field0]",
+     "required": true,
+     "section": "main",
+     "kind": "radio",
+     "label": "Are you legally authorized to work in the country for which you are applying?",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "cards[1c719ca9-5069-4afe-9e82-39ca420e0edb][field1]",
+     "required": true,
+     "section": "main",
+     "kind": "radio",
+     "label": "Will you now or in the future require sponsorship for employment visa status (e.g., H-1B, etc.)?",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "cards[3da58b41-acf5-40a1-945e-c7f047ef8050][field0]",
+     "required": true,
+     "section": "main",
+     "kind": "select",
+     "label": "Which university are you currently attending or did you last attend? Please select \"Other (School Not Listed)\" if your school is not listed.",
+     "optionCount": 3301,
+     "firstOptions": [
+      "Aalborg University",
+      "Aalto University",
+      "Aarhus University",
+      "Abdullah Gul University",
+      "Abertay University",
+      "Aberystwyth University",
+      "Abilene Christian University",
+      "Abo Akademi University"
+     ]
+    },
+    {
+     "key": "cards[a6197d84-549e-4a91-8bb0-6af972510013][field0]",
+     "required": true,
+     "section": "main",
+     "kind": "select",
+     "label": "Please tell us how you heard about this opportunity.",
+     "optionCount": 20,
+     "firstOptions": [
+      "Agency or Non-Palantir Recruiter",
+      "America's Job Exchange",
+      "BuiltIn",
+      "Campus Ambassador",
+      "Friend or Family",
+      "Glassdoor",
+      "Hackajob",
+      "Hallo"
+     ]
+    },
+    {
+     "key": "cards[83885222-4568-4ea8-8357-cee175a03034][field0]",
+     "required": false,
+     "section": "main",
+     "kind": "textarea",
+     "label": "Jaki był Twój ulubiony projekt lub największe osiągnięcie? Odpowiedz w języku angielskim."
+    },
+    {
+     "key": "cards[83885222-4568-4ea8-8357-cee175a03034][field1]",
+     "required": false,
+     "section": "main",
+     "kind": "textarea",
+     "label": "Dlaczego chcesz pracować w Palantirze? Odpowiedz w języku angielskim."
+    },
+    {
+     "key": "cards[73796cde-fc01-4758-9002-c85155f3503d][field0]",
+     "required": true,
+     "section": "main",
+     "kind": "radio",
+     "label": "As part of our interview process, we may use AI notetakers to transcribe conversations for accuracy and efficiency. Please see our candidate privacy policy for more information on how we process your data. Your decision to opt in or out of this tooling will not impact your candidacy.",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes, I consent",
+      "No, I do not consent"
+     ]
+    },
+    {
+     "key": "comments",
+     "required": false,
+     "section": "main",
+     "kind": "textarea",
+     "label": "Add a cover letter or anything else you want to share."
+    },
+    {
+     "key": "consent[marketing]",
+     "required": false,
+     "section": "consent",
+     "kind": "checkboxes",
+     "label": "Palantir Technologies has my consent to contact me about future job opportunities.",
+     "optionCount": 1,
+     "firstOptions": [
+      "Palantir Technologies has my consent to contact me about future job opportunities."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lever:pigment:1f020645-be14-4227-be2c-8e37ac60da8a",
+   "employer": "pigment",
+   "title": "Senior GenAI Engineer - AI Backbone Community (UK)",
+   "url": "https://jobs.lever.co/pigment/1f020645-be14-4227-be2c-8e37ac60da8a",
+   "captcha": true,
+   "openHash": "84be53a2c5cc0f43e6d7bf2ef207ad89e8df1e692c51ebb2c4c6ed9fef9ca706",
+   "fields": [
+    {
+     "key": "opportunityLocationId",
+     "required": false,
+     "section": "main",
+     "kind": "select",
+     "label": "Which location are you applying for?",
+     "optionCount": 2,
+     "firstOptions": [
+      "UK",
+      "London"
+     ]
+    },
+    {
+     "key": "resume",
+     "required": true,
+     "section": "main",
+     "kind": "file",
+     "label": "Resume/CV"
+    },
+    {
+     "key": "name",
+     "required": true,
+     "section": "main",
+     "kind": "text",
+     "label": "Full name"
+    },
+    {
+     "key": "pronouns",
+     "required": false,
+     "section": "demographic",
+     "help": "Let the employer know what pronouns you use so that they can address you correctly.",
+     "kind": "checkboxes",
+     "label": "Pronouns",
+     "optionCount": 10,
+     "firstOptions": [
+      "He/him",
+      "She/her",
+      "They/them",
+      "Xe/xem",
+      "Ze/hir",
+      "Ey/em",
+      "Hir/hir",
+      "Fae/faer"
+     ]
+    },
+    {
+     "key": "email",
+     "required": true,
+     "section": "main",
+     "kind": "email",
+     "label": "Email"
+    },
+    {
+     "key": "phone",
+     "required": true,
+     "section": "main",
+     "kind": "phone",
+     "label": "Phone"
+    },
+    {
+     "key": "location",
+     "required": true,
+     "section": "main",
+     "kind": "lookup",
+     "label": "Current location",
+     "maxLength": 100
+    },
+    {
+     "key": "org",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "Current company"
+    },
+    {
+     "key": "urls[LinkedIn]",
+     "required": true,
+     "section": "main",
+     "kind": "text",
+     "label": "LinkedIn URL"
+    },
+    {
+     "key": "urls[Twitter]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "Twitter URL"
+    },
+    {
+     "key": "urls[Github]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "Github URL"
+    },
+    {
+     "key": "cards[0c8361cb-030b-489b-9df2-2fbc9739a00f][field0]",
+     "required": true,
+     "section": "main",
+     "kind": "checkboxes",
+     "label": "Are you located in the Uk ?",
+     "optionCount": 2,
+     "firstOptions": [
+      "YES",
+      "NO"
+     ]
+    },
+    {
+     "key": "cards[0c8361cb-030b-489b-9df2-2fbc9739a00f][field1]",
+     "required": true,
+     "section": "main",
+     "kind": "checkboxes",
+     "label": "Do you require sponsorship for a work visa to be eligible to work in the UK?",
+     "optionCount": 2,
+     "firstOptions": [
+      "YES",
+      "NO"
+     ]
+    },
+    {
+     "key": "cards[8acc0b91-b5a6-481c-a0c2-a61fe61a49db][field0]",
+     "required": true,
+     "section": "main",
+     "kind": "radio",
+     "label": "Have you shipped an LLM-based product or agent to production that real users or customers used?",
+     "optionCount": 2,
+     "firstOptions": [
+      "Yes",
+      "No"
+     ]
+    },
+    {
+     "key": "consent[marketing]",
+     "required": false,
+     "section": "consent",
+     "kind": "checkboxes",
+     "label": "Yes, Pigment can contact me about future job opportunities for up to 2 yearsPrivacy policy",
+     "optionCount": 1,
+     "firstOptions": [
+      "Yes, Pigment can contact me about future job opportunities for up to 2 yearsPrivacy policy"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "lever:swile:303e156c-fa51-4c5f-8e17-784d318510cd",
+   "employer": "swile",
+   "title": "Senior Software Engineer - Paris",
+   "url": "https://jobs.lever.co/swile/303e156c-fa51-4c5f-8e17-784d318510cd",
+   "captcha": true,
+   "openHash": "22dc729399807c7fe2a29f350455d5a747c7bd7bafb12a0af728351d94bc7409",
+   "fields": [
+    {
+     "key": "resume",
+     "required": false,
+     "section": "main",
+     "kind": "file",
+     "label": "Resume/CV"
+    },
+    {
+     "key": "name",
+     "required": true,
+     "section": "main",
+     "kind": "text",
+     "label": "Full name"
+    },
+    {
+     "key": "email",
+     "required": true,
+     "section": "main",
+     "kind": "email",
+     "label": "Email"
+    },
+    {
+     "key": "phone",
+     "required": true,
+     "section": "main",
+     "kind": "phone",
+     "label": "Phone"
+    },
+    {
+     "key": "location",
+     "required": false,
+     "section": "main",
+     "kind": "lookup",
+     "label": "Current location",
+     "maxLength": 100
+    },
+    {
+     "key": "org",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "Current company"
+    },
+    {
+     "key": "urls[LinkedIn]",
+     "required": true,
+     "section": "main",
+     "kind": "text",
+     "label": "LinkedIn URL"
+    },
+    {
+     "key": "urls[Twitter]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "Twitter URL"
+    },
+    {
+     "key": "urls[GitHub]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "GitHub URL"
+    },
+    {
+     "key": "urls[Portfolio]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "Portfolio URL"
+    },
+    {
+     "key": "urls[Other]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "Other website"
+    },
+    {
+     "key": "cards[c0a11016-e9bd-4c1d-baeb-e75b49a7dfcc][field0]",
+     "required": false,
+     "section": "main",
+     "kind": "textarea",
+     "label": "CPF"
+    },
+    {
+     "key": "cards[c0a11016-e9bd-4c1d-baeb-e75b49a7dfcc][field1]",
+     "required": false,
+     "section": "main",
+     "kind": "textarea",
+     "label": "RG"
+    }
+   ]
+  },
+  {
+   "id": "lever:winamax:204636ed-55f8-4103-8842-ae9f4e79f44a",
+   "employer": "winamax",
+   "title": "Senior ML / AI Engineer - Team Data (H/F)",
+   "url": "https://jobs.lever.co/winamax/204636ed-55f8-4103-8842-ae9f4e79f44a",
+   "captcha": true,
+   "openHash": "67cf6706970cc6e4208d7c62d58e0090572d08461a0fea91ce14635261b4f1c7",
+   "fields": [
+    {
+     "key": "resume",
+     "required": true,
+     "section": "main",
+     "kind": "file",
+     "label": "Resume/CV"
+    },
+    {
+     "key": "name",
+     "required": true,
+     "section": "main",
+     "kind": "text",
+     "label": "Full name"
+    },
+    {
+     "key": "email",
+     "required": true,
+     "section": "main",
+     "kind": "email",
+     "label": "Email"
+    },
+    {
+     "key": "phone",
+     "required": true,
+     "section": "main",
+     "kind": "phone",
+     "label": "Phone"
+    },
+    {
+     "key": "location",
+     "required": false,
+     "section": "main",
+     "kind": "lookup",
+     "label": "Current location",
+     "maxLength": 100
+    },
+    {
+     "key": "org",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "Current company"
+    },
+    {
+     "key": "urls[LinkedIn]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "LinkedIn URL"
+    },
+    {
+     "key": "urls[Twitter]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "Twitter URL"
+    },
+    {
+     "key": "urls[GitHub]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "GitHub URL"
+    },
+    {
+     "key": "urls[Portfolio]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "Portfolio URL"
+    },
+    {
+     "key": "urls[Other]",
+     "required": false,
+     "section": "main",
+     "kind": "text",
+     "label": "Other website"
+    },
+    {
+     "key": "cards[77cb1f83-32b0-46d4-803a-654344bfe5db][field0]",
+     "required": true,
+     "section": "main",
+     "kind": "text",
+     "label": "Quelles sont tes prétentions salariales (fourchette en K euros)"
+    },
+    {
+     "key": "cards[5b0d2365-2ca0-4bde-876b-ecfaf1b18a97][field0]",
+     "required": true,
+     "section": "main",
+     "kind": "textarea",
+     "label": "Peux-tu nous parler d’un projet ML que tu as mis en production et dans lequel tu as entraîné toi-même le modèle ?"
+    },
+    {
+     "key": "cards[451703eb-2d39-41ed-9be9-0410af1314ee][field0]",
+     "required": true,
+     "section": "main",
+     "kind": "radio",
+     "label": "Ce rythme de travail te convient-il : 4 jours par semaine, de 9h à 19h, en présentiel uniquement ?",
+     "optionCount": 2,
+     "firstOptions": [
+      "Oui, c'est envisageable",
+      "Non, impossible pour moi"
+     ]
+    },
+    {
+     "key": "cards[50c76468-3c2f-47b1-8b82-6a239e7bd44f][field0]",
+     "required": true,
+     "section": "main",
+     "kind": "radio",
+     "label": "Comment avez-vous pris connaissance de cette offre d'emploi ?",
+     "optionCount": 11,
+     "firstOptions": [
+      "LinkedIn",
+      "Welcome to the jungle",
+      "Hellowork",
+      "Indeed",
+      "Évènement marque employeur",
+      "Évènement tech",
+      "Jobteaser",
+      "Cooptation"
+     ]
+    }
+   ]
+  }
+ ],
+ "skipped": []
+}

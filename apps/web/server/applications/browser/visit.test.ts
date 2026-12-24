@@ -54,6 +54,7 @@ describe.each([["Greenhouse", greenhouse], ["Lever", lever]] as const)("%s form 
     const form = filled(await prepare(posting));
     expect(form.notTaken).toEqual([]);
     expect(form.captcha).toBe(false);
+    // Greenhouse shows the file name only after its upload reports 100%, which a held upload never does by itself.
     expect(form.resumeAttached).toBe(true);
     expect(form.screenshot.length).toBeGreaterThan(10_000);
     expect(form.fields.filter(({ kind }) => kind === "unknown")).toEqual([]);
@@ -127,6 +128,14 @@ describe("answers on the page", () => {
     const { question_110: _late, ...early } = approved(no).answers;
     expect(await submitForm(target(greenhouse), { ...approved(no), answers: early })).toEqual({ state: "not_sent", reason: "form_changed" });
     expect(server.state.submissions).toEqual([]);
+  }, 120_000);
+
+  it("tells countries with the same dial code apart, though the form shows only the code", async () => {
+    const form = filled(await prepare(greenhouse, { ...own, country: "Canada +1" }));
+    expect(form.notTaken).toEqual([]);
+    expect(form.answers.country?.value).toBe("Canada +1");
+    expect((await submitForm(target(greenhouse), { ...approved(form), answers: { ...approved(form).answers, country: "United States +1" } })).state).toBe("submitted");
+    expect(server.state.submissions[0]!.body).toContain("United States +1");
   }, 120_000);
 
   it("records the city the provider found and drops one it does not know", async () => {

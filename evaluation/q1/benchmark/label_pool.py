@@ -11,13 +11,10 @@ import csv
 import json
 from pathlib import Path
 import re
-import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "services" / "preference-service"))
-from karera_preference.core import DIMENSIONS, DOMAINS  # noqa: E402
-
-from collect_pool import CAPTURE, MANIFEST, document  # noqa: E402
-from model_cache import ModelCache, digest, parse, request_body  # noqa: E402
+from collect_pool import CAPTURE, MANIFEST, document
+from model_cache import ModelCache, digest, parse, request_body
+from vocabulary import DIMENSIONS, DOMAINS
 
 HERE = Path(__file__).parent
 CACHE = HERE / "cache" / "labels.jsonl.gz"

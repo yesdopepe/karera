@@ -4,12 +4,9 @@ from argparse import ArgumentParser
 from collections import Counter
 import json
 from pathlib import Path
-import sys
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "services" / "preference-service"))
-from karera_preference.core import DIMENSIONS, DOMAINS  # noqa: E402
-
-from model_cache import digest  # noqa: E402
+from model_cache import digest
+from vocabulary import DIMENSIONS, DOMAINS
 
 HERE = Path(__file__).parent
 LABELS = HERE / "labels.json"

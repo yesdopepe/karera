@@ -25,10 +25,14 @@ describe("company claims", () => {
     ["a quote that is not on the page", { chunk: "c1", quote: "Our team of 400 people works from Izmir.", claim: "Example Robotics has a team in Izmir." }],
     ["a quote from another passage id", { chunk: "c9", quote: "Our team of 40 people works from Izmir.", claim: "Example Robotics has a team in Izmir." }],
     ["a figure the quote does not contain", { chunk: "c1", quote: "Our team of 40 people works from Izmir.", claim: "Example Robotics has 45 people." }],
+    ["a figure made larger than the quote says", { chunk: "c1", quote: "Our team of 40 people works from Izmir.", claim: "Example Robotics has over 40 people in Izmir." }],
     ["a phone number inside a claim", { chunk: "c1", quote: "Our team of 40 people works from Izmir. Call +90 232 555 01 00.", claim: "The Izmir office answers on +90 232 555 01 00." }],
     ["an address inside a claim", { chunk: "c1", quote: "Our team of 40 people works from Izmir.", claim: "Write to boss@example.com in Izmir." }],
   ])("drops %s, even if the model insists", async (_name, claim) => {
     expect((await extract([about], [claim])).result).toEqual([]);
+  });
+  it.each(["Used by 500+ bakeries across Europe.", "More than 500 bakeries use our arms.", "500'den fazla fırın bizi kullanıyor."])("keeps a figure that the quote itself calls larger: %s", async (quote) => {
+    expect((await extract([page(quote)], [{ chunk: "c1", quote, claim: "Over 500 bakeries use Example Robotics." }])).result).toHaveLength(1);
   });
   it("drops a claim that the second reading does not support", async () => {
     const claims = [

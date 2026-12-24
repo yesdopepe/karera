@@ -49,6 +49,10 @@ function chooseChunks(pages: StoredPage[]) {
 const withoutInstructions = (text: string) => text.split("\n").filter((line) => !looksLikeInstruction(line)).join("\n");
 const figures = (value: string) => value.match(/\d+(?:[.,]\d+)*/g)?.map((item) => item.replace(/[.,]/g, "")) ?? [];
 
+/** "Over 75%" says more than a page that says "75%", and a second reading has let that through. */
+const larger = /\b(?:over|more than|above|upwards of|exceed(?:s|ing)?)\s+[^\s\w]?\d/i;
+const largerInQuote = /\b(?:over|more than|above|upwards of|exceed\w*|plus|fazla\w*|a[sş]k[iı]n|[uü]zeri\w*)|\+|>/i;
+
 /**
  * The model only points at text. A claim is kept when its quote is really in
  * the stored chunk, its figures are in the quote, and a second reading that
@@ -75,7 +79,7 @@ export async function extractClaims(llm: Llm, company: string, pages: StoredPage
     // Contact details come from the page itself, never through the model.
     if (/@|https?:\/\/|www\.|\+?\d[\d ().-]{8,}\d/i.test(text) || looksLikeInstruction(quote) || looksLikeInstruction(text)) continue;
     const known = figures(quote);
-    if (figures(text).some((figure) => !known.includes(figure))) continue;
+    if (figures(text).some((figure) => !known.includes(figure)) || (larger.test(text) && !largerInQuote.test(quote))) continue;
     seen.add(quote);
     candidates.push({
       id: randomUUID(), text, quote, evidenceChunkId: source.chunk.id, url: source.page.url, readAt: source.page.readAt,

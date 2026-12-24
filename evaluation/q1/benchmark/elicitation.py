@@ -7,13 +7,10 @@ preferences. Every question-asking arm uses this same model and ranking rule.
 """
 from dataclasses import dataclass
 from itertools import combinations, product
-from pathlib import Path
-import sys
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "services" / "preference-service"))
-from karera_preference.core import DIMENSIONS, DOMAINS  # noqa: E402
+from vocabulary import DIMENSIONS, DOMAINS
 
 VALUE, MOST, TRADEOFF = "value", "most_important", "tradeoff"
 INDEX = {d: i for i, d in enumerate(DIMENSIONS)}

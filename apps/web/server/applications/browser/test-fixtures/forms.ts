@@ -71,11 +71,16 @@ ${variant.unknownRequired ? "<label for=\"question_198\">Favourite colour</label
 function greenhouseScript({ board, id, captcha, preselected }: { board: string; id: string; captcha: boolean; preselected: boolean }) {
   const answers: Record<string, string | string[]> = {};
   const api = "https://boards.greenhouse.io";
+  const flag = (option: string) => ({ Afghanistan: "af", Canada: "ca", Turkey: "tr", "United Kingdom": "gb", "United States": "us" })[option.replace(/ \+\d+$/, "")] ?? "";
   const show = (container: HTMLElement, input: HTMLInputElement) => {
     const value = answers[input.id];
     container.querySelector(".values")!.innerHTML = (Array.isArray(value) ? value : value ? [value] : [])
       .map(() => `<div class="${Array.isArray(value) ? "select__multi-value__label" : "select__single-value"}"></div>`).join("");
     container.querySelectorAll(".values > div").forEach((node, index) => { node.textContent = Array.isArray(value) ? value[index]! : value as string; });
+    // The real phone country menu lists "Turkey +90" and then shows only a flag and "+90".
+    if (input.id === "country" && typeof value === "string") {
+      container.querySelector(".values > div")!.innerHTML = `<div class="iti__flag iti__${flag(value)}"></div><span>${/\+\d+$/.exec(value)![0]}</span>`;
+    }
     // The widget's hidden "required" marker goes away once something is chosen.
     container.querySelector("input[aria-hidden=true]")?.remove();
     if (input.id === "question_105") {
@@ -100,6 +105,7 @@ function greenhouseScript({ board, id, captcha, preselected }: { board: string; 
         const row = document.createElement("div");
         row.setAttribute("role", "option");
         row.textContent = option;
+        if (input.id === "country") row.insertAdjacentHTML("afterbegin", `<div class="iti__flag iti__${flag(option)}"></div>`);
         row.addEventListener("click", (event) => {
           event.stopPropagation();
           answers[input.id] = many ? [...(answers[input.id] as string[] ?? []), option] : option;
@@ -148,8 +154,19 @@ function greenhouseScript({ board, id, captcha, preselected }: { board: string; 
     const body = new FormData();
     body.append("key", fields.key);
     body.append("file", chosen);
-    if (!(await fetch(fields.url, { method: "POST", body })).ok) return;
+    // Like the real page: a bar until the upload reports 100%, and only then the file name.
+    let progress = 0;
+    group.querySelector(".file-upload__wrapper")!.innerHTML = "<div role=\"progressbar\" class=\"file-upload__progressbar\"></div>";
+    const stored = await new Promise<boolean>((resolve) => {
+      const upload = new XMLHttpRequest();
+      upload.upload.onprogress = ({ loaded, total }) => { progress = loaded / total * 100; };
+      upload.onloadend = () => resolve(upload.status >= 200 && upload.status < 300);
+      upload.open("POST", fields.url);
+      upload.send(body);
+    });
+    if (!stored) return;
     answers[input.id] = fields.url + "/" + fields.key;
+    if (progress < 100) return;
     group.querySelector(".file-upload__wrapper")!.innerHTML = "<div class=\"file-upload__filename\"><p></p></div>";
     group.querySelector(".file-upload__filename p")!.textContent = chosen.name;
   })()));
