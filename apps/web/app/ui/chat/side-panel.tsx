@@ -32,7 +32,8 @@ export function SidePanel({ title, onClose, children, footer }: {
   }, []);
   useEffect(() => {
     const element = panel.current;
-    const before = currentFocus();
+    // Where the focus was when this panel came. By now a panel that it replaces has given its focus back, perhaps to the message box.
+    const before = opener.current;
     const typing = before instanceof HTMLTextAreaElement || before instanceof HTMLInputElement;
     // A panel that Karera opens must not take the cursor out of a message being typed.
     if (!typing || !window.matchMedia(besideChat).matches) heading.current?.focus({ preventScroll: true });

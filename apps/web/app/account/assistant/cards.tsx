@@ -3,7 +3,7 @@
 import { Building2Icon, EllipsisIcon, ExternalLinkIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 
 import { Button, LinkButton, StatusTag } from "@/app/ui";
 import { ApprovalCard, EmailPreview, QuestionChoices, ResultBlock, ResultItem, ResultList, ResultMore, SourceLink } from "@/app/ui/chat";
@@ -192,7 +192,7 @@ function Draft({ record, draft, last, busy, actions }: { record: ResearchRecord;
   </div>;
   return <EmailPreview to={`${contact.name}, ${contact.email}`} subject={draft.subject} body={draft.body} added={draft.optOut} note={<>
     {(sources.length > 0 || removed > 0) && <p data-slot="email-sources">
-      {sources.length > 0 && <>Facts about the company from {sources.slice(0, 3).map((url) => <span key={url} data-slot="email-source"><SourceLink href={url}>{shortUrl(url)}</SourceLink> </span>)}</>}
+      {sources.length > 0 && <>Facts about the company from {sources.slice(0, 3).map((url) => <Fragment key={url}><SourceLink href={url}>{shortUrl(url)}</SourceLink> </Fragment>)}</>}
       {removed > 0 && (removed === 1 ? "1 sentence without a source was left out." : `${removed} sentences without a source were left out.`)}
     </p>}
     {contact.written && contact.written.standing !== "not_sent" && <p data-slot="email-earlier">{emailLine(contact.written.standing)} This is another one.</p>}
