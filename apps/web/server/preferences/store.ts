@@ -5,7 +5,7 @@ import type { Database } from "../db/client";
 import { candidateProfiles, preferenceResponses, preferenceStates } from "../db/schema";
 import { extractionVersion } from "../jobs/extract";
 import { dimensions, type Dimension } from "../jobs/vocabulary";
-import { evidenceSchema, questionSchema, type Evidence, type Question } from "./evidence";
+import { evidenceSchema, maxAnswers, questionSchema, type Evidence, type Question } from "./evidence";
 import type { OpenJobs } from "./propose";
 
 /** The person has to act on this: the page was out of date or a limit was reached. */
@@ -16,7 +16,6 @@ export class PreferenceError extends Error {
   }
 }
 
-export const maxAnswers = 60;
 const notice = z.enum(["not_configured", "limit_reached", "unavailable", "invalid_output"]);
 export type ModelNotice = z.infer<typeof notice>;
 

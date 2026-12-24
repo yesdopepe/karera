@@ -1,34 +1,4 @@
-import { isLeverBoard, leverPostingUrl } from "../../../server/leads/lever-boards";
-
-export const MAX_SEARCH_LENGTH = 100;
-export const MAX_DISPLAY_JOBS = 30;
-
-type Params = Record<string, string | string[] | undefined>;
-
-function searchField(value: Params[string]): string {
-  return typeof value === "string"
-    ? value.slice(0, MAX_SEARCH_LENGTH).trim()
-    : "";
-}
-
-export function parseLeadSearch(params: Params) {
-  return {
-    submitted: params.search === "1",
-    keyword: searchField(params.keyword),
-    location: searchField(params.location),
-  };
-}
-
-export function shouldPrefillLeadSearch(params: Params) {
-  return params.prefill === "1" && params.search === undefined &&
-    params.keyword === undefined && params.location === undefined;
-}
-
-export function sourceStatus(sources: ReadonlyArray<{ status: "ok" | "unavailable" }>) {
-  const available = sources.filter((source) => source.status === "ok").length;
-  if (!available) return "unavailable";
-  return available < sources.length ? "partial" : "complete";
-}
+import { isLeverBoard, leverPostingUrl } from "./lever-boards";
 
 const PUBLIC_BOARD_HOSTS = new Set([
   "job-boards.greenhouse.io",

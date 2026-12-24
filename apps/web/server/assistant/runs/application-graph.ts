@@ -2,7 +2,7 @@ import { Annotation, Command, END, START, StateGraph, interrupt } from "@langcha
 import type { BaseCheckpointSaver } from "@langchain/langgraph";
 import { z } from "zod";
 import { blankDraft, buildReview } from "../../../app/account/application-preview/greenhouse/answers";
-import { applicationPreviewHref } from "../../../app/account/leads/search-state";
+import { applicationPreviewHref } from "../../leads/application-links";
 import { readProjectDraftCount, type CareerReadTools } from "../agent";
 import { leverBoards } from "../../leads/lever-boards";
 

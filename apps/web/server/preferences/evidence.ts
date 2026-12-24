@@ -11,6 +11,9 @@ export const factSetSchema = z.object({
 }).partial().strict().refine((facts) => Object.values(facts).some((value) => value !== undefined), "Name at least one fact");
 const optionsSchema = z.array(factSetSchema).min(2).max(6);
 
+/** The preference service reads at most this many answers. */
+export const maxAnswers = 60;
+
 export const answerSchema = z.union([z.number().int().min(0).max(5), z.enum(["none", "skip"])]);
 export type Answer = z.infer<typeof answerSchema>;
 

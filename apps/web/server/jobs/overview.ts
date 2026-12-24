@@ -11,15 +11,16 @@ import { boardPage, parseBoardUrl, providerName } from "./boards";
 import { extractionVersion } from "./extract";
 import { readBoard, readBoardCompany } from "./feed";
 import { boardRef } from "./ingest";
+import { forgetMatch } from "./match";
 import { approvedProfileText } from "./profile-text";
 import { findBoard, storeFeed } from "./store";
 
 export type JobSources = {
   openJobs: number; boards: number; checkedAt: string | null; languages: string[];
-  listed: { id: string; company: string; provider: string; url: string; openJobs: number; checkedAt: string | null; status: "ok" | "waiting" | "failed"; mine: boolean }[];
+  listed: { id: string; company: string; provider: string; url: string; openJobs: number; checkedAt: string | null; status: "ok" | "waiting" | "failed" }[];
 };
 
-export async function jobSources(db: Database, userId: string): Promise<JobSources> {
+export async function jobSources(db: Database): Promise<JobSources> {
   const [totals, boards, languages] = await Promise.all([
     db.execute<{ count: number }>(sql`select count(*)::int as count from jobs where is_active`),
     db.select().from(jobBoards).where(eq(jobBoards.enabled, true)).orderBy(jobBoards.company, jobBoards.id),
@@ -32,7 +33,7 @@ export async function jobSources(db: Database, userId: string): Promise<JobSourc
     checkedAt: times.length ? new Date(Math.max(...times)).toISOString() : null,
     listed: boards.map((board) => ({
       id: board.id, company: board.company, provider: providerName(board.provider), url: boardPage(boardRef(board)), openJobs: board.openJobs,
-      checkedAt: board.lastSucceededAt?.toISOString() ?? null, mine: board.addedByUserId === userId,
+      checkedAt: board.lastSucceededAt?.toISOString() ?? null,
       status: board.lastStatus === "ok" ? "ok" as const : board.lastStatus ? "failed" as const : "waiting" as const,
     })),
   };
@@ -45,13 +46,18 @@ export async function profileFit(db: Database, userId: string, start: typeof enq
   const profileId = await profileIdFor(db, userId);
   const profile = await approvedProfileText(db, profileId);
   const [stored] = await db.select({ hash: profileEmbeddings.textHash }).from(profileEmbeddings).where(eq(profileEmbeddings.candidateProfileId, profileId)).limit(1);
-  if (profile ? stored?.hash === profile.hash : !stored) return profile ? "ready" : "no_facts";
+  if (!profile) {
+    // The facts were withdrawn. Stop using them now, not when the worker gets to it.
+    if (stored) await forgetMatch(db, profileId);
+    return "no_facts";
+  }
+  if (stored?.hash === profile.hash) return "ready";
   try {
     await start("jobs.match", { profileId }, { key: profileId });
   } catch (error) {
     logger.error("job_match_not_queued", { error });
   }
-  return profile ? "updating" : "no_facts";
+  return "updating";
 }
 
 export type AddedBoard = { status: "added" | "known"; company: string; openJobs: number };

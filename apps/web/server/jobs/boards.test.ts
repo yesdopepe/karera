@@ -10,6 +10,7 @@ describe("board links", () => {
     ["https://boards.greenhouse.io/embed/job_board?for=Acme&b=1", { provider: "greenhouse", region: "global", slug: "acme" }],
     ["https://boards-api.greenhouse.io/v1/boards/acme/jobs", { provider: "greenhouse", region: "global", slug: "acme" }],
     [" jobs.lever.co/getmidas/ ", { provider: "lever", region: "global", slug: "getmidas" }],
+    ["https://jobs.lever.co/AIFund", { provider: "lever", region: "global", slug: "AIFund" }],
     ["https://jobs.eu.lever.co/acme/8b1f0c1e-0000-4000-8000-000000000000/apply", { provider: "lever", region: "eu", slug: "acme" }],
   ])("reads %s", (url, expected) => expect(parseBoardUrl(url)).toEqual(expected));
 

@@ -28,11 +28,11 @@ describe("assistant workspace handoffs", () => {
 
   it("keeps the submitted filters while dropping unrelated query parameters", () => {
     expect(assistantWorkspaceHref("/account/leads?search=1&keyword=Data+engineer&location=remote&review=outreach"))
-      .toBe("/account/assistant?review=leads&search=1&keyword=Data+engineer&location=remote#career-review");
+      .toBe("/account/jobs?q=Data+engineer+remote");
     expect(leadWorkspaceHref({ search: "1", keyword: ["ignored", "duplicate"], location: " Istanbul " }))
-      .toBe("/account/assistant?review=leads&search=1&location=Istanbul#career-review");
+      .toBe("/account/jobs?q=Istanbul");
     expect(leadWorkspaceHref({ search: "1", keyword: "a".repeat(150) }))
-      .toBe(`/account/assistant?review=leads&search=1&keyword=${"a".repeat(100)}#career-review`);
+      .toBe(`/account/jobs?q=${"a".repeat(100)}`);
   });
 
   it("does not mistake malformed posting IDs for supported jobs", () => {

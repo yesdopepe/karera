@@ -7,6 +7,7 @@ import { createBoss } from "../server/queue/client";
 import { countFailedWork } from "../server/queue/failed-work";
 import { queues, schedules, type QueueName } from "../server/queue/queues";
 import { handlers } from "./handlers";
+import { queueOverdueWork } from "./overdue";
 
 const log = createLogger("karera-worker");
 const boss = createBoss({ worker: true });
@@ -45,6 +46,7 @@ async function start() {
       }
     });
   }
+  await queueOverdueWork();
   for (const { queue, cron } of schedules) {
     if (handlers[queue]) await boss.schedule(queue, cron, {});
     else await boss.unschedule(queue);

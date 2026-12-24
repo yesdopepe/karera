@@ -26,7 +26,7 @@ export const jobsRouter = router({
     if (!job) throw missing();
     return job;
   }),
-  sources: protectedProcedure.query(({ ctx }) => jobSources(ctx.db, ctx.session.user.id)),
+  sources: protectedProcedure.query(({ ctx }) => jobSources(ctx.db)),
   profileFit: protectedProcedure.query(({ ctx }) => profileFit(ctx.db, ctx.session.user.id)),
   mark: protectedProcedure.input(z.object({ jobId, mark: z.enum(["saved", "hidden"]).nullable() }).strict()).mutation(async ({ ctx, input }) => {
     if (!await markJob(ctx.db, ctx.session.user.id, input.jobId, input.mark)) throw missing();

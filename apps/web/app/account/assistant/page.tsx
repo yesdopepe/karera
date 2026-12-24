@@ -3,12 +3,11 @@ import { redirect } from "next/navigation";
 
 import { ApplicationProfileWorkspace } from "../application-preview/profile/workspace";
 import { postingFromPreviewLink, startApplicationHref } from "../applications/start-link";
-import { LeadSearchWorkspace } from "../leads/workspace";
 import { SearchOnboarding } from "../onboarding/onboarding-client";
 import { getSearchPreferences } from "../onboarding/persistence";
 import { getServerSession } from "@/server/auth/session";
 import styles from "./assistant.module.css";
-import { workspaceHref, type WorkspaceParams } from "./workspace-href";
+import { leadWorkspaceHref, type WorkspaceParams } from "./workspace-href";
 
 export default async function AssistantPage({ searchParams }: { searchParams: Promise<WorkspaceParams> }) {
   const params = await searchParams;
@@ -20,6 +19,8 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
   if (!session) redirect("/sign-in");
 
   const review = params.review;
+  // Job search has its own page. Older links still ask for it here.
+  if (review === "leads") redirect(leadWorkspaceHref(params));
   // Applications have their own page. Older chats still link here.
   if (review === "application") {
     const { job, board } = params;
@@ -27,12 +28,11 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
       ? postingFromPreviewLink("/account/application-preview/" + (board ? `lever/${board}/${job}` : `greenhouse/${job}`)) : null;
     redirect(posting ? startApplicationHref(posting) : "/account/applications");
   }
-  const pane = review === "leads" ? <LeadSearchWorkspace searchParams={params} embedded />
-    : review === "profile" ? <ApplicationProfileWorkspace embedded params={params} />
+  const pane = review === "profile" ? <ApplicationProfileWorkspace embedded params={params} />
     : review === "preferences" ? <SearchOnboarding existing={await getSearchPreferences(session.user.id)} />
     : <div className={styles.reviewIntro}>
           <h2>Review not found</h2>
-          <p>Open a review from this conversation, or <Link href={workspaceHref("leads")} prefetch={false}>find an opening</Link>.</p>
+          <p>Open a review from this conversation, or <Link href="/account/jobs" prefetch={false}>find an opening</Link>.</p>
         </div>;
 
   return (

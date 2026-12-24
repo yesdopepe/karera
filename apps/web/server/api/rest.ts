@@ -50,7 +50,7 @@ export const applicationsOutput = z.array(z.object({
 
 export const campaignsOutput = z.array(z.object({
   id: z.uuid(), name: z.string(), status: z.enum(campaignStatus.enumValues), stopReason: z.string().nullable(), updatedAt: z.date(),
-  people: z.number().int(), sent: z.number().int(), waiting: z.number().int(), unknown: z.number().int(), replied: z.number().int(), bounced: z.number().int(),
+  people: z.number().int(), sent: z.number().int(), waiting: z.number().int(), unknown: z.number().int(), notSent: z.number().int(), replied: z.number().int(), bounced: z.number().int(),
   firstRecipient: z.string().nullable(), nextAt: z.date().nullable(),
 }));
 

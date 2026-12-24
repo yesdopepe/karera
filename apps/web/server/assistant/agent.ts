@@ -3,7 +3,7 @@ import type { ApplicationDraft } from "../../app/account/application-preview/gre
 import { blankDraft, buildReview } from "../../app/account/application-preview/greenhouse/answers";
 import { summarizeEmployerDrafts } from "../../app/account/application-preview/greenhouse/employer-answer";
 import type { ApprovedCvFacts } from "../../app/account/application-preview/profile/cv/facts";
-import { applicationPreviewHref, leverApplicationPreviewHref } from "../../app/account/leads/search-state";
+import { applicationPreviewHref, leverApplicationPreviewHref } from "../leads/application-links";
 import { isLeverBoard } from "../leads/lever-boards";
 import type { findPublicLeads, PublicLead } from "../leads/public-leads";
 import type { GreenhouseApplicationResult } from "../leads/greenhouse-questions";

@@ -1,7 +1,8 @@
 import { postingFromPreviewLink, startApplicationHref } from "../applications/start-link";
+import { filterQuery, readFilter } from "../jobs/filter-url";
 
 export type WorkspaceParams = Record<string, string | string[] | undefined>;
-export type WorkspaceView = "leads" | "profile" | "preferences";
+export type WorkspaceView = "profile" | "preferences";
 
 const greenhouseJob = /^[1-9][0-9]{0,17}$/;
 
@@ -28,7 +29,7 @@ export function leadSearchFields(params: WorkspaceParams): Record<string, string
 }
 
 export function leadWorkspaceHref(params: WorkspaceParams) {
-  return workspaceHref("leads", leadSearchFields(params));
+  return "/account/jobs" + filterQuery(readFilter(leadSearchFields(params)));
 }
 
 export function assistantWorkspaceHref(href: string) {
@@ -42,7 +43,7 @@ export function assistantWorkspaceHref(href: string) {
     })));
   }
   switch (href) {
-    case "/account/leads": return workspaceHref("leads");
+    case "/account/leads": return "/account/jobs";
     case "/account/application-preview": return "/account/applications";
     case "/account/application-preview/profile": return workspaceHref("profile");
     default: return href;
