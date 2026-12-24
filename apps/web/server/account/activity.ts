@@ -11,7 +11,8 @@ export type ActivityPage = { items: ActivityItem[]; nextCursor: string | null };
 
 const typesOf = (filter: ActivityFilter) => Object.entries(activityWords).filter(([, { group }]) => filter === "all" || filter === group).map(([type]) => type);
 
-function matching(filter: ActivityFilter): SQL {
+function matching(filter: ActivityFilter | "replies"): SQL {
+  if (filter === "replies") return sql`e.event_type = 'outreach.message.reply'`;
   if (filter === "left") {
     return sql`(${sql.join(leftEvents.map(({ type, outcome }) => outcome
       ? sql`(e.event_type = ${type} and e.outcome = ${outcome})` : sql`e.event_type = ${type}`), sql` or `)})`;
@@ -29,7 +30,7 @@ type Row = {
 
 /** `before` is "timestamp|id" from the last item, so new events never shift the pages. */
 export async function readActivity(db: Pick<Database, "execute">, userId: string, { filter = "all", before, limit = 25 }: {
-  filter?: ActivityFilter; before?: string | null; limit?: number;
+  filter?: ActivityFilter | "replies"; before?: string | null; limit?: number;
 } = {}): Promise<ActivityPage> {
   const [at, id] = before?.split("|") ?? [];
   const { rows } = await db.execute<Row>(sql`
