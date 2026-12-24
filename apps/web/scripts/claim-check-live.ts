@@ -56,7 +56,7 @@ async function sentences() {
     for (let run = 0; run < runs; run += 1) {
       const result = await checkText(llm, {
         subject: "Hello", body: cases[language].map(([text]) => text).join("\n"), language, evidence,
-        known: ["PostHog iyzico Backend Engineer Deniz Example"], fixedLines: [],
+        role: "Backend Engineer", known: ["PostHog iyzico Backend Engineer Deniz Example"], fixedLines: [],
       });
       const kept = new Set(result.body.split("\n"));
       for (const [text, wanted] of cases[language]) {

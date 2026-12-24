@@ -26,7 +26,8 @@ const instructions = "You check an email from a job seeker to a company before i
   + "about the company or about the job seeker's past, skills, education or work. "
   + "supported: every claim in the sentence, including claims inside praise such as 'your work on X', follows directly from the evidence. "
   + "A sentence may join facts with a wish or an interest ('I am a student interested in the role'): then judge only its facts. "
-  + "Naming the role the job seeker is interested in is not a claim. "
+  + "role, when given, is the position the job seeker wants. A subject or sentence that only names it as what they are interested in or apply for is no_fact, "
+  + "also when no evidence mentions it. Saying that the company has, offers or is hiring for it is a claim about the company. "
   + "List the ids of all evidence that is needed. A claim about the job seeker needs candidate evidence. A claim about the company needs company evidence. "
   + "unsupported: anything else, including claims that exaggerate, generalise or combine evidence into something new, conclusions about the company "
   + "('this shows you care about quality', 'you are a product-focused team', 'bu, çalışma şekliniz hakkında net bir fikir veriyor'), claims you know to be true from elsewhere, "
@@ -50,6 +51,8 @@ function namesIn(sentence: string): string[] {
 /** "Last term" or "recently" turns a true statement into an invented one. */
 const timing = /\b(?:recently|lately|last (?:year|month|week|term|semester|summer|winter)|this (?:year|month|term|semester|summer)|for (?:many |several |a few )?(?:years|months)|long time|years ago|months ago|gecen (?:yil|ay|hafta|donem|yaz|sene)|gectigimiz|kisa sure once|yakin zamanda|gecenlerde|son zamanlarda|uzun suredir|uzun zamandir|yillardir|aylardir|bu (?:yil|donem|yaz))\b/;
 
+/** A blank such as "[your name]" must never reach a real person. */
+const placeholder = /\[[^\]\n]{0,60}\]|\{\{?[^}\n]{0,60}\}|<[\p{L} _-]{2,40}>|_{3,}/u;
 const link = /https?:\/\/|www\.|\S+@\S+/i;
 
 /** What a second model reading must not be able to wave through. */
@@ -75,6 +78,8 @@ export async function checkText(llm: Llm, input: {
   subject: string; body: string; language: "en" | "tr"; evidence: Evidence[];
   /** Words the sentence may use without evidence: names of the people, company and role. */
   known: string[];
+  /** The position the person wants. Without it the model may take the title for a claim about an opening. */
+  role?: string | null;
   /** Lines written by the app itself, such as the greeting and the signature. */
   fixedLines: string[];
 }): Promise<CheckedText> {
@@ -88,6 +93,7 @@ export async function checkText(llm: Llm, input: {
   const { results } = await llm.json({
     instructions, schema: verdicts, schemaName: "sentence_checks", maxTokens: 4_000,
     data: {
+      ...(input.role ? { role: input.role } : {}),
       evidence: [...evidence].map(([id, item]) => ({ id, kind: item.kind, text: item.text, ...(item.kind === "company" && item.posting ? { source: "job posting" } : {}) })),
       sentences: all.map((text, index) => ({ id: "s" + index, text })),
     },
@@ -102,8 +108,9 @@ export async function checkText(llm: Llm, input: {
     const support = result?.verdict === "supported" ? cited : [];
     const accepted = result !== undefined && result.verdict !== "unsupported" && (result.verdict === "no_fact" || support.length > 0)
       && !contradicts(text, support, known) && !looksLikeInstruction(text);
-    if (!accepted || link.test(text)) {
-      removed.push({ text, reason: link.test(text) ? "link" : "no_evidence" });
+    const blank = placeholder.test(text);
+    if (!accepted || blank || link.test(text)) {
+      removed.push({ text, reason: blank ? "placeholder" : link.test(text) ? "link" : "no_evidence" });
       return false;
     }
     if (support.length) {

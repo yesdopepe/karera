@@ -46,9 +46,9 @@ async function main() {
         const [chunk] = await db.select().from(evidenceChunks).where(eq(evidenceChunks.id, claim.evidenceChunkId));
         console.log(`- ${claim.text}\n    "${claim.quote}" ${chunk && containsQuote(chunk.text, claim.quote) ? "in stored chunk" : "NOT FOUND"} ${claim.url}`);
       }
-      if (!withDraft) continue;
+      if (!withDraft || view.status !== "ready") continue;
       let contactId = view.contacts[0]?.id;
-      if (!contactId && row) {
+      if (!contactId) {
         const { companyId } = (await db.select().from(companyResearch).where(eq(companyResearch.id, row.id)))[0]!;
         contactId = (await db.insert(contacts).values({ userId, companyId: companyId!, name: "Sam Sample", email: "sam@example.com", discoverySource: "user" }).returning())[0]!.id;
       }
