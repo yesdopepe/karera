@@ -43,6 +43,13 @@ export function SettingsForm({ campaign, onSaved, onDirtyChange }: {
     setScheduled(nowScheduled);
     onDirtyChange(nowScheduled !== Boolean(saved.startAt) || JSON.stringify(merged) !== JSON.stringify(saved));
   }
+  function discard() {
+    setValues(saved);
+    setScheduled(Boolean(saved.startAt));
+    setErrors({});
+    setFailure("");
+    onDirtyChange(false);
+  }
   const changeStep = (index: number, next: Partial<Values["steps"][number]>) =>
     change({ steps: values.steps.map((step, at) => at === index ? { ...step, ...next } : step) });
 
@@ -55,7 +62,8 @@ export function SettingsForm({ campaign, onSaved, onDirtyChange }: {
     else if (start && start.getTime() < Date.now()) found.startAt = "Choose a time that has not passed.";
     const parsed = campaignSettingsInput.safeParse({
       campaignId: campaign.id, name: values.name, dailyLimit: Number(values.dailyLimit), followUpEnabled: values.followUpEnabled,
-      steps: values.steps.map(({ delayDays, body }) => ({ delayDays: Number(delayDays), body })), startAt: start?.toISOString() ?? null,
+      // Switched off, the texts are hidden, so an unfinished one must not block saving without a word.
+      steps: values.followUpEnabled ? values.steps.map(({ delayDays, body }) => ({ delayDays: Number(delayDays), body })) : campaign.steps, startAt: start?.toISOString() ?? null,
     });
     if (!parsed.success) for (const issue of parsed.error.issues) found[issue.path.join(".")] ??= issue.message;
     if (found.dailyLimit) found.dailyLimit = `Enter a whole number from 1 to ${maxDailyLimit}.`;
@@ -99,6 +107,7 @@ export function SettingsForm({ campaign, onSaved, onDirtyChange }: {
     {failure && <Notice tone="danger" live>{failure}</Notice>}
     <Actions>
       <Button type="submit" variant={dirty ? "primary" : "secondary"} pending={pending} pendingLabel="Saving…" disabled={!dirty}>Save settings</Button>
+      {dirty && <Button disabled={pending} onClick={discard}>Discard changes</Button>}
       {values.followUpEnabled && values.steps.length < maxFollowUps &&
         <Button onClick={() => change({ steps: [...values.steps, { delayDays: String(defaultFollowUp.delayDays), body: defaultFollowUp.body }] })}>Add a follow-up</Button>}
       {dirty && <span className={styles.note}>{values.followUpEnabled ? `${plural(values.steps.length, "follow-up")}, not saved yet` : "Not saved yet"}</span>}

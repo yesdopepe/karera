@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 import type { OutgoingMail } from "./provider";
-import { bodySchema, mailboxSchema, subjectSchema } from "./rules";
+import { mailboxSchema, outgoingTextSchema, subjectSchema } from "./rules";
 
 // Copied from received mail, so treat it as hostile: one token, no line breaks.
 const messageIdHeader = z.string().max(900).regex(/^<[^<>\s]+>$/);
@@ -30,7 +30,7 @@ export function encodeMail(mail: OutgoingMail): string {
   const subject = subjectSchema.parse(mail.subject);
   const name = mail.from.name?.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/gu, " ").trim().slice(0, 100);
   const id = z.uuid().parse(mail.messageId);
-  const content = bodySchema.parse(mail.text).replace(/\r\n?|\n/g, "\r\n");
+  const content = outgoingTextSchema.parse(mail.text).replace(/\r\n?|\n/g, "\r\n");
   const lines = Buffer.from(content, "utf8").toString("base64").match(/.{1,76}/g) ?? [];
   const thread = mail.thread && {
     inReplyTo: messageIdHeader.parse(mail.thread.inReplyTo),

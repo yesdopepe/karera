@@ -31,8 +31,9 @@ export function CampaignList({ initial, gmail, returnedError }: { initial: Campa
 
   const drafts = campaigns.filter(isDraft);
   const started = campaigns.filter((campaign) => !isDraft(campaign));
+  const lostMailbox = campaigns.filter(({ status, stopReason }) => status === "paused" && stopReason?.startsWith("gmail_")).map(({ id }) => id).join();
   return <>
-    <Section id="gmail" title="Sending account"><GmailConnection initial={gmail} returnTo="/account/campaigns" returnedError={returnedError} /></Section>
+    <Section id="gmail" title="Sending account"><GmailConnection initial={gmail} returnTo="/account/campaigns" returnedError={returnedError} recheck={lostMailbox || undefined} /></Section>
     {stale && <Notice tone="warning" live>Karera could not be reached, so this list may be out of date. It tries again every few seconds.</Notice>}
     {!campaigns.length && <Section id="campaigns" title="Your campaigns">
       <EmptyState headingLevel={3} title="No campaigns yet" action={<LinkButton href="/account/outreach" variant="primary">Go to Outreach</LinkButton>}>

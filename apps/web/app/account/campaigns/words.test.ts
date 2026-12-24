@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { campaignStopReasons, messageStopReasons, recipientBlockers } from "../../../server/campaigns/contract";
 
-import { blockerText, campaignReason, emailNote, markClaims, safeLink } from "./words";
+import { approvedCount, blockerText, campaignReason, emailNote, markClaims, safeLink } from "./words";
 
 describe("campaign words", () => {
   it("explains every reason the server can store", () => {
@@ -15,6 +15,11 @@ describe("campaign words", () => {
 
   it("never says an unconfirmed email was not sent", () => {
     expect(emailNote({ status: "outcome_unknown", stopReason: null, failureCode: "timeout", repliedAt: null, bouncedAt: null })).toBeNull();
+  });
+
+  it("counts everything one approval covers", () => {
+    expect(approvedCount(1, 0)).toBe("1 email");
+    expect(approvedCount(3, 6)).toBe("3 emails and 6 follow-ups");
   });
 
   it("marks sentences with a source and changes no character of the email", () => {

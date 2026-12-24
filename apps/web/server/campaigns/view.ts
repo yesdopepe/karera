@@ -19,7 +19,8 @@ export async function listCampaigns(db: Database, userId: string) {
     sent: sql<number>`count(*) filter (where ${messages.status} = 'sent')::int`,
     waiting: sql<number>`count(*) filter (where ${messages.status} in ('queued', 'sending'))::int`,
     unknown: sql<number>`count(*) filter (where ${messages.status} = 'outcome_unknown')::int`,
-    replied: sql<number>`count(${messages.repliedAt})::int`,
+    notSent: sql<number>`count(*) filter (where ${messages.status} in ('failed', 'skipped'))::int`,
+    replied: sql<number>`count(distinct ${messages.contactId}) filter (where ${messages.repliedAt} is not null)::int`,
     bounced: sql<number>`count(${messages.bouncedAt})::int`,
     nextAt: sql<string | null>`min(${messages.scheduledAt}) filter (where ${messages.status} = 'queued')`,
     firstRecipient: sql<string | null>`(array_agg(${contacts.name} order by ${messages.createdAt}, ${messages.id}))[1]`,
@@ -32,7 +33,7 @@ export async function listCampaigns(db: Database, userId: string) {
     if (!found) return [];
     return [{
       id: row.id, name: row.name, status: row.status, stopReason: row.stopReason, updatedAt: row.updatedAt,
-      people: found.people, sent: found.sent, waiting: found.waiting, unknown: found.unknown,
+      people: found.people, sent: found.sent, waiting: found.waiting, unknown: found.unknown, notSent: found.notSent,
       replied: found.replied, bounced: found.bounced, firstRecipient: found.firstRecipient,
       nextAt: row.status === "active" && found.nextAt ? new Date(found.nextAt) : null,
     }];

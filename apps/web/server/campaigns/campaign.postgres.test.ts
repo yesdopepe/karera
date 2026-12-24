@@ -153,12 +153,39 @@ describe.skipIf(!enabled)("campaigns on PostgreSQL with a local Google", () => {
       expect(google.mail).toHaveLength(0);
     });
 
+    it("sends a text of the greatest allowed length, and refuses at approval what could never be sent", async () => {
+      await seedGmail(db, google, actor.userId, secret);
+      const [long, tooLong] = [address("long"), address("too-long")];
+      const { campaignId } = await seedDraft(db, actor.userId, [{ email: long }]);
+      const { messageId } = (await read(campaignId)).people[0]!;
+      await drafts.updateDraftEmail(db, actor, { campaignId, messageId, subject: "Long", body: "a".repeat(12_000) });
+      const { rows } = await approve(campaignId);
+      expect(await run(rows[0]!.id)).toBe("sent");
+      expect(google.sentTo(long)[0]!.text).toHaveLength(rows[0]!.body.replaceAll("\n", "\r\n").length);
+
+      const other = await seedDraft(db, actor.userId, [{ email: tooLong }], { followUpEnabled: true, followUpConfig: { steps: [{ delayDays: 3, body: "{name} ".repeat(1_500) }], startAt: null } });
+      await expect(approve(other.campaignId)).rejects.toThrow(/Follow-up 1 to Deniz Example cannot be sent as it is/);
+      expect((await campaignRows(db, other.campaignId)).campaign.status).toBe("draft");
+    });
+
+    it("marks an address that cannot be written into an email before approval", async () => {
+      await seedGmail(db, google, actor.userId, secret);
+      const { campaignId } = await seedDraft(db, actor.userId, [{ email: "deniz@exämple.com" }]);
+      expect((await read(campaignId)).people[0]!.blocker).toBe("invalid_address");
+      await expect(approve(campaignId)).rejects.toThrow(/cannot be emailed/);
+      const apostrophe = address("o'brien");
+      const { rows } = await approve((await seedDraft(db, actor.userId, [{ email: apostrophe }])).campaignId);
+      expect(await run(rows[0]!.id)).toBe("sent");
+      expect(google.sentTo(apostrophe)).toHaveLength(1);
+    });
+
     it("keeps campaigns private to their owner", async () => {
       const { campaignId, contactIds, rows } = await started();
       const peer = await person();
       await seedGmail(db, google, peer.userId, secret);
       await expect(view.readCampaign(db, peer, campaignId, { state: "not_connected" }, live)).rejects.toThrow("Campaign not found");
       await expect(lifecycle.cancelCampaign(db, peer, campaignId)).rejects.toThrow("Campaign not found");
+      await expect(drafts.deleteDraft(db, peer, campaignId)).rejects.toThrow("Campaign not found");
       await expect(lifecycle.pauseByUser(db, peer, campaignId)).rejects.toThrow("Campaign not found");
       await expect(lifecycle.resumeCampaign(db, gmail(), peer, campaignId)).rejects.toThrow("Campaign not found");
       await expect(lifecycle.blockRecipient(db, peer, { campaignId, contactId: contactIds[0]! })).rejects.toThrow("Campaign not found");
@@ -352,6 +379,33 @@ describe.skipIf(!enabled)("campaigns on PostgreSQL with a local Google", () => {
       expect(google.sentTo(people[0]!.email)).toHaveLength(1);
     });
 
+    it("gives a rejected token its second try even after an earlier rate limit", async () => {
+      const { rows, people, campaignId } = await started();
+      google.sendFaults = [{ kind: "status", status: 429 }, { kind: "status", status: 401 }];
+      expect(await run(rows[0]!.id)).toBe("rescheduled");
+      expect(await run(rows[0]!.id, { now: at(day / 24) })).toBe("rescheduled");
+      expect(await gmail().status(actor.userId)).toMatchObject({ state: "connected" });
+      expect(await run(rows[0]!.id, { now: at(day / 12) })).toBe("sent");
+      expect(google.sentTo(people[0]!.email)).toHaveLength(1);
+
+      const twice = await approve((await seedDraft(db, actor.userId, [{ email: address() }])).campaignId);
+      google.sendFaults = [{ kind: "status", status: 401 }, { kind: "status", status: 401 }];
+      expect(await run(twice.rows[0]!.id)).toBe("rescheduled");
+      expect(await run(twice.rows[0]!.id, { now: at(day / 24) })).toBe("paused");
+      expect(await gmail().status(actor.userId)).toMatchObject({ state: "reconnect" });
+      expect((await campaignRows(db, campaignId)).campaign.status).toBe("completed");
+    });
+
+    it("offers a reconnect when Google refuses to let Karera read the conversation", async () => {
+      const { rows, campaignId } = await started(1, withFollowUp);
+      expect(await run(rows.find(({ sequence }) => sequence === 0)!.id)).toBe("sent");
+      google.readStatus = 403;
+      google.readReason = "insufficientPermissions";
+      expect(await run((await only(campaignId, 1)).id, { now: at(4 * day) })).toBe("paused");
+      expect((await campaignRows(db, campaignId)).campaign.stopReason).toBe("gmail_reconnect");
+      expect(await gmail().status(actor.userId)).toMatchObject({ state: "reconnect" });
+    });
+
     it("pauses and asks for a new connection when access was removed at Google", async () => {
       const { rows, campaignId } = await started();
       google.revokeAccess((await gmail().status(actor.userId) as { email: string }).email);
@@ -433,6 +487,27 @@ describe.skipIf(!enabled)("campaigns on PostgreSQL with a local Google", () => {
       google.bounce(mail, { delayed: true });
       await runSync();
       expect((await only(campaignId, 1)).status).toBe("queued");
+    });
+
+    it("counts one person's answer once, however long the conversation gets", async () => {
+      const { campaignId, followUp, mail } = await firstSent();
+      expect(await run(followUp.id, { now: at(3 * day + 1000) })).toBe("sent");
+      google.reply(mail);
+      expect(await runSync()).toMatchObject({ replies: 1 });
+      google.reply(mail);
+      expect(await runSync()).toMatchObject({ replies: 0 });
+      expect((await view.listCampaigns(db, actor.userId)).find(({ id }) => id === campaignId)).toMatchObject({ people: 1, sent: 2, replied: 1 });
+    });
+
+    it("does not take older mail from the same person for an answer", async () => {
+      const { campaignId, mail } = await firstSent();
+      const older = google.receive(mail.account, { from: `Person <${mail.headers.to}>`, subject: "Something else" });
+      older.at = Date.now() - day;
+      expect(await runSync()).toMatchObject({ replies: 0 });
+      expect(await only(campaignId, 1)).toMatchObject({ status: "queued" });
+      google.receive(mail.account, { from: `Person <${mail.headers.to}>`, subject: "Your question" });
+      expect(await runSync()).toMatchObject({ replies: 1 });
+      expect(await only(campaignId, 1)).toMatchObject({ status: "cancelled", stopReason: "reply" });
     });
 
     it("honours an unsubscribe email and never writes to that address again", async () => {
@@ -530,6 +605,16 @@ describe.skipIf(!enabled)("campaigns on PostgreSQL with a local Google", () => {
       expect((await read(campaignId)).people[0]!.evidence).toHaveLength(1);
       await drafts.updateDraftEmail(db, actor, { campaignId, messageId, subject: "New subject", body: "I would like to talk about your team." });
       expect((await read(campaignId)).people[0]!.evidence).toHaveLength(0);
+    });
+
+    it("deletes a draft with its emails, but never something that was approved", async () => {
+      const { campaignId } = await seedDraft(db, actor.userId, [{ email: address() }]);
+      await expect(lifecycle.cancelCampaign(db, actor, campaignId)).rejects.toThrow(/never approved/);
+      await drafts.deleteDraft(db, actor, campaignId);
+      expect((await campaignRows(db, campaignId))).toEqual({ campaign: undefined, rows: [] });
+      expect(await view.listCampaigns(db, actor.userId)).toEqual([]);
+      const approved = await started();
+      await expect(drafts.deleteDraft(db, actor, approved.campaignId)).rejects.toThrow(/already approved/);
     });
 
     it("cannot edit an approved campaign", async () => {

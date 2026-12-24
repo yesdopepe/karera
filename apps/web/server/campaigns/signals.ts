@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 
 import { campaigns, messages } from "../db/schema";
 import type { MailHeaders } from "../mail/provider";
@@ -48,6 +48,12 @@ export async function applySignal(tx: Transaction, input: { userId: string; reci
     )).orderBy(desc(messages.claimedAt), desc(messages.sequence)).limit(1);
   if (!latest) return false;
   const { message, campaign } = latest;
+  if (signal.kind === "reply") {
+    // A conversation is read again for every new email in it. The same answer counts once.
+    const [known] = await tx.select({ id: messages.id }).from(messages)
+      .where(and(eq(messages.campaignId, campaign.id), eq(messages.contactId, message.contactId), isNotNull(messages.repliedAt))).limit(1);
+    if (known) return false;
+  }
   const at = signal.at ?? now;
   await tx.update(messages).set(signal.kind === "bounce" ? { bouncedAt: at, updatedAt: now } : { repliedAt: at, updatedAt: now }).where(eq(messages.id, message.id));
   const cancelled = await stopQueued(tx, { campaignId: campaign.id, contactId: message.contactId },

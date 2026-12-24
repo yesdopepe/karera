@@ -48,7 +48,7 @@ export function planCampaign(settings: PlanSettings, drafts: { contactId: string
     { contactId: draft.contactId, recipient: draft.recipient, sequence: 0, subject: draft.subject, body: withOptOut(draft.body), delayDays: 0 },
     ...steps.map((step, index) => ({
       contactId: draft.contactId, recipient: draft.recipient, sequence: index + 1, subject: replySubject(draft.subject),
-      body: withOptOut(step.body.replaceAll("{name}", draft.name)), delayDays: step.delayDays,
+      body: withOptOut(step.body.replaceAll("{name}", () => draft.name)), delayDays: step.delayDays,
     })),
   ]));
 }

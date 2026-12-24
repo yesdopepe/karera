@@ -1,5 +1,5 @@
 // One command for both checks:
-//   node evaluation/campaign/run.mjs            fault injection (about 6 minutes)
+//   node evaluation/campaign/run.mjs            fault injection (about 18 minutes)
 //   node evaluation/campaign/run.mjs --browser  the same feature in a real browser
 // Starts a throwaway PostgreSQL unless DATABASE_URL already names a disposable one.
 import { spawn } from "node:child_process";

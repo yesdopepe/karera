@@ -36,6 +36,13 @@ describe("Gmail send result", () => {
     expect(calls[0]?.init).toMatchObject({ method: "POST", redirect: "error", headers: { Authorization: "Bearer synthetic" } });
   });
 
+  it("says not sent, not unknown, when the email could not even be written", async () => {
+    let calls = 0;
+    const http: HttpFetch = async () => { calls += 1; return new Response(); };
+    expect(await mailbox(http).send({ ...mail, to: "deniz@example.com\r\nBcc: other@example.com" })).toEqual({ outcome: "rejected", reason: "invalid_message" });
+    expect(calls).toBe(0);
+  });
+
   it("calls a timeout unknown, because Google may have the email", async () => {
     const hang: HttpFetch = (_url, init) => new Promise((_resolve, reject) => { init.signal?.addEventListener("abort", () => reject(init.signal?.reason as Error)); });
     expect(await mailbox(hang, 20).send(mail)).toEqual({ outcome: "unknown", reason: "timeout" });

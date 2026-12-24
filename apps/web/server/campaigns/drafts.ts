@@ -4,7 +4,7 @@ import type { Database } from "../db/client";
 import { campaigns, companies, contacts, messageClaims, messages } from "../db/schema";
 import { readFollowUpConfig, maxRecipients, type FollowUpStep } from "./contract";
 import { planCampaign, type PlanSettings } from "./plan";
-import { audit, closeCampaign, lockUserCampaigns, type Campaign, type Reader, type Transaction } from "./state";
+import { audit, lockUserCampaigns, type Campaign, type Reader, type Transaction } from "./state";
 
 export type CampaignErrorCode = "NOT_FOUND" | "CONFLICT" | "PRECONDITION_FAILED" | "BAD_REQUEST";
 /** The message is shown to the person. */
@@ -123,8 +123,11 @@ export async function combineDrafts(db: Database, actor: Actor, campaignIds: str
   });
 }
 
-export async function deleteDraft(tx: Transaction, campaign: Campaign, now: Date) {
-  await tx.update(messages).set({ status: "cancelled", stopReason: "user", updatedAt: now })
-    .where(and(eq(messages.campaignId, campaign.id), eq(messages.status, "draft")));
-  await closeCampaign(tx, campaign, "cancelled", "user", now);
+/** Nothing was approved or sent, so nothing has to be kept. The emails and their claims go with the row. */
+export async function deleteDraft(db: Database, actor: Actor, campaignId: string) {
+  await db.transaction(async (tx) => {
+    const campaign = await lockDraft(tx, actor.userId, campaignId);
+    await tx.delete(campaigns).where(eq(campaigns.id, campaign.id));
+    await audit(tx, { ...actor, workflowId: campaign.workflowId, type: "campaign.deleted", metadata: { campaignId } });
+  });
 }

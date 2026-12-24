@@ -42,6 +42,7 @@ const emailReasons: Record<MessageStopReason, string> = {
   recipient_changed: "The contact’s address changed after you approved.",
   not_allowed: "This copy of Karera may only send to its test addresses.",
   already_contacted: "You already sent this person a first email.",
+  invalid_address: "The address is not in a form Karera can send to.",
   earlier_not_sent: "The email before it was not sent.",
   earlier_unconfirmed: "Nobody could confirm that the email before it was sent.",
   conversation_missing: "Karera could not find the earlier email in Gmail, so a follow-up would have started a new conversation.",
@@ -56,6 +57,7 @@ export const blockerText: Record<RecipientBlocker, string> = {
   suppressed: "This address is on your do-not-contact list because an email came back or they asked for no more. Remove this email.",
   already_contacted: "You already sent this person a first email. Remove this one.",
   not_allowed: "This copy of Karera may only send to its test addresses, and this is not one of them.",
+  invalid_address: "This address is not in a form Karera can send to. Remove this email.",
   own_address: "This is the Gmail address you send from. Remove this email.",
 };
 
@@ -83,12 +85,16 @@ export function emailNote(email: Pick<Email, "status" | "stopReason" | "failureC
   return null;
 }
 
+/** What one approval covers, for the button and the last question. */
+export const approvedCount = (people: number, followUps: number) =>
+  plural(people, "email") + (followUps ? ` and ${plural(followUps, "follow-up")}` : "");
+
 /** One line for the list: what has left, what is waiting, what needs a look. */
 export function progress(campaign: CampaignSummary): string {
   if (campaign.status === "draft" || campaign.status === "waiting_approval") return `${plural(campaign.people, "person", "people")} · Nothing sent`;
   return [
     plural(campaign.people, "person", "people"), `${campaign.sent} sent`,
-    campaign.waiting ? `${campaign.waiting} waiting` : null, campaign.replied ? `${campaign.replied} replied` : null,
+    campaign.waiting ? `${campaign.waiting} waiting` : null, campaign.notSent ? `${campaign.notSent} not sent` : null, campaign.replied ? `${campaign.replied} replied` : null,
     campaign.bounced ? `${campaign.bounced} came back` : null, campaign.unknown ? `${campaign.unknown} not confirmed` : null,
   ].filter(Boolean).join(" · ");
 }

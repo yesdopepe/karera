@@ -45,6 +45,7 @@ export class FakeGoogle {
   sendFaults: SendFault[] = [];
   /** Applies to every request of that kind until cleared. */
   readStatus: number | null = null;
+  readReason = "backendError";
   tokenError: { status: number; body: unknown } | null = null;
   historyExpired = false;
   onSend: ((mail: StoredMail) => void | Promise<void>) | null = null;
@@ -150,7 +151,7 @@ export class FakeGoogle {
     const path = url.pathname.replace("/gmail/v1/users/me", "");
     if (path === "/messages/send") return this.send(token?.email, JSON.parse(body) as { raw: string; threadId?: string }, reply, response);
     if (!token || token.expires < Date.now()) return reply(401, { error: { errors: [{ reason: "authError" }] } });
-    if (this.readStatus) return reply(this.readStatus, { error: { errors: [{ reason: "backendError" }] } });
+    if (this.readStatus) return reply(this.readStatus, { error: { errors: [{ reason: this.readReason }] } });
     const own = this.mail.filter((mail) => mail.account === token.email);
     const shape = (mail: StoredMail) => ({
       id: mail.id, threadId: mail.threadId, labelIds: mail.labels, internalDate: String(mail.at),
