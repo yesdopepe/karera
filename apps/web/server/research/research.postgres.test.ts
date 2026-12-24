@@ -202,6 +202,18 @@ describe.skipIf(!enabled)("company research on PostgreSQL", () => {
       const typedAgain = await caller(owner).addContact({ researchId: view.id, email: contact.email, name: "Someone" });
       expect(typedAgain.contacts.find(({ id }) => id === contact.id)).toMatchObject({ verification: "verified", verifiedBy: "hunter" });
     });
+    it("accepts a personal address only while it is on this server's test list", async () => {
+      const mine = "test.inbox@gmail.com";
+      const view = await ready();
+      const add = () => caller(owner).addContact({ researchId: view.id, email: "Test.Inbox@gmail.com", name: "Test inbox" });
+      vi.stubEnv("DEMO_ALLOWED_RECIPIENTS", mine);
+      vi.stubEnv("KARERA_DELIVERY_MODE", "live");
+      await expect(add()).rejects.toMatchObject({ code: "BAD_REQUEST" });
+      vi.stubEnv("KARERA_DELIVERY_MODE", "allowlist");
+      expect((await add()).contacts.find(({ email }) => email === mine)).toMatchObject({ verification: "verified", verifiedBy: "test_address" });
+      await expect(caller(owner).addContact({ researchId: view.id, email: "someone.else@gmail.com", name: "Someone" })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+      vi.unstubAllEnvs();
+    });
     it("refuses personal mail addresses", async () => {
       const view = await ready();
       await expect(caller(owner).addContact({ researchId: view.id, email: "deniz@gmail.com", name: "Deniz" })).rejects.toMatchObject({ code: "BAD_REQUEST" });
