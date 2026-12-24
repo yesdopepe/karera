@@ -29,7 +29,7 @@ The state is from 24 December 2026. The proof for each target is in [the require
 
 - A returned email through real Gmail. Sending, a reply and the stop of follow-ups were tried once with real Gmail.
 - INTEGRATOR: first pictures (visual baselines) for the comparison of screens in CI.
-- INTEGRATOR: deployment.
+- Running on a server. The containers are ready and tested in CI, but no server was chosen.
 - People: check the job readings, the Q1 job labels, the 12 Q2 cases and the expected Q3 answers.
 - Demo video, v1.0 tag and presentation.
 

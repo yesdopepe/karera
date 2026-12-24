@@ -136,7 +136,7 @@ After two fixes the same forms gave 209 of 215 (97.2%) and 115 of 121 (95.0%). T
 | Fault tests | Met, see R6 |
 | Load test | 8 people at the same time, 5,000 jobs, 488 requests, none failed. 95% of the requests were faster than: job search 260 ms, Jobs page 291 ms, Campaigns page 129 ms, preference answer 302 ms. All seven routes stayed inside [their limits](../evaluation/load/product-budget.json). Windows computer with 16 threads, 2026-12-24, [full result](../evaluation/load/product-results.json). |
 | Pictures of every screen compared in CI | INTEGRATOR: are the first pictures (visual baselines) committed? |
-| Running on a server | INTEGRATOR: deployment, address and date |
+| Running on a server | Not done. The app runs on one computer with `pnpm start:all`, and in containers in CI. |
 | Privacy: business addresses only, deleted after 90 days | Met: [contact rules](../apps/web/server/research/contacts.test.ts), [nightly deletion](../apps/web/server/account/purge.postgres.test.ts) |
 | Privacy: a model provider that does not train on the data, legal advice | Needs a person: the project owner has to check Together AI's terms and ask an adviser |
 | User guide, report | [English](USER_GUIDE.md), [Turkish](USER_GUIDE_TR.md), [report](CLASS_REPORT_TR.md) |

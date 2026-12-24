@@ -1,6 +1,6 @@
 flowchart LR
   P[Person] <--> W[Web app<br/>Next.js pages, tRPC, REST]
-  W <--> A[Chat agent<br/>LangGraph.js, 25 tools<br/>none can approve or send]
+  W <--> A[Chat agent<br/>LangGraph.js, 26 tools<br/>none can approve or send]
   W <--> D[(PostgreSQL 17<br/>data, chat checkpoints, job queue)]
   A <--> D
   A --> L[Language model<br/>Together AI]

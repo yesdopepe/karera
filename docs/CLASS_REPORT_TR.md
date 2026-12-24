@@ -120,14 +120,15 @@ Kaynak: [sonuç dosyası](../evaluation/q1/benchmark/results/results.json) ve [�
 
 - **Kampanya:** [20 hata senaryosunun](../evaluation/campaign/results.json) hepsi geçti. Çöken işçi süreçlere ve kaybolan yanıtlara rağmen 46 kişinin hiçbirine ikinci bir ilk e-posta gitmedi. Yanıttan sonra takiplerin iptali en çok 59 saniye sürdü; hedef 5 dakikaydı. Testte Google’ın yerine yerel bir sunucu vardı.
 - **İlan okuma:** [25 ilandaki 150 bilginin 148’i](../evaluation/extraction/README.md) etiketlerle aynıydı. Etiketleri kodu yazan yapay zekâ aracı hazırladı.
-- **Sohbet:** [60 otomatik kontrolün 60’ı](../evaluation/agent/README.md) geçti. Yanıtlar okunduğunda ise 57 yanıtın 6’sında yanlış ya da yanıltıcı bir cümle bulundu.
+- **Sohbet:** [84 otomatik kontrolün 84’ü](../evaluation/agent/README.md) geçti. Yanıtlar okunduğunda ise 79 yanıtın 6’sında yanlış ya da yanıltıcı bir cümle bulundu.
 - **Otomatik testler:** [Son kaydedilen çalışmada](RELEASE_EVIDENCE.md) 675 birim, 207 veritabanı ve 20 tarayıcı testi geçti.
 
 Üretim derlemesi, 5.000 ilan ve aynı anda 8 kişiyle ölçüldü. 488 isteğin hiçbiri başarısız olmadı. İsteklerin %95'i şu sürelerden kısa sürdü: iş arama 260 ms, İşler sayfası 291 ms, Kampanyalar sayfası 129 ms. Ölçüm tek bir bilgisayarda yapıldı; internet üzerindeki bir sunucuyu temsil etmez.
 
 - **Gerçek Gmail:** 24 Aralık 2026’da proje sahibinin iki kendi adresi arasında bir kez denendi. Onaylanan e-posta gelen kutusuna ulaştı. Yanıttan 18 saniye sonra bekleyen takip iptal edildi. Geri dönen e-posta gerçek Gmail ile denenmedi.
 
-INTEGRATOR: sunucuya kurulum bilgisi ve ekran görüntüsü karşılaştırmasının durumu.
+- **Sunucu:** Uygulama internette bir sunucuya kurulmadı. Bir bilgisayarda tek komutla (`pnpm start:all`), otomatik testlerde ise kapsayıcılarla (container) çalışıyor.
+- **Ekran görüntüleri:** Ana ekranlar her değişiklikte, bilgisayar ve telefon boyutunda, kabul edilmiş resimlerle karşılaştırılıyor.
 
 ## 5. Etik ve gizlilik
 
