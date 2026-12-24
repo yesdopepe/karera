@@ -31,7 +31,8 @@ test("a new person signs up, sets preferences, signs out and signs in again", as
   await open(page, "/account/settings/preferences");
   await expect(page.getByLabel(/role/i).first()).toHaveValue("Data engineer");
 
-  await page.getByRole("button", { name: "Sign out" }).first().click();
+  await page.getByRole("button", { name: /account menu/ }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
   await page.waitForURL((url) => url.pathname === "/" || url.pathname === "/sign-in");
   await page.goto("/account/settings");
   await page.waitForURL("**/sign-in");
