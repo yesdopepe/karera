@@ -8,7 +8,7 @@ Both commands run Karera's own code: the approval, the queue, and worker process
 node evaluation/campaign/run.mjs
 ```
 
-It starts a throwaway PostgreSQL, applies the migrations, runs two workers and writes [results.json](results.json). It takes about 15 minutes, because the workers use the real one-minute schedule and two cases wait for a killed job to expire. To run some cases only, add their ids; this does not change `results.json`.
+It starts a throwaway PostgreSQL, applies the migrations, runs two workers and writes [results.json](results.json). It takes about 18 minutes, because the workers use the real one-minute schedule. To run some cases only, add their ids; this does not change `results.json`.
 
 To use your own disposable database, set `DATABASE_URL` to a loopback database whose name ends in `_eval` or `_test`.
 

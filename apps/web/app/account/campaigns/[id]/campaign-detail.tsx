@@ -95,10 +95,11 @@ function Summary({ campaign }: { campaign: Campaign }) {
   const next = emails.flatMap(({ status, plannedAt }) => status === "queued" && plannedAt ? [plannedAt] : []).sort()[0];
   const reason = campaign.status === "active" || campaign.status === "completed" ? null : campaignReason(campaign);
   const waiting = count("queued");
+  const unsure = count("outcome_unknown");
   return <>
     <p>
       <strong>{plural(count("sent"), "email")} sent</strong> from {campaign.sender}
-      {waiting > 0 && <>, {waiting} waiting</>}{replies > 0 && <>, {plural(replies, "person", "people")} replied</>}.
+      {unsure > 0 && <>, {unsure} not confirmed</>}{waiting > 0 && <>, {waiting} waiting</>}{replies > 0 && <>, {plural(replies, "person", "people")} replied</>}.
       {campaign.status === "active" && next && <> Next one about <LocalTime value={next} />.</>}
       {campaign.approvedAt && <> You approved it on <LocalTime value={campaign.approvedAt} />.</>}
     </p>

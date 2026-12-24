@@ -1,0 +1,266 @@
+{
+  "ranAt": "2026-12-23T23:55:09.578Z",
+  "node": "v22.14.0",
+  "google": "local HTTP stand-in; no request left this computer",
+  "passed": 20,
+  "total": 20,
+  "firstEmails": {
+    "people": 46,
+    "mostPerPerson": 1
+  },
+  "answerToCancellation": {
+    "reply": {
+      "count": 10,
+      "medianSeconds": 32,
+      "longestSeconds": 59
+    },
+    "bounce": {
+      "count": 6,
+      "medianSeconds": 45,
+      "longestSeconds": 55
+    },
+    "limitSeconds": 300
+  },
+  "results": [
+    {
+      "id": "no-fault",
+      "rule": "One approval sends one email; 20 duplicate jobs add nothing",
+      "observed": {
+        "status": "sent",
+        "reason": null,
+        "attempts": 1,
+        "emailsAccepted": 1
+      },
+      "passed": true,
+      "seconds": 22
+    },
+    {
+      "id": "timeout-after-accept",
+      "rule": "No answer from Google: never sent again, confirmed later from the Sent folder",
+      "observed": {
+        "before": null,
+        "after": "sent",
+        "emailsAccepted": 1
+      },
+      "passed": true,
+      "seconds": 7.9
+    },
+    {
+      "id": "connection-lost-after-accept",
+      "rule": "Connection lost: never sent again, confirmed later",
+      "observed": {
+        "before": "connection_lost",
+        "after": "sent",
+        "emailsAccepted": 1
+      },
+      "passed": true,
+      "seconds": 60.4
+    },
+    {
+      "id": "error-500-after-accept",
+      "rule": "Google fails after accepting: never sent again, confirmed later",
+      "observed": {
+        "before": "unconfirmed_response",
+        "after": "sent",
+        "emailsAccepted": 1
+      },
+      "passed": true,
+      "seconds": 60.1
+    },
+    {
+      "id": "error-503-before-accept",
+      "rule": "Google fails and nothing left: still not repeated, because Karera cannot know",
+      "observed": {
+        "status": "outcome_unknown",
+        "reason": "unconfirmed_response",
+        "attempts": 1,
+        "emailsAccepted": 0
+      },
+      "passed": true,
+      "seconds": 22.1
+    },
+    {
+      "id": "unreadable-success",
+      "rule": "An unreadable success is confirmed from the Sent folder",
+      "observed": {
+        "before": "unconfirmed_response",
+        "after": "sent",
+        "emailsAccepted": 1
+      },
+      "passed": true,
+      "seconds": 38.1
+    },
+    {
+      "id": "refused-400",
+      "rule": "Google rejects the email: failed, not repeated",
+      "observed": {
+        "status": "failed",
+        "reason": "invalid_message",
+        "attempts": 1,
+        "emailsAccepted": 0
+      },
+      "passed": true,
+      "seconds": 22.1
+    },
+    {
+      "id": "unauthorized-401",
+      "rule": "Token refused: new token, one more try, one email",
+      "observed": {
+        "reason": "unauthorized",
+        "waitSeconds": 120,
+        "acceptedBeforeRetry": 0,
+        "after": "sent",
+        "emailsAccepted": 1
+      },
+      "passed": true,
+      "seconds": 40.2
+    },
+    {
+      "id": "rate-limit-429",
+      "rule": "Rate limit before acceptance: waits as long as Google asks, then one email",
+      "observed": {
+        "reason": "rate_limited",
+        "waitSeconds": 600,
+        "acceptedBeforeRetry": 0,
+        "after": "sent",
+        "emailsAccepted": 1
+      },
+      "passed": true,
+      "seconds": 60.3
+    },
+    {
+      "id": "permission-revoked",
+      "rule": "Permission removed at Google: campaign pauses, continues only after reconnecting",
+      "observed": {
+        "status": "paused",
+        "stop_reason": "gmail_reconnect",
+        "resumeRefused": true,
+        "emailsAccepted": 1
+      },
+      "passed": true,
+      "seconds": 58.1
+    },
+    {
+      "id": "changed-after-approval",
+      "rule": "Text changed behind the approval: nothing is sent",
+      "observed": {
+        "status": "failed",
+        "stop_reason": "approval_changed",
+        "emailsAccepted": 1
+      },
+      "passed": true,
+      "seconds": 62.3
+    },
+    {
+      "id": "two-workers-and-duplicates",
+      "rule": "Two workers, 12 people, 5 jobs each: one email per person",
+      "observed": {
+        "people": 12,
+        "emailsAccepted": 12,
+        "mostPerPerson": 1,
+        "sentPerWorkerSoFar": [
+          13,
+          5
+        ]
+      },
+      "passed": true,
+      "seconds": 62.1
+    },
+    {
+      "id": "daily-limit",
+      "rule": "Two campaigns share one limit of 5 in 24 hours",
+      "observed": {
+        "planned": 8,
+        "emailsAccepted": 5,
+        "waiting": 3
+      },
+      "passed": true,
+      "seconds": 26.3
+    },
+    {
+      "id": "reply-during-send",
+      "rule": "A reply that lands while the first email is still being confirmed cancels the follow-up",
+      "observed": {
+        "followUp": "cancelled",
+        "reason": "reply",
+        "emailsAccepted": 1
+      },
+      "passed": true,
+      "seconds": 28.2
+    },
+    {
+      "id": "reply-just-before-follow-up",
+      "rule": "A follow-up job reads the conversation first, so an unsynced reply still stops it",
+      "observed": {
+        "followUp": "cancelled",
+        "reason": "reply",
+        "emailsAccepted": 1
+      },
+      "passed": true,
+      "seconds": 2
+    },
+    {
+      "id": "follow-up-thread",
+      "rule": "Without a reply the follow-up goes out in the same conversation with the right headers",
+      "observed": {
+        "emailsAccepted": 2,
+        "sameConversation": true,
+        "campaign": "completed"
+      },
+      "passed": true,
+      "seconds": 59
+    },
+    {
+      "id": "replies",
+      "rule": "10 replies at different moments: every follow-up cancelled within 5 minutes",
+      "observed": {
+        "cancelled": 10,
+        "longestSeconds": 59,
+        "suppressed": 0,
+        "reasons": [
+          "reply"
+        ]
+      },
+      "passed": true,
+      "seconds": 179.8
+    },
+    {
+      "id": "bounces",
+      "rule": "6 bounces, half outside the conversation: follow-ups cancelled within 5 minutes and addresses blocked",
+      "observed": {
+        "cancelled": 6,
+        "longestSeconds": 55,
+        "suppressed": 6,
+        "reasons": [
+          "bounce"
+        ]
+      },
+      "passed": true,
+      "seconds": 120.4
+    },
+    {
+      "id": "crash-after-accept",
+      "rule": "Both workers killed after Google accepted: found in Sent, not sent again",
+      "observed": {
+        "atCrash": "sending",
+        "after": "sent",
+        "reason": null,
+        "emailsAccepted": 1
+      },
+      "passed": true,
+      "seconds": 61.6
+    },
+    {
+      "id": "crash-before-accept",
+      "rule": "Both workers killed before Google accepted: marked not confirmed, not sent again",
+      "observed": {
+        "atCrash": "sending",
+        "after": "outcome_unknown",
+        "reason": "interrupted",
+        "emailsAccepted": 0
+      },
+      "passed": true,
+      "seconds": 60
+    }
+  ]
+}
