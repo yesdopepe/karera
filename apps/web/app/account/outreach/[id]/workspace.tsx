@@ -16,11 +16,18 @@ import { CompanyFacts, PagesRead } from "./evidence";
 const isRunning = (status: ResearchView["status"]) => status !== "ready" && status !== "failed";
 
 /** The reading, its people and its draft. The server's answer always replaces what is shown. */
-export function ResearchWorkspace({ initial }: { initial: ResearchView }) {
+export function ResearchWorkspace({ initial, startAt, onArrive, onEdited }: {
+  initial: ResearchView;
+  /** Opens at the email to this contact. */
+  startAt?: string;
+  /** Given only when the person has just asked for this email, so the focus goes there. Called once it has. */
+  onArrive?: () => void;
+  onEdited?: (edited: boolean) => void;
+}) {
   const router = useRouter();
   const toast = useToast();
   const [research, setResearch] = useState(initial);
-  const [contactId, setContactId] = useState(() => initial.drafts[0]?.contactId ?? null);
+  const [contactId, setContactId] = useState(() => startAt ?? initial.drafts[0]?.contactId ?? null);
   const [connection, setConnection] = useState("");
   const [restart, setRestart] = useState({ pending: false, error: "" });
   const [removal, setRemoval] = useState({ open: false, pending: false, error: "" });
@@ -45,14 +52,24 @@ export function ResearchWorkspace({ initial }: { initial: ResearchView }) {
     return () => { controller.abort(); window.clearTimeout(timer); };
   }, [running, initial.id]);
 
+  const goToDraft = useCallback((withFocus: boolean) => window.requestAnimationFrame(() => {
+    if (withFocus) draftHeading.current?.focus({ preventScroll: true });
+    draftHeading.current?.scrollIntoView({ block: "start" });
+  }), []);
   const writeTo = useCallback((id: string) => {
     setContactId(id);
     // The section below changes, so take the reader there.
-    window.requestAnimationFrame(() => {
-      draftHeading.current?.focus({ preventScroll: true });
-      draftHeading.current?.scrollIntoView({ block: "start" });
-    });
-  }, []);
+    goToDraft(true);
+  }, [goToDraft]);
+
+  const start = useRef(startAt ? { onArrive } : null);
+  useEffect(() => {
+    if (!start.current) return;
+    // Read again because Karera changed it: the person may be typing the next message by now.
+    goToDraft(Boolean(start.current.onArrive));
+    start.current.onArrive?.();
+    start.current = null;
+  }, [goToDraft]);
 
   async function readAgain() {
     setRestart({ pending: true, error: "" });
@@ -108,9 +125,9 @@ export function ResearchWorkspace({ initial }: { initial: ResearchView }) {
     </Notice>}
 
     {research.status === "ready" && <>
-      <CompanyFacts research={research} />
       <Contacts research={research} selected={contact?.id ?? null} onChange={setResearch} onWrite={writeTo} />
-      <DraftSection key={contact?.id ?? "none"} headingRef={draftHeading} research={research} contact={contact} onChange={setResearch} />
+      <DraftSection key={contact?.id ?? "none"} headingRef={draftHeading} research={research} contact={contact} onChange={setResearch} onEdited={onEdited} />
+      <CompanyFacts research={research} />
     </>}
 
     <ConfirmDialog open={removal.open} title="Delete this research?" tone="danger" confirmLabel="Delete research" pendingLabel="Deleting…"

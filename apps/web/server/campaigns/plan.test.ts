@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { defaultFollowUp, defaultFollowUps, languageOf, optOutLine } from "./contract";
+import { defaultFollowUp, defaultFollowUps, languageHint, languageOf, optOutLine } from "./contract";
 import { deliveryPolicy } from "./eligibility";
 import { campaignHash, firstEmailTime, payloadFromRows, planCampaign, withOptOut, type PlanSettings } from "./plan";
 
@@ -29,6 +29,13 @@ describe("campaign plan", () => {
       expect(withOptOut(email!.body)).toBe(email!.body);
     }
     expect(languageOf("Hello Ayşe Işık,\n\nI have a question for the team in Beşiktaş.")).toBe("en");
+  });
+
+  it.each([
+    ["Evet, acme.com sitesini oku", "tr"], ["Acme Robotics'e yazmak istiyorum", "tr"], ["Trendyol'a yaz", "tr"], ["Getir’e yaz", "tr"],
+    ["Yes, read acme.com", "en"], ["Write to someone at Trendyol", "en"], ["Trendyol", null], ["acme.com", null], ["https://acme.de/jobs", null], ["acme.me", null], ["ada@acme.at", null], ["Read acme.de for me", "en"],
+  ])("reads the language of the short message %s", (text, language) => {
+    expect(languageHint(text)).toBe(language);
   });
 
   it("gives the same approval for the stored rows in any order", () => {

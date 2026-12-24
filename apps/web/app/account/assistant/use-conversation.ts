@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { ChatAction } from "@/server/chat/contract";
-import { chatMissing, type ConversationView } from "@/server/chat/view";
+import { chatMissing, type ChatTurn, type ConversationView } from "@/server/chat/view";
 
 import { call, messageOf } from "../jobs/call";
 import { useShell } from "../shell/shell";
@@ -45,6 +45,7 @@ export function useConversation({ id, initial, readAt, watching, onStored }: Inp
   const chatId = useRef(id);
   const reads = useRef(0);
   const unsure = useRef<{ text: string; turnId: string } | null>(null);
+  const finished = useRef<ChatTurn | null>(null);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
 
@@ -77,6 +78,7 @@ export function useConversation({ id, initial, readAt, watching, onStored }: Inp
     reads.current += 1;
     setStreaming(turnId);
     setProblem("");
+    finished.current = null;
     let refusal: string | null = null;
     try {
       for await (const event of readEvents(await openStream(path, body))) {
@@ -86,6 +88,7 @@ export function useConversation({ id, initial, readAt, watching, onStored }: Inp
           if (alive.current) onStored(event.conversationId);
           if (current.stop) stopOnServer(turnId);
         }
+        if (event.type === "finished") finished.current = event.turn;
         setThread((shown) => withEvent(shown, turnId, event));
       }
     } catch (error) {
@@ -114,18 +117,19 @@ export function useConversation({ id, initial, readAt, watching, onStored }: Inp
     return refusal;
   }, [follow]);
 
-  /** Runs a button. `words` stand in the chat until the server has written its own. */
-  const press = useCallback(async (action: ChatAction, words: string): Promise<void> => {
-    if (running.current) return;
+  /** Runs a button. `words` stand in the chat until the server has written its own. Returns the finished turn. */
+  const press = useCallback(async (action: ChatAction, words: string): Promise<ChatTurn | null> => {
+    if (running.current) return null;
     const turnId = newId();
     chatId.current ??= newId();
     setThread((shown) => withTurn(shown, newTurn(turnId, words)));
     const refusal = await follow(turnId, "/api/chat/button", { conversationId: chatId.current, turnId, action });
     if (refusal) setThread((shown) => withoutTurn(shown, turnId));
     // The button may have changed an earlier card, such as the question it answered.
+    const turn = finished.current as ChatTurn | null;
     await load();
-    if (!refusal) return;
-    setProblem(refusal);
+    if (refusal) setProblem(refusal);
+    return turn;
   }, [follow, load]);
 
   const resume = useCallback(async (turnId: string): Promise<void> => {

@@ -16,15 +16,26 @@ const optOutLines: Record<EmailLanguage, string> = {
 export const optOutLine = optOutLines.en;
 
 const commonWords: Record<EmailLanguage, ReadonlySet<string>> = {
-  en: new Set(["the", "and", "i", "you", "your", "to", "for", "with", "is", "a", "of", "in", "my", "hello", "regards"]),
-  tr: new Set(["ve", "bir", "bu", "için", "ile", "merhaba", "sayın", "olarak", "size", "sizin", "olan", "çok", "daha", "ben", "da", "de", "saygılarımla", "teşekkürler"]),
+  en: new Set(["the", "and", "i", "you", "your", "to", "for", "with", "is", "a", "of", "in", "my", "hello", "regards", "me", "at", "yes", "write"]),
+  tr: new Set(["ve", "bir", "bu", "için", "ile", "merhaba", "sayın", "olarak", "size", "sizin", "olan", "çok", "daha", "ben", "da", "de", "saygılarımla", "teşekkürler", "evet", "oku", "yaz", "yazmak", "yazar", "istiyorum", "bana", "bul"]),
 };
 /** Counts small words, because a Turkish name can stand in an English email. */
 export function languageOf(text: string): EmailLanguage {
-  const words = text.toLowerCase().replaceAll("\u0307", "").match(/\p{L}+/gu) ?? [];
-  const found = (language: EmailLanguage) => words.filter((word) => commonWords[language].has(word)).length;
-  return found("tr") > found("en") ? "tr" : "en";
+  return balance(text) > 0 ? "tr" : "en";
 }
+/** More than 0 when Turkish words lead. The ending in "Trendyol'a" is not the English word "a", and "acme.de" has no Turkish "de". */
+function balance(text: string) {
+  const words = text.toLowerCase().replaceAll("\u0307", "").replace(/\S+\.\p{L}{2,}\S*/gu, "").replace(/['’]\p{L}+/gu, "").match(/\p{L}+/gu) ?? [];
+  const found = (language: EmailLanguage) => words.filter((word) => commonWords[language].has(word)).length;
+  return found("tr") - found("en");
+}
+/** For short messages. They have few common words, but often a Turkish letter. Null when nothing shows the language, as in a bare name. */
+export function languageHint(text: string): EmailLanguage | null {
+  if (/[ığşİ]/u.test(text)) return "tr";
+  const lead = balance(text);
+  return lead === 0 ? null : lead > 0 ? "tr" : "en";
+}
+export const languageIn = (text: string): EmailLanguage => languageHint(text) ?? "en";
 /** The line in the language of the email it stands under. */
 export const optOutFor = (body: string) => Object.values(optOutLines).find((line) => body.includes(line)) ?? optOutLines[languageOf(body)];
 

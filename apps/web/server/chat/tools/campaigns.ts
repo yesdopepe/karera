@@ -60,7 +60,7 @@ async function applySettings({ caller }: ToolContext, view: CampaignView, change
 
 export const buildCampaign = defineTool({
   name: "build_campaign",
-  description: "Put one or more email drafts into a new campaign, or into a campaign that is still a draft. Give a name to start a new campaign. Give campaign_id only when the person named that campaign or is already working on it. A new campaign has one follow-up after five days; pass follow_ups to change that, or an empty list for none. Nothing is sent.",
+  description: "Put one or more email drafts into a new campaign, or into a campaign that is still a draft. Give a name to start a new campaign. Give campaign_id only when the person named that campaign or is already working on it. A new campaign gets one follow-up after five days by itself. Pass follow_ups only when the person asked for other follow-ups or for none (an empty list). Nothing is sent.",
   input: z.object({
     drafts: z.array(z.object({ research_id: z.uuid(), draft_id: z.uuid() }).strict()).min(1).max(20),
     name: z.string().min(1).max(120).optional().describe("For a new campaign. The usual choice."), campaign_id: z.uuid().optional().describe("Only to add to a campaign the person asked to add to."), follow_ups: followUps.optional(),

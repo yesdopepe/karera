@@ -1,4 +1,4 @@
-import { languageOf, type EmailLanguage } from "../campaigns/contract";
+import { languageIn, type EmailLanguage } from "../campaigns/contract";
 
 /**
  * Checks an answer against what really happened. A model sometimes says "I saved
@@ -141,8 +141,6 @@ export function doubtsIn(reply: string, { done, earlier, text }: Evidence): Doub
   });
 }
 
-/** Short answers have few common words, but almost always a Turkish letter. */
-export const languageIn = (text: string): EmailLanguage => /[ığşİ]/u.test(text) ? "tr" : languageOf(text);
 
 const instead: Record<"shown" | "unknown" | "nothing", Record<EmailLanguage, string>> = {
   shown: { en: "The result is shown above.", tr: "Sonuç yukarıda." },

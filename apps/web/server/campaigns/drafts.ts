@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, ne } from "drizzle-orm";
 
 import type { Database } from "../db/client";
-import { campaigns, companies, contacts, messageClaims, messages } from "../db/schema";
+import { campaigns, companies, contacts, messageClaims, messages, outreachDrafts } from "../db/schema";
 import { readFollowUpConfig, maxRecipients, type FollowUpStep } from "./contract";
 import { planCampaign, type PlanSettings } from "./plan";
 import { audit, lockUserCampaigns, type Campaign, type Reader, type Transaction } from "./state";
@@ -92,9 +92,12 @@ export async function removeRecipient(db: Database, actor: Actor, input: { campa
   await db.transaction(async (tx) => {
     const campaign = await lockDraft(tx, actor.userId, input.campaignId);
     const rows = await draftEmails(tx, campaign.id);
-    if (!rows.some(({ message }) => message.id === input.messageId)) throw new CampaignError("NOT_FOUND", "This email is no longer in the campaign.");
+    const removed = rows.find(({ message }) => message.id === input.messageId)?.message;
+    if (!removed) throw new CampaignError("NOT_FOUND", "This email is no longer in the campaign.");
     if (rows.length === 1) throw new CampaignError("BAD_REQUEST", "This is the only email. Delete the campaign instead.");
     await tx.delete(messages).where(eq(messages.id, input.messageId));
+    // The written email is a draft of its company again, as after deleting a campaign.
+    await tx.update(outreachDrafts).set({ campaignId: null }).where(and(eq(outreachDrafts.campaignId, campaign.id), eq(outreachDrafts.contactId, removed.contactId)));
     await tx.update(campaigns).set({ updatedAt: new Date() }).where(eq(campaigns.id, campaign.id));
   });
 }
@@ -116,6 +119,8 @@ export async function combineDrafts(db: Database, actor: Actor, campaignIds: str
     const now = new Date();
     await tx.update(messages).set({ campaignId: target.id, updatedAt: now })
       .where(and(inArray(messages.campaignId, others.map(({ id }) => id)), eq(messages.status, "draft")));
+    // Otherwise the company would show these emails as not in any campaign, even after they were sent.
+    await tx.update(outreachDrafts).set({ campaignId: target.id }).where(inArray(outreachDrafts.campaignId, others.map(({ id }) => id)));
     await tx.delete(campaigns).where(and(inArray(campaigns.id, others.map(({ id }) => id)), ne(campaigns.id, target.id)));
     await tx.update(campaigns).set({ updatedAt: now }).where(eq(campaigns.id, target.id));
     await audit(tx, { ...actor, workflowId: target.workflowId, type: "campaign.combined", metadata: { campaignId: target.id, drafts: ids.length } });

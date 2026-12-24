@@ -25,7 +25,7 @@
 .subject { margin-block-end: 0; padding-top: .6rem; border-top: 1px solid var(--kc-edge); font-weight: 640; }
 .subject span { color: var(--kc-sub); font-weight: 450; }
 .body { max-width: 68ch; margin-block-end: 0; line-height: 1.6; white-space: pre-wrap; }
-.body mark { border-radius: .2rem; background: var(--kc-active); box-shadow: 0 0 0 2px var(--kc-active); color: inherit; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.body mark { background: none; color: inherit; text-decoration: underline dotted var(--kc-rule); text-decoration-thickness: 1.5px; text-underline-offset: .28em; }
 .body sup { margin-inline-start: .15rem; color: var(--kc-accent); font-size: .72em; font-weight: 700; line-height: 0; }
 .sources { min-width: 0; font-size: .92rem; overflow-wrap: anywhere; }
 .sources ol { display: grid; gap: 1rem; margin: .5rem 0 0; padding-inline-start: 1.2rem; }

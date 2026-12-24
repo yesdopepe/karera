@@ -18,6 +18,7 @@ const cardSchema: z.ZodType<Card> = z.discriminatedUnion("type", [
     choices: z.array(z.object({ id: z.string(), label: text, answer: answerSchema })).max(8),
   }),
   record("application"), record("research"), record("campaign"),
+  z.object({ type: z.literal("site"), host: z.string().max(253).regex(/^[a-z0-9.-]+$/) }),
   z.object({ type: z.literal("attention"), items: z.array(z.object({ kind: z.enum(["application", "campaign"]), id: z.uuid(), title: text, detail: text })).max(100) }),
   z.object({ type: z.literal("activity"), items: z.array(z.object({ id: z.string(), at: z.string(), text, href: inside.nullable(), left: z.boolean() })).max(50) }),
 ]);

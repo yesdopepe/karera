@@ -22,7 +22,7 @@ export const draftProblems: Record<DraftProblem, Explained> = {
   not_found: ["NOT_FOUND", "This draft or contact no longer exists. Reload the page."],
   not_ready: ["PRECONDITION_FAILED", "Wait until the company's pages have been read."],
   contact_unusable: ["PRECONDITION_FAILED", "This address cannot be used. Choose another contact."],
-  changed: ["CONFLICT", "This draft was changed in another tab. Reload the page to see the latest version."],
+  changed: ["CONFLICT", "This email was changed meanwhile, in another tab or by Karera in the chat. Copy your text first, then undo your changes or reload the page to see the latest version."],
   already_saved: ["CONFLICT", "This draft is already in a campaign. Edit it there."],
   no_subject: ["BAD_REQUEST", "Nothing was saved. The subject or the text had no sentence that your sources support."],
   facts_changed: ["PRECONDITION_FAILED", "Some facts behind this draft have changed. Save the draft again to check it."],

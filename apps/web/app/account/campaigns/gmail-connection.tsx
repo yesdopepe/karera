@@ -35,8 +35,8 @@ const tags = {
 } as const satisfies Record<Gmail["state"], { label: string; tone: "success" | "neutral" | "warning" }>;
 
 /** The sending account. Used by Campaigns and by Settings, so `returnTo` says where Google brings the person back. */
-export function GmailConnection({ initial, returnTo, returnedError, recheck, onChange, headingLevel = 3 }: {
-  initial: Gmail; returnTo: string; returnedError?: string; onChange?: (gmail: Gmail) => void; headingLevel?: 3 | 4;
+export function GmailConnection({ initial, returnTo, errorReturnTo = returnTo, returnedError, recheck, onChange, headingLevel = 3 }: {
+  initial: Gmail; returnTo: string; /** A page that can show what went wrong at Google. */ errorReturnTo?: string; returnedError?: string; onChange?: (gmail: Gmail) => void; headingLevel?: 3 | 4;
   /** A new value asks the server again: a running campaign can find out that the permission ended. */
   recheck?: string;
 }) {
@@ -70,7 +70,7 @@ export function GmailConnection({ initial, returnTo, returnedError, recheck, onC
     try {
       // "consent" makes Google return a lasting permission, not one that ends in an hour.
       const result = await authClient.linkSocial({
-        provider: "google", scopes: Object.values(gmailScopes), callbackURL: returnTo, errorCallbackURL: returnTo,
+        provider: "google", scopes: Object.values(gmailScopes), callbackURL: returnTo, errorCallbackURL: errorReturnTo,
         additionalParams: { access_type: "offline", prompt: "consent select_account" }, ...(address ? { loginHint: address } : {}),
       });
       if (!result.error) return; // The browser is on its way to Google.

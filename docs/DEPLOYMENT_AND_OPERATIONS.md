@@ -109,6 +109,8 @@ pnpm exec vitest run --no-file-parallelism postgres
 
 Never point `DATABASE_URL` here at a database with real data.
 
+The browser tests can run in parts at the same time after one `pnpm --filter @karera/web build`. Set `KARERA_E2E_WEB=production`, and give every part its own `KARERA_E2E_RESULTS` folder and its own ports: `KARERA_E2E_PORT`, `KARERA_E2E_WORKER_PORT`, `KARERA_E2E_PREFERENCE_PORT`, `KARERA_E2E_MODEL_PORT` and `KARERA_E2E_DB_PORT`.
+
 To add a browser test, put a file in `apps/web/e2e/specs` and import `test` from `../support/test`. Ask for `person` to start signed in.
 
 ### Accepting a changed screen

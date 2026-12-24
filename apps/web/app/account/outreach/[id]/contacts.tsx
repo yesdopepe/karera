@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
 import { Button, Dialog, EmptyState, Notice, RecordItem, RecordList, Section, StatusTag, TextField, useToast } from "@/app/ui";
@@ -8,7 +9,7 @@ import type { ResearchView } from "@/server/research/research";
 
 import { change, messageOf } from "../api";
 import styles from "../outreach.module.css";
-import { contactStatus } from "../wording";
+import { contactStatus, emailLine } from "../wording";
 import { SourceLink } from "./evidence";
 
 const shownFirst = 5;
@@ -63,6 +64,7 @@ export function Contacts({ research, selected, onChange, onWrite }: Shared & { s
         const status = contactStatus(contact, research.canFindContacts);
         const usable = !contact.blocked && contact.verification !== "invalid";
         const draft = research.drafts.find((item) => item.contactId === contact.id);
+        const email = research.emails.find((item) => item.contactId === contact.id);
         return <RecordItem key={contact.id} title={contact.name} current={contact.id === selected}
           status={<StatusTag tone={status.tone}>{status.label}</StatusTag>}
           meta={[contact.title, contact.email].filter(Boolean).join(" · ")}
@@ -74,6 +76,7 @@ export function Contacts({ research, selected, onChange, onWrite }: Shared & { s
               <Button variant="quiet" pending={busy === contact.id} pendingLabel="Checking…" aria-label={`Check address of ${contact.name}`} onClick={() => check(contact)}>Check address</Button>}
           </>}>
           <p>{contact.reason}</p>
+          {email && <p>{emailLine(email.standing)} <Link href={"/account/campaigns/" + email.campaignId}>Open campaign</Link></p>}
           <p className={styles.quiet}>{status.note} {contact.sourceUrl ? <SourceLink url={contact.sourceUrl} /> : contact.source === "user" ? "Added by you." : null}
             {contact.source === "hunter" && contact.confidence !== null && ` Hunter is ${Math.round(contact.confidence * 100)}% sure.`}</p>
         </RecordItem>;

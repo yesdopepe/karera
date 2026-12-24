@@ -24,7 +24,16 @@ Write in English or Turkish. For example:
 - `Read example.com and write to their recruiter`
 - `What needs me?`
 
-Each step is shown above the answer. Open a step to see what it found and where. Jobs, forms and emails appear as cards: **Apply**, **Open form** or **Review emails** opens the page, on a wide screen next to the chat.
+Each step is shown above the answer. When the answer is ready, longer lists fold into one line, such as **Done in 5 steps**. Open it, and then a step, to see what it found and where. Jobs, forms and emails appear as cards: **Apply**, **Open form** or **Review emails** opens the page, on a wide screen next to the chat.
+
+### Write to a company in the chat
+
+1. Choose **Write to a company** and type a name or website. Karera asks before it reads a website that you did not name yourself: **Yes, read …**.
+2. The card of the company shows facts and people. **Find people** looks for them, **Check address** confirms an address, and **Write email** writes to that person. You can also type a name and a work email.
+3. Read the email on the card. **Edit** opens it next to the chat. **Write to someone else** shows the other people, and says who already has an email from you.
+4. **Review and send** puts the email in a campaign and opens it. Nothing is sent yet. Read it, check when it leaves, then choose **Approve …** and confirm.
+
+Afterwards the card says whether the email waits, was approved or was sent.
 
 - **Stop** ends an answer. Closing the page does not: the answer is there when you come back.
 - **+** adds your CV.
@@ -66,18 +75,18 @@ Karera works with Greenhouse and Lever forms.
 
 Enter a company website, or choose a job you found. Add the role you want and choose **Read this company**.
 
-- **What the company says** lists facts from its own pages. **Exact words** shows the quote.
 - **Who to write to** suggests people for the role. **Find people** looks them up, and **Add an address** adds one you know. Only a confirmed address can get email. Addresses are deleted after 90 days.
 - **What the email may say about you** holds the facts you allow.
 - Choose **Write**, then language, tone and length, and **Write email**. A sentence without a source is removed, and Karera shows which. After you edit, choose **Check and save**.
 - **Add to a campaign** puts the email on the next page. Nothing is sent yet.
+- **What the company says**, below the email, lists facts from its own pages. **Exact words** shows the quote.
 
 ## Campaigns
 
 First connect your Gmail in **Settings → Gmail**. Karera sends from it and sees who answered. **It cannot read the text of your emails.**
 
-1. Set the name, when the first email leaves, the most emails in 24 hours and the follow-ups. You can have up to three. They go only to people who have not replied.
-2. Read every email under **What each person will get**. Marked sentences have a source next to them.
+1. Read every email under **What each person will get**. Marked sentences have a source next to them.
+2. Set the name, when the first email leaves, the most emails in 24 hours and the follow-ups. You can have up to three. They go only to people who have not replied.
 3. Choose **Approve …**. The button says how many emails and follow-ups you approve. Then confirm with **Send to …**.
 
 A reply, a returned email or a request to stop cancels the follow-ups to that person. **Pause** holds everything, and only you can choose **Continue sending**. **Cancel campaign** stops it for good. **Do not contact** blocks an address in every campaign.

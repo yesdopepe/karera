@@ -1,6 +1,7 @@
 import type { Reason as ApplicationReason } from "../applications/record";
 import type { ApplicationStatus } from "../applications/store";
 import type { Answer } from "../preferences/evidence";
+import type { DraftStanding } from "../research/research";
 
 /** What the chat page draws. Types and plain values only, so nothing else reaches the browser with it. */
 export const maxMessageLength = 4_000;
@@ -31,6 +32,8 @@ export type Card =
   | { type: "application"; id: string }
   | { type: "research"; id: string }
   | { type: "campaign"; id: string }
+  /** A website the assistant knows but the person did not name. Only their click opens it. */
+  | { type: "site"; host: string }
   | { type: "attention"; items: AttentionItem[] }
   | { type: "activity"; items: ActivityItem[] };
 
@@ -54,8 +57,19 @@ export type CampaignRecord = {
 };
 export type ResearchRecord = {
   id: string; company: string; website: string; roleTitle: string | null; status: "queued" | "reading" | "ready" | "failed"; problem: string | null;
-  facts: { text: string; url: string }[]; factCount: number; pages: number; contacts: number; drafts: { id: string; subject: string; contact: string; campaignId: string | null }[];
+  facts: { text: string; url: string }[]; factCount: number; pages: number; contacts: number;
+  /** The best matches for the role. Addresses go to the person's browser only, never to the model. */
+  people: ResearchPerson[]; canFindContacts: boolean;
+  /** Newest first. */
+  drafts: { id: string; subject: string; body: string; contact: ResearchPerson; campaignId: string | null; standing: DraftStanding;
+    /** Added below the text when it is sent. Empty when the text has it. */
+    optOut: string;
+    /** Pages of the company that the text relies on, and how many sentences had no source. */
+    sources: string[]; removed: number }[];
 };
+export type ResearchPerson = { id: string; name: string; title: string | null; email: string; verification: "unverified" | "verified" | "risky" | "invalid"; verifiedBy: string | null; blocked: boolean;
+  /** The newest campaign email to this person. */
+  written: { campaignId: string; standing: Exclude<DraftStanding, "draft"> } | null };
 export type ChatRecords = {
   applications: Record<string, ApplicationRecord>; campaigns: Record<string, CampaignRecord>; research: Record<string, ResearchRecord>;
 };

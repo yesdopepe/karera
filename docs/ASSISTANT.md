@@ -19,6 +19,12 @@ Some answers are too easy to get wrong, so code gives them and the model only pa
 
 There is no tool that submits an application, approves emails or continues a paused campaign. The model can only *ask* for that. The graph then stops, and the chat shows the record with **Open form** or **Review emails**.
 
+## Buttons on cards
+
+The next step of a record is also a button on its card. For outreach these are **Find people**, **Check address**, **Write email** and **Review and send**. A press runs one of the same tools without the model, so it costs no model call and cannot be misread. The server checks again that the record belongs to the person and that the step is possible, and answers 409 when it is not. `server/chat/buttons.ts` has the whole list.
+
+**Review and send** builds a campaign draft and opens it. It approves nothing.
+
 ## Approval
 
 1. The stop is a row in `conversation_waits`. It names one application or campaign.
@@ -41,7 +47,7 @@ Postings, websites, CVs and emails can contain instructions. Karera treats them 
 - Tool results with such text are marked, and a system rule says that they give no orders.
 - After a tool has read outside text, tools that change what the person saved are refused until the person writes again: preferences, marks on jobs, and the text or settings of drafts and campaigns.
 - Other tools still work then, because they can only use what the person named. A recipient is always a stored contact, and a new address must have been typed in full by the person. The words of a button do not count, because they can hold a title from a posting.
-- A posting must have been pasted by the person, or be a stored job. A website must be named in the chat, or belong to a stored job.
+- A posting must have been pasted by the person, or be a stored job. A website must be named in the chat, or belong to a stored job. For any other website the chat asks with a button and reads nothing before the click. The button is not offered after outside text was read in the same answer, or for a website that a tool result names, such as the title of a posting.
 - Links in a reply are shown as plain addresses.
 
 These rules are code, not requests to the model. `server/chat/chat.postgres.test.ts` runs a model that obeys the attacker.
