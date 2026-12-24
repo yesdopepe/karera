@@ -1,0 +1,21 @@
+{
+  "note": "An invented person. These are the only facts the scored run may use.",
+  "contact": {
+    "firstName": "Deniz",
+    "lastName": "KareraDemo",
+    "preferredName": "Deniz",
+    "email": "deniz.karera@example.invalid",
+    "phone": "+90 555 010 0203",
+    "city": "Istanbul",
+    "residenceCountry": "Türkiye",
+    "linkedinUrl": "https://www.linkedin.com/in/karera-synthetic-example",
+    "githubUrl": "https://github.com/karera-synthetic-example",
+    "portfolioUrl": "https://deniz.example.com",
+    "earliestStartDate": "2027-02-01",
+    "currentEmployer": "Example Company",
+    "bachelorUniversity": "Boğaziçi University",
+    "bachelorMajor": "Computer Engineering",
+    "bachelorGraduationYear": "2022"
+  },
+  "work": { "role": "Data Analyst", "skills": "Python, SQL", "project": "Built a job tracker with PostgreSQL" }
+}
