@@ -318,7 +318,7 @@ describe.skipIf(!enabled)("company research on PostgreSQL", () => {
     it("uses the chosen job posting as evidence and files it under the job's own company", async () => {
       const [employer] = await db.insert(schema.companies).values({ name: "Employer", normalizedDomain: "employer-" + host, websiteUrl: `https://employer-${host}/` }).returning();
       const [job] = await db.insert(schema.jobs).values({
-        source: "test", sourceJobId: randomUUID(), canonicalUrl: `https://jobs.example.com/${randomUUID()}`, title: "Backend engineer", companyId: employer!.id,
+        source: "lever", sourceJobId: randomUUID(), canonicalUrl: `https://jobs.example.com/${randomUUID()}`, title: "Backend engineer", companyId: employer!.id,
       }).returning();
       const view = await ready(owner, { jobId: job!.id });
       expect(view).toMatchObject({ roleTitle: "Backend engineer", jobUrl: job!.canonicalUrl });

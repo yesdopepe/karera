@@ -66,6 +66,8 @@ export const activityWords: Record<string, Entry> = {
   "outreach.recipient.blocked": plain("emails", (facts) => `You added ${person(facts)} to your do-not-contact list`),
   "outreach.campaign.approved": { group: "emails", say: (facts) => ({ text: `You approved ${emails(facts.count)} in ${campaign(facts)}`, detail: "Each one is listed here when it is sent." }) },
   "outreach.campaign.combined": plain("emails", (facts) => `You combined drafts into ${campaign(facts)}`),
+  // The draft is gone, so there is no name to show.
+  "outreach.campaign.deleted": plain("emails", () => "You deleted an email draft"),
   "outreach.campaign.resumed": plain("emails", (facts) => `You continued ${campaign(facts)}`),
   "outreach.campaign.paused": { group: "emails", say: (facts) => ({ text: `Paused ${campaign(facts)}`, detail: paused[facts.reason ?? ""], attention: facts.reason !== "user" }) },
   "outreach.campaign.completed": plain("emails", (facts) => `Finished ${campaign(facts)}`),

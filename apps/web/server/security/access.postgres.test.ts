@@ -53,6 +53,7 @@ const rules: Record<string, Rule> = {
     followUpEnabled: true, steps: [defaultFollowUp], startAt: null }) },
   "campaign.updateEmail": { access: "named", input: ({ campaign, message }) => ({ campaignId: campaign, messageId: message, subject: "Taken over", body: "Taken over" }) },
   "campaign.removeEmail": { access: "named", input: ({ campaign, message }) => ({ campaignId: campaign, messageId: message }) },
+  "campaign.deleteDraft": { access: "named", input: ({ campaign }) => ({ campaignId: campaign }) },
   "campaign.combine": { access: "named", input: ({ campaign }) => ({ campaignIds: [campaign, randomUUID()] }) },
   "campaign.approve": { access: "named", input: ({ campaign }) => ({ campaignId: campaign, expectedHash: hash }) },
   "campaign.pause": { access: "named", input: ({ campaign }) => ({ campaignId: campaign }) },
@@ -209,8 +210,8 @@ describe.skipIf(!enabled)("who may call each procedure", () => {
       const outcome = await call(name, mallory, inputOf(rule)).then((value) => ({ value }), (error: unknown) => ({ error }));
       if ("error" in outcome) {
         const { error } = outcome;
-        // A refused input would mean this test tried nothing.
-        expect(error instanceof TRPCError && error.cause instanceof ZodError, `${name} rejected the input of this test: ${String(error)}`).toBe(false);
+        // A refused input means this test tried nothing, and a refused answer means the page would not load.
+        expect(error instanceof TRPCError && error.cause instanceof ZodError, `${name} refused its input or answer: ${String(error)} ${error instanceof TRPCError ? String(error.cause) : ""}`).toBe(false);
         expect(String(error instanceof Error ? error.message : error), name).not.toContain(alice.mark);
         expect(error instanceof TRPCError && error.code !== "INTERNAL_SERVER_ERROR", `${name}: ${String(error)}`).toBe(true);
       } else {
