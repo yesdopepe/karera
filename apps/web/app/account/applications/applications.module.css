@@ -34,5 +34,6 @@
 .copies dt { color: var(--kc-sub); font-size: .9375rem; }
 .copies dd { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 0; }
 .copies dd > div { min-width: 0; }
+.copies dd > button { flex: none; }
 .copyText { white-space: pre-wrap; overflow-wrap: anywhere; }
 .remove { margin: 2rem 0 0; }

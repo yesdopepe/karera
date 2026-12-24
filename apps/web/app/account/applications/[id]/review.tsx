@@ -9,7 +9,7 @@ import type { ApplicationView, ReviewField } from "@/server/applications/view";
 
 import styles from "../applications.module.css";
 import { call, messageOf } from "../rpc";
-import { explain, groupOf, providerNames, statusTag } from "../status-text";
+import { explain, groupOf, nothingSent, providerNames, statusTag } from "../status-text";
 import { AnswerField, canAnswer, CopyButton, origin, readable, type Change } from "./answer-field";
 
 const settingsHref = "/account/settings/profile";
@@ -137,7 +137,7 @@ export function ApplicationReview({ initial, canDraft }: { initial: ApplicationV
       </Actions>
     </div>}
 
-    {view.screenshot && <Section id="picture" title="The filled form" description={stage === "submitted" ? "How the form looked when you reviewed it." : "This is the employer’s page with your answers in it. It has not been sent."}
+    {view.screenshot && <Section id="picture" title="The filled form" description={nothingSent(view) ? "This is the employer’s page with your answers in it. It has not been sent." : "How the form looked when you reviewed it."}
       actions={<LinkButton href={`/account/applications/${id}/form-image?v=${view.screenshot}`} external>Open full size</LinkButton>}>
       <div className={styles.picture} tabIndex={0} role="region" aria-label="Picture of the filled form">
         <Image unoptimized loading="eager" src={`/account/applications/${id}/form-image?v=${view.screenshot}`} width={1100} height={1600}
@@ -169,7 +169,7 @@ export function ApplicationReview({ initial, canDraft }: { initial: ApplicationV
       confirmLabel="Yes, I submitted it" pendingLabel="Saving…" pending={pending === "report"} error={error || undefined}
       onConfirm={() => void act("report", () => call("reportOutcome", { id, submitted: true }))} />
     <ConfirmDialog open={dialog === "cancel"} onCancel={() => setDialog(null)} title="Remove this application?" tone="danger"
-      description="Karera deletes these answers and the picture of the form. Nothing has been sent to the employer. Your profile and saved answers stay."
+      description={`Karera deletes these answers and the picture of the form. ${nothingSent(view) ? "Nothing has been sent to the employer. " : ""}Your profile and saved answers stay.`}
       confirmLabel="Remove application" pendingLabel="Removing…" pending={pending === "cancel"} error={error || undefined}
       onConfirm={() => {
         setPending("cancel");
