@@ -18,7 +18,7 @@ A campaign sends emails from the person's own Gmail after one approval, and stop
 
 ## What one approval covers
 
-The sender, the sender's name, every recipient, subject and body, the delays, the start time and the daily limit. Karera stores a SHA-256 of all of it. The page sends back the hash of the version on screen, so an approval of an older version is refused. Before each send the rows are hashed again, and a difference stops the campaign.
+The sender, the sender's name, every recipient, subject and body, the delays, the start time and the daily limit. Karera stores a SHA-256 of all of it. The page sends back the hash of the version on screen, so an approval of an older version is refused. An address or a text that could never be sent is refused here too. A draft that was not approved can be deleted, and then nothing of it is kept. Before each send the rows are hashed again, and a difference stops the campaign.
 
 ## Before each email
 
@@ -29,7 +29,7 @@ Under one lock per user, the worker checks that the approval is valid, the campa
 | 200 with ids | Sent |
 | 429, a rate limit 403, or no connection was made | Not sent. Waits (`Retry-After` or 2 to 180 minutes), at most six tries, then pauses |
 | 401 | Not sent. New token and one more try, then asks to reconnect |
-| 400 | Not sent, and not repeated |
+| 400, or the email could not be written at all | Not sent, and not repeated |
 | Timeout, lost connection, any 5xx, unreadable answer, worker crash | Not confirmed. Never sent again |
 
 An unconfirmed email carries the header `X-Karera-Message-Id`. When it appears in the Sent folder Karera marks it as sent. Otherwise the person looks in Gmail and says what they found. After 24 hours its follow-ups are cancelled.

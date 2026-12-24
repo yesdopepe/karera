@@ -1,5 +1,5 @@
 {
-  "ranAt": "2026-12-23T23:55:09.578Z",
+  "ranAt": "2026-12-24T00:50:08.277Z",
   "node": "v22.14.0",
   "google": "local HTTP stand-in; no request left this computer",
   "passed": 20,
@@ -11,13 +11,13 @@
   "answerToCancellation": {
     "reply": {
       "count": 10,
-      "medianSeconds": 32,
+      "medianSeconds": 33,
       "longestSeconds": 59
     },
     "bounce": {
       "count": 6,
-      "medianSeconds": 45,
-      "longestSeconds": 55
+      "medianSeconds": 41,
+      "longestSeconds": 53
     },
     "limitSeconds": 300
   },
@@ -32,7 +32,7 @@
         "emailsAccepted": 1
       },
       "passed": true,
-      "seconds": 22
+      "seconds": 22.1
     },
     {
       "id": "timeout-after-accept",
@@ -43,7 +43,7 @@
         "emailsAccepted": 1
       },
       "passed": true,
-      "seconds": 7.9
+      "seconds": 8
     },
     {
       "id": "connection-lost-after-accept",
@@ -54,7 +54,7 @@
         "emailsAccepted": 1
       },
       "passed": true,
-      "seconds": 60.4
+      "seconds": 60.6
     },
     {
       "id": "error-500-after-accept",
@@ -88,7 +88,7 @@
         "emailsAccepted": 1
       },
       "passed": true,
-      "seconds": 38.1
+      "seconds": 38.2
     },
     {
       "id": "refused-400",
@@ -100,7 +100,7 @@
         "emailsAccepted": 0
       },
       "passed": true,
-      "seconds": 22.1
+      "seconds": 22.2
     },
     {
       "id": "unauthorized-401",
@@ -113,7 +113,7 @@
         "emailsAccepted": 1
       },
       "passed": true,
-      "seconds": 40.2
+      "seconds": 40.1
     },
     {
       "id": "rate-limit-429",
@@ -126,7 +126,7 @@
         "emailsAccepted": 1
       },
       "passed": true,
-      "seconds": 60.3
+      "seconds": 60.2
     },
     {
       "id": "permission-revoked",
@@ -138,7 +138,7 @@
         "emailsAccepted": 1
       },
       "passed": true,
-      "seconds": 58.1
+      "seconds": 56.6
     },
     {
       "id": "changed-after-approval",
@@ -149,7 +149,7 @@
         "emailsAccepted": 1
       },
       "passed": true,
-      "seconds": 62.3
+      "seconds": 61.8
     },
     {
       "id": "two-workers-and-duplicates",
@@ -159,12 +159,12 @@
         "emailsAccepted": 12,
         "mostPerPerson": 1,
         "sentPerWorkerSoFar": [
-          13,
-          5
+          5,
+          13
         ]
       },
       "passed": true,
-      "seconds": 62.1
+      "seconds": 62.3
     },
     {
       "id": "daily-limit",
@@ -186,7 +186,7 @@
         "emailsAccepted": 1
       },
       "passed": true,
-      "seconds": 28.2
+      "seconds": 30
     },
     {
       "id": "reply-just-before-follow-up",
@@ -197,7 +197,7 @@
         "emailsAccepted": 1
       },
       "passed": true,
-      "seconds": 2
+      "seconds": 2.1
     },
     {
       "id": "follow-up-thread",
@@ -208,7 +208,7 @@
         "campaign": "completed"
       },
       "passed": true,
-      "seconds": 59
+      "seconds": 59.2
     },
     {
       "id": "replies",
@@ -222,21 +222,21 @@
         ]
       },
       "passed": true,
-      "seconds": 179.8
+      "seconds": 179.7
     },
     {
       "id": "bounces",
       "rule": "6 bounces, half outside the conversation: follow-ups cancelled within 5 minutes and addresses blocked",
       "observed": {
         "cancelled": 6,
-        "longestSeconds": 55,
+        "longestSeconds": 53,
         "suppressed": 6,
         "reasons": [
           "bounce"
         ]
       },
       "passed": true,
-      "seconds": 120.4
+      "seconds": 118.5
     },
     {
       "id": "crash-after-accept",
@@ -248,7 +248,7 @@
         "emailsAccepted": 1
       },
       "passed": true,
-      "seconds": 61.6
+      "seconds": 61.8
     },
     {
       "id": "crash-before-accept",
@@ -260,7 +260,7 @@
         "emailsAccepted": 0
       },
       "passed": true,
-      "seconds": 60
+      "seconds": 60.3
     }
   ]
 }
