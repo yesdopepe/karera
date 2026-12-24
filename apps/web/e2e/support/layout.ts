@@ -31,6 +31,35 @@ export function layoutProblems(page: Page): Promise<string[]> {
       if ((cutSideways && !(style.textOverflow === "ellipsis" && reachable)) || (cutBelow && !reachable)) problems.push(`Cut text in ${name(element)}`);
     }
 
+    // Lines of text drawn over each other. Layers such as a dialog may cover the page, so only text in the same layer counts.
+    const layer = (element: Element | null): Element | null => {
+      for (let at = element; at; at = at.parentElement) if (["fixed", "sticky"].includes(getComputedStyle(at).position) || at.matches("dialog, [role=dialog]")) return at;
+      return null;
+    };
+    // A line that has scrolled out of its list is not drawn, although it still has a place.
+    const drawn = (box: DOMRect, element: Element) => {
+      for (let at = element.parentElement; at && at !== document.body; at = at.parentElement) {
+        if (getComputedStyle(at).overflowY === "visible") continue;
+        const frame = at.getBoundingClientRect();
+        if (box.bottom <= frame.top + 2 || box.top >= frame.bottom - 2) return false;
+      }
+      return true;
+    };
+    const lines = [...document.body.querySelectorAll<HTMLElement>("*")].filter((element) => ownText(element) && shown(element) && !element.closest("svg, script, style, noscript")).flatMap((element) =>
+      [...element.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE && node.textContent?.trim()).flatMap((node) => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        return [...range.getClientRects()].filter((box) => box.width > 2 && box.height > 2 && drawn(box, element)).map((box) => ({ element, node, box, layer: layer(element) }));
+      }));
+    lines.forEach((one, index) => {
+      for (const other of lines.slice(index + 1)) {
+        if (one.node === other.node || one.layer !== other.layer) continue;
+        const across = Math.min(one.box.right, other.box.right) - Math.max(one.box.left, other.box.left);
+        const down = Math.min(one.box.bottom, other.box.bottom) - Math.max(one.box.top, other.box.top);
+        if (across > 2 && down > Math.min(one.box.height, other.box.height) * .3) problems.push(`Text of ${name(one.element)} lies on ${name(other.element)}`);
+      }
+    });
+
     // A short menu that asks to be a row, but whose entries stand below each other although they would fit.
     for (const menu of document.body.querySelectorAll<HTMLElement>("main nav ul, main [role=tablist]")) {
       const entries = [...menu.children].filter(shown);

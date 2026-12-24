@@ -171,5 +171,20 @@ export async function addExampleData(pool: pg.Pool, userId: string, now: Date) {
     userId, requestId: randomUUID(), eventType: eventType as string, outcome: outcome as string, metadata: metadata as Record<string, unknown>, createdAt: createdAt as Date,
   })));
 
-  return { applicationId: made[0]!.id, sentApplicationId: made[1]!.id, waitingApplicationId: made[2]!.id, researchId: research!.id, draftCampaignId: draft.id, runningCampaignId: running.id };
+  // A chat with every kind of answer: jobs, a form to check and emails to approve.
+  const [conversation] = await db.insert(schema.conversations).values({ userId, title: "Find backend jobs in Istanbul", ...at(minutes(now, -20)) }).returning();
+  const chatTurns = [
+    ["Find backend jobs in Istanbul", "These fit best. The first one matches your **TypeScript and PostgreSQL** project.", "search_jobs", "Found 4 jobs, showing the best 3",
+      { type: "jobs", total: 4, href: "/account/jobs", jobs: openings.slice(0, 3).map(([title, company, location], index) => ({ id: jobIds[index]!, title, company, location, facts: "", reason: index === 0 ? "Close to your approved profile" : null, closed: false })) }],
+    ["Apply to the scheduling one", "The form is filled in. One question is yours to answer: whether you need a visa.", "prepare_application", `Filled in the form for ${openings[0][0]} at ${openings[0][1]}`, { type: "application", id: made[0]!.id }],
+    ["Write to their engineering manager too", "The email is ready. Every fact about the company links to the page it came from.", "show_campaign", "Checked the campaign Example Robotics, engineering", { type: "campaign", id: draft.id }],
+  ] as const;
+  const turns = await db.insert(schema.conversationTurns).values(chatTurns.map(([message, reply], position) => ({
+    conversationId: conversation!.id, position, message, reply, status: "done" as const, createdAt: minutes(now, position * 2 - 26), finishedAt: minutes(now, position * 2 - 25),
+  }))).returning();
+  await db.insert(schema.conversationSteps).values(chatTurns.map(([, , tool, label, card], index) => ({
+    turnId: turns[index]!.id, position: 0, callId: "example", tool, label, status: "done" as const, shown: { card }, output: {}, createdAt: minutes(now, index * 2 - 26), finishedAt: minutes(now, index * 2 - 25),
+  })));
+
+  return { applicationId: made[0]!.id, sentApplicationId: made[1]!.id, waitingApplicationId: made[2]!.id, researchId: research!.id, draftCampaignId: draft.id, runningCampaignId: running.id, conversationId: conversation!.id };
 }

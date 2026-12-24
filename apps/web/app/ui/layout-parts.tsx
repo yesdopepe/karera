@@ -62,7 +62,7 @@ export function RecordItem({ title, href, meta, status, actions, headingLevel = 
     <div data-slot="record-text" className="min-w-0 flex-[1_1_16rem] wrap-anywhere">
       <div data-slot="record-top" className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
         <Heading data-slot="record-title" className="text-[0.9375rem] leading-normal font-semibold">
-          {href ? <Link data-slot="record-link" href={href} prefetch={false} className="-my-3 inline-flex min-h-11 max-w-full items-center underline-offset-4 hover:underline">{title}</Link> : title}
+          {href ? <Link data-slot="record-link" href={href} prefetch={false} className="relative inline-block max-w-full underline-offset-4 after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:min-h-full after:-translate-y-1/2 hover:underline">{title}</Link> : title}
         </Heading>
         {status}
       </div>
