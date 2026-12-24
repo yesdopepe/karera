@@ -135,7 +135,7 @@ function Company({ record, full, last, busy, actions }: { record: ResearchRecord
   const { company, people } = record;
   const draft = record.drafts.find(({ id }) => id === picked) ?? record.drafts[0];
   const openCompany = () => actions.open({ kind: "research", id: record.id });
-  const top = <ResultItem title={company} meta={researchLine(record)} reason={!full && draft && draftLine(draft.contact.name, draft.standing)} action={<Button aria-label={`View company ${company}`} onClick={openCompany}>View company</Button>} />;
+  const top = <ResultItem title={company} meta={researchLine(record)} note={!full && draft && draftLine(draft.contact.name, draft.standing)} action={<Button aria-label={`View company ${company}`} onClick={openCompany}>View company</Button>} />;
   if (!full || record.status !== "ready") return <ResultList label={company}>{top}</ResultList>;
   const rest = people.filter(({ id }) => id !== draft?.contact.id);
   const shown = !draft || others ? rest : [];
@@ -178,7 +178,7 @@ function Person({ person, record, busy, actions, onPick }: { person: ResearchPer
         : person.verification === "verified" && <Button disabled={busy} aria-label={`Write email to ${person.name}`}
           onClick={() => actions.press({ type: "draft_email", researchId: record.id, contactId: person.id }, `Write to ${person.name} at ${record.company}`)}>Write email</Button>;
   return <ResultItem title={person.name} meta={[person.title, person.email].filter(Boolean).join(" · ")} status={<StatusTag tone={status.tone}>{status.label}</StatusTag>}
-    reason={own ? draftLine(person.name, "draft") : written && draftLine(person.name, written.standing)} action={action} />;
+    note={own ? draftLine(person.name, "draft") : written && draftLine(person.name, written.standing)} action={action} />;
 }
 
 function Draft({ record, draft, last, busy, actions }: { record: ResearchRecord; draft: ResearchRecord["drafts"][number]; last: boolean; busy: boolean; actions: CardActions }) {
@@ -191,12 +191,10 @@ function Draft({ record, draft, last, busy, actions }: { record: ResearchRecord;
     <Button onClick={() => actions.open({ kind: "campaign", id: campaignId })}>Open campaign</Button>
   </div>;
   return <EmailPreview to={`${contact.name}, ${contact.email}`} subject={draft.subject} body={draft.body} added={draft.optOut} note={<>
-    {(sources.length > 0 || removed > 0) && <p data-slot="email-sources">
-      {sources.length > 0 && <>Facts about the company from {sources.slice(0, 3).map((url) => <Fragment key={url}><SourceLink href={url}>{shortUrl(url)}</SourceLink> </Fragment>)}</>}
-      {removed > 0 && (removed === 1 ? "1 sentence without a source was left out." : `${removed} sentences without a source were left out.`)}
-    </p>}
+    {sources.length > 0 && <p data-slot="email-sources">Facts about the company from {sources.slice(0, 3).map((url) => <Fragment key={url}><SourceLink href={url}>{shortUrl(url)}</SourceLink> </Fragment>)}</p>}
+    {removed > 0 && <p data-slot="email-removed">{removed === 1 ? "1 sentence without a source was left out." : `${removed} sentences without a source were left out.`}</p>}
     {contact.written && contact.written.standing !== "not_sent" && <p data-slot="email-earlier">{emailLine(contact.written.standing)} This is another one.</p>}
-    <p data-slot="email-state">{usable ? "This email has not been sent. You check it once more before it leaves." : `This email has not been sent. ${status.note}`}</p>
+    <p data-slot="email-state">{usable ? "This email has not been sent. It leaves only after you approve it in the next step." : `This email has not been sent. ${status.note}`}</p>
   </>} actions={<>
     {usable ? <Button variant={last ? "primary" : "secondary"} disabled={busy} onClick={() => actions.press({ type: "review_email", researchId: record.id, draftId: draft.id }, `Review the email to ${contact.name}`)}>Review and send</Button>
       : needsCheck(contact, record) && <CheckAddress person={contact} record={record} busy={busy} press={actions.press} primary={last} />}
