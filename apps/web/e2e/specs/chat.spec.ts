@@ -193,6 +193,8 @@ test("chats are renamed and deleted, and another person cannot open them", async
   await chats.getByRole("button", { name: "Options for Berlin search" }).click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
   await page.getByRole("dialog").getByRole("button", { name: /delete/i }).click();
+  // Behind an open dialog the menu cannot be found by role, so "no link" would be true too early.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(chats.getByRole("link", { name: "Berlin search" })).toHaveCount(0);
   watched.ignore(/chat\.get|status of 404/);
   await page.goto(address);

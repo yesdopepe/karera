@@ -4,7 +4,7 @@ What was run for version 1, on what, and what is still open. Whether a target of
 
 ## Automatic checks
 
-[CI run 51515881689](https://github.com/yesdopepe/karera/actions/runs/51515881689) on commit [`b821fab`](https://github.com/yesdopepe/karera/commit/b821fab), 24 December 2026. All seven jobs passed. Later commits of version 1 change documents and the version number only.
+[CI run 51515881689](https://github.com/yesdopepe/karera/actions/runs/51515881689) on commit [`b821fab`](https://github.com/yesdopepe/karera/commit/b821fab), 24 December 2026. All seven jobs passed. Later commits of version 1 change documents, the version number and one browser test that checked too early.
 
 | Check | Result |
 |---|---|
