@@ -42,7 +42,7 @@ const screens: Screen[] = [
   { name: "settings-connections", path: "/account/settings/connections", who: "busy" },
   { name: "settings-privacy", path: "/account/settings/privacy", who: "busy" },
   { name: "delete-account", path: "/account/settings/privacy", who: "busy", prepare: async (page) => {
-    await page.getByRole("button", { name: "Delete account" }).first().click();
+    await page.getByRole("button", { name: "Delete everything" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
   } },
 ];
@@ -68,6 +68,9 @@ for (const [size, viewport] of Object.entries(sizes)) for (const theme of ["ligh
       const own = await browser.newContext({ baseURL: origin });
       const { id } = await signUp(own.request, database, { email, name: screen.who === "new" ? "Deniz Example" : "Ada Example" });
       const example = screen.who === "busy" ? await addExampleData(database, id, now) : undefined;
+      // The list of devices shows when and where the person signed in.
+      await database.query(`update "session" set "createdAt" = $2, "updatedAt" = $2, "userAgent" = $3 where "userId" = $1`,
+        [id, now, "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36"]);
       const cookies = await own.cookies();
       await own.close();
       return { cookies, example };
@@ -81,14 +84,18 @@ for (const [size, viewport] of Object.entries(sizes)) for (const theme of ["ligh
     // Everything has arrived once nothing is announced as busy.
     await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
 
-    const file = `${screen.name}-${size}-${theme}.png`;
-    if (comparable && (recorded || info.config.updateSnapshots === "all" || info.config.updateSnapshots === "changed")) {
-      await expect.soft(page).toHaveScreenshot(file, { fullPage: true });
-    } else {
-      await page.screenshot({ path: join(info.project.outputDir, "screens", file), fullPage: true, animations: "disabled" });
-      info.annotations.push({ type: "not compared", description: comparable ? "No picture has been accepted yet." : "Pictures are compared on Linux only." });
-    }
     expect.soft(await layoutProblems(page), "layout problems").toEqual([]);
     await expectAccessible(page);
+
+    // As tall as the page, so bars that stay on screen are drawn at its edges and not across its middle.
+    const height = await page.evaluate(() => document.documentElement.scrollHeight);
+    await page.setViewportSize({ width: viewport.width, height: Math.max(viewport.height, height) });
+    const file = `${screen.name}-${size}-${theme}.png`;
+    if (comparable && (recorded || info.config.updateSnapshots === "all" || info.config.updateSnapshots === "changed")) {
+      await expect(page).toHaveScreenshot(file);
+    } else {
+      await page.screenshot({ path: join(info.project.outputDir, "screens", file), animations: "disabled" });
+      info.annotations.push({ type: "not compared", description: comparable ? "No picture has been accepted yet." : "Pictures are compared on Linux only." });
+    }
   });
 });

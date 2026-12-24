@@ -31,6 +31,18 @@ export function layoutProblems(page: Page): Promise<string[]> {
       if ((cutSideways && !(style.textOverflow === "ellipsis" && reachable)) || (cutBelow && !reachable)) problems.push(`Cut text in ${name(element)}`);
     }
 
+    // A short menu that asks to be a row, but whose entries stand below each other although they would fit.
+    for (const menu of document.body.querySelectorAll<HTMLElement>("main nav ul, main [role=tablist]")) {
+      const entries = [...menu.children].filter(shown);
+      const [first, second] = entries.map((entry) => entry.getBoundingClientRect());
+      const room = [...menu.querySelectorAll<HTMLElement>(":scope a, :scope [role=tab]")].slice(0, 2).map((link) => {
+        const text = document.createRange();
+        text.selectNodeContents(link);
+        return text.getBoundingClientRect().width + 32;
+      });
+      if (first && second && second.top >= first.bottom - 1 && room.length === 2 && room[0]! + room[1]! < menu.clientWidth * .6) problems.push(`Stacked entries in ${name(menu)}`);
+    }
+
     const pressable = "a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=tab], [role=switch], [role=menuitem]";
     for (const element of document.body.querySelectorAll<HTMLElement>(pressable)) {
       if (!shown(element) || element.matches(":disabled")) continue;

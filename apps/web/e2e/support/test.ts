@@ -67,7 +67,7 @@ export { expect };
 /** The server sends readable HTML first. A click only counts once React runs the page. */
 export async function ready(page: Page) {
   await page.waitForLoadState("load");
-  await page.waitForFunction(() => [...document.querySelectorAll("button, a, input, select, textarea")]
+  await page.waitForFunction(() => [...document.querySelectorAll("button, a, input:not([type=hidden]), select, textarea")]
     .every((control) => Object.keys(control).some((key) => key.startsWith("__reactProps") || key.startsWith("__reactFiber"))));
 }
 
