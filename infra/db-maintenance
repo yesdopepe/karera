@@ -24,8 +24,8 @@ BEGIN
   IF NOT EXISTS (select 1 from drizzle.__drizzle_migrations)
      OR to_regclass('public."user"') IS NULL
      OR to_regclass('public.workflows') IS NULL
-     OR to_regclass('public.assistant_saved_conversations') IS NULL
-     OR to_regclass('karera_agent.application_run_owners') IS NULL
+     OR to_regclass('public.conversations') IS NULL
+     OR to_regclass('public.conversation_turns') IS NULL
      OR to_regclass('karera_agent.checkpoints') IS NULL THEN
     RAISE EXCEPTION 'Missing migrated Karera tables';
   END IF;

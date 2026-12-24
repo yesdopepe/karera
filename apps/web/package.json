@@ -9,6 +9,7 @@
     "test": "vitest run",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:agent": "node --import tsx scripts/agent-checkpoints.mjs",
     "db:check": "drizzle-kit check",
     "db:studio": "drizzle-kit studio",
     "jobs:ingest": "node --import tsx scripts/ingest-jobs.ts",

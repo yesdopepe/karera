@@ -3,6 +3,7 @@ import { accountRouter } from "./account";
 import { applicationRouter } from "./application";
 import { approvalRouter } from "./approval";
 import { campaignRouter } from "./campaign";
+import { chatRouter } from "./chat";
 import { mailRouter } from "./mail";
 import { jobsRouter } from "./jobs";
 import { outreachRouter } from "./outreach";
@@ -16,6 +17,7 @@ export const appRouter = router({
   application: applicationRouter,
   approval: approvalRouter,
   campaign: campaignRouter,
+  chat: chatRouter,
   mail: mailRouter,
   jobs: jobsRouter,
   outreach: outreachRouter,

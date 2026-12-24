@@ -10,7 +10,6 @@ x-web-service: &web-service
     BETTER_AUTH_URL: http://localhost:${KARERA_STACK_WEB_PORT:-3000}
     NEXT_PUBLIC_APP_URL: http://localhost:${KARERA_STACK_WEB_PORT:-3000}
     BETTER_AUTH_SECRET: ${KARERA_STACK_AUTH_SECRET:?Run infra/stack init}
-    KARERA_APPLICATION_RUNS: "1"
     KARERA_ASSISTANT_MODE: deterministic
     NEXT_TELEMETRY_DISABLED: "1"
 
@@ -25,7 +24,7 @@ services:
 
   migrate:
     <<: *web-service
-    command: ["sh", "-ec", "pnpm --filter @karera/web db:migrate && node apps/web/scripts/bootstrap-application-checkpoints.mjs"]
+    command: ["sh", "-ec", "pnpm --filter @karera/web db:migrate && pnpm --filter @karera/web db:agent"]
     depends_on:
       postgres:
         condition: service_healthy

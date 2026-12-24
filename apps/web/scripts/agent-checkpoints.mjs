@@ -9,11 +9,11 @@ const pool = new pg.Pool({
   connectionTimeoutMillis: 5_000,
 });
 try {
-  await pool.query(await readFile(new URL("./sql/application-run-ownership.sql", import.meta.url), "utf8"));
+  await pool.query(await readFile(new URL("./sql/agent-checkpoints.sql", import.meta.url), "utf8"));
   await new PostgresSaver(pool, undefined, { schema: "karera_agent" }).setup();
-  console.log(JSON.stringify({ event: "application_checkpoints_ready" }));
+  console.log(JSON.stringify({ event: "agent_checkpoints_ready" }));
 } catch {
-  console.error(JSON.stringify({ event: "application_checkpoints_setup_failed" }));
+  console.error(JSON.stringify({ event: "agent_checkpoints_setup_failed" }));
   process.exitCode = 1;
 } finally {
   await pool.end();
