@@ -70,7 +70,7 @@ export function createChatModel(options: {
 }): ChatModel {
   const env = options.env ?? process.env;
   const key = env.KARERA_ASSISTANT_TOGETHER_API_KEY?.trim();
-  const model = env.KARERA_CHAT_MODEL?.trim() || defaultLlmModel;
+  const model = env.KARERA_CHAT_MODEL?.trim() || env.KARERA_LLM_MODEL?.trim() || defaultLlmModel;
   const send = options.send ?? fetch;
   return {
     model,
