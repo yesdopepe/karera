@@ -58,3 +58,32 @@ JSON summary with 45/45 checks and the nearest-rank p95 for each route, requirin
 15 samples and a p95 below 500 ms on health/readiness and 1,000 ms on the rendered
 chat. With 15 samples per endpoint this is a smoke guard,
 not a capacity benchmark or an apples-to-apples comparison to the k6 baseline.
+
+## The product scenario · not measured yet
+
+[product-run.mts](product-run.mts) measures what a signed-in person does most: sign in, search jobs, open the jobs page, get and answer a preference question, and list campaigns. It starts its own database, preference service and web server on this computer, with 5,000 invented postings and 20 campaigns for each of 8 invented people. Afterwards it removes them. There is no worker, model, employer or email in it, so a question always comes from the built-in list.
+
+```sh
+cd apps/web
+npx tsx ../../evaluation/load/product-run.mts --output ../../evaluation/load/product-results.json
+```
+
+It needs a production build, Python with the preference service packages, and free ports 39175, 39176 and 39178. With `--k6` it uses k6 and [product.js](product.js) instead of [product.mjs](product.mjs), with the same requests, checks and limits. After a warm-up, eight people sign in one after another and then do ten rounds together, half a second apart. Eight is the most the sign-in limit allows in a minute from one address.
+
+| Request | Requests | 95% must be faster than |
+| --- | --- | --- |
+| Sign in | 8 | 1,000 ms |
+| Job search, `GET /api/v1/jobs` | 80 | 800 ms |
+| Jobs page | 80 | 1,500 ms |
+| Next preference question | 80 | 1,500 ms |
+| Answer it and learn from it | 80 | 1,500 ms |
+| Campaign list, `GET /api/v1/campaigns` | 80 | 500 ms |
+| Campaigns page | 80 | 1,000 ms |
+
+The limits are in [product-budget.json](product-budget.json) and were set before any run. One wrong answer also fails the run, for example a campaign of another person.
+
+On 2026-12-24 the scenario ran once with `--dev`: all 488 answers were correct. The development server compiles while it answers, so its times say nothing and are not recorded. **No production build was measured, and the k6 version has never been run**, because k6 is not installed on the computer used.
+
+```sh
+node --test evaluation/load/product.test.mjs
+```
