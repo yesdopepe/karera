@@ -22,7 +22,8 @@ const stopped = new Promise<void>((resolve) => {
 const model = await startModel(Number(new URL(modelOrigin).port));
 try {
   const product = await startProduct({
-    env, ports, web: webMode, database: { directory },
+    // Approving works as usual. The worker is the only part that submits, and it may not.
+    env, workerEnv: { KARERA_APPLICATION_SUBMIT: "off" }, ports, web: webMode, database: { directory },
     prepare: migrateDatabase, say: (service, line) => { log.write(`${service}: ${line}\n`); },
   });
   process.send?.("ready");

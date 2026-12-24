@@ -14,10 +14,10 @@ async function say(page: Page, text: string) {
 }
 const statusOf = async (database: pg.Pool, id: string) => (await database.query<{ status: string }>("select status from applications where id = $1", [id])).rows[0]?.status;
 
-/** Keeps the worker from opening a real employer's page after an approval. The approval itself is stored as usual. */
+/** The worker may not submit in these tests and would hand the application back at once. This keeps the approved state in place to look at. */
 async function holdSubmitting(database: pg.Pool) {
   await database.query(`create or replace function hold_submitting() returns trigger language plpgsql as $$ begin
-    if new.status = 'submitting' then raise exception 'held by the browser test'; end if; return new; end $$`);
+    if old.status = 'queued' and new.status <> 'queued' then raise exception 'held by the browser test'; end if; return new; end $$`);
   await database.query("create or replace trigger hold_submitting before update on applications for each row execute function hold_submitting()");
 }
 

@@ -16,6 +16,8 @@ export type Say = (service: string, line: string) => void;
 export type ProductOptions = {
   /** Settings for every part. DATABASE_URL must be a loopback address when `database` is set. */
   env: Env;
+  /** Settings that only the worker gets. */
+  workerEnv?: Env;
   ports: { web: number; worker: number; preference: number };
   /** Starts PostgreSQL too. Leave it out to use one that is already running. */
   database?: { directory?: string; fresh?: boolean };
@@ -33,7 +35,7 @@ export const portIsOpen = (port: number) => new Promise<boolean>((resolve) => {
 });
 
 /** Starts everything Karera needs, waits until each part answers, and stops it in reverse order. */
-export async function startProduct({ env: given, ports, database, web, prepare, say }: ProductOptions) {
+export async function startProduct({ env: given, workerEnv, ports, database, web, prepare, say }: ProductOptions) {
   const stops: (() => Promise<void>)[] = [];
   const stop = async () => {
     // The web server goes first, so nothing new arrives while the worker finishes.
@@ -55,8 +57,8 @@ export async function startProduct({ env: given, ports, database, web, prepare, 
     }
     await prepare(env);
 
-    const start = (name: string, command: string, args: string[], cwd: string, ipc = false) => {
-      const service = startService({ name, command, args, cwd, env, ipc, say, onEnd: (code) => failed(new Error(`The ${name} stopped (code ${code}).`)) });
+    const start = (name: string, command: string, args: string[], cwd: string, ipc = false, own: Env = {}) => {
+      const service = startService({ name, command, args, cwd, env: { ...env, ...own }, ipc, say, onEnd: (code) => failed(new Error(`The ${name} stopped (code ${code}).`)) });
       stops.push(service.stop);
       return service;
     };
@@ -66,7 +68,7 @@ export async function startProduct({ env: given, ports, database, web, prepare, 
     } else {
       say("karera", "Python 3.11 or newer was not found, so questions about job preferences will not be available.");
     }
-    start("worker", process.execPath, ["--import", "tsx", "worker/index.ts"], webDir, true);
+    start("worker", process.execPath, ["--import", "tsx", "worker/index.ts"], webDir, true, workerEnv);
     start("web", process.execPath, ["node_modules/next/dist/bin/next", web === "dev" ? "dev" : "start", "--port", String(ports.web)], webDir);
 
     await Promise.race([broken, Promise.all([

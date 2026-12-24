@@ -34,7 +34,7 @@ export function testEnvironment(): Record<string, string | undefined> {
     DATABASE_URL: databaseUrl, DATABASE_MIGRATION_URL: "", DATABASE_SSL_CA_BASE64: "", DATABASE_MAX_CONNECTIONS: "8",
     BETTER_AUTH_URL: origin, NEXT_PUBLIC_APP_URL: origin, BETTER_AUTH_SECRET: secretMark + randomBytes(32).toString("hex"), AUTH_TRUSTED_ORIGINS: "", AUTH_TRUSTED_IP_HEADER: "",
     GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "", KARERA_HUNTER_API_KEY: "", KARERA_ASSISTANT_TOGETHER_API_KEY: secretMark + "model", KARERA_E2E_MODEL_ORIGIN: modelOrigin,
-    KARERA_DELIVERY_MODE: "allowlist", DEMO_ALLOWED_RECIPIENTS: "", KARERA_RESUME_VAULT: "1", KARERA_APPLICATION_SUBMIT: "off", KARERA_BROWSER_CHANNEL: channel ?? "",
+    KARERA_DELIVERY_MODE: "allowlist", DEMO_ALLOWED_RECIPIENTS: "", KARERA_RESUME_VAULT: "1", KARERA_APPLICATION_SUBMIT: "on", KARERA_BROWSER_CHANNEL: channel ?? "",
     // The visual tests fix the date. See clock.cjs.
     ...(process.env.KARERA_E2E_CLOCK ? { KARERA_E2E_CLOCK: process.env.KARERA_E2E_CLOCK } : {}),
     NODE_OPTIONS: [
