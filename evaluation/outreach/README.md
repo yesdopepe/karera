@@ -8,7 +8,7 @@ node --test evaluation/outreach/score.test.mjs
 
 The scorer reports claim support among emitted company claims next to draft coverage, so withholding everything does not look like a perfect system. Empty denominators give `null`, not 0% or 100%.
 
-[offline-preflight.json](./offline-preflight.json) and [evidence-status.v1.json](./evidence-status.v1.json) are records of the first two-topic ikas pilot. That code was replaced by [research for any company](../../docs/OUTREACH_RESEARCH.md), so the records cannot be produced again and say nothing about the current product. No app run of the 12 cases below is recorded yet.
+[offline-preflight.json](./offline-preflight.json) and [evidence-status.v1.json](./evidence-status.v1.json) are records of the first two-topic ikas pilot. That code was replaced by [research for any company](../../docs/OUTREACH_RESEARCH.md), so the records cannot be produced again and say nothing about the current product. The [run of the current product on the 12 cases](product/README.md) reads the company sites itself. The table below is about the older, supplied evidence.
 
 ## Independent public annotations, not app results
 

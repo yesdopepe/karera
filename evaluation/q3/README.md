@@ -1,3 +1,8 @@
+# Q3: Which required answers can Karera give?
+
+[Real product on 20 recorded employer forms](product/README.md), 2026-12-24: 193 of 215 required fields handled correctly (89.8%), counting a field left to the person as correct when the person has to decide it. 99 of 121 fields with a known answer were filled (81.8%). Nothing was submitted. The expected answers were made by a model and no person has reviewed them.
+
+Earlier work: [form metadata replay](REAL_FORMS.md).
 
 ## Native browser dry run
 
