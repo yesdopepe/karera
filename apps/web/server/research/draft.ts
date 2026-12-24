@@ -22,7 +22,7 @@ const instructions = "You write the middle of a first email from a job seeker to
   + "Facts about the company may only come from company and job_posting, facts about the job seeker only from candidate. Keep each fact as modest as its source: do not add, combine, "
   + "generalise or estimate anything, and do not say when something happened, what it taught them, what they enjoy, feel or are good at, or how they came across the company. Do not draw conclusions about the company from a fact ('which shows that you ...'). If candidate is empty, do not describe the job seeker's background at all. "
   + "Say which role they are interested in when one is given, but do not claim the company is hiring for it unless there is a job_posting. "
-  + "End with one easy question or request. Put each fact in its own short sentence. Every sentence must still make sense if the one before it is taken out, so do not start with words such as 'also', 'this' or 'ayrıca'. "
+  + "End with one easy question or request. Put each fact in its own short sentence. Every sentence must still make sense if the one before it is taken out, so do not start with words such as 'also', 'it', 'they', 'this', 'ayrıca' or 'bu': name the product or the company again. "
   + "A sentence with a company fact states that fact and stops, as in 'Acme runs its scheduler on Kubernetes.' or 'Acme, zamanlayıcısını Kubernetes üzerinde çalıştırıyor.' "
   + "Never add to it what the fact shows, means or has to do with the job seeker, or that they saw, read, know or follow it ('gösteriyor', 'görüyorum', 'örtüşüyor', 'takip ediyorum'), and do not write separate sentences that do so. "
   + "Do not offer a portfolio, files or a schedule, and do not ask for an internship or part-time work unless the role is one. Copy names of places, products and organisations exactly as the source spells them, also in Turkish ('Nuremberg', not 'Nürnberg'). "
@@ -113,7 +113,7 @@ async function writeOnce(llm: Llm, context: DraftContext, options: DraftOptions,
   // A letter that says nothing specific about the company is not worth sending.
   const specific = new Set(company.map(({ evidenceChunkId }) => evidenceChunkId));
   if (!checked.sentences.some(({ sources }) => sources.some((source) => source.kind === "company" && specific.has(source.evidenceChunkId)))) {
-    throw new DraftError("nothing_supported", checked.removed.map(({ text }) => text));
+    throw new DraftError("nothing_supported", checked.removed.flatMap(({ text, reason }) => reason === "unclear" ? [] : [text]));
   }
   const fallback = options.language === "tr" ? "ile iletişim" : "Getting in touch with ";
   return { ...checked, subject: checked.subject || (options.language === "tr" ? `${context.company} ${fallback}` : fallback + context.company) };

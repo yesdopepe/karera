@@ -63,6 +63,18 @@ describe("checking every sentence", () => {
     const result = await check("I built a job queue with PostgreSQL last term.", ({ id }) => id === "s0" ? noFact : supportedBy("e2"));
     expect(result.removed).toHaveLength(1);
   });
+  it.each([
+    ["I am writing because of your ovens. It runs its scheduler on PostgreSQL. Could we talk?", "Could we talk?", "en"],
+    ["You sell ovens. They run on PostgreSQL. This also covers bakeries. Could we talk?", "Could we talk?", "en"],
+    ["Fırın satıyorsunuz. Bu, PostgreSQL kullanıyor. Görüşebilir miyiz?", "Görüşebilir miyiz?", "tr"],
+    ["You sell ovens. You run your scheduler on PostgreSQL. It serves bakeries.", "You run your scheduler on PostgreSQL. It serves bakeries.", "en"],
+    ["Fırın satıyorsunuz. Onaylı işleriniz PostgreSQL kullanıyor.", "Onaylı işleriniz PostgreSQL kullanıyor.", "tr"],
+    ["You sell ovens. It would be good to talk.", "It would be good to talk.", "en"],
+  ] as const)("keeps no fact about something only a removed sentence named: %s", async (body, kept, language) => {
+    const result = await check(body, ({ text }) => /ovens|Fırın/.test(text ?? "") ? { verdict: "unsupported", evidence: [] } : /PostgreSQL|bakeries/.test(text ?? "") ? supportedBy("e1") : noFact, language);
+    expect(result.body).toBe(kept);
+    expect(result.sentences.every(({ text }) => kept.includes(text))).toBe(true);
+  });
   it("treats a supported verdict without a real source as unsupported", async () => {
     expect((await check("You build arms.", ({ id }) => id === "s0" ? noFact : supportedBy("e9"))).body).toBe("");
   });
@@ -115,6 +127,11 @@ describe("writing a draft", () => {
     const never = model(["Could we talk?", "Could we talk?", "You build arms for bakeries."]);
     await expect(writeDraft(never.llm, context, options)).rejects.toMatchObject({ code: "nothing_supported" });
     expect(never.sent).toHaveLength(4);
+  });
+  it("writes again when the only company fact lost the sentence that named it", async () => {
+    const { llm, sent } = model(["You sell ovens for 300 shops. They suit bakeries.", "You build arms for bakeries."]);
+    expect((await writeDraft(llm, context, options)).body).toContain("team,\n\nYou build arms for bakeries.");
+    expect(sent[2]?.data).toMatchObject({ rejected: ["You sell ovens for 300 shops."] });
   });
   it("does not accept the chosen job posting as the only company fact", async () => {
     const posting: Evidence[] = [...evidence, { kind: "company", text: "Backend engineer, Izmir", evidenceChunkId: "job-1", posting: true }];
