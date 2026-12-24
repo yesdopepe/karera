@@ -70,10 +70,12 @@ function tidyFilters(value: Record<string, unknown>): Record<string, unknown> {
 /** What to give up first when nothing matches everything: least often stated in a posting, and least often what the person means. */
 const givenUpFirst = ["company_type", "language", "seniority", "task_family", "work_mode", "location_market"] as const;
 
+const namedFilter = (filter: Filter, key: typeof givenUpFirst[number]) => key === "language" ? `posting in ${languageLabel(filter.language ?? "")}` : valueLabel(key, filter[key] ?? "");
+
 /** A search that is only a little too narrow answers with the nearest jobs and says what it left out, instead of nothing. */
 async function nearest(list: (filter: Filter) => Promise<JobPage>, filter: Filter): Promise<{ filter: Filter; page: JobPage; leftOut: string[] } | null> {
   const set = givenUpFirst.filter((key) => filter[key]);
-  const named = (key: typeof givenUpFirst[number]) => key === "language" ? `posting in ${languageLabel(filter.language ?? "")}` : valueLabel(key, filter[key] ?? "");
+  const named = (key: typeof givenUpFirst[number]) => namedFilter(filter, key);
   const without = (keys: readonly (typeof givenUpFirst)[number][]): Filter => ({ ...filter, ...Object.fromEntries(keys.map((key) => [key, null])) });
   // Without words, a dropped filter could leave a list that has nothing to do with the request.
   if (set.length > 1 || (set.length && filter.text)) {
@@ -94,6 +96,16 @@ async function nearest(list: (filter: Filter) => Promise<JobPage>, filter: Filte
     if (page.total) return { filter: next, page, leftOut: [...leftOut] };
   }
   return null;
+}
+
+/** Jobs that match the words, while the facts for the filters are not read from the posting yet. One word alone says too little. */
+async function notReadYet(list: (filter: Filter) => Promise<JobPage>, filter: Filter, unread: number): Promise<{ filter: Filter; page: JobPage; unchecked: string[] } | null> {
+  if (!unread || searchTerms(filter.text).length < 2) return null;
+  const set = givenUpFirst.filter((key) => filter[key]);
+  const words: Filter = { ...filter, ...Object.fromEntries(set.map((key) => [key, null])) };
+  const page = await list(words);
+  const jobs = page.jobs.filter((job) => !job.facts);
+  return jobs.length ? { filter: words, page: { ...page, jobs, total: unread }, unchecked: set.map((key) => namedFilter(filter, key)) } : null;
 }
 
 export const searchJobs = defineTool({
@@ -118,8 +130,9 @@ export const searchJobs = defineTool({
     // More than are shown, so that one role in many places does not fill the list.
     const list = (filter: Filter) => caller.jobs.list({ ...filter, cursor: null, limit: limit * 5 });
     const first = await list(asked);
-    const near = first.total ? null : await nearest(list, asked);
-    const { page, filter } = near ?? { page: first, filter: asked };
+    const unread = first.total ? null : await notReadYet(list, asked, first.factFilter ? first.unread : 0);
+    const near = first.total || unread ? null : await nearest(list, asked);
+    const { page, filter } = unread ?? near ?? { page: first, filter: asked };
     const groups = grouped(page.jobs);
     // Every posting was read, so the number of different jobs is known.
     const total = page.total === page.jobs.length ? groups.length : page.total;
@@ -128,10 +141,11 @@ export const searchJobs = defineTool({
     const href = "/account/jobs" + (query.size ? "?" + query : "");
     const found = `ound ${count(total, "job")}${total > jobs.length ? `, showing the best ${jobs.length}` : ""}`;
     return {
-      label: !page.total ? "Found no matching jobs" : near ? `Nothing matches everything. Without ${near.leftOut.map((item) => `“${short(item, 40)}”`).join(" and ")}, f${found}` : `F${found}`,
+      label: !page.total ? "Found no matching jobs" : near ? `Nothing matches everything. Without ${near.leftOut.map((item) => `“${short(item, 40)}”`).join(" and ")}, f${found}` : `F${found}${unread ? ` by title, company and place` : ""}`,
       output: {
         searched_for: wanted, total, shown: jobs.map(groupForModel),
         ...(near ? { left_out: near.leftOut, note_on_left_out: "No job matches the whole request. These match everything except what is in left_out." } : {}),
+        ...(unread ? { not_checked: unread.unchecked, note_on_not_checked: "These jobs match the words. Karera has not read their details yet, so it does not know whether the points in not_checked fit. Say so shortly when it matters." } : {}),
         ...(page.factFilter && page.unread ? { note: `${page.unread} more open jobs match the words, but their details are not read yet, so the filters leave them out.` } : {}),
       },
       shown: jobs.length ? { card: { type: "jobs", jobs: jobs.map(chatGroup), total, href } } : {},

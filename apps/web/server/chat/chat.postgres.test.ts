@@ -300,6 +300,13 @@ describe.skipIf(!enabled)("chat on PostgreSQL", () => {
     });
   });
 
+  it("shows jobs that match the words when their details are not read yet, and says what is not checked", async () => {
+    const { id } = await seedJob(db, { title: "Zephyr Engineer", location: "Porto" });
+    const { turn, model } = await post(me, message("Find it"), scriptedModel([{ calls: [{ name: "search_jobs", input: { text: "zephyr engineer porto", work_mode: "remote", task_family: "data_engineering" } }] }]));
+    expect(turn!.steps[0]).toMatchObject({ label: "Found 1 job by title, company and place", card: { jobs: [{ id }] } });
+    expect(JSON.parse(model.sent[1]!.messages.at(-1)!.content)).toMatchObject({ data: { total: 1, not_checked: ["Data engineering", "Remote"] } });
+  });
+
   it("tells the model how long a job in the CV has lasted, so that it does not calculate", async () => {
     const { saveCvFacts } = await import("../research/facts");
     const start = new Date();
