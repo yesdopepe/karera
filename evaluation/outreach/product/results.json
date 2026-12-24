@@ -1,0 +1,2623 @@
+{
+ "ranAt": "2026-12-24T01:59:39.438Z",
+ "model": "zai-org/GLM-5.3-Flash",
+ "secondModel": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
+ "usage": {
+  "zai-org/GLM-5.3-Flash": {
+   "calls": 48,
+   "prompt": 104648,
+   "completion": 15242
+  },
+  "deepseek-ai/DeepSeek-V4.1-Flash-1214": {
+   "calls": 24,
+   "prompt": 20394,
+   "completion": 3141
+  }
+ },
+ "note": "No person has reviewed these. Fill human and humanSuitable, then run rescore.mts.",
+ "summary": {
+  "cases": 12,
+  "researched": {
+   "count": 12,
+   "of": 12,
+   "rate": 1
+  },
+  "draftsWritten": {
+   "count": 12,
+   "of": 12,
+   "rate": 1
+  },
+  "researchStatements": {
+   "statements": 156,
+   "quoteFoundInSavedPage": {
+    "count": 156,
+    "of": 156,
+    "rate": 1
+   },
+   "supportedAccordingToSecondModel": {
+    "count": 147,
+    "of": 156,
+    "rate": 0.9423
+   },
+   "supportedAccordingToPerson": {
+    "count": 0,
+    "of": 0,
+    "rate": null
+   }
+  },
+  "draftStatements": {
+   "statements": 21,
+   "quoteFoundInSavedPage": {
+    "count": 21,
+    "of": 21,
+    "rate": 1
+   },
+   "supportedAccordingToSecondModel": {
+    "count": 21,
+    "of": 21,
+    "rate": 1
+   },
+   "supportedAccordingToPerson": {
+    "count": 0,
+    "of": 0,
+    "rate": null
+   }
+  },
+  "secondModelRejectsWrongQuotes": {
+   "count": 156,
+   "of": 156,
+   "rate": 1
+  },
+  "withAnySuggestion": {
+   "count": 12,
+   "of": 12,
+   "rate": 1
+  },
+  "labelledChannelAmongFirstThree": {
+   "count": 6,
+   "of": 10,
+   "rate": 0.6
+  },
+  "suitableAccordingToPerson": {
+   "count": 0,
+   "of": 0,
+   "rate": null
+  },
+  "firstEmails": {
+   "people": 46,
+   "mostPerPerson": 1,
+   "duplicates": false,
+   "faultCasesPassed": {
+    "count": 20,
+    "of": 20,
+    "rate": 1
+   }
+  }
+ },
+ "labelledChannels": {
+  "canonical-ubuntu-core": [
+   "https://canonical.com/careers/all"
+  ],
+  "cloudflare-platform-engineering": [
+   "https://www.cloudflare.com/careers/"
+  ],
+  "docker-container-tooling": [
+   "https://www.docker.com/careers/"
+  ],
+  "dropbox-recruiter-contact-only": [],
+  "elastic-search-infrastructure": [
+   "https://www.elastic.co/careers"
+  ],
+  "gitlab-build-infrastructure": [
+   "https://about.gitlab.com/jobs/"
+  ],
+  "grafana-observability": [
+   "https://grafana.com/about/careers"
+  ],
+  "mongodb-document-data": [
+   "https://www.mongodb.com/company/careers/see-jobs"
+  ],
+  "mozilla-firefox-webcompat": [
+   "https://www.mozilla.org/en-US/careers/position/gh/8239648/"
+  ],
+  "shopify-commerce-integrations": [
+   "https://www.shopify.com/careers#find-your-quest"
+  ],
+  "stripe-payments-vacancy-only": [],
+  "vercel-deployment-platform": [
+   "https://vercel.com/careers"
+  ]
+ },
+ "observations": [
+  {
+   "id": "canonical-ubuntu-core",
+   "company": "Canonical",
+   "role": "Ubuntu Core Software Engineer",
+   "status": "ready",
+   "problem": null,
+   "seconds": 20,
+   "pagesRead": 6,
+   "statements": [
+    {
+     "id": "canonical-ubuntu-core:research:1",
+     "from": "research",
+     "text": "Canonical was named a Challenger in the 2026 Gartner Magic Quadrant for Server Virtualization Platforms.",
+     "quotes": [
+      "Canonical named a Challenger in the 2026 Gartner® Magic QuadrantTM for Server Virtualization Platforms"
+     ],
+     "url": "https://canonical.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "canonical-ubuntu-core:research:2",
+     "from": "research",
+     "text": "Canonical offers enterprise open source supported for up to 15 years.",
+     "quotes": [
+      "Simple and cost-effective open source for enterprises, supported for up to 15 years."
+     ],
+     "url": "https://canonical.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "canonical-ubuntu-core:research:3",
+     "from": "research",
+     "text": "Canonical lists 169 open roles in its Engineering department.",
+     "quotes": [
+      "Engineering 169 roles"
+     ],
+     "url": "https://canonical.com/careers",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "canonical-ubuntu-core:research:4",
+     "from": "research",
+     "text": "Canonical lists 36 open roles in Alliances & Channels.",
+     "quotes": [
+      "Alliances & Channels 36 roles"
+     ],
+     "url": "https://canonical.com/careers",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "canonical-ubuntu-core:research:5",
+     "from": "research",
+     "text": "Canonical lists 17 open roles in Support Engineering.",
+     "quotes": [
+      "Support Engineering 17 roles"
+     ],
+     "url": "https://canonical.com/careers",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "canonical-ubuntu-core:research:6",
+     "from": "research",
+     "text": "Canonical's cloud and infrastructure products include OpenStack, Ceph, Kubernetes, MAAS and MicroCloud.",
+     "quotes": [
+      "Canonical OpenStack Ceph Kubernetes MAAS MicroCloud"
+     ],
+     "url": "https://canonical.com/solutions",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "canonical-ubuntu-core:research:7",
+     "from": "research",
+     "text": "Canonical's cloud-native application offerings include Kubernetes, Charmhub and Juju.",
+     "quotes": [
+      "Canonical Kubernetes Charmhub Juju"
+     ],
+     "url": "https://canonical.com/solutions",
+     "quotesInSavedPage": true,
+     "model": false,
+     "human": null
+    },
+    {
+     "id": "canonical-ubuntu-core:research:8",
+     "from": "research",
+     "text": "Canonical has achieved ISO/SAE 21434 certification for its Security Management System.",
+     "quotes": [
+      "Canonical achieves ISO/SAE 21434 certification for its Security Management System."
+     ],
+     "url": "https://canonical.com/solutions",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "canonical-ubuntu-core:research:9",
+     "from": "research",
+     "text": "Ubuntu has an interim release every 6 months and a new LTS version every 2 years.",
+     "quotes": [
+      "an interim release every 6 months to test the latest features and a new Long Term Support (LTS) version every 2 years"
+     ],
+     "url": "https://canonical.com/solutions/ubuntu-os",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "canonical-ubuntu-core:research:10",
+     "from": "research",
+     "text": "Ubuntu LTS releases are supported for 5 years as standard, and Ubuntu Pro extends this to 12 years.",
+     "quotes": [
+      "Our LTS releases are supported for 5 years as standard, allowing you to focus more on innovation and less on maintenance. Upgrade to Pro to get a total of 12 years in expanded security maintenance."
+     ],
+     "url": "https://canonical.com/solutions/ubuntu-os",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "canonical-ubuntu-core:research:11",
+     "from": "research",
+     "text": "Ubuntu Pro reduces average CVE exposure from 98 days to 1 day.",
+     "quotes": [
+      "Reduce your average CVE exposure from 98 days to 1 on average"
+     ],
+     "url": "https://canonical.com/solutions/ubuntu-os",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "canonical-ubuntu-core:research:12",
+     "from": "research",
+     "text": "Canonical says Ubuntu is the most popular guest OS on public clouds.",
+     "quotes": [
+      "Ubuntu is the most popular guest-OS on public clouds, and the only free cloud operating system with the option of enterprise-grade commercial support."
+     ],
+     "url": "https://canonical.com/solutions/ubuntu-os",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "canonical-ubuntu-core:draft:1",
+     "from": "draft",
+     "text": "Ubuntu is the most popular guest-OS on public clouds, and the only free cloud operating system with the option of enterprise-grade commercial support.",
+     "quotes": [
+      "Ubuntu is the most popular guest-OS on public clouds, and the only free cloud operating system with the option of enterprise-grade commercial support."
+     ],
+     "url": "https://canonical.com/solutions/ubuntu-os",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    }
+   ],
+   "draft": "written",
+   "draftProblem": null,
+   "removedSentences": 0,
+   "wrongQuotes": {
+    "judged": 12,
+    "rejected": 12
+   },
+   "humanSuitable": null,
+   "suggestions": [
+    {
+     "kind": "contact",
+     "label": "Press and business team",
+     "url": "https://canonical.com/contact-us"
+    },
+    {
+     "kind": "channel",
+     "label": "Careers page",
+     "url": "https://canonical.com/careers"
+    }
+   ]
+  },
+  {
+   "id": "cloudflare-platform-engineering",
+   "company": "Cloudflare",
+   "role": "Platform engineering",
+   "status": "ready",
+   "problem": null,
+   "seconds": 11,
+   "pagesRead": 8,
+   "statements": [
+    {
+     "id": "cloudflare-platform-engineering:research:1",
+     "from": "research",
+     "text": "Cloudflare says it powers 45% of the Fortune 500.",
+     "quotes": [
+      "Cloudflare powers 45% of the Fortune 500"
+     ],
+     "url": "https://www.cloudflare.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "cloudflare-platform-engineering:research:2",
+     "from": "research",
+     "text": "Cloudflare's network runs in 335+ cities within 50ms of 95% of the world's population.",
+     "quotes": [
+      "Security, connectivity, and code run in 335+ cities around the world, within 50ms of 95% of the world's population."
+     ],
+     "url": "https://www.cloudflare.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "cloudflare-platform-engineering:research:3",
+     "from": "research",
+     "text": "Cloudflare serves an average of 102 million HTTP requests per second and proxies roughly 20% of web traffic.",
+     "quotes": [
+      "We serve an average of 102 million HTTP requests per second , and proxy roughly 20% of the web's traffic."
+     ],
+     "url": "https://www.cloudflare.com/about/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "cloudflare-platform-engineering:research:4",
+     "from": "research",
+     "text": "Cloudflare serves data from 335 cities in over 125 countries.",
+     "quotes": [
+      "We serve data from 335 cities in over 125 countries - putting our network within milliseconds of nearly everyone on Earth."
+     ],
+     "url": "https://www.cloudflare.com/about/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "cloudflare-platform-engineering:research:5",
+     "from": "research",
+     "text": "Cloudflare became a publicly traded company on the NYSE under ticker NET on 13 September 2019.",
+     "quotes": [
+      "On 13 September 2019 , Cloudflare made its debut on the public market as it rang the bell at the New York Stock Exchange and became a publicly traded company (NYSE: NET)"
+     ],
+     "url": "https://www.cloudflare.com/about/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "cloudflare-platform-engineering:research:6",
+     "from": "research",
+     "text": "Cloudflare started as a simple application to find the source of email spam.",
+     "quotes": [
+      "Cloudflare started as a simple application to find the source of email spam."
+     ],
+     "url": "https://www.cloudflare.com/about/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "cloudflare-platform-engineering:research:7",
+     "from": "research",
+     "text": "Cloudflare has 18 offices around the world and is hiring across every one of them.",
+     "quotes": [
+      "Cloudflare has 18 offices around the world - and we're hiring across every one of them."
+     ],
+     "url": "https://www.cloudflare.com/about/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "cloudflare-platform-engineering:research:8",
+     "from": "research",
+     "text": "Cloudflare hires people across engineering, sales, support, marketing, and business development.",
+     "quotes": [
+      "We are still an engineering company at our core, but we need passionate people in every part of our company. From sales and support to marketing and business development"
+     ],
+     "url": "https://www.cloudflare.com/about/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "cloudflare-platform-engineering:research:9",
+     "from": "research",
+     "text": "Cloudflare is hiring for hybrid, distributed, and in-office roles across the Americas, Europe, and Asia.",
+     "quotes": [
+      "We are now hiring for hybrid, distributed and in-office opportunities across the Americas, Europe and Asia."
+     ],
+     "url": "https://www.cloudflare.com/careers/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "cloudflare-platform-engineering:research:10",
+     "from": "research",
+     "text": "Cloudflare's hiring process includes an Orange Cloud Interview focused on its Capabilities and valued behaviors.",
+     "quotes": [
+      "During the hiring process you'll have an Orange Cloud Interview which will focus on the Cloudflare Capabilities and the behaviors that we value."
+     ],
+     "url": "https://www.cloudflare.com/careers/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "cloudflare-platform-engineering:research:11",
+     "from": "research",
+     "text": "Cloudflare offers serverless GPU inference with models responding in under 100 ms worldwide.",
+     "quotes": [
+      "Ship models that respond in <100 ms worldwide. No clusters to manage."
+     ],
+     "url": "https://www.cloudflare.com/solutions/ai/",
+     "quotesInSavedPage": true,
+     "model": false,
+     "human": null
+    },
+    {
+     "id": "cloudflare-platform-engineering:research:12",
+     "from": "research",
+     "text": "Cloudflare's Workers AI model catalog includes Llama 3, Gemma 3, Whisper, and TTS across 190+ locations.",
+     "quotes": [
+      "Access Llama 3, Gemma 3, Whisper, TTS, and LoRA-fine-tuned variants across 190+ locations."
+     ],
+     "url": "https://www.cloudflare.com/solutions/ai/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "cloudflare-platform-engineering:research:13",
+     "from": "research",
+     "text": "On December 23, 2026, Cloudflare announced support for building and running gRPC APIs directly on Workers.",
+     "quotes": [
+      "Dec 23, 2026 Workers Build and run gRPC APIs directly on Cloudflare Workers"
+     ],
+     "url": "https://developers.cloudflare.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "cloudflare-platform-engineering:draft:1",
+     "from": "draft",
+     "text": "You serve an average of 102 million HTTP requests per second and proxy roughly 20% of the web's traffic.",
+     "quotes": [
+      "We serve an average of 102 million HTTP requests per second , and proxy roughly 20% of the web's traffic."
+     ],
+     "url": "https://www.cloudflare.com/about/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    }
+   ],
+   "draft": "written",
+   "draftProblem": null,
+   "removedSentences": 0,
+   "wrongQuotes": {
+    "judged": 13,
+    "rejected": 13
+   },
+   "humanSuitable": null,
+   "suggestions": [
+    {
+     "kind": "channel",
+     "label": "Careers page",
+     "url": "https://www.cloudflare.com/careers/"
+    },
+    {
+     "kind": "channel",
+     "label": "Hiring board",
+     "url": "https://boards.greenhouse.io/cloudflare"
+    }
+   ]
+  },
+  {
+   "id": "docker-container-tooling",
+   "company": "Docker",
+   "role": "Container tooling engineering",
+   "status": "ready",
+   "problem": null,
+   "seconds": 12,
+   "pagesRead": 8,
+   "statements": [
+    {
+     "id": "docker-container-tooling:research:1",
+     "from": "research",
+     "text": "Docker is trusted by more than 20 million developers and provides integrated tooling, governance, and security for AI-native development.",
+     "quotes": [
+      "Trusted by more than 20 million developers, Docker helps development teams and enterprises simplify the complexity of AI-native development with integrated tooling, built-in governance, and security at every stage."
+     ],
+     "url": "https://www.docker.com/company/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "docker-container-tooling:research:2",
+     "from": "research",
+     "text": "Don Johnson is the CEO of Docker.",
+     "quotes": [
+      "Don Johnson CEO Docker"
+     ],
+     "url": "https://www.docker.com/company/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "docker-container-tooling:research:3",
+     "from": "research",
+     "text": "Docker Hub has over 30 million active users.",
+     "quotes": [
+      "30M+ active users on Docker Hub"
+     ],
+     "url": "https://www.docker.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "docker-container-tooling:research:4",
+     "from": "research",
+     "text": "Docker Hub serves more than 20 billion pulls a month.",
+     "quotes": [
+      "20B+ Pulls a month on Docker Hub"
+     ],
+     "url": "https://www.docker.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "docker-container-tooling:research:5",
+     "from": "research",
+     "text": "91% of Fortune 500 companies run on Docker.",
+     "quotes": [
+      "91% Fortune 500 companies that run on Docker"
+     ],
+     "url": "https://www.docker.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "docker-container-tooling:research:6",
+     "from": "research",
+     "text": "Docker is a fully remote company.",
+     "quotes": [
+      "We're a fully remote company, and we embrace the flexibility and freedom that comes with it."
+     ],
+     "url": "https://www.docker.com/careers/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "docker-container-tooling:research:7",
+     "from": "research",
+     "text": "Docker has office hubs in Paris and Seattle.",
+     "quotes": [
+      "Office hubs in Paris and Seattle for optional in-person collaboration"
+     ],
+     "url": "https://www.docker.com/careers/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "docker-container-tooling:research:8",
+     "from": "research",
+     "text": "Docker pays 100% of medical premiums for employees and dependents.",
+     "quotes": [
+      "100% company paid medical premiums for employees and dependents"
+     ],
+     "url": "https://www.docker.com/careers/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "docker-container-tooling:research:9",
+     "from": "research",
+     "text": "Docker runs quarterly hackathons.",
+     "quotes": [
+      "Quarterly Hackathons"
+     ],
+     "url": "https://www.docker.com/careers/",
+     "quotesInSavedPage": true,
+     "model": false,
+     "human": null
+    },
+    {
+     "id": "docker-container-tooling:research:10",
+     "from": "research",
+     "text": "Docker Sandboxes runs AI coding agents in isolated microVMs locally or in the cloud with built-in inference.",
+     "quotes": [
+      "Docker Sandboxes runs AI coding agents in isolated microVMs, on your machine or in the cloud, with inference built in."
+     ],
+     "url": "https://www.docker.com/products/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "docker-container-tooling:research:11",
+     "from": "research",
+     "text": "Docker Hardened Images are minimal, continuously maintained images with near-zero CVEs that are free and open source.",
+     "quotes": [
+      "Minimal, continuously maintained images with near-zero CVEs, free and open source"
+     ],
+     "url": "https://www.docker.com/products/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "docker-container-tooling:research:12",
+     "from": "research",
+     "text": "Docker Hardened Images receive critical fixes within seven days and are independently assessed by SRLabs.",
+     "quotes": [
+      "Images stay at near-zero known CVEs, with critical fixes in seven days. Independently assessed by SRLabs."
+     ],
+     "url": "https://www.docker.com/products/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "docker-container-tooling:research:13",
+     "from": "research",
+     "text": "Docker offers an MCP Enterprise Gateway that sits between agents and every MCP tool.",
+     "quotes": [
+      "One gateway between your agents and every MCP tool, with every tool accounted for."
+     ],
+     "url": "https://www.docker.com/products/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "docker-container-tooling:research:14",
+     "from": "research",
+     "text": "Docker launched Cloud Sandboxes in September at WeAreDevelopers World Congress North America in San Jose.",
+     "quotes": [
+      "In September, we launched Cloud Sandboxes at WeAreDevelopers World Congress North America in San Jose."
+     ],
+     "url": "https://www.docker.com/blog/my-2026-in-agents/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "docker-container-tooling:draft:1",
+     "from": "draft",
+     "text": "Docker Sandboxes runs AI coding agents in isolated microVMs, on your machine or in the cloud, with inference built in.",
+     "quotes": [
+      "Docker Sandboxes runs AI coding agents in isolated microVMs, on your machine or in the cloud, with inference built in."
+     ],
+     "url": "https://www.docker.com/products/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "docker-container-tooling:draft:2",
+     "from": "draft",
+     "text": "Docker Hub has 30M+ active users and 20B+ pulls a month.",
+     "quotes": [
+      "30M+ active users on Docker Hub",
+      "20B+ Pulls a month on Docker Hub"
+     ],
+     "url": "https://www.docker.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    }
+   ],
+   "draft": "written",
+   "draftProblem": null,
+   "removedSentences": 0,
+   "wrongQuotes": {
+    "judged": 14,
+    "rejected": 14
+   },
+   "humanSuitable": null,
+   "suggestions": [
+    {
+     "kind": "channel",
+     "label": "Careers page",
+     "url": "https://www.docker.com/careers/"
+    }
+   ]
+  },
+  {
+   "id": "dropbox-recruiter-contact-only",
+   "company": "Dropbox",
+   "role": "File synchronization engineering",
+   "status": "ready",
+   "problem": null,
+   "seconds": 20,
+   "pagesRead": 8,
+   "statements": [
+    {
+     "id": "dropbox-recruiter-contact-only:research:1",
+     "from": "research",
+     "text": "Dropbox has over 700 million registered users.",
+     "quotes": [
+      "Join the over 700 million registered users who trust Dropbox"
+     ],
+     "url": "https://www.dropbox.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "dropbox-recruiter-contact-only:research:2",
+     "from": "research",
+     "text": "Dropbox offers an integration with Anthropic's Claude.",
+     "quotes": [
+      "Ground Claude in your Dropbox knowledge to search, analyze, and review documents with the context you need."
+     ],
+     "url": "https://www.dropbox.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "dropbox-recruiter-contact-only:research:3",
+     "from": "research",
+     "text": "Dropbox supports large file transfers of up to 250GB.",
+     "quotes": [
+      "Share work instantly and securely with real-time syncing and large file transfers (up to 250GB)"
+     ],
+     "url": "https://www.dropbox.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "dropbox-recruiter-contact-only:research:4",
+     "from": "research",
+     "text": "Dropbox offers previews for more than 175 file types.",
+     "quotes": [
+      "With synced team folders, previews for 175+ file types, and built-in AI summaries"
+     ],
+     "url": "https://www.dropbox.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "dropbox-recruiter-contact-only:research:5",
+     "from": "research",
+     "text": "Dropbox was founded in 2007.",
+     "quotes": [
+      "Back in 2007, making work better for people meant designing a simpler way to keep files in sync."
+     ],
+     "url": "https://www.dropbox.com/about",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "dropbox-recruiter-contact-only:research:6",
+     "from": "research",
+     "text": "Khaled Sedky became Dropbox's Chief Technology Officer in December 2026.",
+     "quotes": [
+      "Khaled became our Chief Technology Officer in December 2026 and sets the technical direction for Product Engineering."
+     ],
+     "url": "https://www.dropbox.com/about",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "dropbox-recruiter-contact-only:research:7",
+     "from": "research",
+     "text": "Mike Torres joined Dropbox as Chief Product Officer in July 2026.",
+     "quotes": [
+      "Mike joined Dropbox as our Chief Product Officer in July 2026."
+     ],
+     "url": "https://www.dropbox.com/about",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "dropbox-recruiter-contact-only:research:8",
+     "from": "research",
+     "text": "Drew Houston co-founded Dropbox in 2007 and serves as Executive Chairman of the Board.",
+     "quotes": [
+      "Drew co-founded Dropbox in 2007 and serves as Executive Chairman of the Board."
+     ],
+     "url": "https://www.dropbox.com/about",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "dropbox-recruiter-contact-only:research:9",
+     "from": "research",
+     "text": "Dropbox is used by over 500,000 teams.",
+     "quotes": [
+      "Dropbox is the secure, flexible workspace trusted by over 500,000 teams to keep their most important data protected."
+     ],
+     "url": "https://www.dropbox.com/features",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "dropbox-recruiter-contact-only:research:10",
+     "from": "research",
+     "text": "Dropbox offers SDKs in Swift, .NET, Java, JavaScript, Objective-C, and Python.",
+     "quotes": [
+      "Develop in programming languages of your choice with our Swift, .NET, Java, JavaScript, Objective-C, and Python SDKs."
+     ],
+     "url": "https://www.dropbox.com/developers",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "dropbox-recruiter-contact-only:research:11",
+     "from": "research",
+     "text": "Dropbox handles 50 billion API calls per month.",
+     "quotes": [
+      "50 billion API calls per month"
+     ],
+     "url": "https://www.dropbox.com/developers",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "dropbox-recruiter-contact-only:research:12",
+     "from": "research",
+     "text": "Dropbox completed the acquisition of Tigris Data.",
+     "quotes": [
+      "Dropbox completes acquisition of Tigris Data"
+     ],
+     "url": "https://blog.dropbox.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "dropbox-recruiter-contact-only:draft:1",
+     "from": "draft",
+     "text": "Dropbox keeps files in sync for over 700 million registered users.",
+     "quotes": [
+      "Join the over 700 million registered users who trust Dropbox"
+     ],
+     "url": "https://www.dropbox.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "dropbox-recruiter-contact-only:draft:2",
+     "from": "draft",
+     "text": "Dropbox handles 50 billion API calls per month.",
+     "quotes": [
+      "50 billion API calls per month"
+     ],
+     "url": "https://www.dropbox.com/developers",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    }
+   ],
+   "draft": "written",
+   "draftProblem": null,
+   "removedSentences": 0,
+   "wrongQuotes": {
+    "judged": 12,
+    "rejected": 12
+   },
+   "humanSuitable": null,
+   "suggestions": [
+    {
+     "kind": "channel",
+     "label": "Careers page",
+     "url": "https://jobs.dropbox.com/"
+    }
+   ]
+  },
+  {
+   "id": "elastic-search-infrastructure",
+   "company": "Elastic",
+   "role": "Search infrastructure engineering",
+   "status": "ready",
+   "problem": null,
+   "seconds": 21,
+   "pagesRead": 8,
+   "statements": [
+    {
+     "id": "elastic-search-infrastructure:research:1",
+     "from": "research",
+     "text": "Elastic builds the Elastic Stack, which includes Elasticsearch, Kibana, Logstash, Beats, and Elastic Agent.",
+     "quotes": [
+      "Elastic is a technology company. Elastic builds the Elastic Stack - a suite of products that includes Elasticsearch (a distributed search and analytics engine), Kibana (a visualization and management UI), Logstash (a server-side data ingestion pipeline), Beats (lightweight data shippers), and Elastic Agent (a unified agent for logs, metrics, and security data)."
+     ],
+     "url": "https://www.elastic.co/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "elastic-search-infrastructure:research:2",
+     "from": "research",
+     "text": "Elastic offers Elasticsearch, Elastic Observability, and Elastic Security, available via Elastic Cloud Serverless, Elastic Cloud Hosted, or self-managed deployment.",
+     "quotes": [
+      "Elastic offers three solutions - Elasticsearch, Elastic Observability, and Elastic Security - all available via Elastic Cloud Serverless, Elastic Cloud Hosted, or self-managed deployment."
+     ],
+     "url": "https://www.elastic.co/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "elastic-search-infrastructure:research:3",
+     "from": "research",
+     "text": "Elasticsearch is built on Apache Lucene, an open source search library.",
+     "quotes": [
+      "Elasticsearch is the core component of the Elastic Stack and is built on Apache Lucene, an open source search library."
+     ],
+     "url": "https://www.elastic.co/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "elastic-search-infrastructure:research:4",
+     "from": "research",
+     "text": "The Elastic platform can run in the cloud, on-premises, or serverless.",
+     "quotes": [
+      "Run the Elastic platform in any environment your organization requires: in the cloud, on-premises, or serverless."
+     ],
+     "url": "https://www.elastic.co/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "elastic-search-infrastructure:research:5",
+     "from": "research",
+     "text": "Elastic has released version 9.6.",
+     "quotes": [
+      "Elastic 9.6 is here!"
+     ],
+     "url": "https://www.elastic.co/",
+     "quotesInSavedPage": true,
+     "model": false,
+     "human": null
+    },
+    {
+     "id": "elastic-search-infrastructure:research:6",
+     "from": "research",
+     "text": "Over 75% of the Fortune 100 use Elastic.",
+     "quotes": [
+      "Why 75% of the Fortune 100 choose Elastic"
+     ],
+     "url": "https://www.elastic.co/",
+     "quotesInSavedPage": true,
+     "model": false,
+     "human": null
+    },
+    {
+     "id": "elastic-search-infrastructure:research:7",
+     "from": "research",
+     "text": "Elastic's GenAI Support Assistant improved its mean time to first response by 23%.",
+     "quotes": [
+      "Our award-winning GenAI Support Assistant delivers self-service access to answers, resulting in a 23% improvement in mean time to first response (MTFR) to our customers."
+     ],
+     "url": "https://www.elastic.co/about",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "elastic-search-infrastructure:research:8",
+     "from": "research",
+     "text": "Elastic's InfoSec team uses its own Security AI Assistant, reclaiming 75% of analysts' time.",
+     "quotes": [
+      "Elastic's InfoSec team uses our Security AI Assistant to transform the threat intelligence process, enabling our analysts to reclaim 75% of their time."
+     ],
+     "url": "https://www.elastic.co/about",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "elastic-search-infrastructure:research:9",
+     "from": "research",
+     "text": "Elastic was named a Leader in the 2026 Gartner Magic Quadrant for Enterprise AI Search.",
+     "quotes": [
+      "Recognized as a Leader in the 2026 Gartner® Magic QuadrantTM for Enterprise AI Search."
+     ],
+     "url": "https://www.elastic.co/about",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "elastic-search-infrastructure:research:10",
+     "from": "research",
+     "text": "Elastic was named a Strong Performer in The Forrester Wave for AIOps Platforms, Q4 2026.",
+     "quotes": [
+      "Elastic is a Strong Performer in The Forrester WaveTM: AIOps Platforms, Q4 2026."
+     ],
+     "url": "https://www.elastic.co/blog",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "elastic-search-infrastructure:research:11",
+     "from": "research",
+     "text": "Elastic achieved the AWS Data Competency in five categories.",
+     "quotes": [
+      "Elastic has been recognized in the new AWS Data Competency in five categories: Data Analytics Platforms; Data Governance and Security; Data Integration and Preparation; Specialized Databases; and BI & Data Visualization."
+     ],
+     "url": "https://www.elastic.co/blog",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "elastic-search-infrastructure:research:12",
+     "from": "research",
+     "text": "Elastic's CEO is Ashutosh Kulkarni and its founder and CTO is Shay Banon.",
+     "quotes": [
+      "Ashutosh Kulkarni CEO Shay Banon Founder and CTO"
+     ],
+     "url": "https://www.elastic.co/about/leadership",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "elastic-search-infrastructure:research:13",
+     "from": "research",
+     "text": "Elastic has employees all over the globe and hires based on ability rather than location.",
+     "quotes": [
+      "With people all over the globe, we care more about what you can do than where you rest your head."
+     ],
+     "url": "https://www.elastic.co/about",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "elastic-search-infrastructure:research:14",
+     "from": "research",
+     "text": "Elastic has an office at 33 New Montgomery Street, Floor 9, San Francisco, CA 94105.",
+     "quotes": [
+      "San Francisco, CA 33 New Montgomery Street Floor 9 San Francisco, CA 94105"
+     ],
+     "url": "https://www.elastic.co/contact",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "elastic-search-infrastructure:draft:1",
+     "from": "draft",
+     "text": "Elasticsearch is the core component of the Elastic Stack and is built on Apache Lucene.",
+     "quotes": [
+      "Elasticsearch is the core component of the Elastic Stack and is built on Apache Lucene, an open source search library."
+     ],
+     "url": "https://www.elastic.co/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "elastic-search-infrastructure:draft:2",
+     "from": "draft",
+     "text": "Elastic offers Elasticsearch, Elastic Observability, and Elastic Security via Elastic Cloud Serverless, Elastic Cloud Hosted, or self-managed deployment.",
+     "quotes": [
+      "Elastic offers three solutions - Elasticsearch, Elastic Observability, and Elastic Security - all available via Elastic Cloud Serverless, Elastic Cloud Hosted, or self-managed deployment."
+     ],
+     "url": "https://www.elastic.co/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    }
+   ],
+   "draft": "written",
+   "draftProblem": null,
+   "removedSentences": 0,
+   "wrongQuotes": {
+    "judged": 14,
+    "rejected": 14
+   },
+   "humanSuitable": null,
+   "suggestions": [
+    {
+     "kind": "channel",
+     "label": "Careers page",
+     "url": "https://jobs.elastic.co/"
+    },
+    {
+     "kind": "channel",
+     "label": "Careers page",
+     "url": "https://www.elastic.co/careers"
+    }
+   ]
+  },
+  {
+   "id": "gitlab-build-infrastructure",
+   "company": "GitLab",
+   "role": "Build infrastructure engineering",
+   "status": "ready",
+   "problem": null,
+   "seconds": 9,
+   "pagesRead": 7,
+   "statements": [
+    {
+     "id": "gitlab-build-infrastructure:research:1",
+     "from": "research",
+     "text": "GitLab is used by more than 100,000 organizations to plan, build, secure, and deploy software.",
+     "quotes": [
+      "GitLab is the trusted enterprise platform for software creation in the AI era, used by more than 100,000 organizations to plan, build, secure, and deploy software at machine scale, guided by humans."
+     ],
+     "url": "https://about.gitlab.com/jobs/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "gitlab-build-infrastructure:research:2",
+     "from": "research",
+     "text": "GitLab is an all-remote company that uses a handbook-first approach.",
+     "quotes": [
+      "As an all-remote company, GitLab takes a handbook first approach. You can explore the handbook to learn more about how we run the company, you can even make a merge request to suggest changes."
+     ],
+     "url": "https://about.gitlab.com/jobs/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "gitlab-build-infrastructure:research:3",
+     "from": "research",
+     "text": "GitLab's three operating principles are Speed with Quality, Ownership Mindset, and Customer Outcomes.",
+     "quotes": [
+      "GitLab's three operating principles - Speed with Quality, Ownership Mindset, and Customer Outcomes - define how we work in the AI era."
+     ],
+     "url": "https://about.gitlab.com/jobs/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "gitlab-build-infrastructure:research:4",
+     "from": "research",
+     "text": "GitLab says it is actively hiring for a variety of roles.",
+     "quotes": [
+      "We are actively hiring for a variety of roles."
+     ],
+     "url": "https://about.gitlab.com/jobs/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "gitlab-build-infrastructure:research:5",
+     "from": "research",
+     "text": "GitLab Orbit is generally available.",
+     "quotes": [
+      "GitLab Orbit is generally available."
+     ],
+     "url": "https://about.gitlab.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "gitlab-build-infrastructure:research:6",
+     "from": "research",
+     "text": "GitLab Flex lets organizations make one annual commitment and steer spend across seat-based licenses and usage-based credits.",
+     "quotes": [
+      "Organizations that need pricing flexibility can make one annual commitment and steer their spend across seat-based licenses and usage-based credits without re-procurement."
+     ],
+     "url": "https://about.gitlab.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "gitlab-build-infrastructure:research:7",
+     "from": "research",
+     "text": "GitLab offers Artifact Central, a governed home for packages and container images.",
+     "quotes": [
+      "GitLab Artifact Central is one governed home for every package and container image your teams and agents touch."
+     ],
+     "url": "https://about.gitlab.com/artifact-central/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "gitlab-build-infrastructure:research:8",
+     "from": "research",
+     "text": "GitLab Secrets Manager is built on OpenBao.",
+     "quotes": [
+      "End secret sprawl with GitLab Secrets Manager, built on OpenBao."
+     ],
+     "url": "https://about.gitlab.com/gitlab-secrets-manager/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "gitlab-build-infrastructure:research:9",
+     "from": "research",
+     "text": "GitLab Secrets Manager is a paid add-on for Premium and Ultimate billed through GitLab Credits.",
+     "quotes": [
+      "GitLab Secrets Manager is a paid add-on for Premium and Ultimate, billed through GitLab Credits: 1 credit per secret stored per month, and 1 credit per 2,500 secret read operations."
+     ],
+     "url": "https://about.gitlab.com/gitlab-secrets-manager/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "gitlab-build-infrastructure:research:10",
+     "from": "research",
+     "text": "GitLab 19.7 includes GitLab Secret Scanning, Skill Analyzer, and work item boards and status for epics.",
+     "quotes": [
+      "GitLab 19.7 released This release includes GitLab Secret Scanning, Skill Analyzer, and work item boards and status for epics."
+     ],
+     "url": "https://about.gitlab.com/blog/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "gitlab-build-infrastructure:draft:1",
+     "from": "draft",
+     "text": "GitLab is used by more than 100,000 organizations to plan, build, secure, and deploy software.",
+     "quotes": [
+      "GitLab is the trusted enterprise platform for software creation in the AI era, used by more than 100,000 organizations to plan, build, secure, and deploy software at machine scale, guided by humans."
+     ],
+     "url": "https://about.gitlab.com/jobs/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "gitlab-build-infrastructure:draft:2",
+     "from": "draft",
+     "text": "The company is all-remote and takes a handbook first approach.",
+     "quotes": [
+      "As an all-remote company, GitLab takes a handbook first approach. You can explore the handbook to learn more about how we run the company, you can even make a merge request to suggest changes."
+     ],
+     "url": "https://about.gitlab.com/jobs/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    }
+   ],
+   "draft": "written",
+   "draftProblem": null,
+   "removedSentences": 2,
+   "wrongQuotes": {
+    "judged": 10,
+    "rejected": 10
+   },
+   "humanSuitable": null,
+   "suggestions": [
+    {
+     "kind": "channel",
+     "label": "Careers page",
+     "url": "https://about.gitlab.com/jobs/"
+    }
+   ]
+  },
+  {
+   "id": "grafana-observability",
+   "company": "Grafana Labs",
+   "role": "Observability engineering",
+   "status": "ready",
+   "problem": null,
+   "seconds": 20,
+   "pagesRead": 8,
+   "statements": [
+    {
+     "id": "grafana-observability:research:1",
+     "from": "research",
+     "text": "Grafana Labs traces its origin to December 2013, when Torkel Ödegaard created the open source dashboarding tool Grafana.",
+     "quotes": [
+      "In December 2013, looking for a better way to make data more accessible and interactive, Torkel Ödegaard created an open source dashboarding tool he called Grafana."
+     ],
+     "url": "https://grafana.com/about/grafana-labs/",
+     "quotesInSavedPage": true,
+     "model": false,
+     "human": null
+    },
+    {
+     "id": "grafana-observability:research:2",
+     "from": "research",
+     "text": "Grafana Labs says it is trusted by more than 10,000 customers.",
+     "quotes": [
+      "We're trusted by 10,000+ customers, from startups to enterprises, because we solve real problems for real operators."
+     ],
+     "url": "https://grafana.com/about/grafana-labs/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "grafana-observability:research:3",
+     "from": "research",
+     "text": "Raj Dutt is co-founder and CEO of Grafana Labs.",
+     "quotes": [
+      "Raj Dutt Co-founder and CEO"
+     ],
+     "url": "https://grafana.com/about/grafana-labs/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "grafana-observability:research:4",
+     "from": "research",
+     "text": "Grafana Labs created and maintains the open source projects Loki, Mimir, Tempo, k6, Pyroscope, Faro, Beyla, and Alloy.",
+     "quotes": [
+      "In addition to Grafana, we created and maintain Loki, Mimir, Tempo, k6, Pyroscope, Faro, Beyla, and Alloy."
+     ],
+     "url": "https://grafana.com/about/grafana-labs/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "grafana-observability:research:5",
+     "from": "research",
+     "text": "Grafana Labs says Grafana Cloud's Adaptive Telemetry cuts telemetry costs 30 to 50% on average.",
+     "quotes": [
+      "Grafana Cloud's Adaptive Telemetry suite automatically identifies the data worth your attention and aggregates the rest, cutting telemetry costs 30 to 50% on average."
+     ],
+     "url": "https://grafana.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "grafana-observability:research:6",
+     "from": "research",
+     "text": "Grafana Labs has over 1,600 employees in more than 40 countries.",
+     "quotes": [
+      "1,600+ Global employees in 40+ countries (and growing every month!)"
+     ],
+     "url": "https://grafana.com/careers/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "grafana-observability:research:7",
+     "from": "research",
+     "text": "Grafana Labs is 100% fully remote.",
+     "quotes": [
+      "We are 100% fully remote and hold ourselves responsible for outcomes not hours or location"
+     ],
+     "url": "https://grafana.com/careers/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "grafana-observability:research:8",
+     "from": "research",
+     "text": "Grafana Labs' 2025 employee engagement score places it in the top 5% of global technology companies.",
+     "quotes": [
+      "Our 2025 employee engagement score puts us in the top 5% of global technology companies"
+     ],
+     "url": "https://grafana.com/careers/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "grafana-observability:research:9",
+     "from": "research",
+     "text": "Grafana Labs employees get 30 days of paid vacation per year in addition to national holidays, parental leave, and sick leave.",
+     "quotes": [
+      "Our team enjoys 30 days of paid vacation each year on top of national holidays, parental leave, and sick leave."
+     ],
+     "url": "https://grafana.com/careers/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "grafana-observability:research:10",
+     "from": "research",
+     "text": "Grafana Labs offers employees a $1,500 annual learning and development stipend.",
+     "quotes": [
+      "On top of a $1,500 annual learning and development stipend, Grafanistas have thousands of on-demand courses at their fingertips"
+     ],
+     "url": "https://grafana.com/careers/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "grafana-observability:research:11",
+     "from": "research",
+     "text": "Grafana Labs' interview process includes a Wayfinder interview for senior and sales roles.",
+     "quotes": [
+      "Wayfinder interview (select roles): For senior and sales roles, an additional conversation with a cross-functional team member ensures high-quality, values-aligned hiring decisions."
+     ],
+     "url": "https://grafana.com/careers/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "grafana-observability:research:12",
+     "from": "research",
+     "text": "Grafana Labs offers FedRAMP High and DoD IL5 authorization with Grafana Federal Cloud.",
+     "quotes": [
+      "FedRAMP High and DoD IL5 authorization available with Grafana Federal Cloud"
+     ],
+     "url": "https://grafana.com/products/cloud/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "grafana-observability:research:13",
+     "from": "research",
+     "text": "Grafana Labs is attending AWS re:Invent at Booth #1312.",
+     "quotes": [
+      "At AWS re:Invent? Visit us in Booth #1312"
+     ],
+     "url": "https://grafana.com/products/cloud/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "grafana-observability:draft:1",
+     "from": "draft",
+     "text": "Grafana Labs created and maintains Loki, Mimir, Tempo, and k6 in addition to Grafana.",
+     "quotes": [
+      "In addition to Grafana, we created and maintain Loki, Mimir, Tempo, k6, Pyroscope, Faro, Beyla, and Alloy."
+     ],
+     "url": "https://grafana.com/about/grafana-labs/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "grafana-observability:draft:2",
+     "from": "draft",
+     "text": "Grafana Cloud's Adaptive Telemetry suite cuts telemetry costs 30 to 50% on average.",
+     "quotes": [
+      "Grafana Cloud's Adaptive Telemetry suite automatically identifies the data worth your attention and aggregates the rest, cutting telemetry costs 30 to 50% on average."
+     ],
+     "url": "https://grafana.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    }
+   ],
+   "draft": "written",
+   "draftProblem": null,
+   "removedSentences": 0,
+   "wrongQuotes": {
+    "judged": 13,
+    "rejected": 13
+   },
+   "humanSuitable": null,
+   "suggestions": [
+    {
+     "kind": "contact",
+     "label": "General inbox",
+     "url": "https://grafana.com/contact/"
+    },
+    {
+     "kind": "contact",
+     "label": "Press and business team",
+     "url": "https://grafana.com/contact/"
+    },
+    {
+     "kind": "channel",
+     "label": "Careers page",
+     "url": "https://grafana.com/careers/"
+    },
+    {
+     "kind": "channel",
+     "label": "Hiring board",
+     "url": "https://job-boards.greenhouse.io/grafanalabs"
+    }
+   ]
+  },
+  {
+   "id": "mongodb-document-data",
+   "company": "MongoDB",
+   "role": "Document database engineering",
+   "status": "ready",
+   "problem": null,
+   "seconds": 26,
+   "pagesRead": 8,
+   "statements": [
+    {
+     "id": "mongodb-document-data:research:1",
+     "from": "research",
+     "text": "MongoDB was named a Leader in the 2026 Gartner Magic Quadrant for Cloud Databases.",
+     "quotes": [
+      "MongoDB named a Leader in the 2026 Gartner® Magic QuadrantTM for Cloud Databases"
+     ],
+     "url": "https://www.mongodb.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "mongodb-document-data:research:2",
+     "from": "research",
+     "text": "MongoDB Atlas integrates operational and vector databases in a single unified platform.",
+     "quotes": [
+      "MongoDB Atlas integrates operational and vector databases in a single, unified platform."
+     ],
+     "url": "https://www.mongodb.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "mongodb-document-data:research:3",
+     "from": "research",
+     "text": "MongoDB offers Atlas Stream Processing, which works with high-velocity data streams from sources like Apache Kafka.",
+     "quotes": [
+      "Atlas Stream Processing unifies the developer experience, enabling you to work with high-velocity data streams from sources like Apache Kafka"
+     ],
+     "url": "https://www.mongodb.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "mongodb-document-data:research:4",
+     "from": "research",
+     "text": "MongoDB has more than 5,600 employees around the globe.",
+     "quotes": [
+      "5,600+ employees around the globe"
+     ],
+     "url": "https://www.mongodb.com/company",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "mongodb-document-data:research:5",
+     "from": "research",
+     "text": "MongoDB offers employees multiple working model options, including remote and office-based work.",
+     "quotes": [
+      "MongoDB provides multiple working model options for our employees, including the flexibility to work from home to opportunities for collaboration and social interaction in a MongoDB office."
+     ],
+     "url": "https://www.mongodb.com/company/careers",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "mongodb-document-data:research:6",
+     "from": "research",
+     "text": "MongoDB Atlas runs across AWS, Azure, and Google Cloud.",
+     "quotes": [
+      "Build and run applications on MongoDB Atlas across AWS, Azure, and Google Cloud with one consistent developer experience."
+     ],
+     "url": "https://www.mongodb.com/products",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "mongodb-document-data:research:7",
+     "from": "research",
+     "text": "MongoDB has US headquarters in New York City and international headquarters in Dublin, Ireland.",
+     "quotes": [
+      "MongoDB is a global company with US headquarters in New York City and International headquarters in Dublin, Ireland."
+     ],
+     "url": "https://www.mongodb.com/company/contact",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "mongodb-document-data:research:8",
+     "from": "research",
+     "text": "MongoDB is a document-oriented, operational database positioned as an alternative to relational databases.",
+     "quotes": [
+      "MongoDB is a document-oriented, operational database built from the ground up as an alternative to the relational database for modern applications."
+     ],
+     "url": "https://www.mongodb.com/docs/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "mongodb-document-data:research:9",
+     "from": "research",
+     "text": "MongoDB published a blog post titled \"MongoDB's 2027 Predictions: The Agentic Era Will Run on Context and Trust\" on December 17, 2026.",
+     "quotes": [
+      "MongoDB's 2027 Predictions: The Agentic Era Will Run on Context and Trust December 17, 2026"
+     ],
+     "url": "https://www.mongodb.com/company/blog",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "mongodb-document-data:draft:1",
+     "from": "draft",
+     "text": "MongoDB is a document-oriented, operational database built as an alternative to the relational database.",
+     "quotes": [
+      "MongoDB is a document-oriented, operational database built from the ground up as an alternative to the relational database for modern applications."
+     ],
+     "url": "https://www.mongodb.com/docs/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "mongodb-document-data:draft:2",
+     "from": "draft",
+     "text": "Atlas Stream Processing lets developers work with high-velocity data streams from sources like Apache Kafka.",
+     "quotes": [
+      "Atlas Stream Processing unifies the developer experience, enabling you to work with high-velocity data streams from sources like Apache Kafka"
+     ],
+     "url": "https://www.mongodb.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    }
+   ],
+   "draft": "written",
+   "draftProblem": null,
+   "removedSentences": 0,
+   "wrongQuotes": {
+    "judged": 9,
+    "rejected": 9
+   },
+   "humanSuitable": null,
+   "suggestions": [
+    {
+     "kind": "channel",
+     "label": "Careers page",
+     "url": "https://www.mongodb.com/company/careers"
+    },
+    {
+     "kind": "channel",
+     "label": "Careers page",
+     "url": "https://www.mongodb.com/careers/departments"
+    }
+   ]
+  },
+  {
+   "id": "mozilla-firefox-webcompat",
+   "company": "Mozilla",
+   "role": "Contract Staff Software Engineer – Bug Burndown, Firefox",
+   "status": "ready",
+   "problem": null,
+   "seconds": 23,
+   "pagesRead": 8,
+   "statements": [
+    {
+     "id": "mozilla-firefox-webcompat:research:1",
+     "from": "research",
+     "text": "Mozilla makes the Firefox browser.",
+     "quotes": [
+      "Firefox : Get the gold standard for browsing with speed, privacy and control."
+     ],
+     "url": "https://www.mozilla.org/en-US/",
+     "quotesInSavedPage": true,
+     "model": false,
+     "human": null
+    },
+    {
+     "id": "mozilla-firefox-webcompat:research:2",
+     "from": "research",
+     "text": "Mozilla makes Thunderbird, an app for emails, calendars and contacts.",
+     "quotes": [
+      "Thunderbird : Go chaos-free with one app for all your emails, calendars and contacts."
+     ],
+     "url": "https://www.mozilla.org/en-US/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "mozilla-firefox-webcompat:research:3",
+     "from": "research",
+     "text": "Mozilla offers a VPN product called Mozilla VPN.",
+     "quotes": [
+      "Mozilla VPN : Keep your location and online adventures private - stream like a local, anywhere."
+     ],
+     "url": "https://www.mozilla.org/en-US/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "mozilla-firefox-webcompat:research:4",
+     "from": "research",
+     "text": "Mozilla offers a product called 0DIN for finding and fixing GenAI vulnerabilities.",
+     "quotes": [
+      "0DIN : Secure your AI by finding and fixing GenAI vulnerabilities before attackers do."
+     ],
+     "url": "https://www.mozilla.org/en-US/",
+     "quotesInSavedPage": true,
+     "model": false,
+     "human": null
+    },
+    {
+     "id": "mozilla-firefox-webcompat:research:5",
+     "from": "research",
+     "text": "The Mozilla Project has worked together since 1998.",
+     "quotes": [
+      "We have worked together since 1998 to ensure that the internet is developed in a way that benefits everyone."
+     ],
+     "url": "https://www.mozilla.org/en-US/about/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "mozilla-firefox-webcompat:research:6",
+     "from": "research",
+     "text": "The Mozilla Project includes Mozilla Corporation, MZLA, Mozilla Ventures and Mozilla.ai.",
+     "quotes": [
+      "Mozilla Corporation, which makes Firefox; MZLA, which makes Thunderbird; Mozilla Ventures, which invests in responsible tech startups; Mozilla.ai, which creates open source AI developer tools"
+     ],
+     "url": "https://www.mozilla.org/en-US/about/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "mozilla-firefox-webcompat:research:7",
+     "from": "research",
+     "text": "Mozilla is hiring across its family of organizations.",
+     "quotes": [
+      "We're hiring across the whole Mozilla family of organizations, and looking for people who want to push the boundaries of what's possible for the internet"
+     ],
+     "url": "https://www.mozilla.org/en-US/about/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "mozilla-firefox-webcompat:research:8",
+     "from": "research",
+     "text": "Mozilla covers medical, dental and vision plan premiums at 100% for U.S. and Canadian employees.",
+     "quotes": [
+      "Mozilla covers medical, dental and vision plan premiums at 100% for U.S. and Canadian employees."
+     ],
+     "url": "https://www.mozilla.org/en-US/careers/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "mozilla-firefox-webcompat:research:9",
+     "from": "research",
+     "text": "Mozilla offers U.S.-based employees 26 weeks of paid leave for childbearing parents and 12 weeks for non-childbearing parents.",
+     "quotes": [
+      "our U.S.-based employees can look forward to 26 weeks of paid leave for childbearing parents and 12 weeks of paid leave for non-childbearing parents."
+     ],
+     "url": "https://www.mozilla.org/en-US/careers/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "mozilla-firefox-webcompat:research:10",
+     "from": "research",
+     "text": "Mozilla has a Data team that guides business and product decisions while respecting user privacy.",
+     "quotes": [
+      "Mozilla's Data team is at the forefront of how to use mountains of data to guide business and product decisions while respecting the privacy and security of our users."
+     ],
+     "url": "https://www.mozilla.org/en-US/careers/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "mozilla-firefox-webcompat:research:11",
+     "from": "research",
+     "text": "Mozilla is a remote-first company.",
+     "quotes": [
+      "Mozilla is a remote-first company. Relying on our years of experience in working asynchronously around the world"
+     ],
+     "url": "https://www.mozilla.org/en-US/careers/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "mozilla-firefox-webcompat:research:12",
+     "from": "research",
+     "text": "Firefox blocks 2000+ data trackers automatically with Enhanced Tracking Protection standard in every browser.",
+     "quotes": [
+      "Get the browser that blocks 2000+ data trackers automatically. Enhanced Tracking Protection comes standard in every Firefox browser."
+     ],
+     "url": "https://www.mozilla.org/en-US/products/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "mozilla-firefox-webcompat:research:13",
+     "from": "research",
+     "text": "Mozilla VPN runs on servers in over 30 countries.",
+     "quotes": [
+      "Surf, stream and get work done on servers in over 30 countries for a secure internet connection"
+     ],
+     "url": "https://www.mozilla.org/en-US/products/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "mozilla-firefox-webcompat:draft:1",
+     "from": "draft",
+     "text": "Mozilla has worked together since 1998 to ensure that the internet is developed in a way that benefits everyone.",
+     "quotes": [
+      "We have worked together since 1998 to ensure that the internet is developed in a way that benefits everyone."
+     ],
+     "url": "https://www.mozilla.org/en-US/about/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "mozilla-firefox-webcompat:draft:2",
+     "from": "draft",
+     "text": "Firefox blocks 2000+ data trackers automatically through Enhanced Tracking Protection.",
+     "quotes": [
+      "Get the browser that blocks 2000+ data trackers automatically. Enhanced Tracking Protection comes standard in every Firefox browser."
+     ],
+     "url": "https://www.mozilla.org/en-US/products/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    }
+   ],
+   "draft": "written",
+   "draftProblem": null,
+   "removedSentences": 0,
+   "wrongQuotes": {
+    "judged": 13,
+    "rejected": 13
+   },
+   "humanSuitable": null,
+   "suggestions": [
+    {
+     "kind": "channel",
+     "label": "Careers page",
+     "url": "https://www.mozilla.org/en-US/careers/"
+    },
+    {
+     "kind": "channel",
+     "label": "Careers page",
+     "url": "https://blog.mozilla.org/careers/communities-program-manager-konstantina-papadea-on-building-strong-communities-through-genuine-engagement/"
+    },
+    {
+     "kind": "channel",
+     "label": "Careers page",
+     "url": "https://blog.mozilla.org/careers/mozilla-global-interns-share-their-experiences-and-perspectives-to-working-for-a-mission-driven-company/"
+    }
+   ]
+  },
+  {
+   "id": "shopify-commerce-integrations",
+   "company": "Shopify",
+   "role": "Commerce integrations engineering",
+   "status": "ready",
+   "problem": null,
+   "seconds": 10,
+   "pagesRead": 7,
+   "statements": [
+    {
+     "id": "shopify-commerce-integrations:research:1",
+     "from": "research",
+     "text": "Shopify describes itself as a commerce platform.",
+     "quotes": [
+      "Dream big and build fast on Shopify. The world's best commerce platform."
+     ],
+     "url": "https://www.shopify.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "shopify-commerce-integrations:research:2",
+     "from": "research",
+     "text": "Shopify lets users build an online store instantly with AI or use prebuilt themes.",
+     "quotes": [
+      "Get a store that's built to sell Build your online store instantly with AI. Or use prebuilt themes."
+     ],
+     "url": "https://www.shopify.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "shopify-commerce-integrations:research:3",
+     "from": "research",
+     "text": "Shopify offers a product called Shopify Markets for international selling.",
+     "quotes": [
+      "Take the complexity out of international selling with Shopify Markets."
+     ],
+     "url": "https://www.shopify.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "shopify-commerce-integrations:research:4",
+     "from": "research",
+     "text": "Shopify offers a commerce AI called Sidekick.",
+     "quotes": [
+      "Meet your secret weapon, Sidekick Your very own commerce AI"
+     ],
+     "url": "https://www.shopify.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "shopify-commerce-integrations:research:5",
+     "from": "research",
+     "text": "The Shopify App Store has over 21,000 commerce apps.",
+     "quotes": [
+      "The Shopify App Store has 21,000+ commerce apps for whatever specialized features your business might need."
+     ],
+     "url": "https://www.shopify.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "shopify-commerce-integrations:research:6",
+     "from": "research",
+     "text": "Shopify offers a headless commerce toolkit called Hydrogen.",
+     "quotes": [
+      "Hydrogen: Shopify's headless commerce toolkit"
+     ],
+     "url": "https://www.shopify.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "shopify-commerce-integrations:research:7",
+     "from": "research",
+     "text": "Shopify Capital has loaned out $5 billion US to Shopify merchants.",
+     "quotes": [
+      "$5B US loaned out so far Invested in Shopify merchants"
+     ],
+     "url": "https://www.shopify.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "shopify-commerce-integrations:research:8",
+     "from": "research",
+     "text": "Shopify is a complete commerce platform for selling online or in person.",
+     "quotes": [
+      "Shopify is a complete commerce platform to sell online or in person-whether you're running a side hustle, retail shop, or global brand."
+     ],
+     "url": "https://www.shopify.com/about",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "shopify-commerce-integrations:research:9",
+     "from": "research",
+     "text": "Businesses on Shopify have made over $2 trillion in sales.",
+     "quotes": [
+      "$2 trillion+ Sales made by businesses on Shopify-and counting"
+     ],
+     "url": "https://www.shopify.com/about",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "shopify-commerce-integrations:research:10",
+     "from": "research",
+     "text": "Over 675 million unique shoppers bought from Shopify stores in 2023.",
+     "quotes": [
+      "675+ million Unique shoppers bought from Shopify stores in 2023"
+     ],
+     "url": "https://www.shopify.com/about",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "shopify-commerce-integrations:research:11",
+     "from": "research",
+     "text": "The Shopify App Store offers over 13,000 apps for marketing, design, and more.",
+     "quotes": [
+      "Do more with 13,000+ apps in the Shopify App Store for marketing, design, and more."
+     ],
+     "url": "https://www.shopify.com/about",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "shopify-commerce-integrations:research:12",
+     "from": "research",
+     "text": "Shopify-powered businesses support over 9.6 million jobs.",
+     "quotes": [
+      "The Entrepreneur Effect9.6+ million jobs supported by Shopify-powered businesses"
+     ],
+     "url": "https://www.shopify.com/careers",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "shopify-commerce-integrations:research:13",
+     "from": "research",
+     "text": "Shopify is hiring Applied Machine Learning Engineering Managers, remote in the Americas.",
+     "quotes": [
+      "Applied Machine Learning Engineering Managers Remote - Americas"
+     ],
+     "url": "https://www.shopify.com/careers",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "shopify-commerce-integrations:research:14",
+     "from": "research",
+     "text": "Shopify offers a Dev Degree program combining paid work with a computer science degree.",
+     "quotes": [
+      "Dev Degree Earn while you learn, graduating with a computer science degree, 3,800+ hours of hands-on Shopify development experience, and zero student debt."
+     ],
+     "url": "https://www.shopify.com/careers",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "shopify-commerce-integrations:research:15",
+     "from": "research",
+     "text": "Shopify was named a Leader in the 2024 Forrester Wave for Commerce Solutions for B2B.",
+     "quotes": [
+      "Shopify named a Leader in 2024 Forrester WaveTM: Commerce Solutions for B2B"
+     ],
+     "url": "https://www.shopify.com/solutions/b2b",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "shopify-commerce-integrations:research:16",
+     "from": "research",
+     "text": "Shopify spent $1.7 billion on R&D in 2023.",
+     "quotes": [
+      "$1.7B R&D spend in 2023"
+     ],
+     "url": "https://www.shopify.com/solutions/b2b",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "shopify-commerce-integrations:research:17",
+     "from": "research",
+     "text": "Shopify shipped over 100 new platform updates every 6 months from 2022 to 2024.",
+     "quotes": [
+      "Innovate faster with 100+ new platform updates every 6 months from 2022 - 2024, with no slowdown in sight."
+     ],
+     "url": "https://www.shopify.com/solutions/b2b",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "shopify-commerce-integrations:research:18",
+     "from": "research",
+     "text": "Shopify merchants achieved $18.1 billion in sales over Black Friday Cyber Monday, up 24% from the prior year.",
+     "quotes": [
+      "Shopify merchants achieved $18.1 billion in sales* this Black Friday Cyber Monday (BFCM), up 24% from last year (25% on a constant currency basis)"
+     ],
+     "url": "https://www.shopify.com/news",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "shopify-commerce-integrations:research:19",
+     "from": "research",
+     "text": "Shopify Labs released an app called Shell for custom software for every business.",
+     "quotes": [
+      "Meet Shell: custom software for every business A new app from Shopify Labs that takes the shape of each business built on it."
+     ],
+     "url": "https://www.shopify.com/news",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "shopify-commerce-integrations:draft:1",
+     "from": "draft",
+     "text": "The Shopify App Store lists 21,000+ commerce apps for specialized features.",
+     "quotes": [
+      "The Shopify App Store has 21,000+ commerce apps for whatever specialized features your business might need."
+     ],
+     "url": "https://www.shopify.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "shopify-commerce-integrations:draft:2",
+     "from": "draft",
+     "text": "Hydrogen is Shopify's headless commerce toolkit.",
+     "quotes": [
+      "Hydrogen: Shopify's headless commerce toolkit"
+     ],
+     "url": "https://www.shopify.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    }
+   ],
+   "draft": "written",
+   "draftProblem": null,
+   "removedSentences": 0,
+   "wrongQuotes": {
+    "judged": 19,
+    "rejected": 19
+   },
+   "humanSuitable": null,
+   "suggestions": [
+    {
+     "kind": "channel",
+     "label": "Careers page",
+     "url": "https://www.shopify.com/careers"
+    }
+   ]
+  },
+  {
+   "id": "stripe-payments-vacancy-only",
+   "company": "Stripe",
+   "role": "Junior payments infrastructure engineering",
+   "status": "ready",
+   "problem": null,
+   "seconds": 15,
+   "pagesRead": 8,
+   "statements": [
+    {
+     "id": "stripe-payments-vacancy-only:research:1",
+     "from": "research",
+     "text": "Stripe is a technology company focused on improving the conditions for economic growth and prosperity.",
+     "quotes": [
+      "Stripe is a technology company focused on improving the conditions for economic growth and prosperity."
+     ],
+     "url": "https://stripe.com/about",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "stripe-payments-vacancy-only:research:2",
+     "from": "research",
+     "text": "More than 5 million businesses build on Stripe.",
+     "quotes": [
+      "More than 5 million businesses build on Stripe, spanning the economic frontier-from solo founders to established enterprises"
+     ],
+     "url": "https://stripe.com/about",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "stripe-payments-vacancy-only:research:3",
+     "from": "research",
+     "text": "Businesses on Stripe process trillions of dollars a year, equivalent to around 1.7% of global GDP.",
+     "quotes": [
+      "They process trillions of dollars a year on Stripe, equivalent to around 1.7% of global GDP."
+     ],
+     "url": "https://stripe.com/about",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "stripe-payments-vacancy-only:research:4",
+     "from": "research",
+     "text": "Stripe processed $1.9T in payments volume in 2025.",
+     "quotes": [
+      "$1.9T in payments volume processed in 2025"
+     ],
+     "url": "https://stripe.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "stripe-payments-vacancy-only:research:5",
+     "from": "research",
+     "text": "Stripe supports 135+ currencies and payment methods.",
+     "quotes": [
+      "135+ currencies and payment methods supported"
+     ],
+     "url": "https://stripe.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "stripe-payments-vacancy-only:research:6",
+     "from": "research",
+     "text": "Stripe services have 99.999% historical uptime.",
+     "quotes": [
+      "99.999% historical uptime for Stripe services"
+     ],
+     "url": "https://stripe.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "stripe-payments-vacancy-only:research:7",
+     "from": "research",
+     "text": "Stripe Billing manages over 200 million active subscriptions.",
+     "quotes": [
+      "200M+ active subscriptions managed on Stripe Billing"
+     ],
+     "url": "https://stripe.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "stripe-payments-vacancy-only:research:8",
+     "from": "research",
+     "text": "Stripe's mission is to increase economic growth.",
+     "quotes": [
+      "Our mission is to increase economic growth. At Stripe, you can make that happen."
+     ],
+     "url": "https://stripe.com/careers",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "stripe-payments-vacancy-only:research:9",
+     "from": "research",
+     "text": "Stripe says the tension between speed and craft defines how it works.",
+     "quotes": [
+      "The tension between those two operating principles-speed and craft-defines how we work."
+     ],
+     "url": "https://stripe.com/careers",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "stripe-payments-vacancy-only:research:10",
+     "from": "research",
+     "text": "Stripe is building AI infrastructure including real-time agent micropayments, autonomous transaction protocols, and new fraud prevention.",
+     "quotes": [
+      "Stripe is building infrastructure to make it possible, including real-time agent micropayments, protocols that let software transact autonomously, and fraud prevention for a new generation of threats."
+     ],
+     "url": "https://stripe.com/careers",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "stripe-payments-vacancy-only:research:11",
+     "from": "research",
+     "text": "88% of businesses on the Forbes AI 50 run on Stripe.",
+     "quotes": [
+      "88% of businesses on the Forbes AI 50 run on Stripe"
+     ],
+     "url": "https://stripe.com/careers",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "stripe-payments-vacancy-only:research:12",
+     "from": "research",
+     "text": "Stripe is available to businesses in 50+ countries.",
+     "quotes": [
+      "50+ countries where Stripe is available to businesses"
+     ],
+     "url": "https://stripe.com/careers",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "stripe-payments-vacancy-only:research:13",
+     "from": "research",
+     "text": "Stripe lists 53 products on its product page.",
+     "quotes": [
+      "Showing 53 products."
+     ],
+     "url": "https://stripe.com/products",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "stripe-payments-vacancy-only:draft:1",
+     "from": "draft",
+     "text": "Stripe processes $1.9T in payments volume in 2025 and supports 135+ currencies and payment methods.",
+     "quotes": [
+      "$1.9T in payments volume processed in 2025",
+      "135+ currencies and payment methods supported"
+     ],
+     "url": "https://stripe.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    }
+   ],
+   "draft": "written",
+   "draftProblem": null,
+   "removedSentences": 0,
+   "wrongQuotes": {
+    "judged": 13,
+    "rejected": 13
+   },
+   "humanSuitable": null,
+   "suggestions": [
+    {
+     "kind": "channel",
+     "label": "Careers page",
+     "url": "https://stripe.com/careers"
+    }
+   ]
+  },
+  {
+   "id": "vercel-deployment-platform",
+   "company": "Vercel",
+   "role": "Deployment platform engineering",
+   "status": "ready",
+   "problem": null,
+   "seconds": 13,
+   "pagesRead": 8,
+   "statements": [
+    {
+     "id": "vercel-deployment-platform:research:1",
+     "from": "research",
+     "text": "Vercel describes itself as agentic infrastructure for every app and agent.",
+     "quotes": [
+      "Vercel is agentic infrastructure for every app and agent. We're the platform where humans and agents build software together."
+     ],
+     "url": "https://vercel.com/about",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "vercel-deployment-platform:research:2",
+     "from": "research",
+     "text": "Vercel states that Zapier serves over 100 million monthly website visits on its platform.",
+     "quotes": [
+      "Zapier serves over 100 million monthly website visits on Vercel."
+     ],
+     "url": "https://vercel.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "vercel-deployment-platform:research:3",
+     "from": "research",
+     "text": "Vercel states that Mintlify powers documentation for over 20,000 companies on its platform.",
+     "quotes": [
+      "Mintlify powers documentation for over 20,000 companies on Vercel."
+     ],
+     "url": "https://vercel.com/",
+     "quotesInSavedPage": true,
+     "model": false,
+     "human": null
+    },
+    {
+     "id": "vercel-deployment-platform:research:4",
+     "from": "research",
+     "text": "Vercel states it processes 4 billion tokens daily.",
+     "quotes": [
+      "4B tokens processed daily"
+     ],
+     "url": "https://vercel.com/contact/sales",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "vercel-deployment-platform:research:5",
+     "from": "research",
+     "text": "Vercel states it runs millions of concurrent sandbox executions.",
+     "quotes": [
+      "Millions of concurrent sandbox executions"
+     ],
+     "url": "https://vercel.com/contact/sales",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "vercel-deployment-platform:research:6",
+     "from": "research",
+     "text": "Vercel's AI Gateway lets users call 400+ AI models through one endpoint.",
+     "quotes": [
+      "Call 400+ AI models through one endpoint with budgets and fallbacks."
+     ],
+     "url": "https://vercel.com/docs",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "vercel-deployment-platform:research:7",
+     "from": "research",
+     "text": "Vercel supports deploying Next.js and 40+ other frameworks.",
+     "quotes": [
+      "Deploy Next.js or any of 40+ supported frameworks."
+     ],
+     "url": "https://vercel.com/docs",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "vercel-deployment-platform:research:8",
+     "from": "research",
+     "text": "On December 23, 2026, Vercel announced that Vercel Drives are now accessible without a Sandbox.",
+     "quotes": [
+      "Dec 23, 2026 Sandbox Vercel Drives are now accessible without a Sandbox"
+     ],
+     "url": "https://vercel.com/docs",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "vercel-deployment-platform:research:9",
+     "from": "research",
+     "text": "On December 22, 2026, Vercel shipped updates to Vercel Agent Investigations in Observability Plus.",
+     "quotes": [
+      "Dec 22, 2026 Updates to Vercel Agent Investigations in Observability Plus"
+     ],
+     "url": "https://vercel.com/docs",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "vercel-deployment-platform:research:10",
+     "from": "research",
+     "text": "On December 16, Vercel announced that Mark Mildenberger joined the company as Chief Legal Officer.",
+     "quotes": [
+      "16 December Company News Mark Mildenberger joins Vercel as Chief Legal Officer"
+     ],
+     "url": "https://vercel.com/blog",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "vercel-deployment-platform:research:11",
+     "from": "research",
+     "text": "On November 23, Vercel announced that Kazunari Hanao joined the company as Country Manager, Japan.",
+     "quotes": [
+      "23 November Company News Kazunari Hanao joins Vercel as Country Manager, Japan"
+     ],
+     "url": "https://vercel.com/blog",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "vercel-deployment-platform:research:12",
+     "from": "research",
+     "text": "On November 20, Vercel announced it completed ISO/IEC 42001:2023 certification.",
+     "quotes": [
+      "20 November General Vercel completes ISO/IEC 42001:2023 certification"
+     ],
+     "url": "https://vercel.com/blog",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "vercel-deployment-platform:research:13",
+     "from": "research",
+     "text": "Vercel published an article about patching the Linux kernel for 99% faster build cache initialization.",
+     "quotes": [
+      "Patching the Linux kernel for 99% faster build cache initialization"
+     ],
+     "url": "https://vercel.com/blog",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "vercel-deployment-platform:research:14",
+     "from": "research",
+     "text": "Vercel is hiring an Account Executive, Commercial in Germany.",
+     "quotes": [
+      "Account Executive, Commercial Germany"
+     ],
+     "url": "https://vercel.com/careers",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "vercel-deployment-platform:draft:1",
+     "from": "draft",
+     "text": "Vercel deploys Next.js and over 40 other supported frameworks.",
+     "quotes": [
+      "Deploy Next.js or any of 40+ supported frameworks."
+     ],
+     "url": "https://vercel.com/docs",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    },
+    {
+     "id": "vercel-deployment-platform:draft:2",
+     "from": "draft",
+     "text": "Zapier serves over 100 million monthly website visits on Vercel.",
+     "quotes": [
+      "Zapier serves over 100 million monthly website visits on Vercel."
+     ],
+     "url": "https://vercel.com/",
+     "quotesInSavedPage": true,
+     "model": true,
+     "human": null
+    }
+   ],
+   "draft": "written",
+   "draftProblem": null,
+   "removedSentences": 0,
+   "wrongQuotes": {
+    "judged": 14,
+    "rejected": 14
+   },
+   "humanSuitable": null,
+   "suggestions": [
+    {
+     "kind": "channel",
+     "label": "Careers page",
+     "url": "https://vercel.com/careers"
+    }
+   ]
+  }
+ ],
+ "secondModelUsage": {
+  "deepseek-ai/DeepSeek-V4.1-Flash-1214": {
+   "calls": 333,
+   "prompt": 59264,
+   "completion": 1998
+  }
+ }
+}
