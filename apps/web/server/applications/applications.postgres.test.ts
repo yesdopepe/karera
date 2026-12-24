@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { FormSnapshot } from "./form";
 import type { Posting } from "./posting";
@@ -9,6 +9,8 @@ import { startProviderServer } from "./browser/test-fixtures/provider-server";
 
 const enabled = process.env.KARERA_DISPOSABLE_TEST_DB === "1";
 process.env.KARERA_BROWSER_CHANNEL ??= "chrome";
+// The first test that needs the browser also pays for starting it.
+vi.setConfig({ testTimeout: 60_000 });
 const never = AbortSignal.timeout(2 ** 31 - 1);
 
 describe.skipIf(!enabled)("applications on PostgreSQL", () => {
