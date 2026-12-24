@@ -126,7 +126,7 @@ export function careersChannels(pages: { url: string; kind: PageKind; links: Pag
       let url: URL;
       try { url = checkPublicUrl(link.url); } catch { continue; }
       const board = jobBoardHosts.some((base) => under(url.hostname, base));
-      if (!board && !(allowed(url.hostname) && isCareersHome(url))) continue;
+      if (!board && !(allowed(url.hostname) && !unusable.test(url.pathname.toLowerCase()) && isCareersHome(url))) continue;
       // One entry per board, not one per opening.
       const first = url.pathname.split("/").filter(Boolean)[0];
       const target = board ? url.origin + (first ? "/" + first : "/") : url.origin + url.pathname;
@@ -135,10 +135,19 @@ export function careersChannels(pages: { url: string; kind: PageKind; links: Pag
     }
   }
   const depth = (channel: Channel) => new URL(channel.url).pathname.split("/").filter(Boolean).length;
+  // The same page in another language, or the same board on another host name.
+  const place = (channel: Channel) => {
+    const { hostname, pathname } = new URL(channel.url);
+    const board = jobBoardHosts.find((base) => under(hostname, base));
+    return board ? board + pathname : pageKey(channel.url).replace(/\/[a-z]{2}(?:[-_][a-z]{2})?(?=\/)/i, "");
+  };
+  const places = new Set<string>();
   const kept: Channel[] = [];
   for (const channel of [...found.values()].sort((a, b) => depth(a) - depth(b))) {
+    if (places.has(place(channel))) continue;
     // A single opening adds nothing once its overview page is listed.
     if (kept.some((parent) => pageKey(channel.url).startsWith(pageKey(parent.url) + "/"))) continue;
+    places.add(place(channel));
     kept.push(channel);
   }
   return kept.slice(0, 3);

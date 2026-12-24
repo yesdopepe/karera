@@ -89,10 +89,25 @@ describe("writing a draft", () => {
     const draft = await writeDraft(llm, context, options);
     expect(draft.body).toBe("Hello Example Robotics team,\n\nYou build arms for bakeries. Could we talk?\n\nBest regards,\nSynthetic Candidate");
     expect(JSON.stringify(sent[0])).not.toContain("Synthetic Candidate");
+    // Without the role, the check may take "Backend role" for a claim about an opening.
+    expect(sent[1]?.data).toMatchObject({ role: "Backend engineer" });
   });
   it("drops a second greeting written by the model", async () => {
     const draft = await writeDraft(model(["Hello, you build arms for bakeries. Hello world is what I wrote first?"]).llm, context, options);
     expect(draft.body).toContain("team,\n\nYou build arms for bakeries. Hello world is");
+  });
+  it.each([
+    [["Hello, Example Robotics team.", "You build arms for bakeries."], "You build arms for bakeries."],
+    [["Hi Example Robotics,", "Also, you build arms for bakeries. In addition, could we talk?"], "You build arms for bakeries. Could we talk?"],
+  ])("leaves no half greeting or dangling connector behind (%#)", async (paragraphs, expected) => {
+    const { llm } = fakeLlm(({ schema, data }) => schema === "outreach_email" ? { subject: "Backend role", paragraphs }
+      : { results: items(data.sentences).map(({ id, text }) => ({ id, ...(text?.includes("bakeries") ? supportedBy("e1") : noFact) })) });
+    expect((await writeDraft(llm, context, options)).body).toBe(`Hello Example Robotics team,\n\n${expected}\n\nBest regards,\nSynthetic Candidate`);
+  });
+  it("never keeps a blank the model left for a name", async () => {
+    const draft = await writeDraft(model(["My name is [your name] and I study engineering. You build arms for bakeries."]).llm, context, options);
+    expect(draft.body).not.toContain("[");
+    expect(draft.removed).toEqual([{ text: "My name is [your name] and I study engineering.", reason: "placeholder" }]);
   });
   it("tries once more, then refuses a letter without a company fact", async () => {
     const second = model(["Could we talk?", "You build arms for bakeries."]);

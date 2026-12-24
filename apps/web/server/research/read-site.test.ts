@@ -91,8 +91,17 @@ describe("choosing pages", () => {
   });
   it("lists a careers page and a hiring board as places to visit", () => {
     const channels = careersChannels([{ url: "https://example.com/", kind: "home", links: [link("https://example.com/careers"), link("https://example.com/careers/engineer"),
-      link("https://jobs.lever.co/example/123"), link("https://jobs.lever.co/example/456")] }], "example.com");
+      link("https://example.com/files/careers/interview-guide.pdf"), link("https://jobs.lever.co/example/123"), link("https://jobs.lever.co/example/456")] }], "example.com");
     expect(channels.map(({ url }) => url).sort()).toEqual(["https://example.com/careers", "https://jobs.lever.co/example"]);
+  });
+});
+
+describe("careers channels", () => {
+  it("lists one careers page and one board, not every language or board address", () => {
+    const links = ["https://example.com/careers", "https://example.com/fr/careers", "https://example.com/pt-br/careers", "https://boards.greenhouse.io/example",
+      "https://job-boards.greenhouse.io/example/jobs/1"].map((url) => ({ url, text: "" }));
+    expect(careersChannels([{ url: "https://example.com/", kind: "home", links }], "example.com").map(({ url }) => url))
+      .toEqual(["https://example.com/careers", "https://boards.greenhouse.io/example"]);
   });
 });
 

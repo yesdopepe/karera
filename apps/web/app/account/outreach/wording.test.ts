@@ -23,5 +23,6 @@ describe("outreach wording", () => {
     expect(removedReason([{ reason: "no_evidence" }])).toBe("Nothing on this page or in your facts supports it.");
     expect(removedReason([{ reason: "link" }])).not.toContain("supports");
     expect(removedReason([{ reason: "link" }, { reason: "no_evidence" }])).toMatch(/^Links.*supports the rest\.$/);
+    expect(removedReason([{ reason: "placeholder" }])).toMatch(/blank/);
   });
 });

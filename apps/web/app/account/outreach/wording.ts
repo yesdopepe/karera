@@ -39,10 +39,14 @@ export function contactStatus(contact: Pick<ContactView, "blocked" | "verificati
 
 /** A link is removed because it is a link, not because its sentence is untrue. */
 export function removedReason(removed: { reason: string }[]): string {
-  const links = removed.filter(({ reason }) => reason === "link").length;
-  if (!links) return `Nothing on this page or in your facts supports ${removed.length === 1 ? "it" : "them"}.`;
-  const why = "Links and email addresses are left out, because Karera cannot check them against a source.";
-  return links === removed.length ? why : why + " Nothing on this page or in your facts supports the rest.";
+  const known: Record<string, string> = {
+    link: "Links and email addresses are left out, because Karera cannot check them against a source.",
+    placeholder: "Text in brackets looks like a blank that was not filled in.",
+  };
+  const other = removed.filter(({ reason }) => !known[reason]).length;
+  if (other === removed.length) return `Nothing on this page or in your facts supports ${removed.length === 1 ? "it" : "them"}.`;
+  const why = Object.entries(known).flatMap(([reason, text]) => removed.some((item) => item.reason === reason) ? [text] : []);
+  return [...why, ...(other ? ["Nothing on this page or in your facts supports the rest."] : [])].join(" ");
 }
 
 const pageKinds: Record<string, string> = {
