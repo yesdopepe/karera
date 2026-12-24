@@ -7,7 +7,7 @@ import { enqueue } from "../queue/client";
 import { missingAnswers, type AnswerMap } from "./answers";
 import { approvalHash, approvalLifetimeMs, approvalPayload, applicationSubmitAction } from "./approval";
 import { currentResume } from "./facts";
-import { checkAnswer, isEmpty, type AnswerValue, type FormSnapshot } from "./form";
+import { checkAnswer, isEmpty, resumeField, type AnswerValue, type FormSnapshot } from "./form";
 import { postingFromJob, postingUrls, sourceJobId, type Posting, type PostingDetails } from "./posting";
 import { normalizeText, questionTopic } from "./questions";
 import { emptyPrepared, readPrepared, readSnapshot, type Prepared, type Reason } from "./record";
@@ -131,11 +131,11 @@ export async function saveAndPrepare(db: Database, userId: string, id: string, i
 
 /** What still stands between this application and the submit button. */
 export function openIssues(snapshot: FormSnapshot, prepared: Prepared): Extract<Reason, "unknown_field" | "captcha" | "missing_answers"> | null {
-  const unreadable = snapshot.fields.some((field) => field.required
-    && (field.kind === "unknown" || (field.kind === "file" && !/^(?:resume|cv)$/i.test(field.key))));
+  const cv = resumeField(snapshot.fields);
+  const unreadable = snapshot.fields.some((field) => field.required && (field.kind === "unknown" || (field.kind === "file" && field !== cv)));
   if (unreadable) return "unknown_field";
   if (snapshot.captcha) return "captcha";
-  if (missingAnswers(snapshot.fields, prepared.answers).length || !prepared.resumeAttached) return "missing_answers";
+  if (missingAnswers(snapshot.fields, prepared.answers).length || (cv && !prepared.resumeAttached)) return "missing_answers";
   return null;
 }
 
@@ -154,7 +154,7 @@ export async function approveApplication(db: Database, userId: string, id: strin
     if (!payload) throw new ApplicationStoreError("not_ready", "This application is not ready to submit.");
     const hash = approvalHash(payload);
     if (hash !== input.expectedHash) throw new ApplicationStoreError("changed", "The answers changed after you opened this page. Reload and review them again.");
-    if ((await currentResume(tx, userId))?.revision !== payload.resume.revision) {
+    if (payload.resume && (await currentResume(tx, userId))?.revision !== payload.resume.revision) {
       throw new ApplicationStoreError("changed", "Your saved CV changed. Update the preview before you submit.");
     }
     const [claimed] = await tx.select({ id: applications.id }).from(applications)
@@ -176,7 +176,7 @@ export async function approveApplication(db: Database, userId: string, id: strin
   });
 }
 
-const expireApproval = (tx: Transaction, approvalId: string | null) => approvalId
+export const expireApproval = (tx: Transaction, approvalId: string | null) => approvalId
   ? tx.update(approvals).set({ status: "expired", updatedAt: new Date() }).where(and(eq(approvals.id, approvalId), eq(approvals.status, "approved")))
   : Promise.resolve();
 
@@ -200,6 +200,11 @@ export async function cancelApplication(db: Database, userId: string, id: string
     }
     await expireApproval(tx, row.approvalId);
     await tx.delete(applicationScreenshots).where(eq(applicationScreenshots.applicationId, id));
+    // Earlier approvals hold a copy of the answers. The hash stays as the record of the decision.
+    if (row.workflowId) {
+      await tx.update(approvals).set({ payload: {}, updatedAt: new Date() })
+        .where(and(eq(approvals.workflowId, row.workflowId), eq(approvals.userId, userId), eq(approvals.actionType, applicationSubmitAction)));
+    }
     await tx.update(applications).set({
       status: "cancelled", approvalId: null, formSnapshot: {}, mappedFields: {}, formHash: null, handoffReason: null, claimedAt: null, updatedAt: new Date(),
     }).where(eq(applications.id, id));
@@ -241,8 +246,12 @@ export async function settleInterrupted(db: Database, userId?: string): Promise<
 
 export async function listApplications(db: Database, userId: string) {
   return db.select({
-    id: applications.id, status: applications.status, provider: applications.provider, formSnapshot: applications.formSnapshot,
-    mappedFields: applications.mappedFields, handoffReason: applications.handoffReason, submittedAt: applications.submittedAt,
+    id: applications.id, status: applications.status, provider: applications.provider,
+    company: sql<string | null>`${applications.formSnapshot}->>'company'`, title: sql<string | null>`${applications.formSnapshot}->>'title'`,
+    location: sql<string | null>`${applications.formSnapshot}->>'location'`,
+    // Whole forms are large, and only this group shows how many answers are missing.
+    formSnapshot: sql<unknown>`case when ${applications.status} = 'needs_user' then ${applications.formSnapshot} end`,
+    mappedFields: sql<unknown>`case when ${applications.status} = 'needs_user' then ${applications.mappedFields} end`, handoffReason: applications.handoffReason, submittedAt: applications.submittedAt,
     updatedAt: applications.updatedAt, createdAt: applications.createdAt,
   }).from(applications).where(and(eq(applications.userId, userId), inArray(applications.status,
     ["preparing", "ready_for_preview", "queued", "submitting", "submitted", "outcome_unknown", "failed", "needs_user"])))

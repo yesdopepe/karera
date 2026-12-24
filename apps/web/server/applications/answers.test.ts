@@ -16,17 +16,29 @@ const facts: ApprovedFacts = {
   },
   work: { role: "Data analyst", skills: "Python, SQL", project: "Built a job tracker used by 40 students" },
 };
-const resolve = (fields: FormField[], extra: Partial<Parameters<typeof resolveAnswers>[0]> = {}) => resolveAnswers({ fields, facts, saved: [], previous: {}, ...extra });
+const resolve = (fields: FormField[], extra: Partial<Parameters<typeof resolveAnswers>[0]> = {}) => resolveAnswers({ fields, facts, saved: [], previous: {}, previousFields: fields, ...extra });
 
 describe("who answers a question", () => {
   it.each([
     ["Are you legally authorized to work in Türkiye?", "visa"], ["Will you require visa sponsorship?", "visa"], ["Çalışma izniniz var mı?", "visa"],
     ["What are your salary expectations?", "salary"], ["Maaş beklentiniz nedir?", "salary"],
     ["What is your gender?", "demographic"], ["Doğum tarihiniz", "demographic"], ["Do you have a disability?", "demographic"],
-    ["Have you ever been convicted of a crime?", "legal"], ["Are you bound by a non-compete agreement?", "legal"], ["TC Kimlik No", "legal"],
+    ["Have you ever been convicted of a crime?", "legal"], ["Are you bound by a non-compete agreement?", "legal"], ["TC Kimlik No", "legal"], ["Are you subject to any employment agreements?", "legal"],
     ["I agree to the privacy notice", "consent"], ["KVKK aydınlatma metnini okudum", "consent"], ["Can we send you marketing emails?", "consent"],
+    ["Do you have the right to live and work in Germany?", "visa"], ["Can you work in the US without restriction?", "visa"], ["Do you hold a valid residence permit?", "visa"],
+    ["How much do you want to earn?", "salary"], ["What is your expected annual package?", "salary"],
+    ["Do you identify as a person of color?", "demographic"], ["Are you married?", "demographic"],
+    ["Have you ever been arrested?", "legal"], ["Are you a U.S. person?", "legal"], ["Are you over 21?", "legal"],
     ["Legal first name", "general"], ["Why do you want this role?", "general"], ["Do you have a degree in Marketing?", "general"],
   ])("%s is %s", (label, topic) => expect(questionTopic(field(label))).toBe(topic));
+
+  it("does not carry an answer over to another question under the same id", () => {
+    const before = field("Are you willing to travel?", { ...yesNo, key: "cards[1][field0]" });
+    const after = field("Have you worked here before?", { ...yesNo, key: "cards[1][field0]" });
+    const previous = { "cards[1][field0]": { value: "Yes", source: { kind: "person" as const } } };
+    expect(resolve([before], { previous })).toEqual(previous);
+    expect(resolve([after], { previous, previousFields: [before] })).toEqual({});
+  });
 
   it("leaves personal questions blank even when a saved answer matches", () => {
     const fields = [field("Will you require visa sponsorship?", yesNo), field("What are your salary expectations?")];
@@ -48,6 +60,15 @@ describe("answers from approved facts", () => {
     expect(Object.values(answers).map(({ value }) => value)).toEqual([
       "Deniz", "Deniz KareraDemo", "deniz@example.invalid", "https://github.com/karera-example", "Turkey +90", "Turkey",
     ]);
+  });
+
+  it("says where the person lives only when the question names countries", () => {
+    const answer = (label: string) => Object.values(resolve([field(label, yesNo)]))[0]?.value;
+    expect(answer("Are you currently based in Türkiye?")).toBe("Yes");
+    expect(answer("Do you live in the United States or Canada?")).toBe("No");
+    expect(answer("Are you located in Istanbul?")).toBeUndefined();
+    expect(answer("Are you based in Turkey and willing to travel?")).toBeUndefined();
+    expect(answer("Are you located in Poland or willing to relocate there?")).toBeUndefined();
   });
 
   it("does not choose between two countries that share a dial code", () => {

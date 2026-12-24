@@ -1,5 +1,5 @@
 import { hashPayload } from "../security/payload-hash";
-import { isEmpty, type AnswerValue, type FormSnapshot } from "./form";
+import { isEmpty, resumeField, type AnswerValue, type FormSnapshot } from "./form";
 import type { Posting } from "./posting";
 import type { Prepared } from "./record";
 
@@ -17,13 +17,15 @@ export type ApprovalPayload = {
   v: 1; action: typeof applicationSubmitAction; applicationId: string; jobId: string; posting: Posting; url: string;
   company: string; title: string; adapter: string; openHash: string; filledHash: string;
   answers: { key: string; question: string; value: AnswerValue }[];
-  resume: { revision: string; filename: string };
+  /** Null only when the form has no place for a CV. */
+  resume: { revision: string; filename: string } | null;
 };
 
 /** Everything the person agrees to. Any change to it needs a new approval. */
 export function approvalPayload(input: { applicationId: string; jobId: string; posting: Posting; snapshot: FormSnapshot; prepared: Prepared }): ApprovalPayload | null {
   const { applicationId, jobId, posting, snapshot, prepared } = input;
-  if (!prepared.resume) return null;
+  const takesResume = resumeField(snapshot.fields) !== undefined;
+  if (takesResume && !prepared.resume) return null;
   return {
     v: 1, action: applicationSubmitAction, applicationId, jobId, posting, url: snapshot.url, company: snapshot.company, title: snapshot.title,
     adapter: snapshot.adapter, openHash: snapshot.openHash, filledHash: snapshot.filledHash,
@@ -31,7 +33,7 @@ export function approvalPayload(input: { applicationId: string; jobId: string; p
       const answer = Object.hasOwn(prepared.answers, key) ? prepared.answers[key]! : null;
       return answer && !isEmpty(answer.value) ? [{ key, question: label, value: answer.value }] : [];
     }),
-    resume: { revision: prepared.resume.revision, filename: prepared.resume.filename },
+    resume: takesResume && prepared.resume ? { revision: prepared.resume.revision, filename: prepared.resume.filename } : null,
   };
 }
 

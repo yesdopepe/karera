@@ -81,7 +81,7 @@ export const leverV1: FormAdapter = {
     return {
       hosts: [target.hostname, "cdn.lever.co", "cdn.eu.lever.co", "lever-client-logos.s3.us-west-2.amazonaws.com", "lever-client-logos.s3.amazonaws.com"],
       uploadHosts: [],
-      isSubmission: (url, method) => method === "POST" && url.hostname === target.hostname && url.pathname.toLowerCase() === target.pathname,
+      isSubmission: (url, method) => method === "POST" && url.hostname === target.hostname && url.pathname.toLowerCase() === target.pathname.toLowerCase(),
       isLookup: (url) => url.hostname === target.hostname && url.pathname === "/searchLocations",
     };
   },
@@ -111,19 +111,20 @@ export const leverV1: FormAdapter = {
 
   async fill(page, field, value) {
     const controls = named(page, field.key);
-    const wanted = Array.isArray(value) ? value : [value];
+    const wanted = (Array.isArray(value) ? value : [value]).filter((item) => item !== "");
     if (field.kind === "radio" || field.kind === "checkboxes") {
-      for (const item of wanted) {
-        const index = field.options?.indexOf(item) ?? -1;
-        if (index < 0) return null;
-        await controls.nth(index).check({ force: true });
+      if (wanted.some((item) => !field.options?.includes(item))) return null;
+      for (const [index, option] of (field.options ?? []).entries()) {
+        // A radio button cannot be cleared, only replaced.
+        if (wanted.includes(option)) await controls.nth(index).check({ force: true });
+        else if (field.kind === "checkboxes") await controls.nth(index).uncheck({ force: true });
       }
     } else if (field.kind === "select" || field.kind === "multiselect") {
       const values = await controls.first().evaluate((node) => [...(node as HTMLSelectElement).options].map((option) => ({ value: option.value, text: option.textContent ?? "" })));
       const chosen = wanted.map((item) => values.find((option) => option.value !== "" && cleanLabel(option.text) === item)?.value);
       if (chosen.some((item) => item === undefined)) return null;
-      await controls.first().selectOption(chosen as string[], { force: true });
-    } else if (field.kind === "lookup") {
+      await controls.first().selectOption(chosen.length || field.kind === "multiselect" ? chosen as string[] : "", { force: true });
+    } else if (field.kind === "lookup" && wanted.length) {
       const input = controls.first();
       await input.click();
       await input.pressSequentially(wanted[0]!, { delay: 15 });
@@ -136,7 +137,7 @@ export const leverV1: FormAdapter = {
       if (index < 0) { await input.fill(""); await input.blur(); return null; }
       await results.nth(index).click();
     } else {
-      await fillText(controls.first(), wanted[0]!);
+      await fillText(controls.first(), wanted[0] ?? "");
     }
     return current(page, field);
   },
@@ -151,7 +152,7 @@ export const leverV1: FormAdapter = {
   async confirmation(page, posting) {
     const target = new URL(postingUrls(posting).posting);
     const here = new URL(page.url());
-    if (here.hostname !== target.hostname || here.pathname.toLowerCase() !== target.pathname + "/thanks") return null;
+    if (here.hostname !== target.hostname || here.pathname.toLowerCase() !== target.pathname.toLowerCase() + "/thanks") return null;
     const text = tidy(await page.locator("body").innerText());
     const sentence = /[^.!?]*(?:submitted|received|thank you|thanks for|teşekkür|alındı)[^.!?]*[.!?]?/iu.exec(text)?.[0];
     return sentence ? tidy(sentence).slice(0, 600) : null;

@@ -2,13 +2,13 @@
 
 **Sınıf prototipi · [İncelenen sürüm](https://github.com/yesdopepe/karera/commit/9be1f398165acb81bf9ab56b5a93d054d7c61ef1)**
 
-Karera ilan bulur, başvuru yanıtlarını incelemeye hazırlar ve şirket kaynaklarından e-posta taslağı oluşturur. **İşveren formuna yazmaz, başvuru yapmaz, e-posta göndermez.** Bu kılavuzdaki düğme adları uygulamadaki İngilizce etiketlerdir. Çevrimiçi önizleme farklı bir sürümde olabilir.
+Karera ilan bulur, başvuru yanıtlarını incelemeye hazırlar ve şirket kaynaklarından e-posta taslağı oluşturur. **Başvuruyu yalnızca sen onayladıktan sonra gönderir.** Hazırlık sırasında işverene hiçbir şey gitmez. Bu kılavuzdaki düğme adları uygulamadaki İngilizce etiketlerdir. Çevrimiçi önizleme farklı bir sürümde olabilir.
 
 ## İlk ilanını bul
 
 1. Sana verilen Karera adresinde `/sign-in` sayfasını aç. Test hesabınla **Sign in → Open career workspace** yolunu izle. Telefonda sol üstteki menüden bölümlere geçebilirsin.
 2. **Conversation** bölümünde `Find remote data engineer or data analyst jobs` yaz. Asistan hangi rolü arayacağını sorarsa **Data engineer** seç. Sonuçlarda şirketi, konumu ve ilan kaynağını kontrol et. Uzaktan çalışma etiketi her ülkeden başvurabileceğin anlamına gelmez.
-3. İlanı sohbette seç. Alternatif olarak **Find jobs** bölümünde rol ve konum girip **Search openings** düğmesine bas. İlan satırındaki **Preview answers** (Greenhouse) veya **Review Lever form** (Lever) ile Karera’daki incelemeyi aç. **Official posting** işverenin kendi sayfasını açar.
+3. İlanı sohbette seç. Alternatif olarak **Find jobs** bölümünde rol ve konum girip **Search openings** düğmesine bas. İlan satırındaki başvuru bağlantısı **Applications** sayfasını açar. Orada **Prepare application** seç. Bir ilan bağlantısını oraya kendin de yapıştırabilirsin. **Official posting** işverenin kendi sayfasını açar.
 
 Eşleşme yoksa konumu kaldırıp tekrar ara. **Find jobs** sonuçlarında **Employer sources** görünüyorsa hangi şirketlerin kontrol edilebildiğine bak. Eksik sonuçlar, ilan olmadığı anlamına gelmez.
 
@@ -24,10 +24,13 @@ Dosya seçimi isteğe bağlıdır. Metni seçilebilir PDF (en fazla 12 sayfa) ve
 
 ## Eksik yanıtı kontrol et
 
-Sohbetteki kartta **Full review** ile tüm incelemeyi açabilirsin. Hazır bir yanıtı kopyalamadan önce kontrol et. Bir taslak veya doğrulanamayan alan, tamamlanmış yanıt sayılmaz.
+**Applications** sayfasında başvuruyu aç. Karera işverenin formunu açar, onayladığın bilgileri doldurur ve formun resmini gösterir.
 
-- **Greenhouse:** Desteklenen soruda **Confirm answer** ile yanıtı onayla veya **Skip for now** ile açık bırak. Sohbet kartında **confirmed** ve **skipped** sayılarını gösteren satırı aç. **Return to a skipped question** ile atladığın sorulara formdaki sırayla dönebilir, **Change answer** ile kararını değiştirebilirsin. Bu yanıtlar geçicidir. Sayfayı yenilemek veya **Recheck published questions** seçmek onları temizler.
-- **Lever:** **Application checklist** bölümündeki ilk eksik zorunlu soruya git. **Requirement unverified** görürsen alanı isteğe bağlı sayma. Koşullu soruları, belge isteklerini ve uygunluk şartlarını işverenin formundan doğrula.
+- **Eksik zorunlu sorular** ayrı listelenir. Yanıtla ve kaydet. Form yeniden doldurulur.
+- Çalışma izni, ücret, kişisel bilgi ve onay sorularını her zaman sen yanıtlarsın.
+- **Ready to review** görünürse her yanıtı ve resmi kontrol et, sonra **Submit** ile gönder. Gönderim geri alınamaz.
+- Form insan doğrulaması veya giriş isterse Karera durur. **Open the form** ile formu aç, yanıtları **Copy** ile taşı ve kendin gönder. Sonra **I submitted it** seç.
+- **Check the result** görünürse sonuç belli değildir. Karera başvuruyu yeniden göndermez. E-postanı kontrol et ve sonucu işaretle.
 
 ## Taslağı incele veya kampanya planla
 

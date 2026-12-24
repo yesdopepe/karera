@@ -6,13 +6,13 @@ import { hashPayload } from "../security/payload-hash";
 import { applicationSubmitAction, approvalHash, approvalPayload, submitEnabled, type ApprovalPayload } from "./approval";
 import { submitForm, type SubmitResult } from "./browser/visit";
 import type { ResumeFile } from "./browser/adapter";
-import { currentResume, readResumeFile } from "./facts";
+import { readResumeFile } from "./facts";
 import { postingFromJob } from "./posting";
 import type { WorkDependencies } from "./prepare";
 import { readPrepared, readSnapshot, type Reason } from "./record";
-import { audit, openIssues, settleInterrupted, type ApplicationRow, type Transaction } from "./store";
+import { audit, expireApproval, openIssues, settleInterrupted, type ApplicationRow, type Transaction } from "./store";
 
-type Claim = { row: ApplicationRow; payload: ApprovalPayload; resume: ResumeFile };
+type Claim = { row: ApplicationRow; payload: ApprovalPayload; resume: ResumeFile | null };
 
 const uniqueViolation = (error: unknown): boolean => {
   for (let cause: unknown = error; cause instanceof Error; cause = cause.cause) if ((cause as { code?: unknown }).code === "23505") return true;
@@ -42,9 +42,9 @@ async function claim(tx: Transaction, applicationId: string): Promise<Claim | nu
   const payload = posting && snapshot && !openIssues(snapshot, prepared)
     ? approvalPayload({ applicationId, jobId: row.jobId, posting, snapshot, prepared }) : null;
   if (!payload || approvalHash(payload) !== approval.payloadHash || hashPayload(approval.payload) !== approval.payloadHash) return release("approval_stale");
-  const resume = (await currentResume(tx, row.userId))?.revision === payload.resume.revision
-    ? await readResumeFile(tx, row.userId, payload.resume.revision) : null;
-  if (!resume) return release("approval_stale");
+  // Reads by revision, so a CV replaced since the approval is not found.
+  const resume = payload.resume && await readResumeFile(tx, row.userId, payload.resume.revision);
+  if (payload.resume && !resume) return release("approval_stale");
   const now = new Date();
   await tx.update(applications).set({ status: "submitting", claimedAt: now, updatedAt: now }).where(eq(applications.id, applicationId));
   return { row, payload, resume };
@@ -60,8 +60,13 @@ export async function submitApplication(applicationId: string, signal: AbortSign
   } catch (error) {
     if (!uniqueViolation(error)) throw error;
     // Another application for the same job was already sent.
-    await db.update(applications).set({ status: "failed", approvalId: null, handoffReason: "already_applied", updatedAt: new Date() })
-      .where(and(eq(applications.id, applicationId), eq(applications.status, "queued")));
+    await db.transaction(async (tx) => {
+      const [row] = await tx.select({ approvalId: applications.approvalId }).from(applications)
+        .where(and(eq(applications.id, applicationId), eq(applications.status, "queued"))).for("update");
+      if (!row) return;
+      await expireApproval(tx, row.approvalId);
+      await tx.update(applications).set({ status: "failed", approvalId: null, handoffReason: "already_applied", updatedAt: new Date() }).where(eq(applications.id, applicationId));
+    });
     return;
   }
   if (!claimed) return;

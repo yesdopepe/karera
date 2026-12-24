@@ -10,7 +10,7 @@ import { BrowserError, type BrowserSettings } from "./browser/session";
 import { prepareForm, type PreparedForm } from "./browser/visit";
 import { draftAnswers } from "./drafts";
 import { currentResume, readApprovedFacts, readResumeFile, readSavedAnswers } from "./facts";
-import type { FormSnapshot } from "./form";
+import { resumeField, type FormSnapshot } from "./form";
 import { postingFromJob } from "./posting";
 import { readPrepared, readSnapshot, type Prepared, type Reason } from "./record";
 import { audit, openIssues } from "./store";
@@ -63,7 +63,7 @@ export async function prepareApplication(applicationId: string, signal: AbortSig
     result = await prepareForm({ posting, signal, settings: deps.browser }, {
       resume: file,
       answer: async (fields) => {
-        const answers = resolveAnswers({ fields, facts, saved, previous: before.answers });
+        const answers = resolveAnswers({ fields, facts, saved, previous: before.answers, previousFields: snapshot.fields });
         if (!llm) return answers;
         try {
           return { ...answers, ...await draftAnswers({ fields, answers, facts, llm, job: { title: snapshot.title, company: snapshot.company } }) };
@@ -87,7 +87,7 @@ export async function prepareApplication(applicationId: string, signal: AbortSig
     ...snapshot, adapter: result.adapter, fields: result.fields, openHash: result.openHash, filledHash: result.filledHash, captcha: result.captcha,
   };
   const prepared: Prepared = {
-    answers: result.answers, notTaken: result.notTaken, resume: file ? resume : null, resumeAttached: result.resumeAttached,
+    answers: result.answers, notTaken: result.notTaken, resume: file && resumeField(result.fields) ? resume : null, resumeAttached: result.resumeAttached,
     draftWithAi: before.draftWithAi, draftsUnavailable,
   };
   const issue = openIssues(next, prepared);
