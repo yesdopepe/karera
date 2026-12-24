@@ -9,6 +9,7 @@ export type FormVariant = {
   extraQuestion?: boolean;
   unknownRequired?: boolean;
   preselected?: boolean;
+  noResume?: boolean;
 };
 
 const text = (id: string, label: string, options: { required?: boolean; type?: string; max?: number } = {}) => `
@@ -29,9 +30,9 @@ const file = (id: string, label: string, required: boolean) => `
 <div role="group" aria-labelledby="upload-label-${id}" aria-required="${required}" class="file-upload" data-allow-s3="true">
 <div id="upload-label-${id}">${label}${required ? "<span class=\"required\">*</span>" : ""}</div>
 <div class="file-upload__wrapper"><input id="${id}" class="visually-hidden" type="file" accept=".pdf,.doc,.docx,.txt,.rtf"></div></div>`;
-const boxes = (id: string, label: string, options: string[]) => `
+const boxes = (id: string, label: string, options: string[], checked: string | null = null) => `
 <fieldset class="checkbox" id="${id}" aria-required="true"><legend class="label">${label} <span class="required">*</span></legend>
-${options.map((option, index) => `<div class="checkbox__wrapper"><input type="checkbox" id="${id}_${index}" name="${id}" value="${index}"><label for="${id}_${index}">${option}</label></div>`).join("")}</fieldset>`;
+${options.map((option, index) => `<div class="checkbox__wrapper"><input type="checkbox" id="${id}_${index}" name="${id}" value="${index}"${option === checked ? " checked" : ""}><label for="${id}_${index}">${option}</label></div>`).join("")}</fieldset>`;
 
 export const greenhouseCountries = ["Afghanistan +93", "Canada +1", "Turkey +90", "United Kingdom +44", "United States +1"];
 
@@ -56,7 +57,7 @@ ${combo("question_103[]", "Which languages do you use?", false, ["Python", "Type
 ${area("question_104", "Describe a project you are proud of", true)}
 ${combo("question_105", "Are you legally authorized to work in Türkiye?", true, ["Yes", "No"])}
 <div id="follow-up"></div>
-${boxes("question_106[]", "Where have you used Python?", ["At work", "At university", "In open source"])}
+${boxes("question_106[]", "Where have you used Python?", ["At work", "At university", "In open source"], variant.preselected ? "At university" : null)}
 ${variant.extraQuestion ? text("question_199", "Notice period in weeks", { required: true }) : ""}
 ${variant.unknownRequired ? "<label for=\"question_198\">Favourite colour</label><input id=\"question_198\" type=\"color\" aria-required=\"true\">" : ""}
 </div>
@@ -115,7 +116,14 @@ function greenhouseScript({ board, id, captcha, preselected }: { board: string; 
       if (container.querySelector("[role=listbox]")) return close();
       if (fixed !== "remote") list(fixed);
     });
-    input.addEventListener("keydown", (event) => { if (event.key === "Escape") close(); });
+    input.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") close();
+      if (event.key !== "Backspace" || input.value) return;
+      const value = answers[input.id];
+      if (Array.isArray(value)) value.pop();
+      else delete answers[input.id];
+      show(container, input);
+    });
     let timer = 0;
     input.addEventListener("input", () => {
       if (fixed !== "remote" || !input.value) return;
@@ -127,6 +135,7 @@ function greenhouseScript({ board, id, captcha, preselected }: { board: string; 
       })(), 150);
     });
     if (preselected && input.id === "question_102") { answers[input.id] = "Platform"; show(container, input); }
+    if (preselected && input.id === "question_103[]") { answers[input.id] = ["Python"]; show(container, input); }
   };
   document.querySelectorAll<HTMLElement>(".select__container").forEach(wire);
 
@@ -187,7 +196,7 @@ export function leverForm(board: string, id: string, variant: FormVariant): stri
 <style>.hidden{display:none}.invisible-resume-upload{position:absolute;opacity:0}.select2-hidden-accessible{position:absolute;width:1px;height:1px;clip:rect(0 0 0 0)}</style>
 ${variant.captcha ? "<script src=\"https://js.hcaptcha.com/1/api.js\"></script>" : ""}</head><body>
 <form id="application-form" enctype="multipart/form-data" method="POST" action="/${board}/${id}/apply">
-<ul>${standard("Resume/CV ", "<a class=\"visible-resume-upload\"><input class=\"application-file-input invisible-resume-upload\" id=\"resume-upload-input\" name=\"resume\" tabindex=\"-1\" type=\"file\"></a>", true)}
+<ul>${variant.noResume ? "" : standard("Resume/CV ", "<a class=\"visible-resume-upload\"><input class=\"application-file-input invisible-resume-upload\" id=\"resume-upload-input\" name=\"resume\" tabindex=\"-1\" type=\"file\"></a>", true)}
 ${standard("Full name", "<input type=\"text\" name=\"name\" required>", true)}
 ${standard("Email", "<input name=\"email\" type=\"email\" required>", true)}
 ${standard("Phone ", "<input type=\"text\" name=\"phone\" required>", true)}
@@ -204,7 +213,7 @@ ${variant.extraQuestion ? question("Notice period in weeks", `<input type="text"
 <div class="eeo-section"><div class="application-question"><label><div class="application-label">Gender</div><div class="application-field">${select("eeo[gender]", ["Male", "Female", "Decline to self-identify"])}</div></label></div>
 <div class="application-question hidden"><label><div class="application-label">Signature</div><input name="eeo[disabilitySignature]"></label></div></div>
 <input type="hidden" name="accountId" value="synthetic"><input id="hcaptchaResponseInput" type="hidden" name="h-captcha-response" value=""><button id="hcaptchaSubmitBtn" type="submit" class="hidden"></button>
-<ul><li class="application-question"><div class="application-field"><ul><li><label><input type="hidden" name="consent[marketing]" value="0"><input type="checkbox" name="consent[marketing]" value="1"><p class="application-answer-alternative">Yes, Example Company can contact me about future job opportunities.</p></label></li></ul></div></li></ul>
+<ul><li class="application-question"><div class="application-field"><ul><li><label><input type="hidden" name="consent[marketing]" value="0"><input type="checkbox" name="consent[marketing]" value="1"${variant.preselected ? " checked" : ""}><p class="application-answer-alternative">Yes, Example Company can contact me about future job opportunities.</p></label></li></ul></div></li></ul>
 ${variant.captcha ? "<div id=\"h-captcha\" class=\"h-captcha\" data-sitekey=\"00000000-0000-0000-0000-000000000000\"></div>" : ""}
 <button id="btn-submit" type="button">Submit application</button></form>
 <script>(${leverScript.toString()})(${JSON.stringify({ captcha: variant.captcha === true })});</script></body></html>`;
@@ -248,7 +257,7 @@ function leverScript({ captcha }: { captcha: boolean }) {
     results.innerHTML = "";
   });
   // Reading the CV would overwrite fields nobody has touched yet.
-  document.querySelector("#resume-upload-input")!.addEventListener("change", (event) => void (async () => {
+  document.querySelector("#resume-upload-input")?.addEventListener("change", (event) => void (async () => {
     const body = new FormData();
     body.append("resume", (event.target as HTMLInputElement).files![0]!);
     const parsed = await fetch("/parseResume", { method: "POST", body }).then((response) => response.json() as Promise<{ name: string }>, () => null);

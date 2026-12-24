@@ -61,12 +61,12 @@ describe.skipIf(!enabled)("applications on PostgreSQL", () => {
   const failure = (promise: Promise<unknown>) => promise.then(() => "ok", (error: unknown) => (error as { code?: string }).code ?? "error");
 
   /** A reviewed application, without a browser visit. */
-  async function ready(answers: Prepared["answers"] = { name: { value: "Deniz", source: { kind: "person" } } }) {
+  async function ready(answers: Prepared["answers"] = { name: { value: "Deniz", source: { kind: "person" } } }, cv = true) {
     const id = await start();
     const [resume] = await database.db.select().from(tables.candidateResumes).where(eq(tables.candidateResumes.userId, owner));
     const formSnapshot: FormSnapshot = {
       ...(await row(id)).formSnapshot as unknown as FormSnapshot, adapter: "lever-v1", openHash: "a", filledHash: "b",
-      fields: [{ key: "name", label: "Full name", kind: "text", required: true, section: "main" }],
+      fields: [{ key: "name", label: "Full name", kind: "text", required: true, section: "main" }, ...(cv ? [{ key: "resume", label: "CV", kind: "file" as const, required: true, section: "main" as const }] : [])],
     };
     const mappedFields: Prepared = { answers, notTaken: [], resume: { revision: resume!.revision, filename: "cv.pdf" }, resumeAttached: true, draftWithAi: false, draftsUnavailable: false };
     await database.db.update(tables.applications).set({ status: "ready_for_preview", formSnapshot, mappedFields }).where(eq(tables.applications.id, id));
@@ -134,6 +134,42 @@ describe.skipIf(!enabled)("applications on PostgreSQL", () => {
     expect((await row(id)).status).toBe("ready_for_preview");
     await store.cancelApplication(database.db, owner, id);
     expect(await row(id)).toMatchObject({ status: "cancelled", mappedFields: {}, formSnapshot: {} });
+    expect(server.state.requested).toEqual([]);
+  });
+
+  it("erases the copy of the answers in earlier approvals when an application is removed", async () => {
+    const id = await ready();
+    await approve(id);
+    await store.withdrawApproval(database.db, owner, id);
+    const mine = () => database.db.select().from(tables.approvals).where(eq(tables.approvals.userId, owner));
+    expect(JSON.stringify((await mine())[0]!.payload)).toContain("Deniz");
+    await store.cancelApplication(database.db, owner, id);
+    const [approval] = await mine();
+    expect(approval!.payload).toEqual({});
+    expect(approval).toMatchObject({ status: "expired", payloadHash: expect.stringMatching(/^[a-f0-9]{64}$/) as string });
+  });
+
+  it("lists what is missing, and can approve a form that has no place for a CV", async () => {
+    const id = await ready({});
+    await database.db.update(tables.applications).set({ status: "needs_user", handoffReason: "missing_answers" }).where(eq(tables.applications.id, id));
+    expect(await views.applicationList(database.db, owner)).toMatchObject([{ id, company: "Example Company", title: "Analyst", location: "Istanbul", missing: 1 }]);
+    await ready(undefined, false);
+    const mappedFields = (await row(id)).mappedFields as unknown as Prepared;
+    await database.db.update(tables.applications).set({ mappedFields: { ...mappedFields, resume: null, resumeAttached: false } }).where(eq(tables.applications.id, id));
+    expect(await view(id)).toMatchObject({ takesResume: false, resume: null });
+    await approve(id);
+    expect((await row(id)).status).toBe("queued");
+  });
+
+  it("does not submit a second application for a job that already has one", async () => {
+    const id = await ready();
+    await approve(id);
+    const { jobId } = await row(id);
+    await database.db.insert(tables.applications).values({ userId: owner, jobId, provider: "lever", status: "submitted", claimedAt: new Date() });
+    await work.submit(id, never, deps());
+    expect(await row(id)).toMatchObject({ status: "failed", handoffReason: "already_applied", approvalId: null });
+    const [approval] = await database.db.select().from(tables.approvals).where(eq(tables.approvals.userId, owner));
+    expect(approval!.status).toBe("expired");
     expect(server.state.requested).toEqual([]);
   });
 

@@ -16,7 +16,8 @@ const leverId = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 function posting(provider: Posting["provider"], region: Posting["region"], board: string | null | undefined, id: string | null | undefined): Posting | null {
   if (!board || !id || !boardToken.test(board)) return null;
   if (!(provider === "greenhouse" ? greenhouseId : leverId).test(id)) return null;
-  return { provider, region, board: board.toLowerCase(), id: id.toLowerCase() };
+  // Lever board names are case-sensitive (jobs.lever.co/AIFund exists, /aifund does not). Greenhouse ones are not.
+  return { provider, region, board: provider === "lever" ? board : board.toLowerCase(), id: id.toLowerCase() };
 }
 
 /** Reads a pasted link. Only the board and posting ids are kept, never the URL. */

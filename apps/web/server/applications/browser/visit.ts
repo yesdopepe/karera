@@ -1,5 +1,5 @@
 import type { AnswerMap } from "../answers";
-import { formHash, isEmpty, type AnswerValue, type FormField } from "../form";
+import { formHash, isEmpty, resumeField, type AnswerValue, type FormField } from "../form";
 import type { Posting } from "../posting";
 import { adapterFor } from "./index";
 import type { FormAdapter, ResumeFile } from "./adapter";
@@ -8,8 +8,6 @@ import { withFormSession, type BrowserSettings, type FormSession } from "./sessi
 
 export type VisitTarget = { posting: Posting; signal: AbortSignal; settings?: BrowserSettings };
 type Unusable = { state: "closed" | "login" | "unrecognised" | "unreachable" };
-
-const resumeField = (fields: readonly FormField[]) => fields.find((field) => field.kind === "file" && /^(?:resume|cv)$/i.test(field.key));
 
 /** A fresh page load of the form, or why there is none. */
 async function openForm(session: FormSession, adapter: FormAdapter, posting: Posting): Promise<Unusable | { state: "form"; captcha: boolean }> {
@@ -43,7 +41,13 @@ async function fillForm(session: FormSession, adapter: FormAdapter, first: FormF
     for (const field of fresh) {
       const prepared = Object.hasOwn(chosen, field.key) ? chosen[field.key]! : null;
       if (!prepared) continue;
-      if (isEmpty(prepared.value)) { answers[field.key] = prepared; continue; }
+      if (isEmpty(prepared.value)) {
+        // Left blank on purpose, so a choice the employer made in advance has to go.
+        const preset = field.kind === "file" || field.kind === "unknown" ? null : await adapter.current(page, field).catch(() => null);
+        if (!isEmpty(preset)) await adapter.fill(page, field, prepared.value).catch(() => null);
+        answers[field.key] = prepared;
+        continue;
+      }
       const shown = await adapter.fill(page, field, prepared.value).catch(() => null);
       // A search field shows the result it found, and that is what gets reviewed.
       if (field.kind === "lookup" ? shown !== null && !isEmpty(shown) : sameAnswer(field, shown, prepared.value)) {
@@ -125,7 +129,7 @@ const refusals = new Set([400, 401, 403, 404, 410, 411, 412, 413, 415, 422, 428,
 
 /** Repeats the approved fill on a fresh page and presses submit once. */
 export async function submitForm({ posting, signal, settings = {} }: VisitTarget, approved: {
-  adapter: string; openHash: string; filledHash: string; answers: Record<string, AnswerValue>; resume: ResumeFile;
+  adapter: string; openHash: string; filledHash: string; answers: Record<string, AnswerValue>; resume: ResumeFile | null;
 }): Promise<SubmitResult> {
   const adapter = adapterFor(posting);
   if (adapter.version !== approved.adapter) return { state: "not_sent", reason: "form_changed" };
@@ -142,24 +146,35 @@ export async function submitForm({ posting, signal, settings = {} }: VisitTarget
       if (opened.captcha) return stop("captcha");
       const first = await adapter.read(page);
       if (formHash(adapter.version, first) !== approved.openHash) return stop("form_changed");
+      // A question without an approved answer was reviewed as blank.
+      const blank = ({ kind }: FormField): AnswerValue => kind === "multiselect" || kind === "checkboxes" ? [] : "";
       const filled = await fillForm(session, adapter, first, (fields) => Promise.resolve(Object.fromEntries(fields
-        .filter(({ key }) => Object.hasOwn(approved.answers, key))
-        .map(({ key }) => [key, { value: approved.answers[key]!, source: { kind: "person" as const } }]))));
+        .map((field) => [field.key, {
+          value: Object.hasOwn(approved.answers, field.key) ? approved.answers[field.key]! : blank(field), source: { kind: "person" as const },
+        }]))));
       if (filled.notTaken.length || formHash(adapter.version, filled.fields) !== approved.filledHash) return stop("form_changed");
 
-      // The CV goes last: from here on, the provider's file storage is reachable.
       const cv = resumeField(filled.fields);
+      /** Every value on the page has to be one the person approved, and nothing required may be blank. */
+      const matchesApproval = async () => {
+        for (const field of filled.fields) {
+          if (field.kind === "unknown") { if (field.required) return false; continue; }
+          if (field.kind === "file") { if (field.required && field !== cv) return false; continue; }
+          const shown = await adapter.current(page, field);
+          const expected = Object.hasOwn(approved.answers, field.key) ? approved.answers[field.key]! : "";
+          if (isEmpty(expected) ? !isEmpty(shown) || field.required : !sameAnswer(field, shown, expected)) return false;
+        }
+        return true;
+      };
+      // Checked before the CV leaves, and again after, because a form may react to the file.
+      if (!await matchesApproval()) return stop("form_changed");
+      if (session.captchaRequested) return stop("captcha");
       if (cv) {
+        if (!approved.resume) return stop("form_changed");
+        // From here on, the provider's file storage is reachable.
         session.mode = "submitting";
         if (!await adapter.attachResume(page, cv, approved.resume)) return stop("form_changed");
-      }
-      for (const field of filled.fields) {
-        if (field.kind === "unknown") { if (field.required) return stop("form_changed"); continue; }
-        if (field.kind === "file") { if (field.required && field !== cv) return stop("form_changed"); continue; }
-        const shown = await adapter.current(page, field);
-        const expected = Object.hasOwn(approved.answers, field.key) ? approved.answers[field.key]! : "";
-        // Every value on the page has to be one the person approved, and nothing required may be blank.
-        if (isEmpty(expected) ? !isEmpty(shown) || field.required : !sameAnswer(field, shown, expected)) return stop("form_changed");
+        if (!await matchesApproval()) return stop("form_changed");
       }
       if (session.captchaRequested || signal.aborted) return stop(session.captchaRequested ? "captcha" : "unreachable");
       session.mode = "submitting";

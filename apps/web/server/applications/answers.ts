@@ -150,11 +150,15 @@ export function savedAnswerFor(field: FormField, saved: readonly SavedAnswer[]):
  */
 export function resolveAnswers(input: {
   fields: readonly FormField[]; facts: ApprovedFacts; saved: readonly SavedAnswer[]; previous: AnswerMap;
+  /** The questions those earlier answers were given to. */
+  previousFields: readonly FormField[];
 }): AnswerMap {
   const answers: AnswerMap = {};
   for (const field of input.fields) {
     if (field.kind === "file" || field.kind === "unknown") continue;
-    const earlier = Object.hasOwn(input.previous, field.key) ? input.previous[field.key]! : null;
+    // Providers reuse ids by position, so an edited form can put another question under the same id.
+    const sameQuestion = input.previousFields.some(({ key, label }) => key === field.key && label === field.label);
+    const earlier = sameQuestion && Object.hasOwn(input.previous, field.key) ? input.previous[field.key]! : null;
     if (earlier && (earlier.source.kind === "person" || earlier.source.kind === "draft")
       && (isEmpty(earlier.value) || !checkAnswer(field, earlier.value))) {
       answers[field.key] = earlier;
