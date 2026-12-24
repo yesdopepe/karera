@@ -103,6 +103,9 @@ If the text states no preference, return an empty list.`;
 
 export type Interpretation = { statements: (Statement & { quote: string })[]; notCovered: string | null };
 
+/** No dimension holds pay. The model tends to file it as "work mode does not matter", which would undo a real preference. */
+const aboutPay = /(?<!\p{L})(?:salary|pay|paid|wage|income|maaş\p{L}*|ücret\p{L}*)(?!\p{L})|[€$£₺]|\d\s*(?:k|bin|euros?|eur|usd|gbp|dollars?|pounds?|try|tl|lira)(?!\p{L})/iu;
+
 /** Reads free text into preferences. Every one keeps the words it came from, and the person checks them. */
 export async function interpretText(llm: Llm, text: string, question: { text: string; options: readonly FactSet[] } | null): Promise<Interpretation> {
   const output = await llm.json({
@@ -118,6 +121,7 @@ export async function interpretText(llm: Llm, text: string, question: { text: st
     if (value !== null && !isValueOf(raw.dimension, value)) return [];
     const parsed = statementSchema.safeParse({ ...raw, value });
     const key = raw.dimension + ":" + value;
+    if (value === null && aboutPay.test(quote)) return [];
     if (!parsed.success || seen.has(key) || !quoteFound(quote, text)) return [];
     seen.add(key);
     return [{ ...parsed.data, quote }];

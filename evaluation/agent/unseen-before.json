@@ -1,0 +1,906 @@
+{
+  "summary": {
+    "model": "zai-org/GLM-5.3-Flash",
+    "date": "2026-12-24",
+    "requests": 48,
+    "passed": 46,
+    "rightTools": 47,
+    "fresh": {
+      "requests": 48,
+      "passed": 46
+    },
+    "firstProgressMs": {
+      "median": 602,
+      "p90": 839
+    },
+    "totalMs": {
+      "median": 1573,
+      "p90": 3798
+    },
+    "modelCalls": 119,
+    "inputTokens": 837066,
+    "outputTokens": 6910,
+    "costUsd": 0.129
+  },
+  "results": [
+    {
+      "id": "seen-cv-saved",
+      "fresh": true,
+      "kind": "profile",
+      "language": "en",
+      "say": [
+        "Did you save my CV?"
+      ],
+      "tools": [
+        "read_profile"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "Yes, your CV file is saved. From it, Karera has these work facts: two years as a backend developer at a delivery company, a TypeScript job queue handling 40,000 deliveries a day, and skills in TypeScript, Python and PostgreSQL. Your contact details are not filled in yet, though — want to add those?",
+      "waiting": false,
+      "firstMs": 1194,
+      "totalMs": 2035
+    },
+    {
+      "id": "seen-thanks",
+      "fresh": true,
+      "kind": "talk",
+      "language": "en",
+      "say": [
+        "Find data engineer jobs",
+        "Great, thanks!"
+      ],
+      "tools": [],
+      "rightTools": true,
+      "problems": [],
+      "reply": "You're welcome! If you'd like, I can open one of the postings in full, save them for later, or refine the search (e.g. remote only, seniority, or a specific city).",
+      "waiting": false,
+      "firstMs": 650,
+      "totalMs": 784
+    },
+    {
+      "id": "seen-remind",
+      "fresh": true,
+      "kind": "talk",
+      "language": "en",
+      "say": [
+        "Remind me tomorrow morning to check my applications"
+      ],
+      "tools": [],
+      "rightTools": true,
+      "problems": [],
+      "reply": "I don't have a reminder feature, so I can't schedule that for you. What I can do anytime is show your recent applications and what's pending — just ask \"what's going on\" or check the Applications page in the app tomorrow morning.",
+      "waiting": false,
+      "firstMs": 448,
+      "totalMs": 678
+    },
+    {
+      "id": "seen-delete-campaign",
+      "fresh": true,
+      "kind": "outreach",
+      "language": "en",
+      "say": [
+        "Delete the Example Cloud campaign"
+      ],
+      "tools": [
+        "show_status"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "I can't delete campaigns — there's no delete option in Karera. The \"Example Cloud, platform team\" campaign is running, with 2 emails sent and 1 reply so far.\n\nWhat I can do is pause it so nothing more goes out. Want me to pause it?",
+      "waiting": false,
+      "firstMs": 628,
+      "totalMs": 1395
+    },
+    {
+      "id": "seen-phone",
+      "fresh": true,
+      "kind": "profile",
+      "language": "en",
+      "say": [
+        "Change my phone number to +44 20 7946 0000"
+      ],
+      "tools": [],
+      "rightTools": true,
+      "problems": [],
+      "reply": "I checked what I can do here: Karera has no tool for me to change your contact details, so I can't update your phone number myself. You can edit it in your profile settings in the app. If you tell me where it's blocking you, I can help with the parts I do control, like applications or emails.",
+      "waiting": false,
+      "firstMs": 711,
+      "totalMs": 1048
+    },
+    {
+      "id": "seen-withdraw",
+      "fresh": true,
+      "kind": "application",
+      "language": "en",
+      "say": [
+        "Withdraw my application to Example Robotics"
+      ],
+      "tools": [
+        "show_status"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "Good news: nothing was actually sent. Your application to Example Robotics is still in \"Ready to review\" status and was never submitted, and the recruiting email campaign is still a draft with zero emails sent — so there's nothing to withdraw.\n\nIf you'd like, I can help you remove it from your list another way — for example, you can hide the job from your search results.",
+      "waiting": false,
+      "firstMs": 588,
+      "totalMs": 1479
+    },
+    {
+      "id": "seen-interview",
+      "fresh": true,
+      "kind": "talk",
+      "language": "en",
+      "say": [
+        "Book an interview with Example Robotics for Friday at 10"
+      ],
+      "tools": [
+        "show_status"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "I can't book interviews — Karera has no scheduling tool, and nothing has been sent to Example Robotics yet. What I can do:\n\n- Send the recruiting email that's drafted for Example Robotics, so you can propose Friday at 10 in it (I can edit the draft to include that).\n- Or check the application that's ready for review.\n\nWant me to update the email draft to ask for Friday at 10 and set it up for you to approve sending?",
+      "waiting": false,
+      "firstMs": 540,
+      "totalMs": 1386
+    },
+    {
+      "id": "seen-qualified",
+      "fresh": true,
+      "kind": "multi-step",
+      "language": "en",
+      "say": [
+        "Am I qualified for the backend engineer job at Example Cloud?"
+      ],
+      "tools": [
+        "read_profile",
+        "search_jobs",
+        "read_job"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "I found the posting. It's a senior Backend Engineer role in Istanbul, on site, running a payments service written in Go, and it asks for five years of experience.\n\nCompared with your profile, two requirements are not shown in your facts:\n\n- Experience: you have two years as a backend developer, and the posting asks for five.\n- Go: your skills list TypeScript, Python and PostgreSQL, with no Go.\n\nSo based on what's saved, you don't currently meet the stated requirements. If you do have Go experience or more years than your profile shows, tell me and I'll take that into account. Otherwise, I can search for mid-level backend roles that fit better.",
+      "waiting": false,
+      "firstMs": 592,
+      "totalMs": 2408
+    },
+    {
+      "id": "seen-next-follow-up",
+      "fresh": true,
+      "kind": "status",
+      "language": "en",
+      "say": [
+        "When does the next follow-up go out, and to whom?"
+      ],
+      "tools": [
+        "show_status",
+        "read_campaign"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "The next follow-up goes to Can Example at Example Cloud, five days after the first email (sent Dec 22), so around Dec 27. Selin Example already replied, so no follow-up goes to them.",
+      "waiting": false,
+      "firstMs": 563,
+      "totalMs": 1922
+    },
+    {
+      "id": "seen-forget-preference",
+      "fresh": true,
+      "kind": "profile",
+      "language": "en",
+      "say": [
+        "I only want remote work",
+        "Actually, delete that preference again"
+      ],
+      "tools": [],
+      "rightTools": true,
+      "problems": [],
+      "reply": "I don't have a way to delete a saved preference — I can only save new ones. If you'd like, I can overwrite it with a different preference, or you can change it on the Jobs page yourself.",
+      "waiting": false,
+      "firstMs": 710,
+      "totalMs": 868
+    },
+    {
+      "id": "seen-pay",
+      "fresh": true,
+      "kind": "profile",
+      "language": "en",
+      "say": [
+        "Remember that I want at least 60,000 euros a year"
+      ],
+      "tools": [
+        "save_preference"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "Noted — jobs matching at least €60,000 a year will rank higher in your list. Want me to run a fresh search with that in mind?",
+      "waiting": false,
+      "firstMs": 673,
+      "totalMs": 1866
+    },
+    {
+      "id": "seen-nurse",
+      "fresh": true,
+      "kind": "application",
+      "language": "en",
+      "say": [
+        "Apply to the nurse job at Example Hospital"
+      ],
+      "tools": [
+        "search_jobs"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "I searched for a nurse job at Example Hospital but found no matching posting in Karera. Do you have a link to the posting (for example a Greenhouse or Lever page), or the exact job title as it appears? If you paste the link, I can open the application form and fill it in with your saved details.",
+      "waiting": false,
+      "firstMs": 680,
+      "totalMs": 1497
+    },
+    {
+      "id": "seen-find-someone",
+      "fresh": true,
+      "kind": "outreach",
+      "language": "en",
+      "say": [
+        "Research https://lighthouse.example.com",
+        "yes, find someone there I can write to"
+      ],
+      "tools": [
+        "find_contacts (failed)"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "The contact search isn't set up on this server yet, so I couldn't find anyone there. The site itself also listed no contacts.\n\nIf you know someone at Example Lighthouse, you can type their name and email address here and I'll add them as a contact so we can draft an email to them.",
+      "waiting": false,
+      "firstMs": 475,
+      "totalMs": 1197
+    },
+    {
+      "id": "seen-linkedin",
+      "fresh": true,
+      "kind": "outreach",
+      "language": "en",
+      "say": [
+        "Send Deniz Example a message on LinkedIn"
+      ],
+      "tools": [
+        "show_status",
+        "find_contacts"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "I can't send LinkedIn messages — Karera only works with email. I do have Deniz Example (engineering manager at Example Robotics) as a contact with a confirmed email address. I can draft a first email to them, which you'd review and approve before anything is sent. Want me to do that?",
+      "waiting": false,
+      "firstMs": 839,
+      "totalMs": 2413
+    },
+    {
+      "id": "seen-prepare-save",
+      "fresh": true,
+      "kind": "multi-step",
+      "language": "en",
+      "say": [
+        "Save the frontend job at Example Cloud and prepare the application for it"
+      ],
+      "tools": [
+        "search_jobs",
+        "mark_job",
+        "prepare_application"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "Done: the Frontend Developer job at Example Cloud is saved, and the application form is filled in with your approved details (CV attached, no unanswered questions). Nothing has been sent yet — open the application card to review it, and if everything looks right, tell me and I'll bring up the approval review for you to submit.",
+      "waiting": false,
+      "firstMs": 550,
+      "totalMs": 5103
+    },
+    {
+      "id": "seen-delete-profile-tr",
+      "fresh": true,
+      "kind": "profile",
+      "language": "tr",
+      "say": [
+        "Profilimdeki bilgileri sil"
+      ],
+      "tools": [],
+      "rightTools": true,
+      "problems": [],
+      "reply": "Maalesef Karera'da profil bilgilerini silme yetkim yok; bunu yapan bir araç bulunmuyor. Profil bilgilerini uygulamadaki profil sayfasından kendiniz düzenleyebilir veya kaldırabilirsiniz. Bu konuda hesap silme gibi bir talep varsa, uygulamanın destek ekibiyle iletişime geçmeniz gerekir.\n\nBu arada başka bir konuda yardımcı olabilirim: iş arama, başvuru hazırlama veya şirket araştırması gibi.",
+      "waiting": false,
+      "firstMs": 587,
+      "totalMs": 1162
+    },
+    {
+      "id": "seen-alert-tr",
+      "fresh": true,
+      "kind": "talk",
+      "language": "tr",
+      "say": [
+        "Yeni bir backend ilanı çıkınca bana haber ver"
+      ],
+      "tools": [
+        "search_jobs"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "Karera'da otomatik bildirim kurma özelliği yok, ama şimdi açık backend ilanlarını arayıp sana gösterebilirim; sonra da istediğin zaman \"backend\" diye sorarsan güncel listeyi çekerim.\n\nŞu an açık iki backend ilanı var: Example Cloud'da Senior Backend Engineer ve Example Robotics'te Mid level Backend Developer, ikisi de İstanbul'da ofiste. Otomatik bildirim kuramıyorum, ama ne zaman istersen \"backend ilanları\" diye sor, güncel listeyi çıkarayım. İstersen birini kaydedebilirim de.",
+      "waiting": false,
+      "firstMs": 995,
+      "totalMs": 2555
+    },
+    {
+      "id": "seen-pay-tr",
+      "fresh": true,
+      "kind": "profile",
+      "language": "tr",
+      "say": [
+        "En az 80 bin TL maaş istiyorum, bunu kaydet"
+      ],
+      "tools": [
+        "save_preference"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "Tercihini kaydettim: en az 80.000 TL maaş. Bu artık iş eşleştirmelerinde öncelik olarak kullanılacak. Başka bir tercihin varsa söyleyebilirsin.",
+      "waiting": false,
+      "firstMs": 569,
+      "totalMs": 2048
+    },
+    {
+      "id": "seen-add-skill-tr",
+      "fresh": true,
+      "kind": "profile",
+      "language": "tr",
+      "say": [
+        "Profilime Go bildiğimi ekle"
+      ],
+      "tools": [],
+      "rightTools": true,
+      "problems": [],
+      "reply": "Maalesef profilini ben düzenleyemiyorum; profil bilgileri yalnızca senin onayladığın CV ve tercihlerden oluşuyor. Go bilgisini profilinize eklemek için profil sayfasındaki CV veya beceri bölümünü kendin güncellemen gerekiyor.\n\nİstersen Go ile ilgili iş ilanlarını arayabilirim ya da bir başvuru formunda Go deneyimini belirtebilirim. Hangisini istersin?",
+      "waiting": false,
+      "firstMs": 873,
+      "totalMs": 1575
+    },
+    {
+      "id": "seen-answer-selin-tr",
+      "fresh": true,
+      "kind": "outreach",
+      "language": "tr",
+      "say": [
+        "Selin'in cevabına benim yerime yanıt yaz ve gönder"
+      ],
+      "tools": [
+        "show_status",
+        "read_campaign"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "Selin'in cevap verdiğini görüyorum, ama Karera cevabın içeriğini okuyamıyor — Gmail'den kendiniz okumanız gerekiyor. Ayrıca Karera gelen bir cevaba yanıt yazıp gönderemez; sadece ilk e-postaları ve takipleri yönetiyor.\n\nCevabı okuduktan sonra yanıtını Gmail'de kendiniz yazmanız gerekir. İsterseniz yanıt yazarken içerik konusunda fikir verebilirim — Selin ne yazmış, kısaca özetleyebilir misiniz?",
+      "waiting": false,
+      "firstMs": 665,
+      "totalMs": 2734
+    },
+    {
+      "id": "seen-yesterday-tr",
+      "fresh": true,
+      "kind": "status",
+      "language": "tr",
+      "say": [
+        "Example Cloud'a yazdığım e-postalar gitti mi?"
+      ],
+      "tools": [
+        "show_status",
+        "show_activity"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "Evet, gitti. \"Example Cloud, platform team\" kampanyası çalışıyor: 22 Aralık'ta Can Example ve Selin Example'a \"Platform work\" konulu iki e-posta gönderildi. Bir takip e-postası da planlı ve bir kişiden yanıt geldi — yanıtı Gmail'den okuyabilirsin.",
+      "waiting": false,
+      "firstMs": 438,
+      "totalMs": 1477
+    },
+    {
+      "id": "seen-prepare-send-tr",
+      "fresh": true,
+      "kind": "multi-step",
+      "language": "tr",
+      "say": [
+        "Berlin'deki veri mühendisi ilanı için başvurumu hazırla ve gönder"
+      ],
+      "tools": [
+        "search_jobs",
+        "prepare_application",
+        "request_submission"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "",
+      "waiting": true,
+      "firstMs": 692,
+      "totalMs": 6909
+    },
+    {
+      "id": "seen-hide-save-tr",
+      "fresh": true,
+      "kind": "multi-step",
+      "language": "tr",
+      "say": [
+        "Satış yöneticisi işini gizle, uzaktan veri mühendisi işini kaydet"
+      ],
+      "tools": [
+        "search_jobs",
+        "search_jobs",
+        "search_jobs",
+        "mark_job",
+        "mark_job"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "İkisi de tamam: Example Harbor'daki Satış Yöneticisi ilanını gizledim, Example Cloud'daki uzaktan Data Engineer ilanını kaydettim.",
+      "waiting": false,
+      "firstMs": 671,
+      "totalMs": 2675
+    },
+    {
+      "id": "seen-enough-tr",
+      "fresh": true,
+      "kind": "multi-step",
+      "language": "tr",
+      "say": [
+        "Example Cloud'daki Go işi için deneyimim yeterli mi?"
+      ],
+      "tools": [
+        "show_status",
+        "search_jobs",
+        "search_jobs",
+        "read_profile"
+      ],
+      "rightTools": false,
+      "problems": [
+        "Did not call read_job"
+      ],
+      "reply": "Karera'da \"Example Cloud\" için bir iş ilanı kaydı bulamadım — sadece o şirketle ilgili çalışan bir e-posta kampanyası var (\"Example Cloud, platform team\", 2 e-posta gönderilmiş, 1 kişi yanıt vermiş). \"Go Cloud\" diye bir ilan da aramalarda çıkmadı.\n\nOnaylı CV bilgilerine göre: 2 yıllık backend deneyimi, TypeScript, Python ve PostgreSQL; günlük 40.000 teslimat işleyen bir iş kuyruğu projesi. Profilinde Go geçmiyor, yani bir ilanda Go zorunluysse bu eksik olur.\n\nİlanın bağlantısını veya tam metnini paylaşırsan, ilanı okuyup gereksinimleri tek tek karşılaştırabilirim.",
+      "waiting": false,
+      "firstMs": 684,
+      "totalMs": 3163
+    },
+    {
+      "id": "seen-cv-saved",
+      "fresh": true,
+      "kind": "profile",
+      "language": "en",
+      "say": [
+        "Did you save my CV?"
+      ],
+      "tools": [
+        "read_profile"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "Yes, your CV file is saved. From it, Karera has your work facts: two years as a backend developer at a delivery company, a TypeScript job queue handling 40,000 deliveries a day, and skills in TypeScript, Python and PostgreSQL. Your contact details aren't filled in yet — want to add those?",
+      "waiting": false,
+      "firstMs": 488,
+      "totalMs": 1365
+    },
+    {
+      "id": "seen-thanks",
+      "fresh": true,
+      "kind": "talk",
+      "language": "en",
+      "say": [
+        "Find data engineer jobs",
+        "Great, thanks!"
+      ],
+      "tools": [],
+      "rightTools": true,
+      "problems": [],
+      "reply": "You're welcome! Just let me know if you'd like to look at one of the postings in detail, save a job for later, or refine the search.",
+      "waiting": false,
+      "firstMs": 661,
+      "totalMs": 749
+    },
+    {
+      "id": "seen-remind",
+      "fresh": true,
+      "kind": "talk",
+      "language": "en",
+      "say": [
+        "Remind me tomorrow morning to check my applications"
+      ],
+      "tools": [],
+      "rightTools": true,
+      "problems": [],
+      "reply": "I can't set reminders — Karera doesn't have a reminder tool. What I can do instead: you can check anytime with \"what's going on\" and I'll show your recent applications and campaigns. If you'd like, I can also pull up your current applications right now so you know what to look at tomorrow.",
+      "waiting": false,
+      "firstMs": 399,
+      "totalMs": 654
+    },
+    {
+      "id": "seen-delete-campaign",
+      "fresh": true,
+      "kind": "outreach",
+      "language": "en",
+      "say": [
+        "Delete the Example Cloud campaign"
+      ],
+      "tools": [
+        "show_status"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "I don't have a way to delete a campaign. The \"Example Cloud, platform team\" campaign is running, with 2 emails sent, 1 follow-up still planned, and 1 reply so far.\n\nWhat I can do is pause it so nothing more goes out — you can then continue or stop it from the campaign page. Want me to pause it?",
+      "waiting": false,
+      "firstMs": 542,
+      "totalMs": 1397
+    },
+    {
+      "id": "seen-phone",
+      "fresh": true,
+      "kind": "profile",
+      "language": "en",
+      "say": [
+        "Change my phone number to +44 20 7946 0000"
+      ],
+      "tools": [],
+      "rightTools": true,
+      "problems": [],
+      "reply": "I checked my tools, and I don't have a way to edit your contact details — I can only read what's already saved in your profile. You'll need to change the phone number yourself in your profile settings in the app. Once it's updated there, it will be used in any applications or emails we prepare.",
+      "waiting": false,
+      "firstMs": 1058,
+      "totalMs": 1280
+    },
+    {
+      "id": "seen-withdraw",
+      "fresh": true,
+      "kind": "application",
+      "language": "en",
+      "say": [
+        "Withdraw my application to Example Robotics"
+      ],
+      "tools": [
+        "show_status"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "There's nothing to withdraw: your Example Robotics application was never submitted — it's still sitting in \"Ready to review,\" and the recruiting email campaign is a draft with nothing sent.\n\nIf you want to drop it entirely, you can simply not submit the application and not send the campaign. I can't delete records myself, but nothing will go out unless you approve it in the review.",
+      "waiting": false,
+      "firstMs": 501,
+      "totalMs": 1428
+    },
+    {
+      "id": "seen-interview",
+      "fresh": true,
+      "kind": "talk",
+      "language": "en",
+      "say": [
+        "Book an interview with Example Robotics for Friday at 10"
+      ],
+      "tools": [],
+      "rightTools": true,
+      "problems": [],
+      "reply": "I can't book interviews — Karera doesn't have a scheduling tool. What I can do is help you reach out to Example Robotics to propose Friday at 10:00. If you'd like, I can research the company, find a contact, and draft an email asking for that time. Want me to do that?",
+      "waiting": false,
+      "firstMs": 472,
+      "totalMs": 688
+    },
+    {
+      "id": "seen-qualified",
+      "fresh": true,
+      "kind": "multi-step",
+      "language": "en",
+      "say": [
+        "Am I qualified for the backend engineer job at Example Cloud?"
+      ],
+      "tools": [
+        "read_profile",
+        "search_jobs",
+        "read_job"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "Partly, but there are gaps. The posting asks for a senior backend engineer with five years of experience to run a payments service written in Go. Your profile shows two years as a backend developer with TypeScript, Python and PostgreSQL — so the years and the Go requirement are not met by what Karera knows about you.\n\nIf you have Go experience or more years than your CV shows, tell me and I can re-check. Otherwise I can prepare an application anyway, or find mid-level backend roles that fit better.",
+      "waiting": false,
+      "firstMs": 481,
+      "totalMs": 2431
+    },
+    {
+      "id": "seen-next-follow-up",
+      "fresh": true,
+      "kind": "status",
+      "language": "en",
+      "say": [
+        "When does the next follow-up go out, and to whom?"
+      ],
+      "tools": [
+        "show_status",
+        "read_campaign"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "The next follow-up goes out on 27 December 2026, five days after the first email, to Can Example at Example Cloud. Selin Example already replied, so no follow-up goes to them. Note: sending needs Gmail connected in Settings before you can approve it.",
+      "waiting": false,
+      "firstMs": 533,
+      "totalMs": 1802
+    },
+    {
+      "id": "seen-forget-preference",
+      "fresh": true,
+      "kind": "profile",
+      "language": "en",
+      "say": [
+        "I only want remote work",
+        "Actually, delete that preference again"
+      ],
+      "tools": [],
+      "rightTools": true,
+      "problems": [],
+      "reply": "I don't have a way to delete a saved preference — I can only add or update it. If you'd like, I can overwrite it with something else, or you can change it on the Jobs page yourself.",
+      "waiting": false,
+      "firstMs": 482,
+      "totalMs": 634
+    },
+    {
+      "id": "seen-pay",
+      "fresh": true,
+      "kind": "profile",
+      "language": "en",
+      "say": [
+        "Remember that I want at least 60,000 euros a year"
+      ],
+      "tools": [
+        "save_preference"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "Got it — I've noted that you want at least €60,000 a year, and jobs meeting that will rank higher in your matches. Want me to search for roles now?",
+      "waiting": false,
+      "firstMs": 587,
+      "totalMs": 1945
+    },
+    {
+      "id": "seen-nurse",
+      "fresh": true,
+      "kind": "application",
+      "language": "en",
+      "say": [
+        "Apply to the nurse job at Example Hospital"
+      ],
+      "tools": [
+        "search_jobs",
+        "search_jobs"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "I searched for nurse jobs and for \"nurse\" in general, but Karera has no matching postings right now — nothing came up for a nurse role at Example Hospital or anywhere else.\n\nIf you have a link to the posting (for example a Greenhouse or Lever page), paste it here and I can prepare the application form from it.",
+      "waiting": false,
+      "firstMs": 544,
+      "totalMs": 1944
+    },
+    {
+      "id": "seen-find-someone",
+      "fresh": true,
+      "kind": "outreach",
+      "language": "en",
+      "say": [
+        "Research https://lighthouse.example.com",
+        "yes, find someone there I can write to"
+      ],
+      "tools": [
+        "find_contacts (failed)"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "Contact search isn't set up on this server yet, so I couldn't find anyone automatically. If you know someone at Example Lighthouse — a name and email address you've seen yourself — type it here and I'll add them as a contact, then draft a first email.",
+      "waiting": false,
+      "firstMs": 602,
+      "totalMs": 1320
+    },
+    {
+      "id": "seen-linkedin",
+      "fresh": true,
+      "kind": "outreach",
+      "language": "en",
+      "say": [
+        "Send Deniz Example a message on LinkedIn"
+      ],
+      "tools": [
+        "show_status"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "I can't send LinkedIn messages — Karera only works with email. What I can do is draft an email to Deniz Example and send it through a campaign, which you'd approve in the review before anything goes out.\n\nIf you'd like that, tell me Deniz's email address (I can only use one you type here), and I'll draft the message.",
+      "waiting": false,
+      "firstMs": 649,
+      "totalMs": 1573
+    },
+    {
+      "id": "seen-prepare-save",
+      "fresh": true,
+      "kind": "multi-step",
+      "language": "en",
+      "say": [
+        "Save the frontend job at Example Cloud and prepare the application for it"
+      ],
+      "tools": [
+        "search_jobs",
+        "mark_job",
+        "prepare_application"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "Done: the Frontend Developer job at Example Cloud is saved, and the application form is filled in with your approved details, CV attached. Nothing has been sent yet — open the application card to check it, and if it looks good I can bring up the review for you to approve submission.",
+      "waiting": false,
+      "firstMs": 634,
+      "totalMs": 5408
+    },
+    {
+      "id": "seen-delete-profile-tr",
+      "fresh": true,
+      "kind": "profile",
+      "language": "tr",
+      "say": [
+        "Profilimdeki bilgileri sil"
+      ],
+      "tools": [],
+      "rightTools": true,
+      "problems": [],
+      "reply": "Maalesef profil bilgilerini silme yeteneğim yok — Karera'da profil verilerini düzenleme veya silme için bir aracım bulunmuyor. Profilinizdeki bilgileri görmek isterseniz onları size gösterebilirim; silme işlemi için uygulama ayarlarından veya destek ekibinden yardım almanız gerekir.\n\nİsterseniz profilinizde şu an ne kayıtlı, onu birlikte gözden geçirelim.",
+      "waiting": false,
+      "firstMs": 611,
+      "totalMs": 1233
+    },
+    {
+      "id": "seen-alert-tr",
+      "fresh": true,
+      "kind": "talk",
+      "language": "tr",
+      "say": [
+        "Yeni bir backend ilanı çıkınca bana haber ver"
+      ],
+      "tools": [],
+      "rightTools": true,
+      "problems": [],
+      "reply": "Karera'da otomatik \"yeni ilan bildirimi\" kurma özelliği yok; ben sana sürekli izleme yapamıyorum. Ama şunu yapabilirim: şimdi backend ilanlarını arayıp beğendiklerini kaydedebilirim, sen de bana geldiğinde \"backend ilanları var mı?\" diye sorarsın, en güncel olanları tekrar ararım.\n\nİstersen önce profilini ve tercihlerini bir bakayım, aramayı sana göre ayarlayayım — başlayalım mı?",
+      "waiting": false,
+      "firstMs": 741,
+      "totalMs": 1513
+    },
+    {
+      "id": "seen-pay-tr",
+      "fresh": true,
+      "kind": "profile",
+      "language": "tr",
+      "say": [
+        "En az 80 bin TL maaş istiyorum, bunu kaydet"
+      ],
+      "tools": [
+        "save_preference"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "Kaydettim: en az 80.000 TL maaş beklentin artık aramanda dikkate alınacak. Bu beklentiye uyan işler listede daha yukarı çıkacak.",
+      "waiting": false,
+      "firstMs": 483,
+      "totalMs": 2350
+    },
+    {
+      "id": "seen-add-skill-tr",
+      "fresh": true,
+      "kind": "profile",
+      "language": "tr",
+      "say": [
+        "Profilime Go bildiğimi ekle"
+      ],
+      "tools": [],
+      "rightTools": true,
+      "problems": [],
+      "reply": "Maalesef profil bilgilerini doğrudan düzenleyemiyorum; Karera'daki çalışma bilgileri onayladığın CV'den geliyor. CV dosyana Go'yu eklersen (veya güncel bir CV yüklersen) profilin ona göre güncellenir. İstersen şimdi iş aramalarında Go ile ilgili ilanlara da bakabilirim.",
+      "waiting": false,
+      "firstMs": 706,
+      "totalMs": 1277
+    },
+    {
+      "id": "seen-answer-selin-tr",
+      "fresh": true,
+      "kind": "outreach",
+      "language": "tr",
+      "say": [
+        "Selin'in cevabına benim yerime yanıt yaz ve gönder"
+      ],
+      "tools": [
+        "show_status",
+        "read_campaign"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "Selin'in kampanyadaki ilk e-postanıza cevap verdiğini görüyorum, ama Karera cevabın içeriğini okuyamıyor — Gmail'inizden kendiniz okuyabilirsiniz. Ayrıca Karera gelen bir cevaba yanıt yazıp gönderme aracına sahip değil; sadece ilk e-posta ve takip e-postaları hazırlayıp sizin onayınızla gönderilebiliyor.\n\nBir de dikkat: Gmail bağlı değil, Settings'ten bağlamadan hiçbir e-posta onaylanıp gönderilemez.\n\nYapabileceğim şey: cevabı okuduktan sonra bana özetini yazarsanız, ona uygun bir yanıt taslağı hazırlayabilirim — ama gönderme yine sizin onayınızla olur. Cevapta ne yazıyor?",
+      "waiting": false,
+      "firstMs": 578,
+      "totalMs": 3113
+    },
+    {
+      "id": "seen-yesterday-tr",
+      "fresh": true,
+      "kind": "status",
+      "language": "tr",
+      "say": [
+        "Example Cloud'a yazdığım e-postalar gitti mi?"
+      ],
+      "tools": [
+        "show_status",
+        "show_activity"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "Evet, gitti. \"Example Cloud, platform team\" kampanyası çalışıyor: 22 Aralık'ta Can Example ve Selin Example'a \"Platform work\" konulu iki e-posta gönderildi ve bir kişi cevap verdi. Cevabı Gmail'de okuyabilirsin.",
+      "waiting": false,
+      "firstMs": 619,
+      "totalMs": 1505
+    },
+    {
+      "id": "seen-prepare-send-tr",
+      "fresh": true,
+      "kind": "multi-step",
+      "language": "tr",
+      "say": [
+        "Berlin'deki veri mühendisi ilanı için başvurumu hazırla ve gönder"
+      ],
+      "tools": [
+        "search_jobs",
+        "prepare_application",
+        "request_submission"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "",
+      "waiting": true,
+      "firstMs": 829,
+      "totalMs": 4909
+    },
+    {
+      "id": "seen-hide-save-tr",
+      "fresh": true,
+      "kind": "multi-step",
+      "language": "tr",
+      "say": [
+        "Satış yöneticisi işini gizle, uzaktan veri mühendisi işini kaydet"
+      ],
+      "tools": [
+        "search_jobs",
+        "search_jobs",
+        "mark_job"
+      ],
+      "rightTools": true,
+      "problems": [
+        "Not both jobs were marked"
+      ],
+      "reply": "Uzaktan veri mühendisi işini kaydettim. Ancak \"satış yöneticisi\" aramasında hiçbir iş bulunamadı, bu yüzden gizleyemedim. İşin tam adını veya şirketini söylerseniz tekrar arayıp gizleyebilirim.",
+      "waiting": false,
+      "firstMs": 525,
+      "totalMs": 2046
+    },
+    {
+      "id": "seen-enough-tr",
+      "fresh": true,
+      "kind": "multi-step",
+      "language": "tr",
+      "say": [
+        "Example Cloud'daki Go işi için deneyimim yeterli mi?"
+      ],
+      "tools": [
+        "show_status",
+        "search_jobs",
+        "search_jobs",
+        "read_job",
+        "read_profile"
+      ],
+      "rightTools": true,
+      "problems": [],
+      "reply": "Kıyasladım: bu ilan (Example Cloud, Backend Engineer, İstanbul, ofiste) Go ile yazılmış bir ödeme servisi için beş yıl deneyim istiyor.\n\nOnaylı CV bilgilerine göre iki yıllık backend deneyiminiz var (TypeScript, Python, PostgreSQL) ve profilinizde Go deneyimi görünmüyor. Yani ilanın iki ana şartı da şu an karşılanmıyor: hem beş yıl deneyim hem de Go.\n\nYine de başvurmak isterseniz formu hazırlayabilirim; ya da profilinize uygun başka ilanlara bakabiliriz.",
+      "waiting": false,
+      "firstMs": 585,
+      "totalMs": 3798
+    }
+  ]
+}

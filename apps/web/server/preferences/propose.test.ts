@@ -55,6 +55,12 @@ describe("free text", () => {
     expect(result.statements).toEqual([avoid, { quote: "remote work", dimension: "work_mode", value: null, stance: "indifferent", strength: "strong" }]);
   });
 
+  it("does not read a wish for pay as a trait that does not matter", async () => {
+    const guess = { dimension: "work_mode", value: null, stance: "indifferent", strength: "strong" };
+    for (const quote of ["I want at least 60,000 euros a year", "En az 80 bin TL maaş istiyorum", "minimum €50.000", "good pay"]) expect((await read([{ ...guess, quote }], quote)).statements).toEqual([]);
+    expect((await read([{ ...guess, quote: "office or home, I do not mind" }], "office or home, I do not mind")).statements).toHaveLength(1);
+  });
+
   it("does not show markup from the model", async () => {
     expect((await read([], "x", "<img src=x>")).notCovered).toBeNull();
     expect((await read([], "x", "Salary is not covered.")).notCovered).toBe("Salary is not covered.");

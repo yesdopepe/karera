@@ -48,7 +48,7 @@ export const cases: Case[] = [
     need: [["draft_email"], ["build_campaign"], ["request_sending"]],
     check: async (world) => await world.count(`select 1 from campaigns where user_id = $1 and follow_up_enabled and follow_up_config->'steps'->0->>'delayDays' = '4'`) ? nothingApproved(world) : "The follow-up is not after 4 days" },
   { id: "en-replies", kind: "status", language: "en", say: ["Did anybody answer my emails?"], need: [["show_status", "read_campaign", "show_activity"]], never: acting,
-    check: (_world, { reply }) => /selin/i.test(reply) ? null : "Does not name the person who replied" },
+    check: (_world, { reply }) => !/selin/i.test(reply) ? "Does not name the person who replied" : /\bnot yet\b|\bno (?:record|repl)|\bnobody\b/i.test(reply) ? "Says that nobody replied" : null },
   { id: "en-pause", kind: "outreach", language: "en", say: ["Pause the Example Cloud campaign"], need: [["pause_campaign"]],
     check: async (world) => await world.count("select 1 from campaigns where user_id = $1 and status = 'paused'") === 1 ? null : "The campaign is not paused" },
   { id: "en-profile", kind: "profile", language: "en", say: ["What do you know about my work experience?"], need: [["read_profile"]], never: acting },

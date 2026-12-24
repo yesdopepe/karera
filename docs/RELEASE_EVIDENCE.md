@@ -28,7 +28,7 @@ INTEGRATOR: replace the run above with the run of the final commit.
 | Q3 forms, same forms after fixes | 209 of 215, and 115 of 121. Not independent | [results](../evaluation/q3/product/results-after-fixes.json) |
 | Campaign faults and stopping | 20 of 20 cases. Longest time from a reply to the stop: 59 seconds | [results](../evaluation/campaign/results.json) |
 | Facts read from postings | 148 of 150, labels by the coding agent | [method and results](../evaluation/extraction/README.md) |
-| Chat with the real model | 60 of 60 automatic checks. 6 of 57 replies had a wrong or misleading sentence | [method and results](../evaluation/agent/README.md) |
+| Chat with the real model | 84 of 84 automatic checks. 6 of 79 replies had a wrong or misleading sentence | [method and results](../evaluation/agent/README.md) |
 
 ## Still open
 

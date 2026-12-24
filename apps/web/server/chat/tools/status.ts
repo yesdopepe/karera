@@ -43,9 +43,12 @@ export const showActivity = defineTool({
   running: () => "Reading your activity",
   async run({ db, userId }, { only_sent = false }) {
     const { items } = await readActivity(db, userId, { filter: only_sent ? "left" : "all", limit: 10 });
+    // Always told apart: a list of what was sent holds no replies, and that must not read as "nobody replied".
+    const { items: replies } = await readActivity(db, userId, { filter: "replies", limit: 10 });
     return {
       label: items.length ? `Found the last ${count(items.length, "event")}` : only_sent ? "Nothing has left Karera yet" : "Nothing has happened yet",
-      output: { events: items.map(({ at, text, detail, left }) => ({ at, text: withoutAddresses(text), detail: detail && withoutAddresses(detail), left_karera: left })), about_replies: replyNote },
+      output: { events: items.map(({ at, text, detail, left }) => ({ at, text: withoutAddresses(text), detail: detail && withoutAddresses(detail), left_karera: left })),
+        replies: replies.length ? replies.map(({ at, text }) => ({ at, text: withoutAddresses(text) })) : "none recorded", about_replies: replyNote },
       shown: items.length ? { card: { type: "activity", items: items.map(({ id, at, text, href, left }) => ({ id, at, text, href, left: left !== "no" })) } } : {},
     };
   },

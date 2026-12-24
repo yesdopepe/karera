@@ -689,6 +689,24 @@ describe.skipIf(!enabled)("chat on PostgreSQL", () => {
       expect(told).not.toContain("real.person@example.com");
     });
 
+    it("tells the model who replied even when it asks only for what was sent", async () => {
+      const { campaignId } = await seedDraft(db, me, [{ email: "real.person@example.com", name: "Real Person" }]);
+      const [sent] = await db.select().from(schema.messages).where(eq(schema.messages.campaignId, campaignId));
+      for (const eventType of ["outreach.message.sent", "outreach.message.reply"]) await db.insert(schema.auditEvents).values({ userId: me, eventType, outcome: "success", metadata: { messageId: sent!.id } });
+      const { model } = await post(me, message("Did anybody answer?"), scriptedModel([{ calls: [{ name: "show_activity", input: { only_sent: true } }] }, { text: "Yes." }]));
+      expect(JSON.stringify(model.sent)).toContain("Real Person replied");
+    });
+
+    it("tells the model which wish was not saved", async () => {
+      const learn = await import("../preferences/learn");
+      const read = vi.spyOn(learn, "readText").mockResolvedValue({ statements: [{ dimension: "work_mode", value: "remote", stance: "prefer", strength: "strong", quote: "only remote" }], notCovered: "Salary is not covered." });
+      try {
+        const { model } = await post(me, message("only remote and at least 50k"), scriptedModel([{ calls: [{ name: "save_preference", input: {} }] }, { text: "Remote is saved." }]));
+        const { data } = JSON.parse(model.sent[1]!.messages.at(-1)!.content) as { data: { not_saved?: string } };
+        expect(data.not_saved).toMatch(/Salary is not covered.*was not saved/);
+      } finally { read.mockRestore(); }
+    });
+
     it("keeps the text of a follow-up when only its delay changes, and the known people when no search is set up", async () => {
       const { campaignId, companyId } = await seedDraft(db, me, [{ email: "real.person@example.com", name: "Real Person" }], { followUpEnabled: true, followUpConfig: { steps: [{ delayDays: 5, body: "My own words, once more." }], startAt: null } });
       await post(me, message("Make it 7 days"), scriptedModel([{ calls: [{ name: "update_campaign", input: { campaign_id: campaignId, follow_ups: [{ delay_days: 7 }] } }] }]));

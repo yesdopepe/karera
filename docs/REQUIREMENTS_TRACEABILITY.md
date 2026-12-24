@@ -37,8 +37,8 @@ What the [proposal](proposal/230291603_YamenKASHKASH.docx) asked for, what was b
 
 - **Target.** The person sees tools, sources and errors. State survives. Side effects wait for approval.
 - **Built.** [Chat agent](../apps/web/server/chat) with LangGraph checkpoints. See [the assistant](ASSISTANT.md).
-- **Proof.** [Chat tests](../apps/web/server/chat/chat.postgres.test.ts): a typed "yes" approves nothing, a click continues once in two tabs, and a restart does not repeat a finished step. [60 of 60 automatic checks with the real model](../evaluation/agent/README.md).
-- **Limit.** Reading the same replies found a wrong or misleading sentence in 6 of 57. The reader was the coding agent, not a person.
+- **Proof.** [Chat tests](../apps/web/server/chat/chat.postgres.test.ts): a typed "yes" approves nothing, a click continues once in two tabs, and a restart does not repeat a finished step. [84 of 84 automatic checks with the real model](../evaluation/agent/README.md).
+- **Limit.** Reading the same replies found a wrong or misleading sentence in 6 of 79. The reader was the coding agent, not a person.
 
 ### R3 Preference learning: met
 

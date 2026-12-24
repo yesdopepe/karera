@@ -1,6 +1,6 @@
 // One command for the live evaluation:
 //   node --env-file=apps/web/.env evaluation/agent/run.mjs [--model=<name>] [case ids...]
-// Starts a throwaway PostgreSQL and asks the real model. A full run costs about US$0.20.
+// Starts a throwaway PostgreSQL and asks the real model. A full run costs about US$0.28.
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
