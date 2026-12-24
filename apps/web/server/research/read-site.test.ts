@@ -51,6 +51,9 @@ describe("robots.txt", () => {
   });
 });
 
+/** Half an emoji is replaced when it is written as UTF-8. */
+const survivesUtf8 = (value: string) => Buffer.from(value).toString() === value;
+
 describe("page text", () => {
   it("leaves out what a visitor cannot see", () => {
     const page = readPageText(html(`<p>We build arms.</p><p hidden>hidden one</p><p style="display: none">hidden two</p>
@@ -62,6 +65,14 @@ describe("page text", () => {
     const page = readPageText(html("<main><p>We build arms.</p></main><footer>jobs@example.com</footer>"), "https://example.com/");
     expect(page.blocks).toEqual(["We build arms."]);
     expect(page.visibleText).toContain("jobs@example.com");
+  });
+  it("never cuts a character in half, which the database would refuse", () => {
+    const chunks = chunkBlocks(["x" + "\u{1F916}".repeat(1_000)]);
+    expect(chunks.length).toBeGreaterThan(1);
+    expect(chunks.every((chunk) => survivesUtf8(chunk))).toBe(true);
+    expect(chunks.join("")).toBe("x" + "\u{1F916}".repeat(1_000));
+    const page = readPageText(html("<p>Text here.</p>", `<title>x${"\u{1F916}".repeat(200)}</title>`), "https://example.com/");
+    expect(survivesUtf8(page.title ?? "")).toBe(true);
   });
   it("splits long text without losing a word", () => {
     const words = Array.from({ length: 600 }, (_, index) => "word" + index);
@@ -116,6 +127,22 @@ describe("reading a site", () => {
     [{ status: 403 }, "blocked_by_site"], [{ status: 500 }, "unreachable"], [{ status: 301, location: "https://new-name.net/" }, "moved"], [html(""), "no_text"],
   ] as [FakePage, string][])("explains why a site could not be read (%#)", async (page, error) => {
     expect((await read({ "https://example.com/": page })).result).toEqual({ ok: false, error });
+  });
+  it("says a site is down instead of claiming it refused", async () => {
+    const down = fakeSite({ "https://example.com/": home }, () => Promise.reject(new Error("connection refused")));
+    expect(await readCompanySite(site, { fetcher: down.fetcher, pauseMs: 0 })).toEqual({ ok: false, error: "unreachable" });
+  });
+  it("tells a person whose whole site moved where the problem is, also when robots.txt moved with it", async () => {
+    const { result } = await read({
+      "https://example.com/robots.txt": { status: 301, location: "https://new-name.net/robots.txt" },
+      "https://example.com/": { status: 301, location: "https://new-name.net/" },
+    });
+    expect(result).toEqual({ ok: false, error: "moved" });
+  });
+  it("tries www when the bare address does not answer", async () => {
+    const fake = fakeSite({ "https://www.example.com/": html("<p>Example Robotics builds arms for bakeries.</p>") },
+      (host) => host === "example.com" ? Promise.reject(new Error("no such name")) : undefined);
+    expect(await readCompanySite(site, { fetcher: fake.fetcher, pauseMs: 0 })).toMatchObject({ ok: true, pages: [{ url: "https://www.example.com/" }] });
   });
   it("stops after eight pages", async () => {
     const kinds = ["about", "about-us", "team", "product", "products", "platform", "solutions", "contact", "careers", "docs", "blog", "engineering", "features"];

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { applicationCvKey } from "../../app/account/application-preview/profile/private-keys";
 import type { TRPCContext } from "../trpc/context";
 import { createHunter } from "./hunter";
 import { agreeWithAll, fakeLlm, items } from "./test-fixtures/fake-llm";
@@ -218,6 +219,13 @@ describe.skipIf(!enabled)("company research on PostgreSQL", () => {
       expect((await research.viewResearch(db, owner.id, view.id))?.contacts.some(({ id }) => id === contact.id)).toBe(false);
       expect(await contacts.verifyContact(db, hunterReply(200).hunter, owner.id, contact.id)).toBeNull();
     });
+    it("does not trust an old check when an expired contact is found again", async () => {
+      const { view, contact } = await typed();
+      await contacts.verifyContact(db, hunterReply(200).hunter, owner.id, contact.id);
+      await db.update(schema.contacts).set({ expiresAt: new Date(Date.now() - 1_000) }).where(eq(schema.contacts.id, contact.id));
+      const next = await caller(owner).addContact({ researchId: view.id, email: contact.email, name: "Ada Example" });
+      expect(next.contacts.find(({ email }) => email === contact.email)).toMatchObject({ name: "Ada Example", title: null, verification: "unverified", verifiedBy: null });
+    });
     it("gives each person their own daily Hunter budget", async () => {
       const { claimHunter } = await import("./hunter");
       // The budget for everyone lasts a day, so an earlier run would still count.
@@ -285,6 +293,38 @@ describe.skipIf(!enabled)("company research on PostgreSQL", () => {
       expect(draft.sentences).toContainEqual({ text: "I built a job queue in Go.", sources: [expect.objectContaining({ kind: "candidate", portfolioRecordId: factId })] });
       await caller(owner).removeFact({ researchId: view.id, factId: factId! });
       expect(await save(draft)).toEqual({ ok: false, problem: "facts_changed" });
+    });
+
+    it("refuses a draft whose CV fact changed in another tab", async () => {
+      const cv = (project: string) => ({ [applicationCvKey]: { v: 1, approvedAt: new Date().toISOString(), facts: { role: "", skills: "", project } } });
+      await db.insert(schema.candidateProfiles).values({ userId: owner.id, profileData: cv("I built a job queue in Go.") });
+      const { draft } = await drafted(owner, letter + " I built a job queue in Go.");
+      expect(draft.sentences.some(({ sources }) => sources.some(({ kind }) => kind === "candidate"))).toBe(true);
+      await db.update(schema.candidateProfiles).set({ profileData: cv("I tested a print service.") }).where(eq(schema.candidateProfiles.userId, owner.id));
+      expect(await save(draft)).toEqual({ ok: false, problem: "facts_changed" });
+    });
+    it("does not change a draft that reached a campaign while the edit was being checked", async () => {
+      const { draft } = await drafted();
+      const { llm } = model();
+      const slow: typeof llm = { ...llm, json: async (request) => {
+        expect((await save(draft)).ok).toBe(true);
+        return llm.json(request);
+      } };
+      expect(await drafts.editDraft(db, slow, owner, { draftId: draft.id, revision: draft.revision, subject: "New subject", body: draft.body }))
+        .toEqual({ ok: false, problem: "already_saved" });
+      const [kept] = await db.select().from(schema.outreachDrafts).where(eq(schema.outreachDrafts.id, draft.id));
+      expect(kept?.subject).toBe(draft.subject);
+    });
+    it("uses the chosen job posting as evidence and files it under the job's own company", async () => {
+      const [employer] = await db.insert(schema.companies).values({ name: "Employer", normalizedDomain: "employer-" + host, websiteUrl: `https://employer-${host}/` }).returning();
+      const [job] = await db.insert(schema.jobs).values({
+        source: "test", sourceJobId: randomUUID(), canonicalUrl: `https://jobs.example.com/${randomUUID()}`, title: "Backend engineer", companyId: employer!.id,
+      }).returning();
+      const view = await ready(owner, { jobId: job!.id });
+      expect(view).toMatchObject({ roleTitle: "Backend engineer", jobUrl: job!.canonicalUrl });
+      const posting = view.pages.find(({ kind }) => kind === "job");
+      const [snapshot] = await db.select().from(schema.sourceSnapshots).where(eq(schema.sourceSnapshots.id, posting!.snapshotId));
+      expect(snapshot).toMatchObject({ type: "job_board", jobId: job!.id, companyId: employer!.id });
     });
 
     it("checks an edit again, removes what has no source and refuses a stale tab", async () => {

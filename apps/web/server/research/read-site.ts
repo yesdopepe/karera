@@ -73,7 +73,7 @@ export async function readCompanySite(site: CompanySite, options: {
   try {
     home = await read(site.url, "home").catch(async (error: unknown) => {
       // Many companies only answer on "www".
-      if (error instanceof SafeFetchError && error.code === "dns_failed" && !new URL(site.url).hostname.startsWith("www.")) {
+      if (error instanceof SafeFetchError && ["dns_failed", "network_error", "timeout"].includes(error.code) && !new URL(site.url).hostname.startsWith("www.")) {
         return read(site.url.replace("https://", "https://www."), "home");
       }
       throw error;

@@ -69,8 +69,9 @@ export async function extractClaims(llm: Llm, company: string, pages: StoredPage
     const quote = normalizeText(item.quote);
     const text = normalizeText(item.claim);
     if (!source || quote.length < 15 || quote.length > 400 || text.length < 10 || text.length > 300) continue;
-    // Only the lines the model was shown count, so part of a removed line cannot be quoted.
-    if (!containsQuote(withoutInstructions(source.chunk.text), quote) || seen.has(quote)) continue;
+    // The page itself must say it, in the lines the model was shown: a quote may
+    // neither use part of a removed line nor join the text around one.
+    if (!containsQuote(source.chunk.text, quote) || !containsQuote(withoutInstructions(source.chunk.text), quote) || seen.has(quote)) continue;
     // Contact details come from the page itself, never through the model.
     if (/@|https?:\/\/|www\.|\+?\d[\d ().-]{8,}\d/i.test(text) || looksLikeInstruction(quote) || looksLikeInstruction(text)) continue;
     const known = figures(quote);

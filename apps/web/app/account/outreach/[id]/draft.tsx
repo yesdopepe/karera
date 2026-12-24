@@ -8,7 +8,7 @@ import type { ResearchView } from "@/server/research/research";
 
 import { change, messageOf } from "../api";
 import styles from "../outreach.module.css";
-import { contactStatus } from "../wording";
+import { contactStatus, removedReason } from "../wording";
 import { AboutYou } from "./about-you";
 import { SourceLink } from "./evidence";
 import { SaveToCampaign } from "./save-to-campaign";
@@ -97,7 +97,7 @@ function DraftEditor({ research, contact, draft, onChange }: Shared & { contact:
     </Notice>}
     {!inCampaign && draft.removed.length > 0 && <Notice tone="warning" className={styles.gap}
       title={draft.removed.length === 1 ? "1 sentence was removed" : `${draft.removed.length} sentences were removed`}>
-      <p>Nothing on this page or in your facts supports {draft.removed.length === 1 ? "it" : "them"}.</p>
+      <p>{removedReason(draft.removed)}</p>
       <ul className={styles.removed}>{draft.removed.map((sentence, index) => <li key={index}>{sentence.text}</li>)}</ul>
     </Notice>}
     <div className={styles.review}>

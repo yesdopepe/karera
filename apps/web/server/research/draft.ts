@@ -2,7 +2,7 @@ import { z } from "zod";
 
 import type { Llm } from "../llm/client";
 import { checkText, type CheckedText, type Evidence } from "./claim-check";
-import { normalizeText } from "./text";
+import { cutText, normalizeText } from "./text";
 
 export const draftOptions = z.object({
   language: z.enum(["en", "tr"]),
@@ -89,7 +89,7 @@ async function writeOnce(llm: Llm, context: DraftContext, options: DraftOptions,
   });
   const paragraphs = letter.paragraphs.map((text) => withoutGreeting(normalizeText(text), options.language)).filter(Boolean).slice(0, 6);
   const checked = await checkDraft(llm, context, {
-    subject: letter.subject.slice(0, 160),
+    subject: cutText(letter.subject, 160),
     body: [frame.greeting, ...paragraphs, frame.closing + "\n" + frame.signature].join("\n\n"),
   });
   // A letter that says nothing specific about the company is not worth sending.

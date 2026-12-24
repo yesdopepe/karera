@@ -55,7 +55,7 @@ atomicity between a checkpoint and an external side effect.
 
 The generic approval list is a read-only queue for active, unexpired generic
 decisions. Completed, failed or cancelled workflows cannot reopen an old
-approval. Outreach pilot decisions use the outreach review; the synthetic Gmail
-purpose is not available in the generic queue or decision endpoint. The
+approval. Campaign approvals are decided on the campaign page and are not
+available in the generic queue or decision endpoint. The
 generic decision route re-reads the approval after locking its workflow and
 still verifies the exact payload hash and expiry before accepting a decision.

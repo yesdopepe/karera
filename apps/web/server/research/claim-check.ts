@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { DraftSentence, RemovedSentence } from "../db/schema";
 import type { Llm } from "../llm/client";
 import { sameRegion } from "./place-names";
-import { foldWords, looksLikeInstruction, normalizeText, splitSentences } from "./text";
+import { cutText, foldWords, looksLikeInstruction, normalizeText, splitSentences } from "./text";
 
 export type Evidence =
   /** posting marks the job the person chose, as the company published it. */
@@ -108,7 +108,7 @@ export async function checkText(llm: Llm, input: {
     }
     if (support.length) {
       sentences.push({ text, sources: support.map((item) => item.kind === "company"
-        ? { kind: item.kind, evidenceChunkId: item.evidenceChunkId, quote: item.text.slice(0, 600) }
+        ? { kind: item.kind, evidenceChunkId: item.evidenceChunkId, quote: cutText(item.text, 600) }
         : { kind: item.kind, portfolioRecordId: item.portfolioRecordId, quote: item.text }) });
     }
     return true;
