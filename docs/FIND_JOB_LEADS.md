@@ -18,7 +18,7 @@ A place in the list says how well a job matches the answers. It does not say tha
 4. The list is ordered again after each answer. Any earlier answer can be changed or removed.
 5. When another question would teach little, Karera suggests stopping. The person can go on.
 
-If the model is not available, a question from a built-in list is used and the page says so. If the preference service is not running, the list still works and earlier answers still count, but new answers cannot be learned.
+If the model is not available, a question from a built-in list is used and the page says so. If the preference service is not running, the page says questions are paused. The list still works, and saved answers change the order once the service is back.
 
 ## One job
 

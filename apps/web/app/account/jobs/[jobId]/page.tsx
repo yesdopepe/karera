@@ -38,7 +38,7 @@ export default async function JobPage({ params }: { params: Promise<{ jobId: str
         <DetailMarks jobId={job.id} name={`${job.title} at ${job.company}`} initial={job.mark} />
       </>} />
     {!job.active && <Notice tone="warning" title="This job is closed">It is no longer on the company&apos;s job board. Karera last saw it on {timeLabel(job.fetchedAt)}.</Notice>}
-    {job.reasons.length > 0 && <Section id="job-reasons" title="Why it ranks here"><ReasonList reasons={job.reasons} /></Section>}
+    {job.reasons.length > 0 && <Section id="job-reasons" title="How it fits you"><ReasonList reasons={job.reasons} /></Section>}
     <Section id="job-facts" title="Main facts" description={facts ? <p>Read from the posting by an AI model. Each fact has the words it comes from.</p> : undefined}>
       {facts ? <DescriptionList items={facts.map(({ term, value, quote }) => ({
         term, detail: value ? <>{value}{quote && <q className={styles.quote}>{quote}</q>}</> : <span className={styles.missing}>Not stated in the posting</span>,
