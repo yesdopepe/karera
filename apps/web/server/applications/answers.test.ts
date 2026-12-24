@@ -23,7 +23,7 @@ describe("who answers a question", () => {
     ["Are you legally authorized to work in Türkiye?", "visa"], ["Will you require visa sponsorship?", "visa"], ["Çalışma izniniz var mı?", "visa"],
     ["What are your salary expectations?", "salary"], ["Maaş beklentiniz nedir?", "salary"],
     ["What is your gender?", "demographic"], ["Doğum tarihiniz", "demographic"], ["Do you have a disability?", "demographic"],
-    ["Have you ever been convicted of a crime?", "legal"], ["Are you bound by a non-compete agreement?", "legal"], ["TC Kimlik No", "legal"],
+    ["Have you ever been convicted of a crime?", "legal"], ["Are you bound by a non-compete agreement?", "legal"], ["TC Kimlik No", "legal"], ["Are you subject to any employment agreements?", "legal"],
     ["I agree to the privacy notice", "consent"], ["KVKK aydınlatma metnini okudum", "consent"], ["Can we send you marketing emails?", "consent"],
     ["Legal first name", "general"], ["Why do you want this role?", "general"], ["Do you have a degree in Marketing?", "general"],
   ])("%s is %s", (label, topic) => expect(questionTopic(field(label))).toBe(topic));
@@ -48,6 +48,15 @@ describe("answers from approved facts", () => {
     expect(Object.values(answers).map(({ value }) => value)).toEqual([
       "Deniz", "Deniz KareraDemo", "deniz@example.invalid", "https://github.com/karera-example", "Turkey +90", "Turkey",
     ]);
+  });
+
+  it("says where the person lives only when the question names countries", () => {
+    const answer = (label: string) => Object.values(resolve([field(label, yesNo)]))[0]?.value;
+    expect(answer("Are you currently based in Türkiye?")).toBe("Yes");
+    expect(answer("Do you live in the United States or Canada?")).toBe("No");
+    expect(answer("Are you located in Istanbul?")).toBeUndefined();
+    expect(answer("Are you based in Turkey and willing to travel?")).toBeUndefined();
+    expect(answer("Are you located in Poland or willing to relocate there?")).toBeUndefined();
   });
 
   it("does not choose between two countries that share a dial code", () => {

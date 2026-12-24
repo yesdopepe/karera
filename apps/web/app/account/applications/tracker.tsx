@@ -21,6 +21,7 @@ function StartForm({ link, canDraft }: { link: string; canDraft: boolean }) {
 
   async function start(event: FormEvent) {
     event.preventDefault();
+    if (pending) return;
     if (!url.trim()) { setError("Paste the link of a job first."); return; }
     setPending(true);
     setError("");
@@ -35,7 +36,7 @@ function StartForm({ link, canDraft }: { link: string; canDraft: boolean }) {
 
   return <form className={styles.start} onSubmit={(event) => void start(event)} noValidate>
     <TextField label="Job link" type="url" inputMode="url" autoComplete="off" value={url} error={error || undefined}
-      hint="A job on Greenhouse or Lever, for example jobs.lever.co/company/…" onChange={(event) => setUrl(event.target.value)} />
+      hint="A job on Greenhouse or Lever, for example jobs.lever.co/company/…" onChange={(event) => { setUrl(event.target.value); setError(""); }} />
     {canDraft && <Checkbox label="Draft open questions with AI" checked={draft} onChange={(event) => setDraft(event.target.checked)}
       hint="Sends the form’s questions and your approved work facts to Karera’s AI provider. Your contact details and CV file are not sent to it." />}
     <Button type="submit" variant="primary" pending={pending} pendingLabel="Opening the job…">Prepare application</Button>

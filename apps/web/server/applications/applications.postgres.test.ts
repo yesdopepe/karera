@@ -8,7 +8,7 @@ import type { Prepared } from "./record";
 import { startProviderServer } from "./browser/test-fixtures/provider-server";
 
 const enabled = process.env.KARERA_DISPOSABLE_TEST_DB === "1";
-process.env.KARERA_BROWSER_CHANNEL ??= process.env.CI ? "" : "chrome";
+process.env.KARERA_BROWSER_CHANNEL ??= "chrome";
 const never = AbortSignal.timeout(2 ** 31 - 1);
 
 describe.skipIf(!enabled)("applications on PostgreSQL", () => {

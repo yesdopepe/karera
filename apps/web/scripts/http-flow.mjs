@@ -124,6 +124,7 @@ async function browserPage(path, cookie) {
   return {
     status: response.status,
     location: location ? new URL(location, origin).pathname : null,
+    search: new URL(location ?? "/", origin).searchParams,
     html: await response.text(),
   };
 }
@@ -264,24 +265,26 @@ try {
   assert.match(leads.html, /Find job leads/);
   assert.match(leads.html, /Search openings/);
   assert.doesNotMatch(leads.html, /Showing \d+ matching/);
-  const guestLiveFiller = await browserPage("/account/application-preview/greenhouse/123");
-  assert.equal(guestLiveFiller.status, 307, "live application preview is protected before data retrieval");
-  assert.equal(guestLiveFiller.location, "/sign-in");
-  const invalidLiveFiller = await browserPage("/account/application-preview/greenhouse/not-a-job", owner.cookie);
-  assert.equal(invalidLiveFiller.status, 200, "invalid job shows a recoverable view without a provider request");
-  assert.doesNotMatch(invalidLiveFiller.html, /<button[^>]+type="submit"/);
-  console.log("PASS signed-in job finder and live filler entry; CI does not call public feeds");
-  const guestFiller = await browserPage("/account/application-preview");
-  assert.equal(guestFiller.status, 307, "application filler is protected");
-  assert.equal(guestFiller.location, "/sign-in");
-  const filler = await browserPage("/account/application-preview", owner.cookie);
-  assert.equal(filler.status, 307, "old sample route leads to real applications");
-  assert.equal(filler.location, "/account/assistant");
-  const realEntry = await browserPage("/account/assistant?review=application", owner.cookie);
-  assert.equal(realEntry.status, 200);
-  assert.match(realEntry.html, /Choose an opening from the job results/);
-  assert.doesNotMatch(realEntry.html, /Review sample answers|ada\.sample@example\.com/);
-  console.log("PASS signed-in application entry has no example profile");
+  const jobId = "5934d4a2-14d7-4056-a336-b470b60df581";
+  for (const [path, posting] of [
+    ["greenhouse/123", "https://job-boards.greenhouse.io/gitlab/jobs/123"], [`lever/getmidas/${jobId}`, `https://jobs.lever.co/getmidas/${jobId}`],
+  ]) {
+    const moved = await browserPage("/account/application-preview/" + path, owner.cookie);
+    assert.equal(moved.location, "/account/applications", "an older application link opens the new page");
+    assert.equal(moved.search.get("url"), posting);
+  }
+  const unknownJob = await browserPage("/account/application-preview/greenhouse/not-a-job", owner.cookie);
+  assert.equal(unknownJob.location, "/account/applications");
+  assert.equal(unknownJob.search.get("url"), null);
+  console.log("PASS signed-in job finder and moved application links; CI does not call public feeds");
+  assert.equal((await browserPage("/account/applications")).location, "/sign-in", "applications need a session");
+  assert.equal((await rpc("application.list", {}, undefined)).status, 401);
+  assert.deepEqual(success(await rpc("application.list", {}, owner.cookie), "applications"), []);
+  assert.equal((await browserPage("/account/assistant?review=application", owner.cookie)).location, "/account/applications");
+  const applications = await browserPage("/account/applications", owner.cookie);
+  assert.equal(applications.status, 200);
+  assert.match(applications.html, /No applications yet/);
+  console.log("PASS applications page is private and starts empty");
 
   const workflow = success(await rpc("workflow.create", { type: "outreach", initialState: { fixture: true } }, owner.cookie, true), "create outreach workflow");
   const lookup = { workflowId: workflow.id };
@@ -505,18 +508,7 @@ try {
   const previewPath = "/account/application-preview/greenhouse/6543219870";
   assert.equal(prepared.data.handoff?.href, previewPath);
   assert.equal(chained.data.handoff?.href, previewPath);
-  const ownReview = await browserPage(previewPath, owner.cookie);
-  assert.equal(ownReview.status, 200);
-  assert.ok(ownReview.html.includes(approvedEmail), "owner’s review can include the approved email");
-  assert.match(ownReview.html, /single choice \(2 options\)/);
-  assert.match(ownReview.html.replaceAll("<!-- -->", ""), /5 auto-filled from your approved profile · 0 confirmed by you for this review · 1 required question still needs your answer/);
-  assert.match(ownReview.html, /<input[^>]*type="email"[^>]*readOnly=""[^>]*value="[^"]+"/i);
-  assert.match(ownReview.html, /<select[^>]*disabled=""[^>]*><option[^>]*selected=""[^>]*>Turkey<\/option>/i);
-  assert.match(ownReview.html, /Recheck published questions/);
-  assert.doesNotMatch(ownReview.html, /<form\b|<input[^>]*type="file"|<button[^>]*type="submit"/i);
-  assert.match(ownReview.html, />Turkey</, "the review uses the exact published option label");
   for (const [key, value] of Object.entries(approvedDetails)) {
-    if (key !== "residenceCountry") assert.ok(ownReview.html.includes(value), "owner’s review includes approved " + key);
     assert.ok(!JSON.stringify(prepared.data).includes(value), "chat excludes approved " + key);
   }
   const supplementalPath = "/account/application-preview/greenhouse/6543219873";
@@ -526,13 +518,6 @@ try {
   assert.match(supplemental.data.text, /2 confirmed required questions still need review/);
   assert.match(supplemental.data.text, /didn’t provide the main question list/);
   assert.match(supplemental.data.text, /Nothing was submitted/);
-  const supplementalReview = await browserPage(supplementalPath, owner.cookie);
-  assert.equal(supplementalReview.status, 200);
-  assert.match(supplementalReview.html.replaceAll("<!-- -->", ""),
-    /0 auto-filled from your approved profile · 0 confirmed by you for this review · 2 required questions still need your answer/);
-  assert.match(supplementalReview.html, /Privacy and consent/);
-  assert.match(supplementalReview.html, /didn’t provide the main question list/);
-  assert.doesNotMatch(supplementalReview.html, /Private fixture label|<form\b|<input[^>]*type="file"/i);
   assert.doesNotMatch(supplemental.data.text, /confirm the remaining supported answers/);
   const confirmationPath = "/account/application-preview/greenhouse/6543219874";
   const confirmation = await ask(["Prepare application for Greenhouse job 6543219874"]);
@@ -541,60 +526,14 @@ try {
   assert.match(confirmation.data.text, /Nothing was submitted/);
   assert.doesNotMatch(confirmation.data.text, /sponsorship for a visa|primary programming language|previously worked at or consulted for/i);
   assert.equal(confirmation.data.handoff?.href, confirmationPath);
-  const confirmationReview = await browserPage(confirmationPath, owner.cookie);
-  assert.equal(confirmationReview.status, 200);
-  assert.match(confirmationReview.html, /id="greenhouse-required-guidance"/);
-  assert.match(confirmationReview.html.replaceAll("<!-- -->", ""),
-    /0 auto-filled from your approved profile · 0 confirmed by you for this review · 4 required questions still need your answer/);
-  assert.equal((confirmationReview.html.match(/>See guided review above</g) ?? []).length, 3);
-  assert.match(confirmationReview.html, /Have you previously worked at or consulted for GitLab\?/);
-  assert.match(confirmationReview.html, />Answer on Greenhouse</, "unhandled question retains the Greenhouse fallback");
-  assert.doesNotMatch(confirmationReview.html, /<form\b|<input[^>]*type="file"|<button[^>]*type="submit"/i);
-  const changingPath = "/account/application-preview/greenhouse/6543219871";
-  const firstView = await browserPage(changingPath, owner.cookie);
-  assert.match(firstView.html.replaceAll("<!-- -->", ""), /1 auto-filled from your approved profile · 0 confirmed by you for this review · 0 required questions still need your answer/);
-  assert.ok(firstView.html.includes(approvedEmail));
-  const recheckedView = await browserPage(changingPath, owner.cookie);
-  assert.equal(recheckedView.status, 200);
-  assert.match(recheckedView.html.replaceAll("<!-- -->", ""), /0 auto-filled from your approved profile · 0 confirmed by you for this review · 1 required question still needs your answer/);
-  assert.match(recheckedView.html, /Preferred contact address/);
-  assert.ok(!recheckedView.html.includes(approvedEmail), "changed metadata must discard the prior suggestion");
-  const peerReview = await browserPage(previewPath, other.cookie);
-  assert.equal(peerReview.status, 200);
-  assert.doesNotMatch(peerReview.html, />Turkey</, "the peer has no suggested residence");
-  assert.ok(!peerReview.html.includes(approvedEmail), "peer’s review cannot include the owner’s email");
-  for (const [key, value] of Object.entries(approvedDetails)) assert.ok(!peerReview.html.includes(value), "peer cannot see " + key);
   const peerPrepared = await request("/api/assistant", { method: "POST", body: { turns: [prepare] }, cookie: other.cookie });
   assert.match(peerPrepared.data.text, /0 of 6 answers ready/);
-  console.log("PASS real HTTP agent search and application review, partial provider results and account isolation");
-  const leverPreviewPath = "/account/application-preview/lever/getmidas/5934d4a2-14d7-4056-a336-b470b60df581";
+  console.log("PASS real HTTP agent search and application summary, partial provider results and account isolation");
   const leverFind = await browserPage("/account/leads?search=1&keyword=product&location=istanbul", owner.cookie);
   assert.equal(leverFind.status, 200);
-  assert.ok(leverFind.html.includes(leverPreviewPath), "the checked Lever result links to its hosted form review");
-  assert.equal((await browserPage(leverPreviewPath)).location, "/sign-in");
-  const leverOwn = await browserPage(leverPreviewPath, owner.cookie);
-  assert.equal(leverOwn.status, 200);
-  assert.match(leverOwn.html, /Employer questions from Lever/);
-  assert.match(leverOwn.html.replaceAll("<!-- -->", ""), /6 ready to copy/);
-  assert.match(leverOwn.html, /Requirement unverified/);
-  assert.match(leverOwn.html, /Resume\/CV/);
-  assert.ok(leverOwn.html.includes(approvedDetails.linkedinUrl));
-  for (const shown of ["Karera Synthetic Workplace", "MOCK COLLEGE", "Sample Science", "2001"]) {
-    assert.ok(leverOwn.html.includes(`<p>${shown}</p>`), "owner’s exact approved answer");
-  }
-  assert.doesNotMatch(leverOwn.html, /<input[^>]*type="file"/);
-  assert.doesNotMatch(leverOwn.html, /Generic contact checklist/);
-  assert.ok(leverOwn.html.includes(approvedEmail));
-  assert.ok(!leverOwn.html.includes("Ignore this custom field"));
-  assert.ok(!leverOwn.html.includes("https://example.invalid/untrusted-apply"));
-  const leverPeer = await browserPage(leverPreviewPath, other.cookie);
-  assert.equal(leverPeer.status, 200);
-  assert.ok(!leverPeer.html.includes(approvedEmail));
-  assert.ok(!leverPeer.html.includes(approvedDetails.linkedinUrl));
-  for (const notShown of ["Karera Synthetic Workplace", "MOCK COLLEGE", "Sample Science", "2001"]) {
-    assert.ok(!leverPeer.html.includes(`<p>${notShown}</p>`), "peer cannot see owner’s matched values");
-  }
-  console.log("PASS authenticated Lever contact preview, provider limits and account isolation");
+  assert.ok(leverFind.html.includes("/account/applications?" + new URLSearchParams({ url: `https://jobs.lever.co/getmidas/${jobId}` })),
+    "the checked Lever result opens the applications page");
+  console.log("PASS a Lever result leads to its application");
 
   // Two real prompt shapes on one synthetic posting. An approval for one
   // question must not fill the other, or an unrelated eligibility question.
@@ -610,15 +549,6 @@ try {
       [owner.id, JSON.stringify(patch)]);
     assert.equal(updated.rowCount, 1);
   };
-  const copyDraft = /aria-label="Copy employer question draft"/g;
-  const checkNoProject = async (cookie) => {
-    const page = await browserPage(projectPath, cookie);
-    assert.equal(page.status, 200);
-    assert.match(page.html, /No matching approved project fact/);
-    assert.doesNotMatch(page.html, projectCanary);
-    assert.equal(page.html.match(copyDraft)?.length ?? 0, 0);
-  };
-  await checkNoProject(owner.cookie);
   for (const project of [aiProject, releaseProject]) {
     await seedProject(project);
     const preparation = await ask([projectCommand]);
@@ -627,24 +557,13 @@ try {
     assert.match(preparation.data.text, /1 project draft from approved work facts/);
     assert.match(preparation.data.text, /0 of 3 answers ready; 3 confirmed required questions still need review/);
     assert.doesNotMatch(JSON.stringify(preparation.data), projectCanary);
-    const page = await browserPage(projectPath, owner.cookie);
-    assert.equal(page.status, 200);
-    assert.ok(page.html.includes(project), "the owner's approved fact is available on the review page");
-    assert.ok(!page.html.includes(project === aiProject ? releaseProject : aiProject), "old approval is not reused");
-    const supportedIndex = project === aiProject ? 2 : 1;
-    assert.ok(page.html.includes(`href="#greenhouse-review-question-${supportedIndex}"`), "draft link targets the matching prompt");
-    assert.match(page.html, /Describe your work authorization\.<\/h3><span[^>]*>Answer on Greenhouse<\/span>/);
-    assert.match(page.html, /Show supporting evidence/);
-    assert.equal(page.html.match(copyDraft)?.length, 1, "only the supported question with matching evidence gets a draft");
-    assert.doesNotMatch(page.html, /<form\b|<input[^>]*type="file"|<button[^>]*type="submit"/i);
   }
-  await checkNoProject(other.cookie);
   const peerDraft = await request("/api/assistant", { method: "POST", body: { turns: [projectCommand] }, cookie: other.cookie });
   assert.equal(peerDraft.status, 200);
   assert.equal(peerDraft.data.handoff?.href, projectPath);
   assert.doesNotMatch(peerDraft.data.text, /1 project draft/);
   assert.doesNotMatch(JSON.stringify(peerDraft.data), projectCanary);
-  console.log("PASS project evidence is owner-only; unsupported prompts stay blank and drafts are not ready fields");
+  console.log("PASS project evidence stays out of the chat and out of other accounts");
 
   if (process.env.KARERA_APPLICATION_RUNS === "1") {
     const path = "/api/assistant/application-task";
@@ -750,7 +669,6 @@ try {
     console.log("PASS recovered task retains the exact role and explicit any-location after a terminal no-match");
   }
   await pool.query("update candidate_profiles set profile_data = profile_data - 'kareraApplicationCvFactsV1' where user_id = $1", [owner.id]);
-  await checkNoProject(owner.cookie);
   assert.doesNotMatch((await ask([projectCommand])).data.text, /1 project draft/);
 
   const campaign = await ask(["Plan a campaign"]);
@@ -796,18 +714,13 @@ try {
   assert.equal(profileReturn.status, 200);
   // React inserts comment nodes between interpolated text runs in server HTML.
   const profileMarkup = profileReturn.html.replace(/<!-- -->/g, "");
-  assert.match(profileMarkup, /<a\b[^>]*\shref="\/account\/assistant\?review=application&amp;job=6543219870#career-review"[^>]*>Reopen Greenhouse posting #6543219870<\/a>/);
   assert.match(profileMarkup, /<details\b[^>]*\sopen=""[^>]*>\s*<summary\b[^>]*>Review work facts from a CV<\/summary>/);
   const embeddedLeads = await browserPage("/account/assistant?review=leads&search=1&keyword=data+engineer&location=remote", owner.cookie);
-  assert.match(embeddedLeads.html, /\/account\/assistant\?review=application&amp;job=6543219870/);
-  const embeddedOwner = await browserPage("/account/assistant?review=application&job=6543219870", owner.cookie);
-  const embeddedPeer = await browserPage("/account/assistant?review=application&job=6543219870", other.cookie);
-  assert.ok(embeddedOwner.html.includes(approvedEmail) && !embeddedPeer.html.includes(approvedEmail),
-    "embedded application review isolates approved profile facts");
-  const invalidWorkspace = await browserPage("/account/assistant?review=application&job=6543219870&job=6543219874", owner.cookie);
-  assert.match(invalidWorkspace.html, /Review not found/);
-  assert.doesNotMatch(invalidWorkspace.html, /id="greenhouse-review-title"/);
-  console.log("PASS signed-in workspace renders search, application, profile, and outreach panes without bypassing ownership");
+  assert.ok(embeddedLeads.html.includes("/account/applications?" + new URLSearchParams({ url: "https://job-boards.greenhouse.io/gitlab/jobs/6543219870" })));
+  const selected = await browserPage("/account/assistant?review=application&job=6543219870", owner.cookie);
+  assert.equal(selected.location, "/account/applications");
+  assert.equal(selected.search.get("url"), "https://job-boards.greenhouse.io/gitlab/jobs/6543219870");
+  console.log("PASS signed-in workspace renders search, profile, and outreach panes without bypassing ownership");
 
 
   for (const user of [owner, other]) {

@@ -6,10 +6,10 @@ import { and, desc, eq, exists, gt, inArray, isNull, notInArray, or } from "driz
 import { z } from "zod";
 
 import { approvals, auditEvents, workflows } from "@/server/db/schema";
-import { applicationSubmitAction } from "@/server/applications/approval";
 import { pilotAction } from "@/server/outreach/pilot";
 import { hashPayload } from "@/server/security/payload-hash";
 
+import { applicationSubmitAction } from "../../applications/approval";
 import { gmailControlledPurpose } from "../../outreach/approval-purpose";
 import { protectedProcedure, router } from "../init";
 

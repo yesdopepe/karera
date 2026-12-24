@@ -52,6 +52,25 @@ function dialCountry(options: readonly string[], phone: string, residence: strin
   return home.length === 1 ? home[0]!.option : null;
 }
 
+const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
+/** Every country name we can recognise, in the same form as countryKey. */
+const knownCountries = new Set<string>();
+for (let first = 65; first <= 90; first++) for (let second = 65; second <= 90; second++) {
+  const code = String.fromCharCode(first, second);
+  const name = regionNames.of(code);
+  if (name && name !== code) knownCountries.add(countryKey(name));
+}
+const livingIn = /^(?:are you|do you) (?:currently |presently )?(?:based|located|live|living|reside|residing) in (.+)$/;
+
+/** "Are you based in Canada or the UK?" follows from the approved country, when every place named is a country. */
+function livesThere(label: string, residence: string | undefined): "Yes" | "No" | null {
+  const places = livingIn.exec(normalizeText(label.replace(/[,/]/g, " or ")))?.[1]?.replace(/^either /, "").split(/ or /)
+    .map((name) => countryKey(name.replace(/^the /, "").trim())).filter(Boolean);
+  const home = residence ? countryKey(residence) : "";
+  if (!places?.length || !knownCountries.has(home) || !places.every((name) => knownCountries.has(name))) return null;
+  return places.includes(home) ? "Yes" : "No";
+}
+
 type Fact = { label: string; value: string | null | undefined; as?: "country" | "dial" | "bachelor" };
 
 // Whole questions only. A partial match such as "city you want to work in" must stay with the person.
@@ -66,14 +85,14 @@ const rules: [RegExp, (facts: ApprovedFacts) => Fact][] = [
   [/^(?:your |link to your )?linked ?in(?: (?:profile|url|link|page|account|profile url|profile link|public profile))*$/, ({ contact }) => ({ label: "LinkedIn", value: contact?.linkedinUrl })],
   [/^(?:your |link to your )?git ?hub(?: (?:profile|url|link|page|account|profile url|profile link|username))*$/, ({ contact }) => ({ label: "GitHub", value: contact?.githubUrl })],
   [/^(?:your |personal |link to your |other )?(?:portfolio|website)(?: (?:url|link|website|or portfolio|or website|site|or personal website))*$/, ({ contact }) => ({ label: "Portfolio", value: contact?.portfolioUrl })],
-  [new RegExp(`^(?:your |current )*country(?: of residence)?$|^(?:which|what|in which|in what) country ${place}$|^(?:your )?current country(?: of residence)?$`), ({ contact }) => ({ label: "Country", value: contact?.residenceCountry, as: "country" })],
+  [new RegExp(`^(?:your |current )*country(?: of residence)?$|^(?:which|what|in which|in what) country ${place}$|^(?:what is )?(?:your )?(?:current )?country(?: of residence)?$`), ({ contact }) => ({ label: "Country", value: contact?.residenceCountry, as: "country" })],
   [new RegExp(`^(?:your |current )*(?:city|location|location city|city of residence)$|^(?:which|what|in which|in what) city ${place}$|^where ${place}$`), ({ contact }) => ({ label: "City", value: contact?.city })],
   [/^(?:your )?(?:earliest|desired|preferred|available|possible|earliest available|earliest possible)? ?start date$|^when (?:can|could|are|would) you (?:be )?(?:available |able )?(?:to )?start(?: work\w*| a new role| with us)?$|^what is your (?:earliest|earliest possible|earliest available) start date$/, ({ contact }) => ({ label: "Earliest start date", value: contact?.earliestStartDate })],
   [/^(?:your )?(?:current|present|current or most recent|current or previous|most recent)?(?: company| employer)(?: name)?$|^(?:company|employer)$/, ({ contact }) => ({ label: "Current employer", value: contact?.currentEmployer })],
   [/^(?:your )?(?:current|present|current or most recent|current or previous|most recent) (?:job )?(?:title|role|position)$/, ({ work }) => ({ label: "Role or title", value: work?.role })],
   [/^(?:your )?(?:university|school|college|university name|school name|educational institution)$|^(?:which|what) (?:school|university|college|university or college) (?:do|did|are) you (?:attend|attending|graduate from)$/, ({ contact }) => ({ label: "University", value: contact?.bachelorUniversity })],
   [/^(?:your )?(?:major|discipline|field of study|area of study|department)$|^what is your major$/, ({ contact }) => ({ label: "Major", value: contact?.bachelorMajor })],
-  [/^(?:your )?(?:graduation year|year of graduation|end date year)$/, ({ contact }) => ({ label: "Graduation year", value: contact?.bachelorGraduationYear })],
+  [/^(?:your )?(?:(?:bachelor s )?graduation year|year of graduation|end date year)$/, ({ contact }) => ({ label: "Graduation year", value: contact?.bachelorGraduationYear })],
 ];
 
 function profileFact(field: FormField, facts: ApprovedFacts): Fact | null {
@@ -89,6 +108,8 @@ function profileFact(field: FormField, facts: ApprovedFacts): Fact | null {
     // The approved education facts are only ever about a completed bachelor's degree.
     return { label: "Completed bachelor's degree", value: contact?.bachelorUniversity && contact.bachelorGraduationYear ? "bachelor" : null, as: "bachelor" };
   }
+  const lives = field.options && livesThere(field.label, contact?.residenceCountry);
+  if (lives) return { label: "Country", value: lives };
   const label = normalizeText(field.label.replace(/\((?:[^)]*)\)\s*$/, "")) || normalizeText(field.label);
   return rules.find(([pattern]) => pattern.test(label))?.[1](facts) ?? null;
 }
