@@ -12,6 +12,8 @@ describe("job links", () => {
     ["https://boards.greenhouse.io/embed/job_app?for=acme&token=123", "greenhouse", "global", "acme:123"],
     [`https://jobs.lever.co/acme-labs/${lever}/apply`, "lever", "global", "acme-labs:" + lever],
     [`https://jobs.eu.lever.co/acme/${lever}`, "lever", "eu", "acme:" + lever],
+    // Lever treats AIFund and aifund as different boards.
+    [`https://jobs.lever.co/AIFund/${lever}`, "lever", "global", "AIFund:" + lever],
   ])("reads %s", (link, provider, region, id) => {
     const posting = parsePostingUrl(link)!;
     expect(posting).toMatchObject({ provider, region });

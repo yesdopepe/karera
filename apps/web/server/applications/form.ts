@@ -41,13 +41,17 @@ export type FormSnapshot = {
 export function formHash(adapter: string, fields: readonly FormField[]): string {
   return hashPayload({
     adapter,
-    fields: fields.map(({ key, label, kind, required, section, options }) =>
-      ({ key, label, kind, required, section, options: options ?? null })),
+    fields: fields.map(({ key, label, help, kind, required, section, options }) =>
+      ({ key, label, help: help ?? null, kind, required, section, options: options ?? null })),
   });
 }
 
 export const isEmpty = (value: AnswerValue | null | undefined): boolean =>
   value === null || value === undefined || (Array.isArray(value) ? value.length === 0 : value.trim() === "");
+
+/** The place for the CV. Any other file has to be added by the person. */
+export const resumeField = (fields: readonly FormField[]): FormField | undefined =>
+  fields.find(({ kind, key }) => kind === "file" && /^(?:resume|cv)$/i.test(key));
 
 const multiple = (kind: FieldKind) => kind === "multiselect" || kind === "checkboxes";
 

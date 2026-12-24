@@ -108,14 +108,28 @@ async function current(page: Page, field: FormField): Promise<AnswerValue | null
   return page.locator(byId(field.key)).inputValue();
 }
 
+/** Takes out what a menu already has selected. Some menus do not allow it, and then the value stays visible. */
+async function clearMenu(page: Page, field: FormField): Promise<void> {
+  const input = page.locator(byId(field.key));
+  const count = async () => { const shown = await current(page, field); return Array.isArray(shown) ? shown.length : shown ? 1 : 0; };
+  for (let left = await count(); left > 0; ) {
+    await input.focus();
+    await page.keyboard.press("Backspace");
+    const now = await count();
+    if (now >= left) break;
+    left = now;
+  }
+  await page.keyboard.press("Escape");
+}
+
 export const greenhouseV1: FormAdapter = {
   version: "greenhouse-v1",
   policy: ({ board, id }) => ({
     hosts: ["job-boards.greenhouse.io", "boards.greenhouse.io", "job-boards.cdn.greenhouse.io", "s2-recruiting.cdn.greenhouse.io", "api-geocode-earth-proxy.greenhouse.io"],
     uploadHosts: ["grnhse-prod-jben-us-east-1.s3.amazonaws.com"],
-    isSubmission: (url, method) => method === "POST" && url.hostname === "boards.greenhouse.io" && url.pathname === `/${board}/jobs/${id}`,
+    isSubmission: (url, method) => method === "POST" && url.hostname === "boards.greenhouse.io" && url.pathname.toLowerCase() === `/${board}/jobs/${id}`,
     isLookup: (url) => url.hostname === "api-geocode-earth-proxy.greenhouse.io"
-      || (url.hostname === "boards.greenhouse.io" && url.pathname.startsWith(`/v1/boards/${board}/education/`)),
+      || (url.hostname === "boards.greenhouse.io" && url.pathname.toLowerCase().startsWith(`/v1/boards/${board}/education/`)),
   }),
 
   async open(page, posting) {
@@ -165,8 +179,19 @@ export const greenhouseV1: FormAdapter = {
   },
 
   async fill(page, field, value) {
-    if (field.kind === "select" || field.kind === "multiselect") {
-      for (const wanted of Array.isArray(value) ? value : [value]) {
+    const empty = Array.isArray(value) ? value.length === 0 : value === "";
+    if (empty && (field.kind === "select" || field.kind === "multiselect" || field.kind === "lookup")) {
+      await clearMenu(page, field);
+    } else if (field.kind === "select" || field.kind === "multiselect") {
+      let chosen: AnswerValue = value;
+      if (Array.isArray(value)) {
+        // A chosen option is no longer in the menu, so keep it, or start over when the form chose something else.
+        const before = await current(page, field);
+        const kept = Array.isArray(before) && before.every((item) => value.includes(item)) ? before : [];
+        if (!kept.length) await clearMenu(page, field);
+        chosen = value.filter((item) => !kept.includes(item));
+      }
+      for (const wanted of Array.isArray(chosen) ? chosen : [chosen]) {
         if (!await openMenu(page, field.key)) return null;
         const index = (await optionTexts(page, field.key)).indexOf(wanted);
         if (index < 0) { await page.keyboard.press("Escape"); return null; }
@@ -191,10 +216,12 @@ export const greenhouseV1: FormAdapter = {
     } else if (field.kind === "radio" || field.kind === "checkboxes") {
       const group = page.locator(byId(field.key)).or(page.locator(".checkbox").filter({ has: page.locator(byName(field.key)) })).first();
       const inputs = group.locator("input[type=checkbox], input[type=radio]");
-      for (const wanted of Array.isArray(value) ? value : [value]) {
-        const index = field.options?.indexOf(wanted) ?? -1;
-        if (index < 0) return null;
-        await inputs.nth(index).check({ force: true });
+      const wanted = (Array.isArray(value) ? value : [value]).filter((item) => item !== "");
+      if (wanted.some((item) => !field.options?.includes(item))) return null;
+      for (const [index, option] of (field.options ?? []).entries()) {
+        // A radio button cannot be cleared, only replaced.
+        if (wanted.includes(option)) await inputs.nth(index).check({ force: true });
+        else if (field.kind === "checkboxes") await inputs.nth(index).uncheck({ force: true });
       }
     } else if (!Array.isArray(value)) {
       await fillText(page.locator(byId(field.key)), value);

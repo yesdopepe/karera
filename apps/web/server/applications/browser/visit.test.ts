@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import { resolveAnswers, type AnswerMap, type ApprovedFacts } from "../answers";
-import type { AnswerValue, FormField } from "../form";
+import { isEmpty, type AnswerValue, type FormField } from "../form";
 import type { Posting } from "../posting";
 import { startProviderServer } from "./test-fixtures/provider-server";
 import { prepareForm, submitForm, type PreparedForm } from "./visit";
@@ -9,7 +9,7 @@ import { prepareForm, submitForm, type PreparedForm } from "./visit";
 // Real Chrome against local copies of the forms. GitHub runners have Chrome too.
 process.env.KARERA_BROWSER_CHANNEL ??= "chrome";
 const greenhouse: Posting = { provider: "greenhouse", region: "global", board: "examplecompany", id: "4000000001" };
-const lever: Posting = { provider: "lever", region: "global", board: "examplecompany", id: "0e0cf60a-07b7-43d8-a591-369dcbbf9154" };
+const lever: Posting = { provider: "lever", region: "global", board: "ExampleCompany", id: "0e0cf60a-07b7-43d8-a591-369dcbbf9154" };
 const facts: ApprovedFacts = {
   contact: {
     firstName: "Deniz", lastName: "KareraDemo", email: "deniz.karera@example.invalid", phone: "+90 555 010 0203",
@@ -36,7 +36,7 @@ afterAll(() => server.close());
 const signal = () => AbortSignal.timeout(110_000);
 const target = (posting: Posting) => ({ posting, signal: signal(), settings: server.settings });
 const prepare = (posting: Posting, values = own) => prepareForm(target(posting), {
-  resume, answer: (fields: FormField[]) => Promise.resolve(resolveAnswers({ fields, facts, saved: [], previous: person(values) })),
+  resume, answer: (fields: FormField[]) => Promise.resolve(resolveAnswers({ fields, facts, saved: [], previous: person(values), previousFields: fields })),
 });
 type Filled = Extract<PreparedForm, { state: "filled" }>;
 const filled = (form: PreparedForm): Filled => {
@@ -45,7 +45,8 @@ const filled = (form: PreparedForm): Filled => {
 };
 const approved = (form: Filled) => ({
   adapter: form.adapter, openHash: form.openHash, filledHash: form.filledHash, resume,
-  answers: Object.fromEntries(Object.entries(form.answers).map(([key, { value }]) => [key, value])),
+  // Blank answers are not part of what the person approves.
+  answers: Object.fromEntries(Object.entries(form.answers).filter(([, { value }]) => !isEmpty(value)).map(([key, { value }]) => [key, value])),
 });
 
 describe.each([["Greenhouse", greenhouse], ["Lever", lever]] as const)("%s form in a real browser", (_name, posting) => {
@@ -144,6 +145,36 @@ describe("answers on the page", () => {
     expect(form.fields.find(({ key }) => key === "question_198")).toMatchObject({ kind: "unknown", required: true });
     expect(await submitForm(target(greenhouse), approved(form))).toEqual({ state: "not_sent", reason: "form_changed" });
     expect(server.state.submissions).toEqual([]);
+  }, 120_000);
+
+  it.each([
+    ["Greenhouse", greenhouse, "question_103[]", "Python"], ["Lever", lever, "consent[marketing]", "Yes, Example Company can contact me about future job opportunities."],
+  ] as const)("removes a choice the %s form made in advance when the person leaves it blank", async (_name, posting, key, option) => {
+    server.state.variant = { preselected: true };
+    const { [key]: _own, ...rest } = own;
+    expect(filled(await prepare(posting, rest)).answers[key]).toEqual({ value: [option], source: { kind: "form" } });
+    const form = filled(await prepare(posting, { ...own, [key]: [] }));
+    expect(form.answers[key]).toEqual({ value: [], source: { kind: "person" } });
+    expect(form.notTaken).toEqual([]);
+    expect((await submitForm(target(posting), approved(form))).state).toBe("submitted");
+    const sent = server.state.submissions[0]!.body;
+    if (posting === lever) expect(sent).not.toMatch(/name="consent\[marketing\]"\r\n\r\n1/);
+    else expect((JSON.parse(sent) as { job_application: Record<string, unknown> }).job_application[key] ?? []).toEqual([]);
+  }, 120_000);
+
+  it("keeps the person's choice when the form had chosen something else", async () => {
+    server.state.variant = { preselected: true };
+    const form = filled(await prepare(greenhouse, { ...own, "question_103[]": ["Go"] }));
+    expect(form.notTaken).toEqual([]);
+    expect(form.answers["question_103[]"]?.value).toEqual(["Go"]);
+    expect(form.answers["question_106[]"]?.value).toEqual(["At work", "In open source"]);
+  }, 120_000);
+
+  it("submits a form that has no place for a CV", async () => {
+    server.state.variant = { noResume: true };
+    const form = filled(await prepare(lever));
+    expect(form.resumeAttached).toBe(false);
+    expect((await submitForm(target(lever), { ...approved(form), resume: null })).state).toBe("submitted");
   }, 120_000);
 
   it("does not follow a board to another website", async () => {

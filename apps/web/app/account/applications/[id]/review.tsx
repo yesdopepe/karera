@@ -73,9 +73,11 @@ export function ApplicationReview({ initial, canDraft }: { initial: ApplicationV
   const byHand = stage === "needs_user" && view.reason !== "missing_answers" && view.reason !== "form_changed";
   const missing = answerable.filter((field) => field.required && !readable(field.value));
   const filled = answerable.filter((field) => readable(field.value));
-  const blank = answerable.filter((field) => !field.required && !readable(field.value));
+  // An answer the form refused must not hide among the questions nobody answered.
+  const refused = answerable.filter((field) => !field.required && !readable(field.value) && field.notTaken);
+  const blank = answerable.filter((field) => !field.required && !readable(field.value) && !field.notTaken);
   const manual = view.fields.filter((field) => !canAnswer(field) && !/^(?:resume|cv)$/i.test(field.key));
-  const needsRefresh = changed > 0 || view.resume?.outdated === true || (!view.resume && view.hasResume);
+  const needsRefresh = changed > 0 || view.resume?.outdated === true || (view.takesResume && !view.resume && view.hasResume);
 
   const fields = (list: ReviewField[]) => list.map((field) => <AnswerField key={field.key} field={field} change={changes[field.key]} disabled={!editable || pending !== null}
     onChange={(change) => setChanges((current) => ({ ...current, [field.key]: change }))} />);
@@ -89,7 +91,7 @@ export function ApplicationReview({ initial, canDraft }: { initial: ApplicationV
       {message && <Notice tone={message.tone} title={message.title} live={working} action={<StageAction view={view} pending={pending} byHand={byHand}
         onRetry={() => void act("save", () => call("save", { id, changes: [], draftWithAi: canDraft && draft }))}
         onWithdraw={() => void act("withdraw", () => call("withdraw", { id }))}
-        onSubmitted={() => setDialog("submitted")}
+        onSubmitted={() => { setError(""); setDialog("submitted"); }}
         onNotReceived={() => void act("report", () => call("reportOutcome", { id, submitted: false }))} />}>{message.text}</Notice>}
       {view.confirmation && <Notice tone="neutral" title={`What ${provider} showed`}>{view.confirmation}</Notice>}
       {offline && <Notice tone="warning" live>Karera could not be reached. This page may be out of date.</Notice>}
@@ -102,6 +104,10 @@ export function ApplicationReview({ initial, canDraft }: { initial: ApplicationV
 
     {missing.length > 0 && editable && <Section id="missing" title={byHand ? "Still missing" : "Answers needed"} description="The form requires these, and Karera has no approved answer.">
       <div className={styles.fields}>{fields(missing)}</div>
+    </Section>}
+
+    {refused.length > 0 && editable && <Section id="refused" title="Not accepted by the form" description="These optional answers were left out. Change them, or continue without them.">
+      <div className={styles.fields}>{fields(refused)}</div>
     </Section>}
 
     {(filled.length > 0 || view.resume) && <Section id="answers" title={editable && !byHand ? "Check your answers" : "Your answers"}
@@ -146,6 +152,7 @@ export function ApplicationReview({ initial, canDraft }: { initial: ApplicationV
       <Actions>
         <Button variant="primary" disabled={!view.approvalHash || !view.submitEnabled || changed > 0 || pending !== null} onClick={() => { setError(""); setDialog("submit"); }}>Submit to {company}</Button>
         <LinkButton href={view.formUrl} external>Apply on the employer’s page instead</LinkButton>
+        <Button variant="quiet" disabled={pending !== null} onClick={() => { setError(""); setDialog("submitted"); }}>I submitted it myself</Button>
       </Actions>
     </Section>}
 
@@ -154,7 +161,7 @@ export function ApplicationReview({ initial, canDraft }: { initial: ApplicationV
     </p>}
 
     <ConfirmDialog open={dialog === "submit"} onCancel={() => setDialog(null)} title={`Submit your application to ${company}?`}
-      description={`${filled.length} ${filled.length === 1 ? "answer" : "answers"} and ${view.resume?.filename ?? "your CV"} go to ${company} through ${provider}. This cannot be undone.`}
+      description={`${filled.length} ${filled.length === 1 ? "answer" : "answers"}${view.resume ? ` and ${view.resume.filename}` : ""} go to ${company} through ${provider}. This cannot be undone.`}
       confirmLabel="Submit application" pendingLabel="Approving…" pending={pending === "approve"} error={error || undefined}
       onConfirm={() => void act("approve", () => call("approve", { id, expectedHash: view.approvalHash }))} />
     <ConfirmDialog open={dialog === "submitted"} onCancel={() => setDialog(null)} title="Did you submit this application?"
@@ -195,6 +202,7 @@ function StageAction({ view, pending, byHand, onRetry, onWithdraw, onSubmitted, 
 
 function ResumeLine({ view }: { view: ApplicationView }) {
   const { resume } = view;
+  if (!view.takesResume) return <p className={styles.notes}>This form does not ask for a CV.</p>;
   if (!resume) return view.hasResume ? <Notice tone="neutral">Your CV was added after this preview. Update the preview to attach it.</Notice>
     : <Notice tone="warning" action={<LinkButton href={settingsHref}>Add your CV</LinkButton>}>No CV is saved, so none is attached.</Notice>;
   return <DescriptionList items={[{ term: "CV", detail: <>{resume.filename}{resume.outdated ? " (replaced since this preview)" : !resume.attached ? " (the form did not take this file)" : ""}</> }]} />;

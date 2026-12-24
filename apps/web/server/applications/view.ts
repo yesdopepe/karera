@@ -2,7 +2,7 @@ import type { Database } from "../db/client";
 import { missingAnswers, savedAnswerFor, type AnswerSource } from "./answers";
 import { approvalHash, approvalPayload, submitEnabled } from "./approval";
 import { currentResume, readSavedAnswers } from "./facts";
-import type { AnswerValue, FormField } from "./form";
+import { resumeField, type AnswerValue, type FormField } from "./form";
 import { postingFromJob, postingUrls } from "./posting";
 import { questionTopic, topicReason } from "./questions";
 import { readPrepared, readReason, readSnapshot, type Reason } from "./record";
@@ -30,6 +30,8 @@ export type ApplicationView = ApplicationSummary & {
   fields: ReviewField[];
   resume: { filename: string; attached: boolean; outdated: boolean } | null;
   hasResume: boolean;
+  /** False when the form has no place for a CV. */
+  takesResume: boolean;
   screenshot: string | null;
   confirmation: string | null;
   captcha: boolean;
@@ -45,7 +47,7 @@ export async function applicationList(db: Database, userId: string): Promise<App
   return rows.map((row) => {
     const snapshot = readSnapshot(row.formSnapshot);
     return {
-      id: row.id, company: snapshot?.company ?? "Unknown company", title: snapshot?.title ?? "Application", location: snapshot?.location ?? null,
+      id: row.id, company: row.company ?? "Unknown company", title: row.title ?? "Application", location: row.location,
       provider: row.provider, status: row.status, reason: readReason(row.handoffReason),
       missing: snapshot ? missingAnswers(snapshot.fields, readPrepared(row.mappedFields).answers).length : 0,
       updatedAt: row.updatedAt.toISOString(), submittedAt: row.submittedAt?.toISOString() ?? null,
@@ -81,7 +83,7 @@ export async function applicationView(db: Database, userId: string, id: string):
       };
     }),
     resume: prepared.resume && { filename: prepared.resume.filename, attached: prepared.resumeAttached, outdated },
-    hasResume: resume !== null, screenshot, confirmation: row.confirmationText, captcha: snapshot?.captcha ?? false,
+    hasResume: resume !== null, takesResume: resumeField(fields) !== undefined, screenshot, confirmation: row.confirmationText, captcha: snapshot?.captcha ?? false,
     draftWithAi: prepared.draftWithAi, draftsUnavailable: prepared.draftsUnavailable,
     approvalHash: payload && approvalHash(payload), submitEnabled: submitEnabled(),
   };
