@@ -1,12 +1,12 @@
 import { and, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
 
 import type { Database } from "../db/client";
-import { auditEvents, campaigns, companies, companyResearch, contacts, jobs, outreachDrafts } from "../db/schema";
+import { auditEvents, campaigns, companies, companyResearch, contacts, jobs, messages, outreachDrafts } from "../db/schema";
 import { createLlm, llmConfigured } from "../llm/client";
 import { claimUsage } from "../llm/usage";
 import { enqueue } from "../queue/client";
 import { hashPayload } from "../security/payload-hash";
-import { listContacts } from "./contacts";
+import { contactsOf, listContacts } from "./contacts";
 import { readJob, type Transaction } from "./evidence-store";
 import { listFacts } from "./facts";
 import { hunterConfigured } from "./hunter";
@@ -65,24 +65,67 @@ export async function ownResearch(db: Database | Transaction, userId: string, re
   return row ?? null;
 }
 
+/** Where a written email is now. "planned" is approved but has not left, "returned" came back. */
+export type DraftStanding = "draft" | "in_campaign" | "planned" | "sending" | "sent" | "returned" | "unconfirmed" | "not_sent";
+type SentMessage = Pick<typeof messages.$inferSelect, "status" | "bouncedAt">;
+export function messageStanding({ status, bouncedAt }: SentMessage): Exclude<DraftStanding, "draft"> {
+  if (bouncedAt) return "returned";
+  switch (status) {
+    case "draft": case "waiting_approval": return "in_campaign";
+    case "queued": return "planned";
+    case "sending": case "sent": return status;
+    case "outcome_unknown": return "unconfirmed";
+    case "failed": case "skipped": case "cancelled": return "not_sent";
+  }
+}
+
+/** The written emails of several readings, newest first, and the newest campaign email to each contact. */
+export async function emailsOf(db: Pick<Database, "select" | "selectDistinctOn">, userId: string, researchIds: string[], contactIds: string[]) {
+  if (!researchIds.length || !contactIds.length) return { drafts: [], emails: [] };
+  const rows = await db.select({ draft: outreachDrafts, status: messages.status, bouncedAt: messages.bouncedAt }).from(outreachDrafts)
+    .leftJoin(messages, and(eq(messages.campaignId, outreachDrafts.campaignId), eq(messages.contactId, outreachDrafts.contactId), eq(messages.sequence, 0)))
+    .where(and(inArray(outreachDrafts.researchId, researchIds), inArray(outreachDrafts.contactId, contactIds))).orderBy(desc(outreachDrafts.updatedAt));
+  // Also emails that were not written on this page, so nobody is written to twice by accident.
+  const emails = await db.selectDistinctOn([messages.contactId], { contactId: messages.contactId, campaignId: messages.campaignId, status: messages.status, bouncedAt: messages.bouncedAt })
+    .from(messages).innerJoin(campaigns, eq(campaigns.id, messages.campaignId))
+    .where(and(eq(campaigns.userId, userId), eq(messages.sequence, 0), inArray(messages.contactId, contactIds))).orderBy(messages.contactId, desc(messages.createdAt));
+  return {
+    drafts: rows.map(({ draft, status, bouncedAt }) => ({ ...draft, standing: !draft.campaignId ? "draft" as const : status ? messageStanding({ status, bouncedAt }) : "not_sent" as const })),
+    emails: emails.map(({ contactId, campaignId, ...message }) => ({ contactId, campaignId, standing: messageStanding(message) })),
+  };
+}
+
 export async function viewResearch(db: Database, userId: string, researchId: string) {
   const row = await ownResearch(db, userId, researchId);
   if (!row) return null;
   const { research } = row;
   const contactList = research.companyId ? await listContacts(db, { userId, companyId: research.companyId }, research.roleTitle) : [];
-  const drafts = await db.select({
-    id: outreachDrafts.id, contactId: outreachDrafts.contactId, language: outreachDrafts.language, tone: outreachDrafts.tone, length: outreachDrafts.length, subject: outreachDrafts.subject,
-    body: outreachDrafts.body, revision: outreachDrafts.revision, sentences: outreachDrafts.sentences, removed: outreachDrafts.removed,
-    campaignId: outreachDrafts.campaignId, updatedAt: outreachDrafts.updatedAt,
-  }).from(outreachDrafts).where(eq(outreachDrafts.researchId, researchId)).orderBy(desc(outreachDrafts.updatedAt));
+  const { drafts, emails } = await emailsOf(db, userId, [researchId], contactList.map(({ id }) => id));
   const [job] = research.jobId ? await db.select({ url: jobs.canonicalUrl }).from(jobs).where(eq(jobs.id, research.jobId)) : [];
   return {
     id: research.id, website: research.website, host: new URL(research.website).hostname, company: row.company, roleTitle: research.roleTitle,
     jobId: research.jobId, jobUrl: job?.url ?? null, ...statusOf(research),
     pages: research.pages, claims: research.claims, channels: research.channels,
-    contacts: contactList, drafts: drafts.filter((draft) => contactList.some(({ id }) => id === draft.contactId)),
+    contacts: contactList,
+    drafts: drafts.map(({ id, contactId, language, tone, length, subject, body, revision, sentences, removed, campaignId, standing, updatedAt }) =>
+      ({ id, contactId, language, tone, length, subject, body, revision, sentences, removed, campaignId, standing, updatedAt })),
+    emails,
     facts: await listFacts(db, userId), canFindContacts: hunterConfigured(), canDraft: llmConfigured(),
   };
+}
+/** What the cards of a chat show about several companies. A chat asks for this every few seconds, so it takes five queries for any number of them. */
+export async function researchCards(db: Database, userId: string, researchIds: string[]) {
+  if (!researchIds.length) return [];
+  const rows = await db.select({ research: companyResearch, company: companies.name }).from(companyResearch).leftJoin(companies, eq(companies.id, companyResearch.companyId))
+    .where(and(eq(companyResearch.userId, userId), inArray(companyResearch.id, researchIds)));
+  const companyIds = [...new Set(rows.flatMap(({ research }) => research.companyId ?? []))];
+  const contactsFor = await contactsOf(db, userId, companyIds);
+  const lists = rows.map((row) => ({ ...row, contacts: contactsFor(row.research.companyId, row.research.roleTitle) }));
+  const { drafts, emails } = await emailsOf(db, userId, rows.map(({ research }) => research.id), [...new Set(lists.flatMap(({ contacts: list }) => list.map(({ id }) => id)))]);
+  return lists.map(({ research, company, contacts: list }) => ({
+    id: research.id, website: research.website, host: new URL(research.website).hostname, company, roleTitle: research.roleTitle, ...statusOf(research),
+    pages: research.pages.length, claims: research.claims, contacts: list, drafts: drafts.filter(({ researchId }) => researchId === research.id), emails, canFindContacts: hunterConfigured(),
+  }));
 }
 export type ResearchView = NonNullable<Awaited<ReturnType<typeof viewResearch>>>;
 

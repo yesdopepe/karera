@@ -25,6 +25,8 @@ export function languageOf(text: string): EmailLanguage {
   const found = (language: EmailLanguage) => words.filter((word) => commonWords[language].has(word)).length;
   return found("tr") > found("en") ? "tr" : "en";
 }
+/** For short messages. They have few common words, but almost always a Turkish letter. */
+export const languageIn = (text: string): EmailLanguage => /[ığşİ]/u.test(text) ? "tr" : languageOf(text);
 /** The line in the language of the email it stands under. */
 export const optOutFor = (body: string) => Object.values(optOutLines).find((line) => body.includes(line)) ?? optOutLines[languageOf(body)];
 

@@ -60,3 +60,11 @@ it("looks again quickly only while something is going on", () => {
   expect(isMoving(withView(emptyThread, view([turn("a")])))).toBe(false);
   expect(isMoving(withView(emptyThread, view([turn("a", { status: "running" })])))).toBe(true);
 });
+
+it("shows what waits only when nothing more exact was found", () => {
+  const all = step("all", { type: "attention", items: [] });
+  expect(cardsOf(turn("a", { steps: [all] })).map(({ key }) => key)).toEqual(["attention"]);
+  expect(cardsOf(turn("b", { steps: [all, step("one", { type: "research", id: "r1" })] })).map(({ key }) => key)).toEqual(["research:r1"]);
+  // Asked for both: neither may go missing.
+  expect(cardsOf(turn("c", { steps: [all, step("jobs", { type: "jobs", jobs: [], total: 0, href: "/account/jobs" })] })).map(({ key }) => key)).toEqual(["attention", "jobs"]);
+});

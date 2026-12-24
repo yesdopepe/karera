@@ -62,6 +62,8 @@ export function cardsOf(turn: ChatTurn): { key: string; stepId: string; card: Ca
     found.delete(key);
     found.set(key, { key, stepId: id, card });
   }
+  // The assistant also looks at everything to find one record. The answer is then about that record, not about what else waits.
+  if ([...found.values()].some(({ card }) => card.type === "research" || card.type === "application" || card.type === "campaign")) found.delete("attention");
   return [...found.values()];
 }
 

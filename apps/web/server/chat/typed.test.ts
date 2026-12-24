@@ -9,7 +9,7 @@ describe("what the person typed", () => {
   ])("%s holds %s: %s", (text, email, expected) => expect(typedEmail([text], email)).toBe(expected));
 
   it.each([
-    ["Look at https://www.a.example/team", "a.example", true], ["a.example'ı araştır", "a.example", true], ["ann@a.example", "a.example", true], ["Research a.example.", "a.example", true], ["careers.a.example", "a.example", true],
+    ["Look at https://www.a.example/team", "a.example", true], ["a.example'ı araştır", "a.example", true], ["ann@a.example", "a.example", true], ["Yes, read a.example", "a.example", true], ["Research a.example.", "a.example", true], ["careers.a.example", "a.example", true],
     ["nota.example", "a.example", false], ["a.example.evil.test", "a.example", false], ["my-a.example", "a.example", false],
   ])("%s names %s: %s", (text, host, expected) => expect(namedHost([text], host)).toBe(expected));
 

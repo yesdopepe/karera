@@ -23,3 +23,13 @@ export function ResultItem({ title, meta, reason, status, action }: {
     {action && <div data-slot="result-action" className="flex max-w-[10rem] flex-wrap justify-end gap-2">{action}</div>}
   </li>;
 }
+
+/** Anything else that belongs to the record above it, such as its facts or an email. */
+export function ResultBlock({ children }: { children: ReactNode }) {
+  return <li data-slot="result-block" className="border-t px-4 py-3.5 first:border-t-0">{children}</li>;
+}
+
+/** The last line of a list: a quiet button that shows more. Its text lines up with the rows above. */
+export function ResultMore({ children }: { children: ReactNode }) {
+  return <li data-slot="result-more" className="flex flex-wrap border-t px-[0.35rem] py-1">{children}</li>;
+}

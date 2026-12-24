@@ -47,7 +47,7 @@ function known(context: ToolContext, website: string): boolean {
 
 export const researchCompany = defineTool({
   name: "research_company",
-  description: "Read a company's own public website and collect facts with their sources. Give the job_id of a stored job, or the company's website when the person named it. If neither is known, ask the person for the website. Takes up to a minute.",
+  description: "Read a company's own public website and collect facts with their sources. Give the job_id of a stored job, or the company's website. If the person named only the company and you know its website, give it: they get a button to confirm it before anything is read. If you do not know it, ask for it. Takes up to a minute.",
   input: z.object({ website: z.string().max(300).optional(), job_id: z.uuid().optional(), role_title: z.string().max(120).optional() }).strict()
     .refine(({ website, job_id }) => Boolean(website ?? job_id), "Give website or job_id"),
   // The same site is not read twice at once, but a finished one would be read again.
@@ -59,8 +59,17 @@ export const researchCompany = defineTool({
     if (job_id && !job) throw new ToolProblem("This job is no longer available.");
     const address = website && known(context, website) ? website : job?.website ?? null;
     if (!address) {
-      throw new ToolProblem(website ? `Karera only opens a website the person has named. Ask them to confirm it: ${short(website)}`
-        : `Karera does not know the website of ${short(job?.company ?? "this company")}. Ask the person for it.`);
+      const site = website ? companySite(website) : null;
+      // A page or a posting must not be able to put its own address on a button.
+      if (website && (context.outside || !site || typeof site === "string" || namedHost(context.returned ?? [], site.host))) throw new ToolProblem(`Karera only opens a website the person has named. Ask them to confirm it: ${short(website)}`);
+      if (site && typeof site !== "string") {
+        return {
+          label: `Asked you to confirm the website ${site.host}`, asks: true, shown: { card: { type: "site", host: site.host } },
+          output: { problem: `Nothing was read yet. The person has not named this website, so they now see a button to confirm it. Say in one short sentence that they can press it or type the right address.` },
+        };
+      }
+      const company = short(job?.company ?? "this company");
+      return { label: `The website of ${company} is not known yet`, asks: true, output: { problem: `Karera does not know the website of ${company}. Ask the person for it.` } };
     }
     const { researchId } = await caller.outreach.start({ website: address, ...(job_id ? { jobId: job_id } : {}), ...(role_title && !job_id ? { roleTitle: role_title } : {}) });
     const card = { type: "research" as const, id: researchId };

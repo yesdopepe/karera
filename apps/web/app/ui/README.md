@@ -84,6 +84,8 @@ They only draw. The parent fetches, streams and saves.
 | `CopyAnswer`, `EditMessage` | Small buttons for the `actions` of a message. Edit puts the text back into the message box; it does not change the chat. |
 | `AssistantMessage` | `text` is Markdown. Raw HTML is shown as text, only web and mail links work, and pictures become links. |
 | `ActivityStep` | One thing that was done: `running`, `done` or `failed`. Use real numbers. Children open below it. |
+| `StepGroup` | The steps of a finished answer in one closed line. Not when a step failed. |
+| `EmailPreview` | A written email, whole, with its next step. Say whether it was sent. |
 | `ResultList`, `ResultItem` | Found jobs or companies. `reason` must come from the person's answers or CV. |
 | `ApprovalCard` | `state`: `needs-you`, `working`, `done`, `failed`. The body is required and says what has and has not left Karera. |
 | `QuestionChoices` | One question with ready answers. Pass `chosen` once it is saved. |

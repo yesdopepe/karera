@@ -591,11 +591,18 @@ describe.skipIf(!enabled)("campaigns on PostgreSQL with a local Google", () => {
       const email = address();
       const [one, two, same] = [await seedDraft(db, actor.userId, [{ email }]), await seedDraft(db, actor.userId, [{ email: address() }]), await seedDraft(db, actor.userId, [{ email }])];
       await expect(drafts.combineDrafts(db, actor, [one.campaignId, same.campaignId])).rejects.toThrow(/same person/);
+      const [research] = await db.insert(schema.companyResearch).values({ userId: actor.userId, companyId: two.companyId, website: "https://robotics.example.com/", status: "ready" }).returning();
+      await db.insert(schema.outreachDrafts).values({ researchId: research!.id, contactId: two.contactIds[0]!, language: "en", tone: "warm", length: "short", subject: "Backend role", body: "Hello", campaignId: two.campaignId });
+      const writtenIn = async () => (await db.select().from(schema.outreachDrafts).where(eq(schema.outreachDrafts.researchId, research!.id)))[0]!.campaignId;
       await drafts.combineDrafts(db, actor, [one.campaignId, two.campaignId]);
       const combined = await read(one.campaignId);
+      // The company must not show this email as unsent once the combined campaign has left.
+      expect(await writtenIn()).toBe(one.campaignId);
       expect(combined.people).toHaveLength(2);
       expect(combined.people.every(({ evidence }) => evidence.length === 1 && evidence[0]!.quote)).toBe(true);
       await expect(read(two.campaignId)).rejects.toThrow("Campaign not found");
+      await drafts.removeRecipient(db, actor, { campaignId: one.campaignId, messageId: combined.people.find(({ contactId }) => contactId === two.contactIds[0])!.messageId });
+      expect(await writtenIn()).toBeNull();
     });
 
     it("drops evidence when its sentence is edited away, and only then", async () => {

@@ -127,7 +127,7 @@ export async function addExampleData(pool: pg.Pool, userId: string, now: Date) {
     { userId, questionKey: "when can you start", question: "When can you start?", answer: "One month after an offer", company: "Example Ovens", approvedAt: days(now, -3) },
   ]);
 
-  // Company research, with a checked fact, four people and a draft.
+  // Company research, with a checked fact, five people and an email to one who is in no campaign yet.
   const page = "https://robotics.example.com/engineering";
   const quote = "We build our scheduling service in TypeScript and PostgreSQL.";
   const [source] = await db.insert(schema.sourceSnapshots).values({
@@ -142,7 +142,7 @@ export async function addExampleData(pool: pg.Pool, userId: string, now: Date) {
     channels: [{ label: "Careers page", url: "https://robotics.example.com/careers", foundOn: page }], ...at(days(now, -5)),
   }).returning();
   const people = await db.insert(schema.contacts).values([
-    ["Deniz Example", "Engineering manager", "deniz@robotics.example.com"], ["Robin Example", "Recruiter", "robin@robotics.example.com"], ["Kai Example", "Head of Platform", "kai@robotics.example.com"], ["Derya Example", "Platform engineer", "derya@robotics.example.com"],
+    ["Deniz Example", "Engineering manager", "deniz@robotics.example.com"], ["Robin Example", "Recruiter", "robin@robotics.example.com"], ["Kai Example", "Head of Platform", "kai@robotics.example.com"], ["Derya Example", "Platform engineer", "derya@robotics.example.com"], ["Selin Example", "Backend team lead", "selin@robotics.example.com"],
   ].map(([name, title, email], index) => ({
     userId, companyId: robotics!.id, name: name!, title: title!, email: email!, discoverySource: "company page", sourceUrl: "https://robotics.example.com/team",
     expiresAt: days(now, 89), ...at(minutes(days(now, -5), index)),
@@ -155,7 +155,7 @@ export async function addExampleData(pool: pg.Pool, userId: string, now: Date) {
   const body = (name: string) => `Hello ${name},\n\n${claim} ${own} Could I ask you two questions about the team?\n\nKind regards,\nAda Example`;
   const subject = "Backend role at Example Robotics";
   await db.insert(schema.outreachDrafts).values({
-    researchId: research!.id, contactId: people[0]!.id, language: "en", tone: "direct", length: "short", subject, body: body("Deniz"),
+    researchId: research!.id, contactId: people[4]!.id, language: "en", tone: "direct", length: "short", subject, body: body("Selin"),
     sentences: [{ text: claim, sources: [{ kind: "company", evidenceChunkId: chunk!.id, quote }] }, { text: own, sources: [{ kind: "candidate", portfolioRecordId: fact!.id, quote: "Built a job queue in TypeScript and PostgreSQL." }] }],
     removed: [{ text: "You are the market leader in Europe.", reason: "unsupported" }], ...at(minutes(now, -90)),
   });
@@ -198,19 +198,20 @@ export async function addExampleData(pool: pg.Pool, userId: string, now: Date) {
     userId, requestId: randomUUID(), eventType: eventType as string, outcome: outcome as string, metadata: metadata as Record<string, unknown>, createdAt: createdAt as Date,
   })));
 
-  // A chat with every kind of answer: jobs, a form to check and emails to approve.
+  // A chat with every kind of answer: jobs, a form to check, a written email and emails to approve.
   const [conversation] = await db.insert(schema.conversations).values({ userId, title: "Find backend jobs in Istanbul", ...at(minutes(now, -20)) }).returning();
   const chatTurns = [
     ["Find backend jobs in Istanbul", "These fit best. The first one matches your **TypeScript and PostgreSQL** project.", "search_jobs", "Found 4 jobs, showing the best 3",
       { type: "jobs", total: 4, href: "/account/jobs", jobs: openings.slice(0, 3).map(([title, company, location], index) => ({ id: jobIds[index]!, title, company, location, facts: "", reason: index === 0 ? "Close to your approved profile" : null, closed: false })) }],
     ["Apply to the scheduling one", "The form is filled in with what you approved. Check it, then submit it with the button next to it.", "prepare_application", `Filled in the form for ${openings[0][0]} at ${openings[0][1]}`, { type: "application", id: made[0]!.id }],
-    ["Write to their engineering manager too", "The email is ready. Every fact about the company links to the page it came from.", "show_campaign", "Checked the campaign Example Robotics, engineering", { type: "campaign", id: draft.id }],
+    ["Write to the team lead at Example Robotics too", "The email to Selin Example is ready to read. Nothing has been sent.", "draft_email", "Wrote an email to Selin Example. Nothing was sent", { type: "research", id: research!.id }],
+    ["How is the email to their engineering manager?", "It still waits for you. Every fact about the company links to the page it came from.", "read_campaign", "Checked the campaign Example Robotics, engineering", { type: "campaign", id: draft.id }],
   ] as const;
   const turns = await db.insert(schema.conversationTurns).values(chatTurns.map(([message, reply], position) => ({
-    conversationId: conversation!.id, position, message, reply, status: "done" as const, createdAt: minutes(now, position * 2 - 26), finishedAt: minutes(now, position * 2 - 25),
+    conversationId: conversation!.id, position, message, reply, status: "done" as const, createdAt: minutes(now, position * 2 - 28), finishedAt: minutes(now, position * 2 - 27),
   }))).returning();
   await db.insert(schema.conversationSteps).values(chatTurns.map(([, , tool, label, card], index) => ({
-    turnId: turns[index]!.id, position: 0, callId: "example", tool, label, status: "done" as const, shown: { card }, output: {}, createdAt: minutes(now, index * 2 - 26), finishedAt: minutes(now, index * 2 - 25),
+    turnId: turns[index]!.id, position: 0, callId: "example", tool, label, status: "done" as const, shown: { card }, output: {}, createdAt: minutes(now, index * 2 - 28), finishedAt: minutes(now, index * 2 - 27),
   })));
 
   return { applicationId: made[0]!.id, sentApplicationId: made[1]!.id, waitingApplicationId: made[2]!.id, researchId: research!.id, draftCampaignId: draft.id, runningCampaignId: running.id, conversationId: conversation!.id };

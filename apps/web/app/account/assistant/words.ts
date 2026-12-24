@@ -72,6 +72,21 @@ export function researchLine(record: ResearchRecord): string {
   return [plural(record.pages, "page") + " read", plural(record.factCount, "fact"), record.contacts ? plural(record.contacts, "person", "people") : null].filter(Boolean).join(", ");
 }
 
+/** Where the newest email to this company is now. */
+export function draftLine(name: string, standing: ResearchRecord["drafts"][number]["standing"]): string {
+  const to = `Email to ${name}`;
+  switch (standing) {
+    case "draft": return `${to} is written. Nothing has been sent.`;
+    case "in_campaign": return `${to} waits for your approval. Nothing has been sent.`;
+    case "planned": return `${to} is approved and has not left yet.`;
+    case "sending": return `${to} is leaving now.`;
+    case "sent": return `${to} was sent.`;
+    case "returned": return `${to} came back. Their mail server did not take it.`;
+    case "unconfirmed": return `${to} may have been sent. Open the campaign to check.`;
+    case "not_sent": return `${to} was not sent. The campaign shows why.`;
+  }
+}
+
 /** Shown in the empty message box, to suit what is open. */
 export function hint(open: "application" | "campaign" | "research" | "cv" | null, question: boolean): string {
   if (open === "campaign") return "Ask for a change, such as a shorter email";

@@ -3,11 +3,12 @@ export { ChatSidebar, type MenuAction, type SidebarChat, type SidebarLink } from
 export { ChatThread } from "./thread";
 export { UserMessage, AssistantMessage } from "./messages";
 export { CopyAnswer, EditMessage } from "./message-buttons";
-export { ActivityStep, type StepState } from "./activity-step";
-export { ResultList, ResultItem } from "./result-list";
+export { ActivityStep, StepGroup, type StepState } from "./activity-step";
+export { ResultList, ResultItem, ResultBlock, ResultMore } from "./result-list";
+export { EmailPreview } from "./email-preview";
 export { ApprovalCard, type ApprovalState } from "./approval-card";
 export { QuestionChoices, type Choice } from "./question-choices";
 export { SourceLink } from "./source-link";
 export { Composer } from "./composer";
-export { EmptyChat } from "./empty-chat";
+export { EmptyChat, type Suggestion } from "./empty-chat";
 export { SidePanel } from "./side-panel";

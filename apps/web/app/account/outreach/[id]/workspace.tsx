@@ -16,7 +16,7 @@ import { CompanyFacts, PagesRead } from "./evidence";
 const isRunning = (status: ResearchView["status"]) => status !== "ready" && status !== "failed";
 
 /** The reading, its people and its draft. The server's answer always replaces what is shown. */
-export function ResearchWorkspace({ initial }: { initial: ResearchView }) {
+export function ResearchWorkspace({ initial, startAt, onEdited }: { onEdited?: (edited: boolean) => void; initial: ResearchView; /** Opens at the email to this contact. */ startAt?: string }) {
   const router = useRouter();
   const toast = useToast();
   const [research, setResearch] = useState(initial);
@@ -53,6 +53,12 @@ export function ResearchWorkspace({ initial }: { initial: ResearchView }) {
       draftHeading.current?.scrollIntoView({ block: "start" });
     });
   }, []);
+
+  const start = useRef(startAt);
+  useEffect(() => {
+    if (start.current) writeTo(start.current);
+    start.current = undefined;
+  }, [writeTo]);
 
   async function readAgain() {
     setRestart({ pending: true, error: "" });
@@ -108,9 +114,9 @@ export function ResearchWorkspace({ initial }: { initial: ResearchView }) {
     </Notice>}
 
     {research.status === "ready" && <>
-      <CompanyFacts research={research} />
       <Contacts research={research} selected={contact?.id ?? null} onChange={setResearch} onWrite={writeTo} />
-      <DraftSection key={contact?.id ?? "none"} headingRef={draftHeading} research={research} contact={contact} onChange={setResearch} />
+      <DraftSection key={contact?.id ?? "none"} headingRef={draftHeading} research={research} contact={contact} onChange={setResearch} onEdited={onEdited} />
+      <CompanyFacts research={research} />
     </>}
 
     <ConfirmDialog open={removal.open} title="Delete this research?" tone="danger" confirmLabel="Delete research" pendingLabel="Deleting…"

@@ -15,6 +15,8 @@ export const origin = `http://localhost:${ports.web}`;
 export const databaseUrl = localDatabaseUrl(databasePort, "karera_e2e");
 /** CI tests the production build. Locally the development server is quicker to change. */
 export const webMode = process.env.KARERA_E2E_WEB === "production" ? "production" : "dev";
+/** Where results go, inside apps/web. Give each run its own when several run at the same time. */
+export const results = process.env.KARERA_E2E_RESULTS?.trim() || "test-results";
 /** Uses the installed Chrome when set, for example "chrome". Otherwise Playwright's own Chromium. */
 export const channel = process.env.KARERA_BROWSER_CHANNEL?.trim() || undefined;
 

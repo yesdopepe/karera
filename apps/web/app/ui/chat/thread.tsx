@@ -78,7 +78,7 @@ export function ChatThread({ children, first, last, announcement = "" }: {
 
   return <div data-slot="thread" className="relative flex min-h-0 flex-1 flex-col">
     <div ref={scroller} data-slot="thread-scroll" role="region" aria-label="Conversation" tabIndex={0} onScroll={scrolled}
-      className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-2 pb-6 focus-visible:-outline-offset-2 md:px-6 md:pt-4 md:pb-7">
+      className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-2 pb-6 focus-visible:-outline-offset-2 md:px-6 md:pt-4 md:pb-7">
       <div ref={content} data-slot="thread-content" className="mx-auto grid max-w-180 gap-6.5 *:min-w-0">{children}</div>
     </div>
     {away && <Button type="button" variant="outline" size="icon" aria-label="Go to the latest message" title="Go to the latest message"

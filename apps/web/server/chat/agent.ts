@@ -5,7 +5,8 @@ import type { Database } from "../db/client";
 import { conversationWaits } from "../db/schema";
 import type { ChatMessage, ChatModel, ToolCall } from "../llm/chat";
 import { LlmError } from "../llm/client";
-import { correction, doubtsIn, languageIn, withoutDoubts, type Evidence } from "./claims";
+import { languageIn } from "../campaigns/contract";
+import { correction, doubtsIn, withoutDoubts, type Evidence } from "./claims";
 import type { ChatStep } from "./contract";
 import { logger } from "../observability/logger";
 import { limits } from "./limits";
@@ -73,10 +74,10 @@ async function standingNow(context: AgentOptions["tools"], { kind, recordId }: W
   }
 }
 
-export type StepRunner = Pick<AgentOptions, "db" | "turnId" | "runId" | "tools" | "onStep">;
+export type StepRunner = Pick<AgentOptions, "db" | "turnId" | "runId" | "tools" | "onStep"> & Partial<Pick<AgentOptions, "context">>;
 
 /** Runs one tool under a stored step. A finished step is answered from the database, so a resumed turn repeats nothing. */
-export async function runTool(options: StepRunner, call: ToolCall, state: { outside: boolean } = { outside: false }): Promise<{ result: unknown; outside: boolean; failed: boolean; ask?: { step: ChatStep; request: WaitRow } }> {
+export async function runTool(options: StepRunner, call: ToolCall, state: { outside: boolean; messages?: ChatMessage[] } = { outside: false }): Promise<{ result: unknown; outside: boolean; failed: boolean; ask?: { step: ChatStep; request: WaitRow } }> {
   const { db, tools: context, onStep } = options;
   const key: StepKey = { turnId: options.turnId, runId: options.runId, callId: call.id };
   const tool = toolNamed(call.name);
@@ -96,9 +97,9 @@ export async function runTool(options: StepRunner, call: ToolCall, state: { outs
     onStep(step);
     return step;
   };
-  const finish = async ({ label, output, shown = {}, failed = false }: ToolResult) => {
+  const finish = async ({ label, output, shown = {}, failed = false, asks = false }: ToolResult) => {
     await save({ status: failed ? "failed" : "done", label, shown, output: { input: call.arguments, result: output } });
-    return { result: output, outside: tool.outside === true, failed };
+    return { result: output, outside: tool.outside === true && !asks, failed: failed || asks };
   };
   if (!fresh) {
     const [wait] = await db.select().from(conversationWaits).where(eq(conversationWaits.id, row.id));
@@ -116,7 +117,7 @@ export async function runTool(options: StepRunner, call: ToolCall, state: { outs
   } else onStep({ id: row.id, tool: row.tool, status: row.status, label: row.label, detail: [], sources: [], card: null });
   let outcome;
   try {
-    outcome = await input.run({ ...context, progress: async (label, shown) => { await save({ label, ...(shown ? { shown } : {}) }); } });
+    outcome = await input.run({ ...context, outside: state.outside, returned: [...(options.context ?? []), ...(state.messages ?? [])].flatMap((message) => message.role === "tool" ? message.content : []), progress: async (label, shown) => { await save({ label, ...(shown ? { shown } : {}) }); } });
   } catch (error) {
     if (context.signal.aborted || error instanceof TurnStopped) throw error;
     const problem = problemText(tool.name, error);

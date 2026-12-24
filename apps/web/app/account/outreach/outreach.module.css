@@ -44,7 +44,12 @@
 .options { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .85rem; margin-top: 1rem; }
 .options > div { flex: 0 1 10rem; }
 .options > p, .options > .wide { flex: 1 0 100%; }
-.review { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 2rem; margin-top: 1rem; align-items: start; }
+/* The company page and the panel beside the chat differ in width, so the section decides, not the window. */
+.draft { container-type: inline-size; }
+.review { display: grid; gap: 1.75rem; margin-top: 1rem; }
+@container (min-width: 42rem) {
+  .review { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 2rem; align-items: start; }
+}
 .review .form { max-width: none; }
 .review textarea { min-height: 14rem; field-sizing: content; }
 .to { margin: 0; overflow-wrap: anywhere; }
@@ -57,7 +62,6 @@
 .draft .removed { gap: .3rem; padding-inline-start: 1.1rem; list-style: disc; }
 
 @media (max-width: 760px) {
-  .review { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
   .pages li { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .options > div { flex: 1 1 8rem; }
 }

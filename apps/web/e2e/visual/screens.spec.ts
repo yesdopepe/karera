@@ -43,6 +43,10 @@ const screens: Screen[] = [
   { name: "outreach-empty", path: "/account/outreach", who: "new" },
   { name: "activity-empty", path: "/account/activity", who: "new" },
   { name: "assistant", path: (example) => "/account/assistant/" + example.conversationId, who: "busy" },
+  { name: "assistant-company", path: (example) => "/account/assistant/" + example.conversationId, who: "busy", prepare: async (page) => {
+    await page.getByRole("button", { name: "Write to someone else" }).click();
+    await page.getByRole("list", { name: "Example Robotics", exact: true }).evaluate((card) => card.scrollIntoView({ block: "start" }));
+  } },
   { name: "assistant-form", path: (example) => "/account/assistant/" + example.conversationId, who: "busy", prepare: (page) => page.getByRole("button", { name: "Open form" }).click() },
   { name: "assistant-emails", path: (example) => "/account/assistant/" + example.conversationId, who: "busy", prepare: (page) => page.getByRole("button", { name: "Review email" }).click() },
   { name: "jobs", path: "/account/jobs", who: "busy" },

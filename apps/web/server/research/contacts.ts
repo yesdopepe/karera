@@ -65,11 +65,19 @@ export async function saveContacts(db: Database, owner: { userId: string; compan
 
 const current = () => or(isNull(contacts.expiresAt), gt(contacts.expiresAt, new Date()));
 
-export async function listContacts(db: Reader, owner: { userId: string; companyId: string }, roleTitle: string | null): Promise<ContactView[]> {
-  const rows = await db.select({ contact: contacts, blocked: suppressions.id }).from(contacts)
+/** The contacts of several companies in two queries. The result sorts those of one company for a role. */
+export async function contactsOf(db: Reader, userId: string, companyIds: string[]): Promise<(companyId: string | null, roleTitle: string | null) => ContactView[]> {
+  if (!companyIds.length) return () => [];
+  const all = await db.select({ contact: contacts, blocked: suppressions.id }).from(contacts)
     .leftJoin(suppressions, and(eq(suppressions.userId, contacts.userId), eq(suppressions.email, sql`lower(${contacts.email})`)))
-    .where(and(eq(contacts.userId, owner.userId), eq(contacts.companyId, owner.companyId), current())).limit(100);
-  const checks = await latestVerifications(db, rows.map(({ contact }) => contact.id));
+    .where(and(eq(contacts.userId, userId), inArray(contacts.companyId, companyIds), current())).limit(100 * companyIds.length);
+  const checks = await latestVerifications(db, all.map(({ contact }) => contact.id));
+  return (companyId, roleTitle) => ranked(all.filter(({ contact }) => contact.companyId === companyId).slice(0, 100), checks, roleTitle);
+}
+export const listContacts = async (db: Reader, owner: { userId: string; companyId: string }, roleTitle: string | null) =>
+  (await contactsOf(db, owner.userId, [owner.companyId]))(owner.companyId, roleTitle);
+
+function ranked(rows: { contact: typeof contacts.$inferSelect; blocked: string | null }[], checks: Awaited<ReturnType<typeof latestVerifications>>, roleTitle: string | null): ContactView[] {
   return rows.flatMap(({ contact, blocked }) => {
     if (!contact.email) return [];
     const check = checks.get(contact.id);

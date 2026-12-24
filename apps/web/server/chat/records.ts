@@ -1,13 +1,13 @@
 import { sql } from "drizzle-orm";
-import { z } from "zod";
 
 import { missingAnswers } from "../applications/answers";
 import { readPrepared, readReason, readSnapshot } from "../applications/record";
 import type { ApplicationStatus } from "../applications/store";
 import { settleInterrupted } from "../applications/store";
-import { readFollowUpConfig } from "../campaigns/contract";
+import { optOutFor, readFollowUpConfig } from "../campaigns/contract";
 import type { Database } from "../db/client";
-import type { ApplicationRecord, CampaignRecord, ChatRecords, ChatTurn, ResearchRecord } from "./contract";
+import { researchCards } from "../research/research";
+import type { ApplicationRecord, CampaignRecord, ChatRecords, ChatTurn, ResearchPerson, ResearchRecord } from "./contract";
 
 const uuids = (ids: Iterable<string>) => sql`${sql.param([...new Set(ids)])}::uuid[]`;
 const iso = (value: string | Date) => new Date(value).toISOString();
@@ -52,33 +52,33 @@ export async function readCampaigns(db: Database, userId: string, ids: string[])
   });
 }
 
-const claims = z.array(z.object({ text: z.string(), url: z.string() })).catch([]);
-type ResearchRow = {
-  id: string; website: string; company: string | null; role_title: string | null; status: string; problem: string | null; stale: boolean;
-  claims: unknown; pages: number; contacts: number; drafts: ResearchRecord["drafts"] | null;
-};
 export async function readResearch(db: Database, userId: string, ids: string[]): Promise<ResearchRecord[]> {
-  if (!ids.length) return [];
-  const { rows } = await db.execute<ResearchRow>(sql`
-    select r.id, r.website, c.name as company, r.role_title, r.status, r.problem, r.claims, jsonb_array_length(r.pages) as pages,
-      r.status in ('queued', 'reading', 'checking') and r.updated_at < now() - interval '6 minutes' as stale,
-      (select count(*)::int from contacts p where p.company_id = r.company_id and p.user_id = ${userId} and (p.expires_at is null or p.expires_at > now())) as contacts,
-      (select jsonb_agg(jsonb_build_object('id', d.id, 'subject', d.subject, 'contact', p.name, 'campaignId', d.campaign_id) order by d.updated_at desc)
-        from outreach_drafts d join contacts p on p.id = d.contact_id where d.research_id = r.id) as drafts
-    from company_research r left join companies c on c.id = r.company_id where r.user_id = ${userId} and r.id = any(${uuids(ids)})`);
-  return rows.map((row) => {
-    const facts = claims.parse(row.claims);
+  return (await researchCards(db, userId, [...new Set(ids)])).map((view) => {
+    const people = view.contacts.map(({ id, name, title, email, verification, verifiedBy, blocked }): ResearchPerson => {
+      const sent = view.emails.find(({ contactId }) => contactId === id);
+      return { id, name, title, email, verification, verifiedBy, blocked, written: sent ? { campaignId: sent.campaignId, standing: sent.standing } : null };
+    });
+    const pageOf = new Map(view.claims.map(({ evidenceChunkId, url }) => [evidenceChunkId, url]));
     return {
-      id: row.id, company: row.company ?? new URL(row.website).hostname.replace(/^www\./, ""), website: row.website, roleTitle: row.role_title,
-      status: row.stale || row.status === "failed" ? "failed" : row.status === "ready" ? "ready" : row.status === "queued" ? "queued" : "reading",
-      problem: row.stale ? "stopped" : row.problem, facts: facts.slice(0, 5), factCount: facts.length, pages: row.pages, contacts: row.contacts, drafts: row.drafts ?? [],
+      id: view.id, company: view.company ?? view.host.replace(/^www\./, ""), website: view.website, roleTitle: view.roleTitle,
+      status: view.status === "checking" ? "reading" : view.status, problem: view.problem,
+      facts: view.claims.slice(0, 5).map(({ text, url }) => ({ text, url })), factCount: view.claims.length, pages: view.pages,
+      contacts: people.length, canFindContacts: view.canFindContacts,
+      people: people.filter(({ blocked, verification }) => !blocked && verification !== "invalid").slice(0, 3),
+      drafts: view.drafts.flatMap(({ id, subject, body, contactId, campaignId, standing, sentences, removed }) => {
+        const contact = people.find((person) => person.id === contactId);
+        const optOut = optOutFor(body);
+        const sources = new Set(sentences.flatMap((sentence) => sentence.sources).flatMap((source) => source.kind === "company" ? pageOf.get(source.evidenceChunkId) ?? [] : []));
+        // The campaign holds the text that counts once the email is in one.
+        return contact ? [{ id, subject, body: campaignId ? "" : body, contact, campaignId, standing, optOut: body.includes(optOut) ? "" : optOut, sources: [...sources], removed: removed.length }] : [];
+      }),
     };
   });
 }
 
 const byId = <T extends { id: string }>(rows: T[]): Record<string, T> => Object.fromEntries(rows.map((row) => [row.id, row]));
 
-/** The current state of everything the cards in these turns point at. One query per kind, only for this person. */
+/** The current state of everything the cards in these turns point at. A few queries per kind, however many cards there are, only for this person. */
 export async function readRecords(db: Database, userId: string, turns: ChatTurn[]): Promise<ChatRecords> {
   const wanted = { application: new Set<string>(), campaign: new Set<string>(), research: new Set<string>() };
   for (const turn of turns) {

@@ -27,6 +27,8 @@ export function PagesRead({ pages }: { pages: ResearchView["pages"] }) {
 export function CompanyFacts({ research }: { research: ResearchView }) {
   const [all, setAll] = useState(false);
   const { claims, pages, channels } = research;
+  // Two pages with the same name need their address to be told apart.
+  const named = (label: string) => channels.filter((channel) => channel.label === label).length === 1;
   const read = pages[0] && new Date(pages[0].readAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
   return <Section id="facts" title="What the company says" description={claims.length ? "Taken from the company's own pages. Check a source before you rely on it." : undefined}>
     {claims.length > 0 && <ol className={styles.claims}>
@@ -43,7 +45,7 @@ export function CompanyFacts({ research }: { research: ResearchView }) {
     </Button>}
     {channels.length > 0 && <div className={styles.channels}>
       <h3>Where they post jobs</h3>
-      <ul>{channels.map((channel) => <li key={channel.url}><SourceLink url={channel.url}>{channel.label}</SourceLink></li>)}</ul>
+      <ul>{channels.map((channel) => <li key={channel.url}><SourceLink url={channel.url}>{named(channel.label) ? channel.label : shortUrl(channel.url)}</SourceLink></li>)}</ul>
       <p className={styles.quiet}>Look for openings here. This is a page to visit, not an address to write to.</p>
     </div>}
     <details className={styles.more}><summary>{pages.length} {pages.length === 1 ? "page" : "pages"} read{read && ` on ${read}`}</summary><PagesRead pages={pages} /></details>

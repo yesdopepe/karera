@@ -18,7 +18,7 @@ const refreshMs = 5_000;
 /** With more people than this, each can be folded. A draft starts open, because one approval covers all of it. */
 const openPeople = 3;
 
-export function CampaignDetail({ initial, gmail, returnedError }: { initial: Campaign; gmail: Gmail; returnedError?: string }) {
+export function CampaignDetail({ initial, gmail, returnTo, returnedError }: { initial: Campaign; gmail: Gmail; /** Where Google brings the person back, when this is not the campaign's own page. */ returnTo?: string; returnedError?: string }) {
   const [campaign, setCampaign] = useState(initial);
   const [settingsDirty, setSettingsDirty] = useState(false);
   const [editing, setEditing] = useState<string | null>(null);
@@ -64,6 +64,12 @@ export function CampaignDetail({ initial, gmail, returnedError }: { initial: Cam
 
   // Google can end the permission while this page is open, so ask again instead of trusting the first answer.
   const mailboxNeeded = campaign.editable ? !campaign.sender || Boolean(returnedError) : campaign.status === "paused" && Boolean(campaign.stopReason?.startsWith("gmail_"));
+  const own = `/account/campaigns/${id}`;
+  const mailbox = mailboxNeeded && <Section id="gmail" title="Sending account">
+    <GmailConnection initial={gmail} recheck={campaign.stopReason ?? "draft"} returnTo={returnTo ?? own} errorReturnTo={own} returnedError={returnedError} onChange={() => void refresh()} />
+  </Section>;
+  // Someone who opens a draft comes to read the emails. A mailbox problem leads only when it is why they are here.
+  const mailboxFirst = !campaign.editable || Boolean(returnedError);
   const showSummary = useCallback(() => summary.current?.focus(), []);
   const status = campaignStatus(campaign.status);
   return <>
@@ -73,11 +79,7 @@ export function CampaignDetail({ initial, gmail, returnedError }: { initial: Cam
       <Summary campaign={campaign} />
       {stale && <Notice tone="warning">Karera could not be reached, so this page may be out of date. It tries again every few seconds.</Notice>}
     </div>
-    {mailboxNeeded &&
-      <Section id="gmail" title="Sending account"><GmailConnection initial={gmail} recheck={campaign.stopReason ?? "draft"} returnTo={`/account/campaigns/${id}`} returnedError={returnedError} onChange={() => void refresh()} /></Section>}
-    {campaign.editable && <Section id="settings" title="Schedule and follow-ups">
-      <SettingsForm key={settingsKey(campaign)} campaign={campaign} onDirtyChange={setSettingsDirty} onSaved={(next) => { change.current += 1; setCampaign(next); }} />
-    </Section>}
+    {mailboxFirst && mailbox}
     <Section id="emails" title={campaign.editable ? "What each person will get" : "Emails"} description={campaign.editable ? "This is the exact text. Marked sentences have a source." : undefined}>
       {campaign.people.length <= openPeople
         ? campaign.people.map((person) => <PersonEmails key={person.contactId} campaign={campaign} person={person} editing={editing === person.messageId} onEdit={setEditing} act={act} />)
@@ -86,6 +88,10 @@ export function CampaignDetail({ initial, gmail, returnedError }: { initial: Cam
           <PersonEmails campaign={campaign} person={person} editing={editing === person.messageId} onEdit={setEditing} act={act} />
         </details>)}
     </Section>
+    {!mailboxFirst && mailbox}
+    {campaign.editable && <Section id="settings" title="Schedule and follow-ups">
+      <SettingsForm key={settingsKey(campaign)} campaign={campaign} onDirtyChange={setSettingsDirty} onSaved={(next) => { change.current += 1; setCampaign(next); }} />
+    </Section>}
     {campaign.editable && <Approval campaign={campaign} unsaved={settingsDirty || editing !== null} act={act} onApproved={showSummary} />}
   </>;
 }

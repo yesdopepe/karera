@@ -24,7 +24,16 @@ Menüdeki turuncu nokta, senden bir şey beklendiğini gösterir. Telefonda men�
 - `example.com sitesini oku ve işe alım sorumlusuna yaz`
 - `Beni bekleyen bir şey var mı?`
 
-Karera’nın attığı her adım yanıtın üstünde görünür. Bir adımı açınca ne bulduğunu ve nereden bulduğunu okursun. İlanlar, formlar ve e-postalar kart olarak çıkar. **Apply**, **Open form** ve **Review emails** ilgili sayfayı açar; geniş ekranda sayfa sohbetin yanında durur.
+Karera’nın attığı her adım yanıtın üstünde görünür. Yanıt hazır olunca uzun listeler **Done in 5 steps** gibi tek satıra iner. Satırı, sonra bir adımı açınca ne bulduğunu ve nereden bulduğunu okursun. İlanlar, formlar ve e-postalar kart olarak çıkar. **Apply**, **Open form** ve **Review emails** ilgili sayfayı açar; geniş ekranda sayfa sohbetin yanında durur.
+
+### Sohbetten bir şirkete yazmak
+
+1. **Write to a company** seç, şirketin adını ya da web sitesini yaz. Siteyi sen yazmadıysan Karera okumadan önce sorar: **Yes, read …**.
+2. Şirket kartında bilgiler ve kişiler çıkar. **Find people** kişi arar, **Check address** adresi doğrular, **Write email** o kişiye e-posta yazar. Bir adı ve iş e-postasını kendin de yazabilirsin.
+3. E-postayı kartta oku. **Edit** onu sohbetin yanında açar. **Write to someone else** diğer kişileri ve kime zaten yazdığını gösterir.
+4. **Review and send** e-postayı bir kampanyaya koyar ve açar. Henüz hiçbir şey gönderilmez. Metni oku, ne zaman gideceğine bak, sonra **Approve …** düğmesine basıp onayla.
+
+Kart daha sonra e-postanın beklediğini, onaylandığını ya da gönderildiğini söyler.
 
 - **Stop** yanıtı durdurur. Sayfayı kapatmak durdurmaz; döndüğünde yanıtı bulursun.
 - **+** ile CV’ni eklersin.
@@ -66,18 +75,18 @@ Karera, Greenhouse ve Lever formlarıyla çalışır.
 
 Şirketin web sitesini yaz ya da bulduğun bir ilanı seç. İstediğin rolü ekle ve **Read this company** düğmesine bas.
 
-- **What the company says**, şirketin kendi sayfalarındaki bilgileri listeler. **Exact words** alıntıyı gösterir.
 - **Who to write to**, role uygun kişileri önerir. **Find people** kişi arar, **Add an address** bildiğin bir adresi ekler. Yalnızca doğrulanmış adrese e-posta gönderilebilir. Adresler 90 gün sonra silinir.
 - **What the email may say about you**, e-postada hakkında yazılmasına izin verdiğin bilgilerdir.
 - **Write** düğmesine bas; dili, üslubu ve uzunluğu seç, sonra **Write email** de. Kaynağı olmayan cümle çıkarılır ve hangisi olduğu gösterilir. Metni değiştirirsen **Check and save** ile yeniden kontrol ettir.
 - **Add to a campaign** e-postayı kampanyaya ekler. Bu adımda hiçbir şey gönderilmez.
+- E-postanın altındaki **What the company says**, şirketin kendi sayfalarındaki bilgileri listeler. **Exact words** alıntıyı gösterir.
 
 ## Campaigns: kampanyalar
 
 Önce **Settings → Gmail** sayfasında Gmail hesabını bağla. Karera bu hesaptan gönderir ve kimin yanıt verdiğini görür. **E-postalarının metnini okuyamaz.**
 
-1. Kampanyanın adını, ilk e-postanın zamanını, 24 saatte en çok kaç e-posta gideceğini ve takip e-postalarını ayarla. En fazla üç takip ekleyebilirsin. Takipler yalnızca yanıt vermeyenlere gider.
-2. **What each person will get** altındaki her e-postayı oku. İşaretli cümlelerin kaynağı yanlarında yazar.
+1. **What each person will get** altındaki her e-postayı oku. İşaretli cümlelerin kaynağı yanlarında yazar.
+2. Kampanyanın adını, ilk e-postanın zamanını, 24 saatte en çok kaç e-posta gideceğini ve takip e-postalarını ayarla. En fazla üç takip ekleyebilirsin. Takipler yalnızca yanıt vermeyenlere gider.
 3. **Approve …** düğmesine bas. Düğmede kaç e-posta ve kaç takip onayladığın yazar. Ardından **Send to …** ile onayla.
 
 Yanıt gelirse, e-posta geri dönerse ya da kişi yazmamanı isterse o kişiye gidecek takipler iptal edilir. **Pause** her şeyi bekletir; yalnızca sen **Continue sending** ile sürdürebilirsin. **Cancel campaign** kampanyayı bitirir. **Do not contact** o adresi bütün kampanyalarda engeller.

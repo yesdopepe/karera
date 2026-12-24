@@ -1,11 +1,12 @@
 "use client";
 
+import { BellIcon, BriefcaseIcon, FileTextIcon, MailIcon } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { Activity, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { Button, EmptyState, LinkButton, Skeleton } from "@/app/ui";
-import { ChatThread, Composer, EmptyChat, SidePanel } from "@/app/ui/chat";
+import { ChatThread, Composer, EmptyChat, SidePanel, type Suggestion } from "@/app/ui/chat";
 import type { ChatAction } from "@/server/chat/contract";
 import { maxMessageLength, type ConversationView, type TurnStatus } from "@/server/chat/view";
 
@@ -17,6 +18,14 @@ import { TurnView } from "./turn-view";
 import { cardsOf, newestCards } from "./turns";
 import { canRetry, useConversation } from "./use-conversation";
 import { hint } from "./words";
+
+const status: Suggestion = { text: "What needs me?", icon: BellIcon };
+const outreach: Suggestion = { text: "Write to a company", icon: MailIcon };
+const starts: Suggestion[] = [{ text: "Find jobs that fit my CV", icon: BriefcaseIcon }, { text: "Prepare an application", icon: FileTextIcon }, outreach];
+/** The company is all that is missing, so the person only types its name or website. */
+const outreachStart = "Write to someone at ";
+
+const saveFirst = "The email next to the chat has changes that are not saved. Choose “Check and save” or “Undo changes” there first.";
 
 type ChatProps = { initial: ConversationView | null; readAt: number; configured: boolean; firstName: string };
 
@@ -40,6 +49,8 @@ export function Chat({ id: startId, initial, readAt, configured, firstName, onSt
   const [panel, setPanel] = useState<OpenPanel | null>(null);
   const [panelShown, setPanelShown] = useState(false);
   const composer = useRef<HTMLTextAreaElement>(null);
+  const unsaved = useRef(false);
+  const onEdited = useCallback((edited: boolean) => { unsaved.current = edited; }, []);
 
   const setDraft = useCallback((text: string) => {
     setDraftText(text);
@@ -75,8 +86,11 @@ export function Chat({ id: startId, initial, readAt, configured, firstName, onSt
   }
 
   const open = useCallback((record: OpenRecord | { kind: "cv" }) => {
-    setPanel((current) => current && panelKey(current) === panelKey(record) ? current : record);
     setPanelShown(true);
+    // Replacing the panel would throw the changes away, so it stays until they are saved or undone.
+    if (unsaved.current) return setRefusal(saveFirst);
+    setPanel((current) => "writeTo" in record && record.writeTo ? { ...record, asked: ((current && "asked" in current && current.asked) || 0) + 1 }
+      : current && panelKey(current) === panelKey(record) ? current : record);
   }, []);
   const actions = useMemo(() => ({
     open, decline, resume: (turnId: string) => void resume(turnId), again: (message: string) => void say(message),
@@ -86,7 +100,19 @@ export function Chat({ id: startId, initial, readAt, configured, firstName, onSt
       setDraft(typed && typed !== message ? `${typed}\n${message}` : message);
       composer.current?.focus();
     },
-    press: (action: ChatAction, words: string) => { setRefusal(""); void press(action, words); },
+    press: (action: ChatAction, words: string) => {
+      // The saved text would go to the review, not the one on screen.
+      if (action.type === "review_email" && unsaved.current) {
+        setPanelShown(true);
+        return setRefusal(saveFirst);
+      }
+      setRefusal("");
+      void press(action, words).then((turn) => {
+        // The person asked to review it, so the review opens. Approving stays their own click.
+        const card = action.type === "review_email" ? turn?.steps[0]?.card : null;
+        if (card?.type === "campaign") open({ kind: "campaign", id: card.id });
+      });
+    },
   }), [open, decline, resume, say, press, setDraft]);
 
   // When Karera changes the open record, the panel reads it again.
@@ -106,7 +132,7 @@ export function Chat({ id: startId, initial, readAt, configured, firstName, onSt
 
   const side = slot && panel && createPortal(<Activity mode={panelShown ? "visible" : "hidden"}>
     <SidePanel key={panelKey(panel)} title={panelTitle(panel, thread.records)} onClose={() => setPanelShown(false)}>
-      <RecordPanel key={touched} panel={panel} canDraft={configured} />
+      <RecordPanel key={`${touched}:${"asked" in panel ? panel.asked : ""}`} panel={panel} canDraft={configured} onEdited={onEdited} />
     </SidePanel>
   </Activity>, slot);
 
@@ -119,8 +145,12 @@ export function Chat({ id: startId, initial, readAt, configured, firstName, onSt
     const waiting = attention.applications + attention.campaigns > 0;
     return <>
       <EmptyChat heading={firstName ? `What should we work on, ${firstName}?` : "What should we work on?"} composer={box}
-        suggestions={[waiting ? "What needs me?" : "Prepare an application", "Find jobs that fit my CV", "Write to a company"]}
-        onSuggest={(text) => { if (text === "What needs me?") actions.press({ type: "show_status" }, text); else void say(text); }} />
+        suggestions={waiting ? [status, ...starts] : starts}
+        onSuggest={(text) => {
+          if (text === status.text) actions.press({ type: "show_status" }, text);
+          else if (text === outreach.text) actions.edit(outreachStart);
+          else void say(text);
+        }} />
       {side}
     </>;
   }

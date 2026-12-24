@@ -1,11 +1,11 @@
 import { defineConfig } from "@playwright/test";
 
-import { channel, origin, webMode } from "./support/settings";
+import { channel, origin, results, webMode } from "./support/settings";
 
 // Starts the database, web app, worker and preference service by itself.
 export default defineConfig({
   testDir: "./specs",
-  outputDir: "../test-results",
+  outputDir: `../${results}`,
   globalSetup: "./support/global-setup.ts",
   // Pages are compiled on first use in development, and one account's work must not slow another's.
   workers: webMode === "production" ? 2 : 1,

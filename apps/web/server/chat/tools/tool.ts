@@ -20,6 +20,10 @@ export type ToolContext = {
   turnId: string;
   /** Earlier replies the person has read. */
   replied: string[];
+  /** This answer has already read text from outside, so nothing it suggests may become a button. */
+  outside?: boolean;
+  /** What tools returned in this answer and earlier ones. Even a list of jobs has titles that others wrote. */
+  returned?: string[];
   /** Updates the visible step while the tool is still working. */
   progress: (label: string, shown?: Shown) => Promise<void>;
 };
@@ -31,6 +35,8 @@ export type ToolResult = {
   output: unknown;
   shown?: Shown;
   failed?: boolean;
+  /** Nothing was done yet: the person has to answer first. Not an error on screen, and not a success for the model. */
+  asks?: boolean;
 };
 export type ApprovalRequest = { ask: { kind: WaitKind; recordId: string; hash: string | null }; label: string; shown: Shown };
 

@@ -3,7 +3,7 @@
 import { memo } from "react";
 
 import { Button, LinkButton, Notice } from "@/app/ui";
-import { ActivityStep, AssistantMessage, CopyAnswer, EditMessage, SourceLink, UserMessage } from "@/app/ui/chat";
+import { ActivityStep, AssistantMessage, CopyAnswer, EditMessage, SourceLink, StepGroup, UserMessage } from "@/app/ui/chat";
 import type { ChatRecords, ChatStep, ChatTurn } from "@/server/chat/view";
 
 import { CardView, type CardActions } from "./cards";
@@ -19,7 +19,7 @@ type TurnProps = {
   last: boolean;
   /** Going on by itself did not work. */
   stuck: boolean;
-  actions: CardActions & { again: (message: string) => void; edit: (message: string) => void; resume: (turnId: string) => void };
+  actions: CardActions & { edit: (message: string) => void; resume: (turnId: string) => void };
 };
 
 /** One message and what Karera did with it. Memoised, so a long chat stays quick while an answer is written. */
@@ -28,10 +28,13 @@ export const TurnView = memo(function TurnView({ turn, records, full, busy, last
   const running = turn.status === "running" && !stuck;
   // A button writes the message itself, and no words come back.
   const pressed = turn.status === "done" && !turn.reply;
+  const steps = turn.steps.map((step) => <Step key={step.id} step={step} ended={!running} />);
+  // One step says what was done as well as a summary would, and a failed one must stay in sight.
+  const fold = turn.status === "done" && Boolean(turn.reply) && steps.length > 2 && turn.steps.every(({ status }) => status === "done");
   return <>
     <UserMessage text={turn.message} actions={last && !busy && !pressed && <EditMessage onEdit={() => actions.edit(turn.message)} />} />
-    <AssistantMessage text={turn.reply || undefined} streaming={running} actions={!running && <CopyAnswer text={turn.reply} />} steps={turn.steps.length > 0 ? turn.steps.map((step) => <Step key={step.id} step={step} ended={!running} />) : undefined}>
-      {cardsOf(turn).map(({ key, stepId, card }) => <CardView key={key} card={card} stepId={stepId} records={records} full={shownInFull.includes(key)} busy={busy} actions={actions}
+    <AssistantMessage text={turn.reply || undefined} streaming={running} actions={!running && <CopyAnswer text={turn.reply} />} steps={fold ? <StepGroup count={steps.length}>{steps}</StepGroup> : steps.length > 0 ? steps : undefined}>
+      {cardsOf(turn).map(({ key, stepId, card }) => <CardView key={key} card={card} stepId={stepId} records={records} full={shownInFull.includes(key)} busy={busy} last={last} asked={turn.message} actions={actions}
         waitingTurn={turn.wait?.status === "waiting" && key === `${turn.wait.kind}:${turn.wait.recordId}` ? turn.id : null} />)}
       {turn.status === "stopped" && <div data-slot="stopped" className="flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">
         <p>You stopped this answer.</p>

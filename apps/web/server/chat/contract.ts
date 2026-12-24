@@ -22,6 +22,11 @@ export const actionInput = z.object({
     z.object({ type: z.literal("prepare_application"), jobId: z.uuid() }).strict(),
     z.object({ type: z.literal("research_company"), jobId: z.uuid() }).strict(),
     z.object({ type: z.literal("show_status") }).strict(),
+    z.object({ type: z.literal("find_contacts"), researchId: z.uuid() }).strict(),
+    z.object({ type: z.literal("check_contact"), researchId: z.uuid(), contactId: z.uuid() }).strict(),
+    z.object({ type: z.literal("draft_email"), researchId: z.uuid(), contactId: z.uuid() }).strict(),
+    // Puts the email in a campaign draft, where the person reads and approves it. It sends nothing.
+    z.object({ type: z.literal("review_email"), researchId: z.uuid(), draftId: z.uuid() }).strict(),
   ]),
 }).strict();
 export type ChatAction = z.infer<typeof actionInput>["action"];

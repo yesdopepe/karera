@@ -59,3 +59,16 @@ export function shortUrl(value: string): string {
   const url = new URL(value);
   return (url.hostname.replace(/^www\./, "") + url.pathname).replace(/\/$/, "");
 }
+
+/** How the campaign email to a contact stands. */
+export function emailLine(standing: ResearchView["emails"][number]["standing"]): string {
+  switch (standing) {
+    case "in_campaign": return "An email to them waits for your approval.";
+    case "planned": return "An email to them is approved and has not left yet.";
+    case "sending": return "An email to them is leaving now.";
+    case "sent": return "You wrote to them.";
+    case "returned": return "An email to them came back.";
+    case "unconfirmed": return "An email to them may have been sent.";
+    case "not_sent": return "An earlier email to them was not sent.";
+  }
+}
