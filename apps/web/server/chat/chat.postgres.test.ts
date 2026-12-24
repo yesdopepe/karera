@@ -301,13 +301,16 @@ describe.skipIf(!enabled)("chat on PostgreSQL", () => {
   });
 
   it("tells the model how long a job in the CV has lasted, so that it does not calculate", async () => {
-    await db.insert(schema.candidateProfiles).values({ userId: me, profileData: {} });
-    const { writeApprovedCvFacts } = await import("../../app/account/application-preview/profile/cv/persistence");
+    const { saveCvFacts } = await import("../research/facts");
     const start = new Date();
     start.setUTCDate(1);
     start.setUTCMonth(start.getUTCMonth() - 29);
     const since = start.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
-    await writeApprovedCvFacts(me, { v: 1, approvedAt: new Date().toISOString(), facts: { role: `Backend Engineer at Kuzey Lojistik since ${since}`, skills: "TypeScript, Python", project: "Built a job queue in 2025" } });
+    await saveCvFacts(db, me, [
+      { kind: "experience", text: `Backend Engineer at Kuzey Lojistik since ${since}`, quote: "Backend Engineer" },
+      { kind: "project", text: "Built a job queue in 2025", quote: "Built a job queue" },
+      { kind: "skill", text: "TypeScript, Python", quote: "TypeScript, Python" },
+    ]);
     const { model } = await post(me, message("How long have I worked there?"), scriptedModel([{ calls: [{ name: "read_profile", input: {} }] }]));
     const { data } = JSON.parse(model.sent[1]!.messages.at(-1)!.content) as { data: { work_facts: { how_long?: string[] }[] } };
     expect(data.work_facts).toHaveLength(3);
