@@ -8,7 +8,8 @@ const revisionPattern = /^[0-9a-f]{40}$/u;
 // deployed code, or when the original public form bytes were captured.
 export function verifyReplayCheckout(repoRoot, claimedRevision) {
   assert.match(claimedRevision ?? "", revisionPattern, "set the exact adapter revision");
-  const root = realpathSync(repoRoot);
+  // The native form also expands Windows short names such as RUNNER~1, which Git never prints.
+  const root = realpathSync.native(repoRoot);
   const git = (...args) => execFileSync("git", ["-c", "core.fsmonitor=false", ...args], {
     cwd: root,
     env: { PATH: process.env.PATH, LANG: "C", GIT_OPTIONAL_LOCKS: "0" },
@@ -19,7 +20,7 @@ export function verifyReplayCheckout(repoRoot, claimedRevision) {
   }).trim();
   let top, head, status;
   try {
-    top = realpathSync(git("rev-parse", "--show-toplevel"));
+    top = realpathSync.native(git("rev-parse", "--show-toplevel"));
     head = git("rev-parse", "--verify", "HEAD^{commit}");
     status = git("status", "--porcelain=v1", "--untracked-files=all", "--ignore-submodules=none");
   } catch {

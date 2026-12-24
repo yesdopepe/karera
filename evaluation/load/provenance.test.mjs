@@ -11,7 +11,7 @@ const runner = fileURLToPath(new URL("./reproduce.sh", import.meta.url));
 const windows = process.platform === "win32";
 /** Git for Windows brings its own bash and Unix tools. Elsewhere they are in the usual places. */
 const gitHome = windows ? findGitHome(dirname(execFileSync("where", ["git"], { encoding: "utf8" }).split(/\r?\n/)[0])) : "";
-const unixTools = windows ? [join(gitHome, "usr", "bin"), join(gitHome, "mingw64", "bin")] : ["/usr/bin", "/bin"];
+const unixTools = windows ? [join(gitHome, "usr", "bin"), join(gitHome, "cmd")] : ["/usr/bin", "/bin"];
 const shell = windows ? join(gitHome, "usr", "bin", "bash.exe") : "/bin/bash";
 
 /** git.exe is found in cmd, bin or mingw64/bin, all below the folder that also has usr/bin. */
