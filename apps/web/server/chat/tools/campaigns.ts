@@ -2,14 +2,12 @@ import { z } from "zod";
 
 import { asJson } from "../../../app/account/campaigns/as-json";
 import { blockerText, campaignReason, campaignStatus, emailStatus } from "../../../app/account/campaigns/words";
-import { campaignSettingsInput, defaultFollowUp, followUpConfigSchema, maxFollowUps } from "../../campaigns/contract";
+import { campaignSettingsInput, defaultFollowUps, followUpConfigSchema, languageOf, maxFollowUps } from "../../campaigns/contract";
 import type { CampaignView } from "../../campaigns/view";
 import { count, defineTool, replyNote, short, ToolProblem, type ToolContext } from "./tool";
 
 const followUps = z.array(z.object({ delay_days: z.number().int().min(1).max(30).describe("Days after the email before it."),
   body: z.string().min(1).max(4_000).optional().describe("Only when the person wants other words. Left out, the text stays as it is.") }).strict()).max(maxFollowUps);
-/** The usual follow-up is English. After a Turkish email it would look like a mistake. */
-const turkishFollowUp = { delay_days: defaultFollowUp.delayDays, body: "Merhaba,\n\nBirkaç gün önce size yazmıştım ve e-postamın ulaşıp ulaşmadığını sormak istedim. Bu konuda doğru kişi başka biriyse, bir isim paylaşmanız bana çok yardımcı olur." };
 const emailsIn = (view: CampaignView) => ({ first: view.people.length, more: view.people.reduce((sum, person) => sum + person.emails.filter(({ sequence }) => sequence > 0).length, 0) });
 const sentIn = (view: CampaignView) => view.people.flatMap(({ emails }) => emails).filter(({ sentAt }) => sentAt).length;
 const total = (view: CampaignView) => {
@@ -53,7 +51,7 @@ export const readCampaign = defineTool({
 
 async function applySettings({ caller }: ToolContext, view: CampaignView, change: { name?: string; daily_limit?: number; start_at?: string | null; follow_ups?: z.infer<typeof followUps> }) {
   // A new delay alone must not cost the person the text they have.
-  const steps = change.follow_ups?.length ? change.follow_ups.map(({ delay_days, body }, index) => ({ delayDays: delay_days, body: body ?? view.steps[index]?.body ?? defaultFollowUp.body })) : view.steps;
+  const steps = change.follow_ups?.length ? change.follow_ups.map(({ delay_days, body }, index) => ({ delayDays: delay_days, body: body ?? view.steps[index]?.body ?? defaultFollowUps[languageOf(view.people[0]?.draft?.body ?? "")].body })) : view.steps;
   return caller.campaign.updateSettings(campaignSettingsInput.parse({
     campaignId: view.id, name: change.name ?? view.name, dailyLimit: change.daily_limit ?? view.dailyLimit,
     followUpEnabled: change.follow_ups ? change.follow_ups.length > 0 : view.followUpEnabled, steps, startAt: change.start_at === undefined ? view.startAt : change.start_at,
@@ -73,7 +71,6 @@ export const buildCampaign = defineTool({
     const { caller } = context;
     let id = campaign_id ?? null;
     const notAdded: string[] = [];
-    const languages = new Set<string>();
     for (const { research_id, draft_id } of drafts) {
       const research = await caller.outreach.get({ researchId: research_id });
       const draft = research.drafts.find((item) => item.id === draft_id);
@@ -81,7 +78,6 @@ export const buildCampaign = defineTool({
       try {
         const saved = await caller.outreach.saveDraft({ researchId: research_id, draftId: draft_id, revision: draft.revision, campaign: id ? { id } : { name: name ?? "Outreach" } });
         id ??= saved.campaignId;
-        languages.add(draft.language);
       } catch (error) {
         // The first problem ends it when nothing exists yet. Later ones must not hide the emails that were added.
         if (!id) throw error;
@@ -90,8 +86,7 @@ export const buildCampaign = defineTool({
     }
     if (!id) throw new ToolProblem(notAdded[0] ?? "Nothing was added.");
     let view = await caller.campaign.get({ campaignId: id });
-    const wanted = follow_ups ?? (!campaign_id && languages.size === 1 && languages.has("tr") ? [turkishFollowUp] : null);
-    if (wanted) view = await applySettings(context, view, { follow_ups: wanted });
+    if (follow_ups) view = await applySettings(context, view, { follow_ups });
     return {
       label: `${campaign_id ? "Updated" : "Created"} the campaign ${short(view.name)} with ${total(view)}. Nothing was sent`,
       output: { ...standing(view), created_new_campaign: !campaign_id, not_added: notAdded, next_step: "When the person wants to send it, call request_sending." }, shown: shownFor(view),

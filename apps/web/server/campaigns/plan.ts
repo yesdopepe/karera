@@ -1,5 +1,5 @@
 import type { FollowUpConfig } from "./contract";
-import { optOutLine } from "./contract";
+import { optOutFor } from "./contract";
 import { hashPayload } from "../security/payload-hash";
 
 const dayMs = 86_400_000;
@@ -28,7 +28,8 @@ export type PlanSettings = {
 
 export function withOptOut(body: string) {
   const text = body.replace(/\r\n?/g, "\n").trimEnd();
-  return text.includes(optOutLine) ? text : text + "\n\n" + optOutLine;
+  const line = optOutFor(text);
+  return text.includes(line) ? text : text + "\n\n" + line;
 }
 
 const replySubject = (subject: string) => (/^re:/i.test(subject) ? subject : "Re: " + subject).slice(0, 200);

@@ -7,7 +7,7 @@ import { audit, completeIfDone, lockUserCampaigns, stopQueued, type Transaction 
 
 export type Signal = { kind: "reply" | "bounce" | "opt_out"; at: Date | null };
 
-const optOutSubject = /\b(?:unsubscribe|opt[ -]?out|no thanks|remove me|stop (?:emailing|writing|contacting))\b/i;
+const optOutSubject = /\b(?:unsubscribe|opt[ -]?out|no thanks|remove me|stop (?:emailing|writing|contacting)|hay[ıi]r,? te[şs]ekk[üu]rler)\b/i;
 const bounceSender = /^(?:mailer-daemon|postmaster)$/i;
 
 export function addressOf(from: string) {

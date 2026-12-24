@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 
 import { Actions, Button, ConfirmDialog, LinkButton, Notice, StatusTag, TextArea, TextField } from "@/app/ui";
-import { draftEmailInput, optOutLine } from "@/server/campaigns/contract";
+import { draftEmailInput, optOutFor } from "@/server/campaigns/contract";
 
 import { mutate, type Campaign, type Email, type Person } from "../api";
 import { LocalTime } from "../local-time";
@@ -176,7 +176,7 @@ function EditEmail({ campaign, person, draft, onDone, act }: { campaign: Campaig
     <TextField label="Subject" autoFocus value={subject} error={errors.subject} onChange={(event) => setSubject(event.currentTarget.value)} />
     <TextArea label="Email" rows={12} value={body} error={errors.body} onChange={(event) => setBody(event.currentTarget.value)}
       hint={person.evidence.length ? "If you change a sentence that has a source, Karera removes the source, because it no longer supports the exact words." : undefined} />
-    <p className={styles.note}>Karera adds this line at the end of every email: “{optOutLine}”</p>
+    <p className={styles.note}>Karera adds this line at the end of every email: “{optOutFor(body)}”</p>
     {failure && <Notice tone="danger" live>{failure}</Notice>}
     <Actions>
       <Button type="submit" variant="primary" pending={pending} pendingLabel="Saving…">Save email</Button>
