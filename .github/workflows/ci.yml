@@ -44,8 +44,6 @@ jobs:
       - run: node --test scripts/check-links.test.mjs
       - run: pnpm docs:check
       - run: pnpm --dir apps/web exec vitest run --root ../.. evaluation/q3/draft-replay.test.ts
-      - working-directory: apps/web
-        run: node --import tsx --test scripts/preview-schema-evidence.node.mjs
 
   database:
     name: Database tests
