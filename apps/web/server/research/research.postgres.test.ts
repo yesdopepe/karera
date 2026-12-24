@@ -237,6 +237,14 @@ describe.skipIf(!enabled)("company research on PostgreSQL", () => {
       expect((await research.viewResearch(db, owner.id, view.id))?.contacts.some(({ id }) => id === contact.id)).toBe(false);
       expect(await contacts.verifyContact(db, hunterReply(200).hunter, owner.id, contact.id)).toBeNull();
     });
+    it("limits the people of each company on its own", async () => {
+      const [large, small] = await db.insert(schema.companies).values(["large-", "small-"].map((name) => ({ name, normalizedDomain: name + host, websiteUrl: `https://${name}${host}/` }))).returning();
+      const person = (companyId: string, email: string) => ({ userId: owner.id, companyId, name: email, email });
+      await db.insert(schema.contacts).values([...Array.from({ length: 205 }, (_, index) => person(large!.id, `p${index}@large-${host}`)), person(small!.id, `one@small-${host}`)]);
+      const of = await contacts.contactsOf(db, owner.id, [large!.id, small!.id]);
+      expect(of(large!.id, null)).toHaveLength(100);
+      expect(of(small!.id, null)).toMatchObject([{ email: `one@small-${host}` }]);
+    });
     it("does not trust an old check when an expired contact is found again", async () => {
       const { view, contact } = await typed();
       await contacts.verifyContact(db, hunterReply(200).hunter, owner.id, contact.id);

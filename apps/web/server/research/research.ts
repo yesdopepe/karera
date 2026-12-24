@@ -79,7 +79,7 @@ export function messageStanding({ status, bouncedAt }: SentMessage): Exclude<Dra
   }
 }
 
-/** The written emails of several readings, newest first, and the newest campaign email to each contact. */
+/** The written emails of several readings, newest first, and the campaign email to each contact that counts: the newest one, but one that never left only when there is no other. */
 export async function emailsOf(db: Pick<Database, "select" | "selectDistinctOn">, userId: string, researchIds: string[], contactIds: string[]) {
   if (!researchIds.length || !contactIds.length) return { drafts: [], emails: [] };
   const rows = await db.select({ draft: outreachDrafts, status: messages.status, bouncedAt: messages.bouncedAt }).from(outreachDrafts)
@@ -88,7 +88,8 @@ export async function emailsOf(db: Pick<Database, "select" | "selectDistinctOn">
   // Also emails that were not written on this page, so nobody is written to twice by accident.
   const emails = await db.selectDistinctOn([messages.contactId], { contactId: messages.contactId, campaignId: messages.campaignId, status: messages.status, bouncedAt: messages.bouncedAt })
     .from(messages).innerJoin(campaigns, eq(campaigns.id, messages.campaignId))
-    .where(and(eq(campaigns.userId, userId), eq(messages.sequence, 0), inArray(messages.contactId, contactIds))).orderBy(messages.contactId, desc(messages.createdAt));
+    .where(and(eq(campaigns.userId, userId), eq(messages.sequence, 0), inArray(messages.contactId, contactIds)))
+    .orderBy(messages.contactId, sql`${messages.status} in ('failed', 'skipped', 'cancelled')`, desc(messages.createdAt));
   return {
     drafts: rows.map(({ draft, status, bouncedAt }) => ({ ...draft, standing: !draft.campaignId ? "draft" as const : status ? messageStanding({ status, bouncedAt }) : "not_sent" as const })),
     emails: emails.map(({ contactId, campaignId, ...message }) => ({ contactId, campaignId, standing: messageStanding(message) })),

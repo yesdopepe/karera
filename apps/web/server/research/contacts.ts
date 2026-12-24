@@ -68,11 +68,15 @@ const current = () => or(isNull(contacts.expiresAt), gt(contacts.expiresAt, new 
 /** The contacts of several companies in two queries. The result sorts those of one company for a role. */
 export async function contactsOf(db: Reader, userId: string, companyIds: string[]): Promise<(companyId: string | null, roleTitle: string | null) => ContactView[]> {
   if (!companyIds.length) return () => [];
-  const all = await db.select({ contact: contacts, blocked: suppressions.id }).from(contacts)
+  const wanted = and(eq(contacts.userId, userId), inArray(contacts.companyId, companyIds), current());
+  // The limit is for each company, so a large one never hides the people of another.
+  const numbered = db.select({ id: contacts.id, place: sql<number>`row_number() over (partition by ${contacts.companyId} order by ${contacts.createdAt} desc, ${contacts.id})`.as("place") })
+    .from(contacts).where(wanted).as("numbered");
+  const all = await db.select({ contact: contacts, blocked: suppressions.id }).from(contacts).innerJoin(numbered, and(eq(numbered.id, contacts.id), lte(numbered.place, 100)))
     .leftJoin(suppressions, and(eq(suppressions.userId, contacts.userId), eq(suppressions.email, sql`lower(${contacts.email})`)))
-    .where(and(eq(contacts.userId, userId), inArray(contacts.companyId, companyIds), current())).limit(100 * companyIds.length);
+    .where(wanted);
   const checks = await latestVerifications(db, all.map(({ contact }) => contact.id));
-  return (companyId, roleTitle) => ranked(all.filter(({ contact }) => contact.companyId === companyId).slice(0, 100), checks, roleTitle);
+  return (companyId, roleTitle) => ranked(all.filter(({ contact }) => contact.companyId === companyId), checks, roleTitle);
 }
 export const listContacts = async (db: Reader, owner: { userId: string; companyId: string }, roleTitle: string | null) =>
   (await contactsOf(db, owner.userId, [owner.companyId]))(owner.companyId, roleTitle);

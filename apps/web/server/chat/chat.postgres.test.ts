@@ -789,6 +789,12 @@ describe.skipIf(!enabled)("chat on PostgreSQL", () => {
       await db.delete(schema.outreachDrafts).where(eq(schema.outreachDrafts.id, draftId));
       expect((await callerFor(me).outreach.get({ researchId })).emails).toEqual([{ contactId, campaignId, standing: "sent" }]);
       expect((await pressIn(chat, { type: "draft_email", researchId, contactId })).status).toBe(409);
+      // A newer email that never left does not hide the one that did.
+      const [sent] = await db.select().from(schema.messages).where(and(eq(schema.messages.campaignId, campaignId), eq(schema.messages.sequence, 0)));
+      const [second] = await db.insert(schema.campaigns).values({ userId: me, name: "Second" }).returning();
+      await db.insert(schema.messages).values({ ...sent!, id: randomUUID(), campaignId: second!.id, idempotencyKey: randomUUID(), status: "skipped", createdAt: new Date(Date.now() + 60_000) });
+      expect((await callerFor(me).outreach.get({ researchId })).emails).toEqual([{ contactId, campaignId, standing: "sent" }]);
+      expect((await pressIn(chat, { type: "draft_email", researchId, contactId })).status).toBe(409);
       await db.update(schema.messages).set({ status: "cancelled" }).where(eq(schema.messages.campaignId, campaignId));
       expect((await pressIn(chat, { type: "draft_email", researchId, contactId })).status).toBe(200);
     });
@@ -799,7 +805,9 @@ describe.skipIf(!enabled)("chat on PostgreSQL", () => {
       expect((await pressIn(randomUUID(), write)).status).toBe(409);
       await db.delete(schema.outreachDrafts).where(eq(schema.outreachDrafts.id, draftId));
       const chat = randomUUID();
-      await post(me, message("Bu şirkete yazmak istiyorum", chat), scriptedModel([{ text: "Kime yazalım?" }]));
+      await post(me, message("Acme Robotics'e yazmak istiyorum", chat), scriptedModel([{ text: "Kime yazalım?" }]));
+      // A bare address has no language of its own.
+      await post(me, message("robotics.example.com", chat), scriptedModel([{ text: "Tamam." }]));
       await pressIn(chat, { type: "find_contacts", researchId });
       const { turn } = await pressIn(chat, write);
       expect(turn).toMatchObject({ message: "Write to Real Person at Example Robotics", steps: [{ tool: "draft_email" }] });

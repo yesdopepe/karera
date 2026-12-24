@@ -19,6 +19,7 @@ type Edits = { /** The text differs from the saved one. */ onEdited?: (edited: b
 
 export function DraftSection({ research, contact, onChange, onEdited, headingRef }: Shared & Edits & { contact: ContactView | null; headingRef: RefObject<HTMLHeadingElement | null> }) {
   const draft = contact ? research.drafts.find((item) => item.contactId === contact.id) ?? null : null;
+  useEffect(() => { if (!draft) onEdited?.(false); }, [draft, onEdited]);
   return <section className={styles.draft} aria-labelledby="draft">
     <h2 id="draft" ref={headingRef} tabIndex={-1}>{contact ? `Email to ${contact.name}` : "Your email"}</h2>
     {!research.canDraft ? <Notice tone="warning">Writing is not set up on this server yet. You can still use the contacts above and the facts below.</Notice>
@@ -83,10 +84,8 @@ function DraftEditor({ research, contact, draft, onChange, onEdited }: Shared & 
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const edited = subject !== draft.subject || body !== draft.body;
-  useEffect(() => {
-    onEdited?.(edited);
-    return () => onEdited?.(false);
-  }, [edited, onEdited]);
+  // Nothing is reported on the way out: a closed panel keeps the text, so its changes are still not saved.
+  useEffect(() => { onEdited?.(edited); }, [edited, onEdited]);
   const inCampaign = draft.campaignId !== null;
   const recipient = contactStatus(contact, research.canFindContacts);
 

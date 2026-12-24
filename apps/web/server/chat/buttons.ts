@@ -4,7 +4,7 @@ import type { Database } from "../db/client";
 import { conversations, conversationSteps, conversationTurns } from "../db/schema";
 import { readJob } from "../jobs/search";
 import { viewResearch } from "../research/research";
-import { languageIn, type EmailLanguage } from "../campaigns/contract";
+import { languageHint, type EmailLanguage } from "../campaigns/contract";
 import type { ChatAction } from "./contract";
 import { readShown } from "./shown";
 import { buttonCall } from "./store";
@@ -12,12 +12,12 @@ import { short } from "./tools/tool";
 
 export type Pressed = { message: string; call: { name: string; input: unknown }; after?: () => Promise<void> };
 
-/** The language the person last typed in. The words of a button are always English. */
+/** The language the person last typed in. A bare name or address says nothing, so earlier messages count. The words of a button are always English. */
 async function typedLanguage(db: Database, conversationId: string): Promise<EmailLanguage> {
-  const [typed] = await db.select({ message: conversationTurns.message }).from(conversationTurns).where(and(eq(conversationTurns.conversationId, conversationId),
+  const typed = await db.select({ message: conversationTurns.message }).from(conversationTurns).where(and(eq(conversationTurns.conversationId, conversationId),
     notExists(db.select({ id: conversationSteps.id }).from(conversationSteps).where(and(eq(conversationSteps.turnId, conversationTurns.id), eq(conversationSteps.callId, buttonCall))))))
-    .orderBy(desc(conversationTurns.position)).limit(1);
-  return typed ? languageIn(typed.message) : "en";
+    .orderBy(desc(conversationTurns.position)).limit(10);
+  return typed.map(({ message }) => languageHint(message)).find((language) => language !== null) ?? "en";
 }
 
 /** Turns a button into the words shown in the chat and the one tool it runs. Null when it no longer points at anything. */

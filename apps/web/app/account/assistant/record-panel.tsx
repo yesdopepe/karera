@@ -56,7 +56,14 @@ async function read(panel: OpenPanel): Promise<Loaded> {
 }
 
 /** The feature's own page for a record, so what is approved here is exactly what is approved there. */
-export function RecordPanel({ panel, canDraft, onEdited }: { panel: OpenPanel; canDraft: boolean; /** An email here has changes that are not saved. */ onEdited: (edited: boolean) => void }) {
+export function RecordPanel({ panel, canDraft, onArrive, onEdited }: {
+  panel: OpenPanel;
+  canDraft: boolean;
+  /** Given until the email that the person asked for has been shown once. */
+  onArrive?: () => void;
+  /** An email here has changes that are not saved. */
+  onEdited: (edited: boolean) => void;
+}) {
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState("");
   const [tries, setTries] = useState(0);
@@ -72,7 +79,7 @@ export function RecordPanel({ panel, canDraft, onEdited }: { panel: OpenPanel; c
   switch (loaded.kind) {
     case "application": return <ApplicationReview initial={loaded.view} canDraft={canDraft} />;
     case "campaign": return <CampaignDetail initial={loaded.view} gmail={loaded.gmail} returnTo={window.location.pathname} />;
-    case "research": return <ResearchWorkspace initial={loaded.view} startAt={"writeTo" in panel ? panel.writeTo : undefined} onEdited={onEdited} />;
+    case "research": return <ResearchWorkspace initial={loaded.view} startAt={"writeTo" in panel ? panel.writeTo : undefined} onArrive={onArrive} onEdited={onEdited} />;
     case "cv": return <CvPanel {...loaded.view} />;
   }
 }

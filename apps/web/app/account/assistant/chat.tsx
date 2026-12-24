@@ -49,8 +49,13 @@ export function Chat({ id: startId, initial, readAt, configured, firstName, onSt
   const [panel, setPanel] = useState<OpenPanel | null>(null);
   const [panelShown, setPanelShown] = useState(false);
   const composer = useRef<HTMLTextAreaElement>(null);
+  // Kept while the panel is closed too, because the text is still in it.
+  const [edited, setEdited] = useState(false);
   const unsaved = useRef(false);
-  const onEdited = useCallback((edited: boolean) => { unsaved.current = edited; }, []);
+  const onEdited = useCallback((now: boolean) => { unsaved.current = now; setEdited(now); }, []);
+  const inPanel = useRef("");
+  const asked = useRef(0);
+  const [arrived, setArrived] = useState(0);
 
   const setDraft = useCallback((text: string) => {
     setDraftText(text);
@@ -87,10 +92,17 @@ export function Chat({ id: startId, initial, readAt, configured, firstName, onSt
 
   const open = useCallback((record: OpenRecord | { kind: "cv" }) => {
     setPanelShown(true);
-    // Replacing the panel would throw the changes away, so it stays until they are saved or undone.
-    if (unsaved.current) return setRefusal(saveFirst);
-    setPanel((current) => "writeTo" in record && record.writeTo ? { ...record, asked: ((current && "asked" in current && current.asked) || 0) + 1 }
-      : current && panelKey(current) === panelKey(record) ? current : record);
+    const key = panelKey(record);
+    const asks = "writeTo" in record && Boolean(record.writeTo);
+    if (unsaved.current) {
+      // Replacing the panel would throw the changes away, so it stays until they are saved or undone.
+      if (asks || key !== inPanel.current) setRefusal(saveFirst);
+      return;
+    }
+    inPanel.current = key;
+    if (asks) asked.current += 1;
+    const count = asked.current;
+    setPanel((current) => asks ? { ...record, asked: count } as OpenPanel : current && panelKey(current) === key ? current : record);
   }, []);
   const actions = useMemo(() => ({
     open, decline, resume: (turnId: string) => void resume(turnId), again: (message: string) => void say(message),
@@ -115,8 +127,11 @@ export function Chat({ id: startId, initial, readAt, configured, firstName, onSt
     },
   }), [open, decline, resume, say, press, setDraft]);
 
-  // When Karera changes the open record, the panel reads it again.
+  // When Karera changes the open record, the panel reads it again. Text that is not saved comes first.
   const touched = panel ? newest.get(panelKey(panel)) : undefined;
+  const [version, setVersion] = useState(touched);
+  if (!edited && version !== touched) setVersion(touched);
+  const request = panel && "asked" in panel ? panel.asked : undefined;
   const last = thread.turns.at(-1);
   const lastQuestion = last && cardsOf(last).some(({ card }) => card.type === "question" && card.chosen === null);
 
@@ -132,7 +147,7 @@ export function Chat({ id: startId, initial, readAt, configured, firstName, onSt
 
   const side = slot && panel && createPortal(<Activity mode={panelShown ? "visible" : "hidden"}>
     <SidePanel key={panelKey(panel)} title={panelTitle(panel, thread.records)} onClose={() => setPanelShown(false)}>
-      <RecordPanel key={`${touched}:${"asked" in panel ? panel.asked : ""}`} panel={panel} canDraft={configured} onEdited={onEdited} />
+      <RecordPanel key={`${version}:${request}`} panel={panel} canDraft={configured} onArrive={request && request !== arrived ? () => setArrived(request) : undefined} onEdited={onEdited} />
     </SidePanel>
   </Activity>, slot);
 

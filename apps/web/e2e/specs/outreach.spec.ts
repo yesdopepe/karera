@@ -39,7 +39,21 @@ test("a person goes from a company to a reviewed email without leaving the chat"
   await main(page).getByRole("button", { name: "Review and send" }).click();
   await expect(page.getByText("has changes that are not saved")).toBeVisible();
   await expect(subject).toHaveValue("A better subject");
+  // Closing the panel keeps the text, so the old one must still not go to the review.
+  await company.getByRole("button", { name: "Close panel" }).click();
+  await expect(company).toBeHidden();
+  await main(page).getByRole("button", { name: "Review and send" }).click();
+  await expect(subject).toHaveValue("A better subject");
+  await expect(page.getByText("has changes that are not saved")).toBeVisible();
+  expect((await database.query("select 1 from outreach_drafts where research_id = $1 and campaign_id is not null and subject = 'Backend role at Example Robotics' and contact_id = (select id from contacts where email = 'selin@robotics.example.com' and user_id = $2)", [researchId, person.id])).rowCount).toBe(0);
+  // Karera reads the company again for a new message. The text stays, and so does the cursor in the message box.
+  await box(page).fill("What do you know about Example Robotics?");
+  await box(page).press("Enter");
+  await expect(main(page).getByText("The email to Selin is ready to read.")).toHaveCount(2, { timeout: 60_000 });
+  await expect(subject).toHaveValue("A better subject");
+  await expect(box(page)).toBeFocused();
   await company.getByRole("button", { name: "Undo changes" }).click();
+  await expect(subject).toHaveValue("Backend role at Example Robotics");
 
   await main(page).getByRole("button", { name: "Review and send" }).click();
   const review = page.getByRole("region", { name: /^Example Robotics, / });
@@ -59,7 +73,7 @@ test("a person goes from a company to a reviewed email without leaving the chat"
 
 test("a website the person did not name is read only after their click", async ({ page, person, database }) => {
   await teach({ when: "Acme Ovens", replies: [{ calls: [{ name: "research_company", input: { website: "acme-ovens.example.com" } }] }, { text: "Press the button if that is the right website." }] },
-    { when: "Yes, read acme-ovens.example.com", replies: [{ text: "I am on it." }] });
+    { when: "Yes, read acme-ovens.example.com", replies: [{ calls: [{ name: "research_company", input: { website: "acme-ovens.example.com" } }] }, { text: "I am on it." }] });
   await open(page, "/account/assistant");
   await box(page).fill("Write to someone at Acme Ovens");
   await box(page).press("Enter");
@@ -70,4 +84,5 @@ test("a website the person did not name is read only after their click", async (
   await confirm.click();
   await expect(main(page).getByText("I am on it.")).toBeVisible({ timeout: 60_000 });
   await expect(confirm).toHaveCount(0);
+  expect((await database.query("select 1 from company_research where user_id = $1 and website like 'https://acme-ovens.example.com%'", [person.id])).rowCount).toBe(1);
 });
