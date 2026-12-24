@@ -11,7 +11,7 @@ import { defaultFollowUp } from "../campaigns/contract";
 const enabled = process.env.KARERA_DISPOSABLE_TEST_DB === "1";
 
 /** Ids of rows that belong to the other person. */
-type Theirs = Record<"campaign" | "message" | "contact" | "application" | "research" | "draft" | "approval" | "workflow" | "answer" | "savedAnswer" | "session" | "job", string>;
+type Theirs = Record<"campaign" | "message" | "contact" | "application" | "research" | "draft" | "approval" | "workflow" | "answer" | "savedAnswer" | "session" | "job" | "chat" | "turn", string>;
 type Rule =
   | { access: "public" }
   /** Works on the caller's own records only, so there is nothing of someone else's to name. */
@@ -54,12 +54,22 @@ const rules: Record<string, Rule> = {
   "campaign.updateEmail": { access: "named", input: ({ campaign, message }) => ({ campaignId: campaign, messageId: message, subject: "Taken over", body: "Taken over" }) },
   "campaign.removeEmail": { access: "named", input: ({ campaign, message }) => ({ campaignId: campaign, messageId: message }) },
   "campaign.combine": { access: "named", input: ({ campaign }) => ({ campaignIds: [campaign, randomUUID()] }) },
+  "campaign.deleteDraft": { access: "named", input: ({ campaign }) => ({ campaignId: campaign }) },
   "campaign.approve": { access: "named", input: ({ campaign }) => ({ campaignId: campaign, expectedHash: hash }) },
   "campaign.pause": { access: "named", input: ({ campaign }) => ({ campaignId: campaign }) },
   "campaign.resume": { access: "named", input: ({ campaign }) => ({ campaignId: campaign }) },
   "campaign.cancel": { access: "named", input: ({ campaign }) => ({ campaignId: campaign }) },
   "campaign.resolveUnknown": { access: "named", input: ({ campaign, message }) => ({ campaignId: campaign, messageId: message, sent: true }) },
   "campaign.blockRecipient": { access: "named", input: ({ campaign, contact }) => ({ campaignId: campaign, contactId: contact }) },
+
+  "chat.list": { access: "own", input: {} },
+  "chat.get": { access: "named", input: ({ chat }) => ({ conversationId: chat }) },
+  "chat.rename": { access: "named", input: ({ chat }) => ({ conversationId: chat, title: "Taken over" }) },
+  "chat.delete": { access: "named", input: ({ chat }) => ({ conversationId: chat }) },
+  "chat.stop": { access: "named", input: ({ chat, turn }) => ({ conversationId: chat, turnId: turn }) },
+  // Says that nothing was declined. The comparison of rows shows that this is true.
+  "chat.decline": { access: "own", input: { conversationId: randomUUID(), turnId: randomUUID() } },
+  "chat.attention": { access: "own" },
 
   "jobs.list": { access: "own", input: {} },
   // Postings are public and shared. What someone marked or prefers is not.
@@ -148,6 +158,8 @@ describe.skipIf(!enabled)("who may call each procedure", () => {
       approval: await one("select a.id from approvals a join workflows w on w.id = a.workflow_id where w.user_id = $1"),
       answer: await one("select r.id from preference_responses r join candidate_profiles p on p.id = r.candidate_profile_id where p.user_id = $1"),
       savedAnswer: await one("select id from saved_answers where user_id = $1"),
+      chat: await one("select id from conversations where user_id = $1"),
+      turn: await one("select t.id from conversation_turns t join conversations c on c.id = t.conversation_id where c.user_id = $1"),
       session: await one("select id from session where \"userId\" = $1"), job: await one("select job_id as id from applications where user_id = $1"),
     };
     mallory = randomUUID();

@@ -14,7 +14,7 @@ const sources = ["server", "worker", "app", "lib"].flatMap((folder) => readdirSy
   });
 const isClient = ({ code }: { code: string }) => /^\s*["']use client["']/.test(code);
 /** Runs in the browser: marked as such, or only used by files that are. */
-const inBrowser = sources.filter((file) => isClient(file) || ["app/account/campaigns/api.ts", "app/account/outreach/api.ts", "app/account/onboarding/save-cv.ts", "app/account/applications/rpc.ts"].includes(file.path));
+const inBrowser = sources.filter((file) => isClient(file) || ["app/account/campaigns/api.ts", "app/account/outreach/api.ts", "app/account/onboarding/save-cv.ts", "app/account/applications/rpc.ts", "app/account/jobs/call.ts", "app/account/assistant/stream.ts"].includes(file.path));
 
 /** Ways to reach another computer. Database connections go to one address from the settings. */
 const network = [
