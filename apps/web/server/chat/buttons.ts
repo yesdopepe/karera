@@ -18,7 +18,9 @@ export async function readButton(db: Database, userId: string, conversationId: s
       const job = await readJob(db, userId, action.jobId);
       if (!job) return null;
       const name = `${short(job.title)} at ${short(job.company)}`;
-      return action.type === "prepare_application" ? { message: `Prepare an application for ${name}`, call: { name: "prepare_application", input: { job_id: job.id } } }
+      // The same job can be posted for several places, each with its own form.
+      const here = job.location ? `${name}, ${short(job.location)}` : name;
+      return action.type === "prepare_application" ? { message: `Prepare an application for ${here}`, call: { name: "prepare_application", input: { job_id: job.id } } }
         : { message: `Research the company behind ${name}`, call: { name: "research_company", input: { job_id: job.id } } };
     }
     case "answer_question": {

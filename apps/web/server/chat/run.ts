@@ -83,7 +83,7 @@ export async function answerTurn(running: Running, tools: { model: ChatModel; ch
         const agent = createAgent({
           db, model: tools.model, checkpointer: tools.checkpointer, turnId: turn.id, runId,
           context: [systemPrompt(), ...earlier.messages, { role: "user", content: turn.message }],
-          tools: { db, userId: person.userId, caller: person.caller, signal, said: [...earlier.said, turn.message], replied: earlier.replied },
+          tools: { db, userId: person.userId, turnId: turn.id, caller: person.caller, signal, said: [...earlier.said, turn.message], replied: earlier.replied },
           onText(delta) { firstText ??= Date.now() - began; reply += delta; listener.text?.(delta); },
           onStep: (step) => listener.step?.(step),
         });
@@ -114,7 +114,7 @@ export async function runButton(running: Running, call: { name: string; input: u
   try {
     await underLease(running, () => "", (signal) => runTool({
       db, turnId: turn.id, runId, onStep: (step) => listener.step?.(step),
-      tools: { db, userId: person.userId, caller: person.caller, signal, said: [], replied: [] },
+      tools: { db, userId: person.userId, turnId: turn.id, caller: person.caller, signal, said: [], replied: [] },
     }, { id: "button", name: call.name, arguments: JSON.stringify(call.input) }));
   } catch (error) {
     end = problemOf(error);

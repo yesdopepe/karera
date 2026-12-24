@@ -4,6 +4,7 @@ import { getApprovedApplicationContact } from "../../../app/account/application-
 import { getSavedResumeMetadata } from "../../../app/account/application-preview/profile/resume/persistence";
 import { getSearchPreferences } from "../../../app/account/onboarding/persistence";
 import type { PreferenceView } from "../../preferences/learn";
+import { durationsIn } from "../../research/durations";
 import { listFacts } from "../../research/facts";
 import type { Card } from "../contract";
 import { count, defineTool, short, ToolProblem, type ToolResult } from "./tool";
@@ -28,7 +29,11 @@ export const readProfile = defineTool({
     return {
       label: facts.length ? `Read ${count(facts.length, "approved fact")} from your profile` : "Your profile has no approved work facts yet",
       output: {
-        work_facts: facts.map(({ label, text }) => ({ label, text })), cv_file_saved: Boolean(resume), contact_details_filled: filled, search_set_up: search,
+        work_facts: facts.map(({ label, text }) => {
+          const lengths = durationsIn(text).map(({ period, length }) => `${period}: ${length}`);
+          return { label, text, ...(lengths.length ? { how_long: lengths } : {}) };
+        }),
+        cv_file_saved: Boolean(resume), contact_details_filled: filled, search_set_up: search,
         preferences: preferences.answers.slice(-20).map(({ question, answer, labels }) => labels.length ? labels.join(", ") : `${question} → ${answer}`),
         ...(facts.length ? {} : { next_step: "The person can add a CV with the + button in the message box, or in Settings, CV and details." }),
       },

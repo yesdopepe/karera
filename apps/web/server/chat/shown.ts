@@ -8,6 +8,7 @@ const link = z.string().max(2_048).refine((value) => /^https?:\/\//i.test(value)
 const inside = z.string().max(500).regex(/^\/account\//);
 const job = z.object({
   id: z.uuid(), title: text, company: text, location: text.nullable(), facts: text, reason: text.nullable(), closed: z.boolean(),
+  places: z.array(z.object({ id: z.uuid(), location: text })).max(50).optional(),
 });
 const record = <T extends string>(type: T) => z.object({ type: z.literal(type), id: z.uuid() });
 const cardSchema: z.ZodType<Card> = z.discriminatedUnion("type", [

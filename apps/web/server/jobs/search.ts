@@ -63,7 +63,10 @@ function conditions(filter: JobFilter): { base: SQL; facts: SQL | null } {
   const base = [
     // A saved job stays visible after it closes. Everything else lists open jobs only.
     filter.view === "saved" ? sql`k.mark = 'saved'` : filter.view === "hidden" ? sql`j.is_active and k.mark = 'hidden'` : sql`j.is_active and k.mark is distinct from 'hidden'`,
-    ...searchTerms(filter.text).map((group) => sql`(${sql.join(group.map((term) => sql`' ' || j.search_text like ${like(term)}`), sql` or `)})`),
+    ...searchTerms(filter.text).map(({ words, facts: known }) => sql`(${sql.join([
+      ...words.map((word) => sql`' ' || j.search_text like ${like(word)}`),
+      ...known.map(([dimension, value]) => sql`coalesce(f.${sql.identifier(dimension)} = ${value}, false)`),
+    ], sql` or `)})`),
   ];
   const facts = [
     ...dimensions.flatMap((dimension) => filter[dimension] ? [sql`f.${sql.identifier(dimension)} = ${filter[dimension]}`] : []),

@@ -16,6 +16,8 @@ export type ToolContext = {
   signal: AbortSignal;
   /** What the person typed in this chat, latest last. The only place an address may come from. */
   said: string[];
+  /** The turn this runs in. Leads to what the chat has already shown. */
+  turnId: string;
   /** Earlier replies the person has read. */
   replied: string[];
   /** Updates the visible step while the tool is still working. */
@@ -36,6 +38,8 @@ type Definition<S extends z.ZodType> = {
   name: string;
   description: string;
   input: S;
+  /** Repairs a value whose meaning is clear, such as "Europe" for "europe", before it is checked. */
+  tidy?: (value: Record<string, unknown>) => Record<string, unknown>;
   /** Shown while it runs. */
   running: (input: z.output<S>) => string;
   /** The result holds text written outside Karera, such as a job posting. */
@@ -48,7 +52,7 @@ type Definition<S extends z.ZodType> = {
   remember?: (output: unknown) => unknown;
   run: (context: ToolContext, input: z.output<S>) => Promise<ToolResult | ApprovalRequest>;
 };
-export type Tool = Omit<Definition<z.ZodType>, "input" | "running" | "run"> & {
+export type Tool = Omit<Definition<z.ZodType>, "input" | "tidy" | "running" | "run"> & {
   parameters: unknown;
   read: (raw: string) => { ok: true; running: string; run: (context: ToolContext) => Promise<ToolResult | ApprovalRequest> } | { ok: false; problem: string };
 };
@@ -57,17 +61,17 @@ export type Tool = Omit<Definition<z.ZodType>, "input" | "running" | "run"> & {
 export const replyNote = "Karera only knows that someone replied. It cannot read or show the reply: the person reads it in Gmail.";
 
 /** Models often send null for "not given". */
-const withoutNulls = (value: unknown) => value && typeof value === "object" && !Array.isArray(value)
-  ? Object.fromEntries(Object.entries(value).filter(([, item]) => item !== null)) : value;
+const isFields = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+const withoutNulls = (value: Record<string, unknown>) => Object.fromEntries(Object.entries(value).filter(([, item]) => item !== null));
 
-export function defineTool<S extends z.ZodType>({ input, running, run, ...rest }: Definition<S>): Tool {
+export function defineTool<S extends z.ZodType>({ input, tidy = (value) => value, running, run, ...rest }: Definition<S>): Tool {
   return {
     ...rest,
     parameters: z.toJSONSchema(input, { io: "input", target: "draft-7" }),
     read(raw) {
       let value: unknown;
       try { value = JSON.parse(raw.trim() || "{}"); } catch { return { ok: false, problem: "The input was not valid JSON." }; }
-      const parsed = input.safeParse(withoutNulls(value));
+      const parsed = input.safeParse(isFields(value) ? tidy(withoutNulls(value)) : value);
       if (!parsed.success) {
         return { ok: false, problem: parsed.error.issues.slice(0, 5).map((issue) => `${issue.path.join(".") || "input"}: ${issue.message}`).join("; ").slice(0, 600) };
       }

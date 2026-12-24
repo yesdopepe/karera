@@ -17,6 +17,8 @@ export type TurnProblem = typeof turnProblems[number];
 export type Source = { label: string; url: string };
 export type ChatJob = {
   id: string; title: string; company: string; location: string | null; facts: string; reason: string | null; closed: boolean;
+  /** The same job is posted for several places. Each posting has a form of its own. */
+  places?: { id: string; location: string }[];
 };
 export type Choice = { id: string; label: string };
 export type ActivityItem = { id: string; at: string; text: string; href: string | null; left: boolean };
