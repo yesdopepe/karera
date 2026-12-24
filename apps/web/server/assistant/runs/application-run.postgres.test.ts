@@ -59,7 +59,7 @@ describe.skipIf(!enabled)("resumable application graph with real PostgreSQL", ()
     pool = new pg.Pool({ connectionString: testUrl, max: 4 });
     initialCheckpointPool = new pg.Pool({ connectionString: testUrl, max: 2 });
     newCheckpointPool = new pg.Pool({ connectionString: testUrl, max: 2 });
-    const ddl = new URL("../../../scripts/sql/application-run-ownership.sql", import.meta.url);
+    const ddl = new URL("../../db/checkpoints.sql", import.meta.url);
     await pool.query(await readFile(ddl, "utf8"));
     await new PostgresSaver(initialCheckpointPool, undefined, { schema: agentCheckpointSchema }).setup();
     for (const id of [alice, bob]) {

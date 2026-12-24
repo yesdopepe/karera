@@ -8,7 +8,12 @@
     "lint": "eslint . --max-warnings=0",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
-    "db:dev": "pnpm --filter @karera/web db:dev"
+    "start:all": "pnpm --filter @karera/web start:all",
+    "dev:all": "pnpm --filter @karera/web dev:all",
+    "db:dev": "pnpm --filter @karera/web db:dev",
+    "db:migrate": "pnpm --filter @karera/web db:migrate",
+    "e2e": "pnpm --filter @karera/web e2e",
+    "test:evaluation": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test \"evaluation/**/*.test.mjs\""
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
