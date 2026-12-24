@@ -4,12 +4,15 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 
+import { containsQuote, foldWords, normalizeText } from "../research/text";
+
 export const candidateMemoryLimits = {
   blocks: 128,
   blockCharacters: 4_000,
   totalCharacters: 32_000,
   records: 48,
   quoteCharacters: 420,
+  highlights: 4,
 } as const;
 
 const revision = z.uuid();
@@ -38,7 +41,8 @@ function cited<S extends z.ZodType>(schema: S) {
   return z.strictObject({ value: schema, evidence });
 }
 const period = { start: cited(date).optional(), end: cited(endDate).optional() };
-const work = { contribution: cited(label(320)).optional(), outcome: cited(label(320)).optional() };
+// What the person did there, as the CV puts it. The quote is the statement.
+const work = { highlights: z.array(evidence).max(candidateMemoryLimits.highlights).optional() };
 const record = z.discriminatedUnion("kind", [
   z.strictObject({
     kind: z.literal("experience"),
@@ -56,7 +60,8 @@ const record = z.discriminatedUnion("kind", [
   }),
   z.strictObject({
     kind: z.literal("skill"),
-    name: cited(label(100)),
+    // One skill, or the skills of one line, separated by commas.
+    name: cited(label(300)),
   }),
   z.strictObject({
     kind: z.literal("education"),
@@ -64,8 +69,7 @@ const record = z.discriminatedUnion("kind", [
     qualification: cited(label(120)),
     field: cited(label(120)).optional(),
     start: period.start,
-    end: cited(date).optional(),
-    status: cited(z.enum(["completed", "in_progress"])).optional(),
+    end: period.end,
   }),
 ]);
 
@@ -76,29 +80,11 @@ export const candidateMemoryProposalV1 = z.strictObject({
   records: z.array(record).max(candidateMemoryLimits.records),
 });
 
-export const candidateMemoryModelJsonSchema = () =>
-  z.toJSONSchema(candidateMemoryProposalV1, { target: "draft-7" });
-
-/** Parse this only at an explicit user preference update, never from CV model output. */
-export const explicitCandidatePreferencesV1 = z.strictObject({
-  schemaVersion: z.literal(1),
-  roles: z.array(label(100)).max(12),
-  locations: z.array(label(100)).max(12),
-  workMode: z.enum(["any", "remote", "hybrid", "onsite"]),
-});
-
-const approval = z.strictObject({
-  schemaVersion: z.literal(1),
-  documentRevision: revision,
-  proposalId: digest,
-  recordIds: z.array(digest).min(1).max(candidateMemoryLimits.records),
-});
-
 export type CandidateMemoryProposal = z.infer<typeof candidateMemoryProposalV1>;
 export type CandidateMemoryRecord = z.infer<typeof record>;
-export type CandidateMemoryApproval = z.infer<typeof approval>;
 
-type CitedFact = z.infer<ReturnType<typeof cited>>;
+type Evidence = z.infer<typeof evidence>;
+type CitedFact = { value: string; evidence: Evidence };
 type Entry = { recordId: string; fact: CandidateMemoryRecord };
 type CheckedProposal = {
   schemaVersion: 1;
@@ -132,15 +118,24 @@ function wrongOrder(start: string, end: string) {
   return start.slice(0, precision) > end.slice(0, precision);
 }
 
+export const presentWord = /present|current|ongoing|today|\bnow\b|h[aâ]len|h[aâ]l[aâ]|g[uü]n[uü]m[uü]z|devam|şu an/iu;
+
+/** The value has to be in the words that are quoted for it, not only near them. */
+function supports(field: string, value: string, quote: string): boolean {
+  if (field === "start" || field === "end") return value === "present" ? presentWord.test(quote) : quote.includes(value.slice(0, 4));
+  const words = foldWords(normalizeText(quote));
+  return value.split(",").every((part) => words.includes(foldWords(normalizeText(part))));
+}
+
 type ProposalError = "invalid_source" | "invalid_proposal" | "stale_revision" |
   "unsupported_evidence" | "duplicate_record" | "conflicting_record";
 type Result<T, E> = { ok: true; value: T } | { ok: false; reason: E };
 
 /**
- * Validate an LLM proposal against the server's source revision. Only exact
- * substrings of the cited block pass, and quotes are not normalized. This
- * verifies provenance, not that the quotation entails the model's value.
- * The UI must show both before the user accepts anything.
+ * Validate an LLM proposal against the server's source revision. Every quote
+ * must be in the cited block, apart from line breaks and the shape of quotation
+ * marks and dashes, and every value must be in its quote. The person still
+ * sees both before anything is saved.
  */
 export function verifyCandidateMemoryProposal(sourceInput: unknown, proposalInput: unknown):
   Result<CheckedProposal, ProposalError> {
@@ -156,6 +151,7 @@ export function verifyCandidateMemoryProposal(sourceInput: unknown, proposalInpu
   const { documentRevision, records } = proposal.data;
   if (documentRevision !== source.data.documentRevision) return { ok: false, reason: "stale_revision" };
 
+  const quoted = ({ blockId: id, quote }: Evidence) => containsQuote(blocks.get(id) ?? "", quote);
   const seen = new Set<string>();
   const entries: Entry[] = [];
   for (const fact of records) {
@@ -163,92 +159,39 @@ export function verifyCandidateMemoryProposal(sourceInput: unknown, proposalInpu
     if (seen.has(key)) return { ok: false, reason: "duplicate_record" };
     seen.add(key);
     const { kind: _kind, ...values } = fact;
-    for (const field of Object.values(values) as (CitedFact | undefined)[]) {
-      if (!field) continue;
-      if (blocks.get(field.evidence.blockId)?.includes(field.evidence.quote) !== true) {
-        return { ok: false, reason: "unsupported_evidence" };
-      }
+    for (const [field, item] of Object.entries(values) as [string, CitedFact | Evidence[] | undefined][]) {
+      if (!item) continue;
+      const supported = Array.isArray(item) ? item.every(quoted) : quoted(item.evidence) && supports(field, item.value, item.evidence.quote);
+      if (!supported) return { ok: false, reason: "unsupported_evidence" };
     }
     if (fact.kind !== "skill" && fact.start && fact.end && fact.end.value !== "present" &&
         wrongOrder(fact.start.value, fact.end.value)) return { ok: false, reason: "conflicting_record" };
-    if (fact.kind === "education" && fact.status?.value === "in_progress" && fact.end) {
-      // Expected completion is deliberately out of scope for this schema.
-      return { ok: false, reason: "conflicting_record" };
-    }
     entries.push({ recordId: hash([documentRevision, fact]), fact });
   }
   const proposalId = hash([documentRevision, entries.map(entry => entry.recordId).sort()]);
   return { ok: true, value: { schemaVersion: 1, documentRevision, proposalId, records: entries } };
 }
 
-type ApprovalError = ProposalError | "invalid_approval" | "stale_approval" | "revoked_record";
+const optionalFields = { experience: ["start", "end"], project: ["role", "start", "end"], skill: [], education: ["field", "start", "end"] } as const;
 
 /**
- * Materialize approved memory from a server-authoritative source/proposal and
- * a receipt the authenticated user wrote, not the model or untrusted input.
- * The caller owns authentication, the receipt write, and current revision /
- * revocation lookup. Revocation or replacement stops historical reuse here.
+ * The records that pass the check above. One wrong record does not cost the
+ * others, and one wrong date or highlight does not cost the job it belongs to.
  */
-export function materializeCandidateMemoryApproval(input: {
-  source: unknown;
-  proposal: unknown;
-  userApprovalReceipt: unknown;
-  activeDocumentRevision: string | null;
-  revokedRecordIds: ReadonlySet<string>;
-}): Result<CheckedProposal, ApprovalError> {
-  if (input.activeDocumentRevision === null) return { ok: false, reason: "stale_revision" };
-  const checked = verifyCandidateMemoryProposal(input.source, input.proposal);
-  if (!checked.ok) return checked;
-  if (checked.value.documentRevision !== input.activeDocumentRevision) {
-    return { ok: false, reason: "stale_revision" };
+export function keepVerifiedRecords(source: z.infer<typeof candidateMemorySourceV1>, records: readonly CandidateMemoryRecord[]): Entry[] {
+  const check = (list: readonly unknown[]) => {
+    const result = verifyCandidateMemoryProposal(source, { schemaVersion: 1, documentRevision: source.documentRevision, records: list });
+    return result.ok ? result.value.records : null;
+  };
+  let kept: Entry[] = [];
+  for (const record of records) {
+    const given: Record<string, unknown> = { ...record };
+    const optional: readonly string[] = optionalFields[record.kind];
+    let next = Object.fromEntries(Object.entries(given).filter(([field]) => field !== "highlights" && !optional.includes(field)));
+    if (!check([next])) continue;
+    for (const field of optional) if (given[field] && check([{ ...next, [field]: given[field] }])) next = { ...next, [field]: given[field] };
+    if ("highlights" in record) next = { ...next, highlights: record.highlights?.filter((item) => check([{ ...next, highlights: [item] }])) };
+    kept = check([...kept.map(({ fact }) => fact), next]) ?? kept;
   }
-  const parsed = approval.safeParse(input.userApprovalReceipt);
-  if (!parsed.success) return { ok: false, reason: "invalid_approval" };
-  const receipt = parsed.data;
-  if (receipt.documentRevision !== checked.value.documentRevision || receipt.proposalId !== checked.value.proposalId) {
-    return { ok: false, reason: "stale_approval" };
-  }
-  const approved = new Set(receipt.recordIds);
-  const entries = checked.value.records.filter(entry => approved.has(entry.recordId));
-  if (approved.size !== receipt.recordIds.length || entries.length !== approved.size) {
-    return { ok: false, reason: "invalid_approval" };
-  }
-  if (entries.some(entry => input.revokedRecordIds.has(entry.recordId))) {
-    return { ok: false, reason: "revoked_record" };
-  }
-  return { ok: true, value: { ...checked.value, records: entries } };
-}
-
-const storedSnapshot = z.strictObject({
-  schemaVersion: z.literal(1),
-  documentRevision: revision,
-  proposalId: digest,
-  records: z.array(z.strictObject({ recordId: digest, fact: record })).min(1).max(candidateMemoryLimits.records),
-});
-
-/**
- * Load only a vetted snapshot from the authenticated owner's store, never
- * browser/model input. Drafting can use this instead of re-reading CV text.
- * Revocation/replacement must be checked against the live owner record.
- */
-export function readApprovedCandidateMemory(input: {
-  storedApprovalSnapshot: unknown;
-  activeDocumentRevision: string | null;
-  revokedRecordIds: ReadonlySet<string>;
-}): Result<CheckedProposal, "invalid_snapshot" | "stale_revision" | "revoked_record"> {
-  if (input.activeDocumentRevision === null) return { ok: false, reason: "stale_revision" };
-  const snapshot = storedSnapshot.safeParse(input.storedApprovalSnapshot);
-  if (!snapshot.success) return { ok: false, reason: "invalid_snapshot" };
-  if (snapshot.data.documentRevision !== input.activeDocumentRevision) {
-    return { ok: false, reason: "stale_revision" };
-  }
-  const { documentRevision, records } = snapshot.data;
-  if (new Set(records.map(entry => entry.recordId)).size !== records.length ||
-      records.some(entry => entry.recordId !== hash([documentRevision, entry.fact]))) {
-    return { ok: false, reason: "invalid_snapshot" };
-  }
-  if (records.some(entry => input.revokedRecordIds.has(entry.recordId))) {
-    return { ok: false, reason: "revoked_record" };
-  }
-  return { ok: true, value: snapshot.data };
+  return kept;
 }

@@ -2,8 +2,10 @@
 
 import { startTransition, useActionState, useEffect, useRef, useState, type RefObject } from "react";
 
-import { Actions, Button, Checkbox, ConfirmDialog, DescriptionList, LinkButton, Notice, PageHeader } from "@/app/ui";
+import { Actions, Button, Checkbox, ConfirmDialog, DescriptionList, LinkButton, Notice, PageHeader, Section } from "@/app/ui";
 
+import { CvFacts } from "../cv/cv-facts";
+import type { SavedCv } from "../cv/saved-cv";
 import { submitKeepingFields } from "../submit-keeping-fields";
 import { removeSearchPreferences, saveSearchPreferences, type SearchPreferencesActionState } from "./actions";
 import { suggestFromCv } from "./cv-intake";
@@ -30,10 +32,13 @@ type Step = "cv" | "review" | "done";
 type CvStorage = "not-asked" | "saved" | "failed";
 
 /** First run: read a CV if there is one, check what to search for, then go to results. */
-export function FirstRun({ existing, canSaveCv }: { existing: SearchPreferences | null; canSaveCv: boolean }) {
+export function FirstRun({ existing, canSaveCv, savedCv, canSuggest, personName }: {
+  existing: SearchPreferences | null; canSaveCv: boolean; savedCv: SavedCv | null; canSuggest: boolean; personName: string;
+}) {
   const [step, setStep] = useState<Step>("cv");
   const [draft, setDraft] = useState(() => startDraft(existing ?? blankSearchPreferences));
-  const [cv, setCv] = useState<{ file: File | null; filled: number } | null>(null);
+  const [cv, setCv] = useState<{ file: File | null; text: string; filled: number } | null>(null);
+  const [factsSaved, setFactsSaved] = useState(false);
   const [storage, setStorage] = useState<CvStorage>("not-asked");
   const heading = useRef<HTMLDivElement>(null);
   const [saved, save, saving] = useActionState(async (previous: SearchPreferencesActionState, form: FormData) => {
@@ -51,7 +56,7 @@ export function FirstRun({ existing, canSaveCv }: { existing: SearchPreferences 
   function readCv(text: string, file: File | null) {
     const next = applyCv(draft, suggestFromCv(text));
     setDraft(next);
-    setCv({ file, filled: countFilled(next) });
+    setCv({ file, text, filled: countFilled(next) });
     setStep("review");
   }
 
@@ -88,8 +93,12 @@ export function FirstRun({ existing, canSaveCv }: { existing: SearchPreferences 
     {storage === "failed" && <Notice tone="warning" title="Your CV file was not saved"
       action={<LinkButton href="/account/settings/profile">Add it in Settings</LinkButton>}>Your search preferences were saved.</Notice>}
     <PreferenceSummary preferences={draft.values} cvSaved={storage === "saved"} />
+    {(cv || savedCv) && <Section id="cv-facts" title="Facts about your work"
+      description={canSuggest && "Karera can read your CV once and suggest facts about your work. They make job ranking, emails and form answers better. You choose which ones to keep."}>
+      <CvFacts brief initial={[]} cv={savedCv} text={cv?.text} canSuggest={canSuggest} personName={personName} onSaved={() => setFactsSaved(true)} />
+    </Section>}
     <Actions className={styles.actions}>
-      <LinkButton href={jobsHref(draft.values)} variant="primary">See matching jobs</LinkButton>
+      <LinkButton href={jobsHref(draft.values)} variant={canSuggest && (cv || savedCv) && !factsSaved ? "secondary" : "primary"}>See matching jobs</LinkButton>
       <LinkButton href="/account/settings/profile">Add details for applications</LinkButton>
       <LinkButton href="/account/assistant" variant="quiet">Ask the assistant</LinkButton>
     </Actions>

@@ -14,7 +14,7 @@ const facts: ApprovedFacts = {
     firstName: "Deniz", lastName: "KareraDemo", email: "deniz@example.invalid", phone: "+90 555 010 0203", city: "Istanbul",
     residenceCountry: "Türkiye", githubUrl: "https://github.com/karera-example", bachelorUniversity: "Karera University", bachelorGraduationYear: "2022",
   },
-  work: { role: "Data analyst", skills: "Python, SQL", project: "Built a job tracker used by 40 students" },
+  work: { role: "Data analyst", facts: [{ label: "Skills", text: "Python, SQL" }, { label: "Project", text: "Built a job tracker used by 40 students" }] },
 };
 const resolve = (fields: FormField[], extra: Partial<Parameters<typeof resolveAnswers>[0]> = {}) => resolveAnswers({ fields, facts, saved: [], previous: {}, previousFields: fields, ...extra });
 
@@ -105,7 +105,7 @@ describe("drafts", () => {
     return { llm, sent };
   };
   const draft = (llm: Llm) => draftAnswers({ fields: [story, language, pay], answers: {}, facts, llm, job: { title: "Analyst", company: "Acme" } });
-  const good = { question: "q0", values: ["I built a job tracker used by 40 students."], sources: [{ fact: "project", quote: "job tracker used by 40 students" }] };
+  const good = { question: "q0", values: ["I built a job tracker used by 40 students."], sources: [{ fact: "fact2", quote: "job tracker used by 40 students" }] };
 
   it("sends approved work facts but no contact details or personal questions", async () => {
     const { llm, sent } = reply(good);
@@ -118,10 +118,10 @@ describe("drafts", () => {
   });
 
   it.each([
-    ["a quote that is not in the fact", { ...good, sources: [{ fact: "project", quote: "led a team" }] }],
+    ["a quote that is not in the fact", { ...good, sources: [{ fact: "fact2", quote: "led a team" }] }],
     ["no source", { ...good, sources: [] }], ["an unknown fact", { ...good, sources: [{ fact: "salary", quote: "x" }] }],
     ["a number the facts do not have", { ...good, values: ["I have 7 years of experience."] }],
-    ["an option that is not offered", { question: "q1", values: ["Rust"], sources: [{ fact: "skills", quote: "Python" }] }],
+    ["an option that is not offered", { question: "q1", values: ["Rust"], sources: [{ fact: "fact1", quote: "Python" }] }],
     ["a question that was not sent", { ...good, question: "q2" }],
   ])("drops an answer with %s", async (_name, answer) => expect(await draft(reply(answer).llm)).toEqual({}));
 });

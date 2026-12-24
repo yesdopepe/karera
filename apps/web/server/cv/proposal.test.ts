@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import {
-  candidateMemoryLimits, candidateMemoryModelJsonSchema, explicitCandidatePreferencesV1,
-  materializeCandidateMemoryApproval, readApprovedCandidateMemory,
-  verifyCandidateMemoryProposal, type CandidateMemoryProposal,
+  candidateMemoryLimits, candidateMemoryProposalV1, verifyCandidateMemoryProposal, type CandidateMemoryProposal,
 } from "./proposal";
 
 const documentRevision = "08eae656-376f-4f8a-9026-ab756e3a0a74";
@@ -25,6 +24,7 @@ const fixture = {
 const cite = <T extends string>(value: T, blockId: string, quote: string = value) => ({
   value, evidence: { blockId, quote },
 });
+const quote = (blockId: string, text: string) => ({ blockId, quote: text });
 const [xpBlock, projectBlock, schoolBlock, skillBlock, otherBlock] = fixture.blocks.map(block => block.id);
 const proposal: CandidateMemoryProposal = {
   schemaVersion: 1,
@@ -35,15 +35,14 @@ const proposal: CandidateMemoryProposal = {
     { kind: "experience", employer: cite("Example Studio", otherBlock), role: cite("Automation assistant", otherBlock),
       start: cite("2021", otherBlock) },
     { kind: "project", name: cite("Meter project", projectBlock),
-      contribution: cite("Added an API cache", projectBlock, "added a cache to reduce redundant reads"),
-      outcome: cite("Median response time decreased by 30%", projectBlock) },
+      highlights: [quote(projectBlock, "added a cache to reduce redundant reads"), quote(projectBlock, "Median response time decreased by 30%")] },
     { kind: "project", name: cite("Newsletter project", otherBlock),
-      contribution: cite("Formatted an accessibility guide", otherBlock, "formatted an accessibility guide") },
+      highlights: [quote(otherBlock, "formatted an accessibility guide")] },
     { kind: "skill", name: cite("Python", skillBlock) },
     { kind: "skill", name: cite("PostgreSQL", skillBlock) },
     { kind: "education", institution: cite("North College", schoolBlock),
       qualification: cite("BSc", schoolBlock), field: cite("Computing", schoolBlock),
-      status: cite("completed", schoolBlock, "completed 2022"), end: cite("2022", schoolBlock) },
+      end: cite("2022", schoolBlock, "completed 2022") },
   ],
 };
 function checked() {
@@ -51,30 +50,17 @@ function checked() {
   if (!result.ok) throw new Error(result.reason);
   return result.value;
 }
-function approved() {
-  const verified = checked();
-  return {
-    source: fixture,
-    proposal,
-    activeDocumentRevision: documentRevision,
-    revokedRecordIds: new Set<string>(),
-    userApprovalReceipt: {
-      schemaVersion: 1, documentRevision, proposalId: verified.proposalId,
-      recordIds: [verified.records[2].recordId, verified.records[4].recordId],
-    },
-  };
-}
 
 describe("the model extraction contract", () => {
   it("exposes JSON Schema and supports multiple roles, projects and skills, with per-field references", () => {
-    const schema = candidateMemoryModelJsonSchema();
+    const schema = z.toJSONSchema(candidateMemoryProposalV1);
     expect(schema.required).toEqual(["schemaVersion", "documentRevision", "records"]);
     const verified = checked();
     expect(verified.records.map(entry => entry.fact.kind)).toEqual([
       "experience", "experience", "project", "project", "skill", "skill", "education",
     ]);
     expect(verified.records[2].fact).toMatchObject({
-      kind: "project", outcome: { evidence: { blockId: projectBlock, quote: "Median response time decreased by 30%" } },
+      kind: "project", highlights: [{ blockId: projectBlock }, { blockId: projectBlock, quote: "Median response time decreased by 30%" }],
     });
     expect(verified).not.toHaveProperty("blocks");
     expect(verifyCandidateMemoryProposal(fixture, { ...proposal, records: [] })).toMatchObject({
@@ -91,18 +77,31 @@ describe("the model extraction contract", () => {
       { ...proposal, records: [{ kind: "skill", name: cite("Python", skillBlock), approved: true }] },
       { ...proposal, records: [{ kind: "experience", employer: cite("Example Studio", xpBlock) }] },
     ]) expect(verifyCandidateMemoryProposal(fixture, output)).toEqual({ ok: false, reason: "invalid_proposal" });
-    expect(explicitCandidatePreferencesV1.parse({
-      schemaVersion: 1, roles: ["Platform developer"], locations: [], workMode: "hybrid",
-    }).workMode).toBe("hybrid");
   });
 
   it("rejects missing and inexact sources, even if the quoted text exists elsewhere", () => {
     for (const name of [
       cite("Python", "unknown"), cite("Python", xpBlock), cite("Python", skillBlock, "Pythón"),
-      cite("Python", skillBlock, "python"), cite("Python", skillBlock, "Python,  PostgreSQL"),
+      cite("Python", skillBlock, "python"), cite("Python", skillBlock, "Python and PostgreSQL"),
+      // The quote is real, but does not say this.
+      cite("Rust", skillBlock, "Python, PostgreSQL"), cite("Python, Rust", skillBlock, "Python, PostgreSQL"),
     ]) expect(verifyCandidateMemoryProposal(fixture, { ...proposal, records: [{ kind: "skill", name }] })).toEqual({
       ok: false, reason: "unsupported_evidence",
     });
+  });
+
+  it("accepts a quote that only differs in line breaks and the shape of dashes", () => {
+    const wrapped = { ...fixture, blocks: [{ id: xpBlock, text: "Platform\ndeveloper — Example Studio" }] };
+    expect(verifyCandidateMemoryProposal(wrapped, { ...proposal, records: [{
+      kind: "experience", role: cite("Platform developer", xpBlock, "Platform developer - Example Studio"), employer: cite("Example Studio", xpBlock),
+    }] }).ok).toBe(true);
+  });
+
+  it("rejects a date that is not in its quote", () => {
+    const role = proposal.records[0];
+    for (const end of [cite("2025", xpBlock, "2024-02"), cite("present", xpBlock, "2024-02")]) {
+      expect(verifyCandidateMemoryProposal(fixture, { ...proposal, records: [{ ...role, end }] })).toEqual({ ok: false, reason: "unsupported_evidence" });
+    }
   });
 
   it("rejects wrong revision, blank/oversize quotes, duplicate blocks and excessive overall size", () => {
@@ -131,76 +130,10 @@ describe("the model extraction contract", () => {
     })).toEqual({ ok: false, reason: "duplicate_record" });
     const role = proposal.records[0];
     expect(verifyCandidateMemoryProposal(fixture, {
-      ...proposal, records: [role, { ...role, outcome: cite("Faster API", projectBlock, "Median response time decreased by 30%") }],
+      ...proposal, records: [role, { ...role, highlights: [quote(projectBlock, "Median response time decreased by 30%")] }],
     })).toEqual({ ok: false, reason: "duplicate_record" });
     expect(verifyCandidateMemoryProposal(fixture, {
       ...proposal, records: [{ ...role, start: cite("2024-02", xpBlock), end: cite("2022-05", xpBlock) }],
     })).toEqual({ ok: false, reason: "conflicting_record" });
   });
-});
-
-describe("user-approved reuse", () => {
-  it("requires an explicit receipt and returns only its selected records", () => {
-    expect(materializeCandidateMemoryApproval({ ...approved(), userApprovalReceipt: null })).toEqual({
-      ok: false, reason: "invalid_approval",
-    });
-    const result = materializeCandidateMemoryApproval(approved());
-    expect(result.ok && result.value.records.map(entry => entry.fact.kind)).toEqual(["project", "skill"]);
-  });
-
-  it("binds each ID and receipt to the document and exact typed proposal, not extraction order", () => {
-    expect(materializeCandidateMemoryApproval({
-      ...approved(), proposal: { ...proposal, records: [...proposal.records].reverse() },
-    }).ok).toBe(true);
-    expect(materializeCandidateMemoryApproval({
-      ...approved(),
-      proposal: { ...proposal, records: proposal.records.map((fact, index) => index === 2 ?
-        { ...fact, contribution: cite("Implemented caching", projectBlock, "added a cache to reduce redundant reads") } : fact) },
-    })).toEqual({ ok: false, reason: "stale_approval" });
-  });
-
-  it("blocks a replaced/removed CV, revoked record and stale/forged selections", () => {
-    for (const activeDocumentRevision of [replacementRevision, null]) {
-      expect(materializeCandidateMemoryApproval({ ...approved(), activeDocumentRevision })).toEqual({
-        ok: false, reason: "stale_revision",
-      });
-    }
-    const request = approved();
-    const picked = request.userApprovalReceipt.recordIds[0];
-    expect(materializeCandidateMemoryApproval({ ...request, revokedRecordIds: new Set([picked]) })).toEqual({
-      ok: false, reason: "revoked_record",
-    });
-    expect(materializeCandidateMemoryApproval({
-      ...request, userApprovalReceipt: { ...request.userApprovalReceipt, documentRevision: replacementRevision },
-    })).toEqual({ ok: false, reason: "stale_approval" });
-    for (const recordIds of [[picked, picked], ["f".repeat(64)]]) {
-      expect(materializeCandidateMemoryApproval({
-        ...request, userApprovalReceipt: { ...request.userApprovalReceipt, recordIds },
-      })).toEqual({ ok: false, reason: "invalid_approval" });
-    }
-  });
-});
-
-it("reads an approved snapshot without the original document and fails closed on later changes", () => {
-  const accepted = materializeCandidateMemoryApproval(approved());
-  if (!accepted.ok) throw new Error(accepted.reason);
-  const input = {
-    storedApprovalSnapshot: accepted.value, activeDocumentRevision: documentRevision, revokedRecordIds: new Set<string>(),
-  };
-  expect(readApprovedCandidateMemory(input)).toEqual(accepted);
-  expect(readApprovedCandidateMemory({ ...input, activeDocumentRevision: replacementRevision })).toEqual({
-    ok: false, reason: "stale_revision",
-  });
-  expect(readApprovedCandidateMemory({ ...input, revokedRecordIds: new Set([accepted.value.records[0].recordId]) })).toEqual({
-    ok: false, reason: "revoked_record",
-  });
-  expect(readApprovedCandidateMemory({
-    ...input,
-    storedApprovalSnapshot: {
-      ...accepted.value,
-      records: accepted.value.records.map((entry, index) => index === 0 ? {
-        ...entry, fact: { ...entry.fact, contribution: cite("Invented value", projectBlock) },
-      } : entry),
-    },
-  })).toEqual({ ok: false, reason: "invalid_snapshot" });
 });

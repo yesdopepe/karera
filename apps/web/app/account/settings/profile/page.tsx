@@ -1,18 +1,12 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { Notice, Section } from "@/app/ui";
 import { getServerSession } from "@/server/auth/session";
 
-import { withdrawApplicationContact } from "../../application-preview/profile/actions";
 import { expectedYearWritesEnabled } from "../../application-preview/profile/contact-schema";
-import { getApprovedCvFacts } from "../../application-preview/profile/cv/persistence";
-import { WorkFactsReview } from "../../application-preview/profile/cv/work-facts-review";
 import { getApprovedApplicationContact } from "../../application-preview/profile/persistence";
-import { ProfileForm } from "../../application-preview/profile/profile-form";
-import { getSavedResumeMetadata } from "../../application-preview/profile/resume/persistence";
-import { ResumeSettings } from "../../application-preview/profile/resume/resume-settings";
-import { RemoveDetails } from "./remove-details";
+import { readCvSections } from "../../cv/read-cv-sections";
+import { CvAndDetails } from "./cv-and-details";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "CV and details | Karera" };
@@ -20,25 +14,6 @@ export const metadata: Metadata = { title: "CV and details | Karera" };
 export default async function ProfileSettingsPage() {
   const session = await getServerSession();
   if (!session) redirect("/sign-in");
-  const [contact, work, resume] = await Promise.all([
-    getApprovedApplicationContact(session.user.id),
-    getApprovedCvFacts(session.user.id),
-    getSavedResumeMetadata(session.user.id).catch(() => "unavailable" as const),
-  ]);
-  return <>
-    <Section id="details" title="Details for applications"
-      description="Karera fills these into application forms it prepares. You review every form before it is submitted.">
-      <ProfileForm key={contact?.approvedAt ?? "empty"} approvedContact={contact?.contact ?? null} allowExpectedYear={expectedYearWritesEnabled()} />
-      {contact && <RemoveDetails action={withdrawApplicationContact} />}
-    </Section>
-    <Section id="cv-file" title="CV file">
-      {resume === "unavailable"
-        ? <Notice tone="warning">Your saved CV could not be loaded. Reload the page to try again.</Notice>
-        : <ResumeSettings initial={resume && { ...resume, updatedAt: resume.updatedAt.toISOString() }} />}
-    </Section>
-    <Section id="work-facts" title="Work facts from your CV"
-      description="Short facts Karera may use in answers and messages. Only the ones you approve are saved.">
-      <WorkFactsReview approved={work} />
-    </Section>
-  </>;
+  const [contact, sections] = await Promise.all([getApprovedApplicationContact(session.user.id), readCvSections(session)]);
+  return <CvAndDetails {...sections} contact={contact} allowExpectedYear={expectedYearWritesEnabled()} />;
 }
