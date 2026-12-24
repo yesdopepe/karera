@@ -300,19 +300,28 @@ describe.skipIf(!enabled)("chat on PostgreSQL", () => {
     });
   });
 
+  it("shows jobs that match the words when their details are not read yet, and says what is not checked", async () => {
+    const { id } = await seedJob(db, { title: "Zephyr Engineer", location: "Porto" });
+    const { turn, model } = await post(me, message("Find it"), scriptedModel([{ calls: [{ name: "search_jobs", input: { text: "zephyr engineer porto", work_mode: "remote", task_family: "data_engineering" } }] }]));
+    expect(turn!.steps[0]).toMatchObject({ label: "Found 1 job by title, company and place", card: { jobs: [{ id }] } });
+    expect(JSON.parse(model.sent[1]!.messages.at(-1)!.content)).toMatchObject({ data: { total: 1, not_checked: ["Data engineering", "Remote"] } });
+  });
+
   it("tells the model how long a job in the CV has lasted, so that it does not calculate", async () => {
-    await db.insert(schema.candidateProfiles).values({ userId: me, profileData: {} });
-    const { addFact } = await import("../research/facts");
+    const { saveCvFacts } = await import("../research/facts");
     const start = new Date();
     start.setUTCDate(1);
     start.setUTCMonth(start.getUTCMonth() - 29);
-    // The form in which facts from a CV are saved.
-    const since = start.toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
-    for (const text of [`Backend Engineer, Kuzey Lojistik (${since} – Present)`, "TypeScript, Python", "Built a job queue in 2025"]) await addFact(db, me, text);
+    const since = start.toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+    await saveCvFacts(db, me, [
+      { kind: "experience", text: `Backend Engineer at Kuzey Lojistik since ${since}`, quote: "Backend Engineer" },
+      { kind: "project", text: "Built a job queue in 2025", quote: "Built a job queue" },
+      { kind: "skill", text: "TypeScript, Python", quote: "TypeScript, Python" },
+    ]);
     const { model } = await post(me, message("How long have I worked there?"), scriptedModel([{ calls: [{ name: "read_profile", input: {} }] }]));
     const { data } = JSON.parse(model.sent[1]!.messages.at(-1)!.content) as { data: { work_facts: { how_long?: string[] }[] } };
     expect(data.work_facts).toHaveLength(3);
-    expect(data.work_facts.flatMap(({ how_long }) => how_long ?? [])).toEqual([expect.stringMatching(new RegExp(`${since}.*: 2 years 5 months so far$`))]);
+    expect(data.work_facts.flatMap(({ how_long }) => how_long ?? [])).toEqual([`since ${since}: 2 years 5 months so far`]);
   });
 
   describe("approval of an application", () => {
