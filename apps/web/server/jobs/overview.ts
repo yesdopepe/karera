@@ -11,6 +11,7 @@ import { boardPage, parseBoardUrl, providerName } from "./boards";
 import { extractionVersion } from "./extract";
 import { readBoard, readBoardCompany } from "./feed";
 import { boardRef } from "./ingest";
+import { forgetMatch } from "./match";
 import { approvedProfileText } from "./profile-text";
 import { findBoard, storeFeed } from "./store";
 
@@ -45,13 +46,18 @@ export async function profileFit(db: Database, userId: string, start: typeof enq
   const profileId = await profileIdFor(db, userId);
   const profile = await approvedProfileText(db, profileId);
   const [stored] = await db.select({ hash: profileEmbeddings.textHash }).from(profileEmbeddings).where(eq(profileEmbeddings.candidateProfileId, profileId)).limit(1);
-  if (profile ? stored?.hash === profile.hash : !stored) return profile ? "ready" : "no_facts";
+  if (!profile) {
+    // The facts were withdrawn. Stop using them now, not when the worker gets to it.
+    if (stored) await forgetMatch(db, profileId);
+    return "no_facts";
+  }
+  if (stored?.hash === profile.hash) return "ready";
   try {
     await start("jobs.match", { profileId }, { key: profileId });
   } catch (error) {
     logger.error("job_match_not_queued", { error });
   }
-  return profile ? "updating" : "no_facts";
+  return "updating";
 }
 
 export type AddedBoard = { status: "added" | "known"; company: string; openJobs: number };

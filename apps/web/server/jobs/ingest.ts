@@ -1,4 +1,7 @@
+import { sql } from "drizzle-orm";
+
 import type { Database } from "../db/client";
+import { jobBoards } from "../db/schema";
 import { logger } from "../observability/logger";
 import type { SafeFetch } from "../security/safe-fetch";
 import type { BoardRegion } from "./boards";
@@ -8,6 +11,20 @@ import { enabledBoards, seedDefaultBoards, storeFeed, type StoredBoard } from ".
 export const boardRef = (board: StoredBoard) => ({
   provider: board.provider, region: (board.region === "eu" ? "eu" : "global") as BoardRegion, slug: board.slug, company: board.company,
 });
+
+/** Same as the schedule in server/queue/queues.ts. */
+const hoursBetweenReads = 6;
+
+/**
+ * True when no board was read since the last scheduled time. The schedule alone
+ * would leave a new installation without jobs for up to six hours.
+ */
+export async function ingestOverdue(db: Database, env: Record<string, string | undefined> = process.env): Promise<boolean> {
+  if (env.KARERA_JOBS_ON_START?.trim() === "0") return false;
+  const [recent] = await db.select({ id: jobBoards.id }).from(jobBoards)
+    .where(sql`${jobBoards.lastCheckedAt} > now() - make_interval(hours => ${hoursBetweenReads})`).limit(1);
+  return !recent;
+}
 
 export type IngestSummary = { boards: number; ok: number; failed: number; seen: number; newVersions: number; closed: number };
 

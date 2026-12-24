@@ -112,7 +112,8 @@ export function parseBoardUrl(value: string): BoardRef | null {
     ref = { provider: "lever", region: host === "api.eu.lever.co" ? "eu" : "global", slug: third };
   }
   if (!ref?.slug || !slugPattern.test(ref.slug)) return null;
-  return { provider: ref.provider, region: ref.region, slug: ref.slug.toLowerCase() };
+  // Lever board names are case-sensitive: api.lever.co knows AIFund but not aifund. Greenhouse ignores case.
+  return { provider: ref.provider, region: ref.region, slug: ref.provider === "greenhouse" ? ref.slug.toLowerCase() : ref.slug };
 }
 
 export function boardEndpoint({ provider, region, slug }: BoardRef): string {

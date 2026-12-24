@@ -20,6 +20,14 @@ describe("reasons for a job's place", () => {
     ]);
   });
 
+  it("does not say a value was chosen when every option had it", () => {
+    const answers = [
+      { id: "a", evidence: { v: 1 as const, kind: "text" as const, options: null, statements: [{ dimension: "work_mode" as const, value: "remote", stance: "prefer" as const, strength: "strong" as const }] } },
+      choice("b", [{ work_mode: "remote", seniority: "mid" }, { work_mode: "remote", seniority: "senior" }], 0),
+    ];
+    expect(jobReasons(facts, { "work_mode:remote": 2 }, answers, null)).toEqual([{ tone: "for", text: "Remote: you said you want this", answerId: "a" }]);
+  });
+
   it("claims nothing without an answer, facts or a close profile", () => {
     expect(jobReasons(facts, { "work_mode:remote": 2 }, [choice("a", [{ work_mode: "remote" }, { work_mode: "hybrid" }], "skip")], 0.4)).toEqual([]);
     expect(jobReasons(null, { "work_mode:remote": 2 }, [], null)).toEqual([]);

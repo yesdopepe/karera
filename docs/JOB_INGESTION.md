@@ -6,7 +6,7 @@ Karera keeps its own copy of public job boards on Greenhouse and Lever. The list
 
 The starting set of 70 boards is in [`server/jobs/boards.ts`](../apps/web/server/jobs/boards.ts). It covers companies in Türkiye, across Europe and remote employers. Anyone signed in can add another board from its link; it is then shared by everyone on that installation.
 
-The worker reads every enabled board every six hours (`jobs.ingest`). To read them now, with `DATABASE_URL` set and migrations applied:
+The worker reads every enabled board every six hours (`jobs.ingest`), and when it starts if the last reading is older than that. Set `KARERA_JOBS_ON_START=0` to wait for the schedule. To read them now, with `DATABASE_URL` set and migrations applied:
 
 ```sh
 pnpm --filter @karera/web jobs:ingest

@@ -18,8 +18,8 @@ export default async function JobsPage({ searchParams }: { searchParams: Promise
   if (!session) redirect("/sign-in");
   const filter = readFilter(await searchParams);
   const userId = session.user.id;
-  // First the answers: a waiting one changes the order of the list.
-  const preferences = await getPreferences(db, userId);
-  const [page, sources, fit] = await Promise.all([listJobs(db, userId, jobListInput.parse(filter)), jobSources(db), profileFit(db, userId)]);
+  // First what decides the order: waiting answers, and approved facts that were withdrawn.
+  const [preferences, fit] = await Promise.all([getPreferences(db, userId), profileFit(db, userId)]);
+  const [page, sources] = await Promise.all([listJobs(db, userId, jobListInput.parse(filter)), jobSources(db)]);
   return <JobsWorkspace initial={{ filter, page, preferences, sources, fit }} />;
 }

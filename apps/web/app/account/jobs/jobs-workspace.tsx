@@ -16,7 +16,7 @@ import styles from "./jobs.module.css";
 import { PreferencePanel } from "./preference-panel";
 import { ProfileFitNote } from "./profile-fit-note";
 import { SourcesDialog } from "./sources-dialog";
-import { count, recentLabel } from "./words";
+import { count, orderLabel, recentLabel } from "./words";
 
 export type JobsInitial = { filter: JobFilter; page: JobPage; preferences: PreferenceView; sources: JobSources; fit: ProfileFit };
 
@@ -96,11 +96,14 @@ export function JobsWorkspace({ initial }: { initial: JobsInitial }) {
         <ProfileFitNote initial={initial.fit} onReady={() => refresh("Your profile was compared with the jobs. ")} />
         {error && <Notice tone="danger" live title="The list could not be loaded" action={<Button onClick={() => void load(filter)}>Try again</Button>}>{error}</Notice>}
         <div className={styles.summary}>
-          <h2 id="job-list-title">{filter.view === "saved" ? "Saved jobs" : filter.view === "hidden" ? "Hidden jobs" : page.jobs[0]?.reasons.length === 0 ? "Newest first" : "Best first"}</h2>
+          <h2 id="job-list-title">{filter.view === "saved" ? "Saved jobs" : filter.view === "hidden" ? "Hidden jobs" : orderLabel(page.jobs)}</h2>
           <p>{count(page.total, "job", "jobs")}</p>
         </div>
         {page.factFilter && page.unread > 0 && <p className={styles.note}>
           {count(page.unread, "more job is", "more jobs are")} not in this list, because Karera has not read their details yet.
+        </p>}
+        {!page.factFilter && page.unread > 0 && page.jobs.some((job) => job.reasons.some((reason) => reason.answerId !== null)) && <p className={styles.note}>
+          Your answers do not count yet for {count(page.unread, "job", "jobs")}, because Karera has not read {page.unread === 1 ? "its" : "their"} details.
         </p>}
         {page.jobs.length > 0
           ? <ul className={styles.jobs} aria-labelledby="job-list-title" aria-busy={loading === "list"}>
@@ -109,7 +112,8 @@ export function JobsWorkspace({ initial }: { initial: JobsInitial }) {
           : !error && <NoJobs view={filter.view} narrowed={narrowed} empty={sources.openJobs === 0}
             onClear={() => show({ ...readFilter({}), view: filter.view })} onSources={() => setShowSources(true)} />}
         {page.nextCursor && <div className={styles.more}>
-          <Button pending={loading === "more"} pendingLabel="Loading…" onClick={() => void loadMore()}>Show more jobs</Button>
+          {/* While a new list loads, the next page would belong to the old one. */}
+          <Button pending={loading !== null} pendingLabel="Loading…" onClick={() => void loadMore()}>Show more jobs</Button>
         </div>}
       </div>
     </div>

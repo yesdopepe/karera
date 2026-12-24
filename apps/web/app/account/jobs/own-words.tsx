@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { Button, Notice, TextArea } from "@/app/ui";
 import type { ModelNotice } from "@/server/preferences/store";
@@ -20,6 +20,10 @@ export function OwnWords({ questionId, onSaved, onClose }: { questionId: string 
   const [remark, setRemark] = useState<{ tone: "info" | "warning"; text: string } | null>(null);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const check = useRef<HTMLHeadingElement>(null);
+  const checking = items !== null;
+  // Only when this step opens. Focusing on every change would pull people out of the fields.
+  useEffect(() => { if (checking) check.current?.focus(); }, [checking]);
 
   async function run(work: () => Promise<void>) {
     if (pending) return;
@@ -54,7 +58,7 @@ export function OwnWords({ questionId, onSaved, onClose }: { questionId: string 
   </form>;
 
   return <div className={styles.ownWords}>
-    <h3 tabIndex={-1} ref={(element) => { element?.focus(); }}>Is this what you mean?</h3>
+    <h3 tabIndex={-1} ref={check}>Is this what you mean?</h3>
     {remark && <Notice tone={remark.tone} live>{remark.text}</Notice>}
     <StatementEditor items={items} onChange={setItems} />
     {error && <Notice tone="danger" live>{error}</Notice>}
