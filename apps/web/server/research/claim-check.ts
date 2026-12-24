@@ -55,6 +55,12 @@ const timing = /\b(?:recently|lately|last (?:year|month|week|term|semester|summe
 const placeholder = /\[[^\]\n]{0,60}\]|\{\{?[^}\n]{0,60}\}|<[\p{L} _-]{2,40}>|_{3,}/u;
 const link = /https?:\/\/|www\.|\S+@\S+/i;
 
+/** "It is built on Lucene" says nothing once the sentence that named it is gone. "This year" and "bu yil" point at no sentence. */
+const pointsBack = {
+  en: /^(?:it|its|they|their|(?:this|these|that|those)(?! (?:year|month|week|term|semester|summer|winter|spring|autumn)\b))\b/,
+  tr: /^(?:bu(?! (?:yil|ay|hafta|donem|yaz|kis|bahar)\b)|bun(?:u|un|a|da|dan|lar\p{L}*)|onun|onlar\p{L}*|o)(?!\p{L})/u,
+} as const;
+
 /** What a second model reading must not be able to wave through. */
 function contradicts(sentence: string, cited: Evidence[], known: Set<string>): boolean {
   const text = cited.map((item) => item.text).join(" ");
@@ -71,7 +77,7 @@ function contradicts(sentence: string, cited: Evidence[], known: Set<string>): b
 
 /**
  * Keeps a sentence only when it states no fact, or when saved evidence proves
- * it. Used for generated drafts and again after every edit. If the check cannot
+ * it. A fact that points at a removed sentence goes with it. Used for generated drafts and again after every edit. If the check cannot
  * run, it throws and nothing is saved.
  */
 export async function checkText(llm: Llm, input: {
@@ -102,6 +108,7 @@ export async function checkText(llm: Llm, input: {
 
   const sentences: DraftSentence[] = [];
   const removed: RemovedSentence[] = [];
+  let beforeKept = true;
   const keep = all.map((text, index) => {
     const result = byId.get("s" + index);
     const cited = [...new Set(result?.evidence ?? [])].flatMap((id) => evidence.get(id) ?? []);
@@ -111,8 +118,14 @@ export async function checkText(llm: Llm, input: {
     const blank = placeholder.test(text);
     if (!accepted || blank || link.test(text)) {
       removed.push({ text, reason: blank ? "placeholder" : link.test(text) ? "link" : "no_evidence" });
+      return beforeKept = false;
+    }
+    // The subject line is not the sentence before the first one.
+    if (index > 1 && !beforeKept && support.length && pointsBack[input.language].test(foldWords(text))) {
+      removed.push({ text, reason: "unclear" });
       return false;
     }
+    beforeKept = true;
     if (support.length) {
       sentences.push({ text, sources: support.map((item) => item.kind === "company"
         ? { kind: item.kind, evidenceChunkId: item.evidenceChunkId, quote: cutText(item.text, 600) }
