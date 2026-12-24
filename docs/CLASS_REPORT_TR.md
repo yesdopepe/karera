@@ -10,7 +10,7 @@ Karera, iş arayan kişinin sohbet ederek kullandığı bir asistandır. Uygun i
 
 Araştırma sorusu şuydu: Bir adayın tercihleri, iyi seçilmiş sorularla daha hızlı öğrenilebilir mi? 250 kurgusal kişiyle yapılan deneyde önerilen yöntem hedefleri sağladı. On soru sonunda iki ilandan hangisinin tercih edileceğini %97,8 doğrulukla bildi. Ancak iyi sıralanmış sabit bir soru listesine üstünlüğü çok küçüktür (öğrenme eğrisi altındaki alanda 0,004) ve dil modeli bu sonuca katkı sağlamadı.
 
-Ürün baştan sona çalışıyor. Buna karşılık gerçek bir işverene başvuru gönderilmedi, sonuçların çoğu insan denetiminden geçmedi ve e-posta gönderimi Google’ın yerine geçen yerel bir sunucuyla sınandı.
+Ürün baştan sona çalışıyor. Buna karşılık gerçek bir işverene başvuru gönderilmedi, sonuçların çoğu insan denetiminden geçmedi ve gerçek Gmail ile yalnızca bir kontrollü gönderim yapıldı; hata senaryoları Google’ın yerine geçen yerel bir sunucuyla sınandı.
 
 ## 1. Problem ve amaç
 
@@ -125,7 +125,7 @@ Kaynak: [sonuç dosyası](../evaluation/q1/benchmark/results/results.json) ve [�
 
 INTEGRATOR: üretim derlemesindeki yük testinin sonucu.
 
-INTEGRATOR: gerçek Gmail hesabıyla yapılan kontrollü gönderimin sonucu.
+- **Gerçek Gmail:** 24 Aralık 2026’da proje sahibinin iki kendi adresi arasında bir kez denendi. Onaylanan e-posta gelen kutusuna ulaştı. Yanıttan 18 saniye sonra bekleyen takip iptal edildi. Geri dönen e-posta gerçek Gmail ile denenmedi.
 
 INTEGRATOR: sunucuya kurulum bilgisi ve ekran görüntüsü karşılaştırmasının durumu.
 

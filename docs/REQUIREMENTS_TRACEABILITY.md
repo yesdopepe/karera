@@ -65,7 +65,8 @@ What the [proposal](proposal/230291603_YamenKASHKASH.docx) asked for, what was b
 - **Target.** One approval for an email or a campaign, a daily limit, follow-ups the person chooses, a stop after a reply or a returned email, and never a second first email.
 - **Built.** [Campaigns](../apps/web/server/campaigns), [how it works](CAMPAIGNS.md).
 - **Proof.** [20 of 20 fault cases](../evaluation/campaign/README.md) with real worker processes and a local stand-in for Google. [Campaign tests](../apps/web/server/campaigns/campaign.postgres.test.ts).
-- **Missing.** INTEGRATOR: result of the real Gmail test send (R6).
+- **Real Gmail.** [One controlled test](RELEASE_EVIDENCE.md#still-open) between two inboxes of the project owner: sent, delivered, answered, and the follow-up cancelled 18 seconds after the reply.
+- **Missing.** A returned email through real Gmail. The Google project is in test mode, so a connection lasts seven days and only listed test users can connect.
 
 ### R7 Applications: partly met
 

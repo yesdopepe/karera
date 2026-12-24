@@ -34,7 +34,7 @@ INTEGRATOR: replace the run above with the run of the final commit.
 
 | What | State |
 |---|---|
-| Email through a real Gmail account | INTEGRATOR: result of the controlled test send, reply and returned email |
+| Email through a real Gmail account | Done once, 24 December 2026, between two inboxes of the project owner. The approved email left at 06:44:28 and arrived in the main inbox. A reply came at 06:46:11, and the waiting follow-up was cancelled at 06:46:29. A returned email was not tried with real Gmail, only with the local stand-in |
 | Load on the production build | INTEGRATOR: result of the product scenario. Only [an early test of the signed-out pages](../evaluation/load/README.md) on an old version is recorded |
 | Pictures compared in CI | INTEGRATOR: are the visual baselines committed? Without them the workflow runs only its other checks |
 | Deployment | INTEGRATOR: address, commit and date, or "not deployed" |
