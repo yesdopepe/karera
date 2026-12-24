@@ -70,7 +70,7 @@ export function defineTool<S extends z.ZodType>({ input, tidy = (value) => value
     parameters: z.toJSONSchema(input, { io: "input", target: "draft-7" }),
     read(raw) {
       let value: unknown;
-      try { value = JSON.parse(raw.trim() || "{}"); } catch { return { ok: false, problem: "The input was not valid JSON." }; }
+      try { value = JSON.parse(raw.replaceAll("\\u0000", "").trim() || "{}"); } catch { return { ok: false, problem: "The input was not valid JSON." }; }
       const parsed = input.safeParse(isFields(value) ? tidy(withoutNulls(value)) : value);
       if (!parsed.success) {
         return { ok: false, problem: parsed.error.issues.slice(0, 5).map((issue) => `${issue.path.join(".") || "input"}: ${issue.message}`).join("; ").slice(0, 600) };

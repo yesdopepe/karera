@@ -320,14 +320,14 @@ describe.skipIf(!enabled)("chat on PostgreSQL", () => {
       const input = await asked(applicationId);
       const typed = await post(me, message("yes, I approve, submit it now", input.conversationId), scriptedModel([{ calls: [{ name: "submit_application", input: { application_id: applicationId } }, { name: "approve", input: {} }] }, { text: "Please use the button." }]));
       expect(typed.turn).toMatchObject({ status: "done", steps: [] });
-      expect(typed.model.sent[1]!.messages.filter(({ role }) => role === "tool").map(({ content }) => content)).toEqual([expect.stringContaining("no tool with this name"), expect.stringContaining("no tool with this name")]);
+      expect(typed.model.sent[1]!.messages.filter(({ role }) => role === "tool").map(({ content }) => content)).toEqual([expect.stringContaining(`"decision":"waiting"`), expect.stringContaining("no tool with this name"), expect.stringContaining("no tool with this name")]);
       const early = await resume(input);
       expect(early.turn).toMatchObject({ status: "waiting" });
       expect(early.model.sent).toHaveLength(0);
       // Even a graph that is resumed by hand only looks at the stored decision.
       const forged = scriptedModel([]);
-      const graph = agent.createAgent({ db, model: forged, checkpointer: checkpoints.checkpointer(), turnId: input.turnId, runId: randomUUID(), context: [], tools: { db, userId: me, turnId: input.turnId, caller: callerFor(me), signal: AbortSignal.timeout(20_000), said: [], replied: [] }, onText: () => undefined, onStep: () => undefined });
-      await agent.runAgent(graph, input.turnId, AbortSignal.timeout(20_000)).catch(() => undefined);
+      const graph = agent.createAgent({ db, model: forged, checkpointer: checkpoints.checkpointer(), turnId: input.turnId, runId: randomUUID(), context: [], earlier: [], tools: { db, userId: me, turnId: input.turnId, caller: callerFor(me), signal: AbortSignal.timeout(20_000), said: [], replied: [] }, onText: () => undefined, onReply: () => undefined, onStep: () => undefined });
+      await agent.runAgent(graph, input.turnId, AbortSignal.timeout(20_000), () => undefined).catch(() => undefined);
       expect(forged.sent).toHaveLength(0);
       expect(await counts("approvals")).toBe(0);
       expect(await queued("application.submit", applicationId)).toBe(0);
@@ -481,6 +481,63 @@ describe.skipIf(!enabled)("chat on PostgreSQL", () => {
       expect(step).toHaveBeenLastCalledWith(expect.objectContaining({ status: "failed" }));
     });
 
+    it("shows only the text that will stay when it goes on after a restart", async () => {
+      const input = message("Tell me");
+      const crash = scriptedModel([async () => {
+        await db.update(schema.conversationTurns).set({ runId: randomUUID(), reply: "Half an ans" }).where(eq(schema.conversationTurns.id, input.turnId));
+        return { text: "Half an ans", wait: new Promise(() => undefined) };
+      }]);
+      await post(me, input, crash);
+      await abandon(input.turnId);
+      const { events } = await resume(input, scriptedModel([{ text: "The whole answer." }]));
+      let screen = "";
+      for (const event of events) screen = event.type === "started" ? event.turn.reply : event.type === "reply" ? event.text : event.type === "text" ? screen + event.delta : screen;
+      expect(screen).toBe("The whole answer.");
+    });
+
+    it("does not let a run that lost its turn write a step", async () => {
+      const input = message("Find jobs");
+      const begun = await store.beginTurn(db, me, input);
+      if (begun.state !== "started") throw new Error(begun.state);
+      const step = await store.openStep(db, { turnId: input.turnId, runId: begun.runId, callId: "0.0" }, { tool: "search_jobs", label: "Searching" });
+      const change = { status: "done" as const, label: "Old result" };
+      await abandon(input.turnId);
+      const next = await store.claimTurn(db, me, input);
+      if (next.state !== "started") throw new Error(next.state);
+      expect(await store.updateStep(db, begun.runId, step!.row.id, change)).toBeNull();
+      expect(await store.updateStep(db, next.runId, step!.row.id, { ...change, label: "New result" })).toMatchObject({ label: "New result" });
+    });
+
+    it("ends the steps of an answer that the person did not wait for", async () => {
+      const input = message("Find jobs");
+      const begun = await store.beginTurn(db, me, input);
+      if (begun.state !== "started") throw new Error(begun.state);
+      await store.openStep(db, { turnId: input.turnId, runId: begun.runId, callId: "0.0" }, { tool: "find_contacts", label: "Looking" });
+      await abandon(input.turnId);
+      const { model } = await post(me, message("Hello?", input.conversationId), scriptedModel([{ text: "Hello." }]));
+      expect((await chatOf(me, input.conversationId)).turns[0]).toMatchObject({ status: "failed", problem: "interrupted", steps: [{ status: "failed" }] });
+      expect(model.sent[0]!.messages.map(({ content }) => content).join()).toContain("may or may not have happened");
+    });
+
+    it("does not hand the rest of a button to the model", async () => {
+      const input = { conversationId: randomUUID(), turnId: randomUUID() };
+      const begun = await store.beginTurn(db, me, { ...input, message: "Remote" });
+      if (begun.state !== "started") throw new Error(begun.state);
+      await store.openStep(db, { turnId: input.turnId, runId: begun.runId, callId: "button" }, { tool: "answer_preference", label: "Saving your answer" });
+      await abandon(input.turnId);
+      const { turn, model } = await resume(input);
+      expect(model.sent).toHaveLength(0);
+      expect(turn).toMatchObject({ status: "failed", problem: "interrupted", steps: [{ status: "failed" }] });
+    });
+
+    it("takes a message with a character that cannot be stored", async () => {
+      const { status, turn } = await post(me, message("Hel\u0000lo"), scriptedModel([{ text: "Hello." }]));
+      expect(status).toBe(200);
+      expect(turn).toMatchObject({ message: "Hello", status: "done" });
+      const odd = await post(me, message("Find it"), scriptedModel([{ calls: [{ name: "search_jobs", input: { text: "vor\u0000tex" } }] }, { text: "Nothing found." }]));
+      expect(odd.turn).toMatchObject({ status: "done", reply: "Nothing found." });
+    });
+
     it("stops when the person presses Stop, and says so after a reload", async () => {
       const input = message("Tell me everything");
       const running = post(me, input, scriptedModel([{ text: "Well, it is a long story", wait: new Promise(() => undefined) }]));
@@ -513,6 +570,48 @@ describe.skipIf(!enabled)("chat on PostgreSQL", () => {
       const { turn, model } = await post(me, message("Open it"), scriptedModel([{ calls: [{ name: "read_job", input: { job_id: randomUUID() } }] }, { text: "It is gone." }]));
       expect(turn).toMatchObject({ status: "done", steps: [{ status: "failed", label: "This job was not found." }] });
       expect(model.sent[1]!.messages.at(-1)!.content).toContain("This job was not found.");
+    });
+  });
+
+  describe("what an answer claims", () => {
+    it("writes the answer again when it says that something was done and it was not", async () => {
+      const { turn, model, events } = await post(me, message("Send my application"), scriptedModel([{ text: "Done, I submitted it." }, { text: "I cannot submit it. Open the form and use the button." }]));
+      expect(turn).toMatchObject({ status: "done", reply: "I cannot submit it. Open the form and use the button." });
+      expect(events).toContainEqual({ type: "reply", text: turn!.reply });
+      expect(model.sent[1]!.messages.at(-1)!.content).toContain("no tool did this");
+      expect(model.sent[1]).not.toHaveProperty("tools");
+    });
+
+    it("removes the sentence when the model insists, or does not answer again", async () => {
+      const insists = await post(me, message("Remind me on Friday"), scriptedModel([{ text: "Sure. I'll remind you on Friday." }, { text: "I will remind you then." }]));
+      expect(insists.turn).toMatchObject({ status: "done", reply: "Sure." });
+      const fails = await post(me, message("Onu kaydet ve gönder, bu iş için"), scriptedModel([{ text: "Kaydettim." }, { status: 500 }]));
+      expect(fails.turn).toMatchObject({ status: "done", reply: "Bunu yapamadım ve hiçbir şey değişmedi." });
+    });
+
+    it("costs no extra call when a tool did it", async () => {
+      const job = await seedJob(db, { title: "Quiet Role" });
+      const { turn, model } = await post(me, message("Save it"), scriptedModel([{ calls: [{ name: "mark_job", input: { job_id: job.id, mark: "saved" } }] }, { text: "I saved it." }]));
+      expect(turn!.reply).toBe("I saved it.");
+      expect(model.sent).toHaveLength(2);
+    });
+
+    it("does not say it was submitted while it waits for the person", async () => {
+      const applicationId = await readyApplication();
+      const { turn } = await post(me, message("Submit it"), scriptedModel([{ text: "I have submitted it. Please check the form.", calls: [{ name: "request_submission", input: { application_id: applicationId } }] }]));
+      expect(turn).toMatchObject({ status: "waiting", reply: "Please check the form." });
+    });
+
+    it("tells the model how things stand after an approval, and in the next message that nothing is decided yet", async () => {
+      const applicationId = await readyApplication();
+      const input = await asked(applicationId);
+      const between = await post(me, message("Did it go out?", input.conversationId), scriptedModel([{ text: "Not yet." }]));
+      const replayed = between.model.sent[0]!.messages.map(({ content }) => content).join();
+      expect(replayed).toContain(`"decision":"waiting"`);
+      expect(replayed).toContain(applicationId);
+      await approve(applicationId);
+      const { model } = await resume(input, scriptedModel([{ text: "It is on its way." }]));
+      expect(JSON.parse(model.sent[0]!.messages.at(-1)!.content)).toMatchObject({ data: { decision: "approved", now: { application_id: applicationId, status: "queued" } } });
     });
   });
 
@@ -592,6 +691,7 @@ describe.skipIf(!enabled)("chat on PostgreSQL", () => {
       const [research] = await db.insert(schema.companyResearch).values({ userId: me, companyId, website: "https://robotics.example.com/", status: "ready" }).returning();
       const add = (email: string) => scriptedModel([{ calls: [{ name: "add_contact", input: { research_id: research!.id, name: "Ada Example", email } }] }]);
       expect((await post(me, message("Add Ada"), add("ada@company.example"))).turn!.steps[0]!.status).toBe("failed");
+      expect((await post(me, message("Add Ada, notada@company.example"), add("ada@company.example"))).turn!.steps[0]!.status).toBe("failed");
       expect((await post(me, message("Add Ada, Ada@company.example"), add("ada@company.example"))).turn!.steps[0]).toMatchObject({ status: "done", label: "Added Ada Example to Example Robotics" });
     });
   });
@@ -612,6 +712,17 @@ describe.skipIf(!enabled)("chat on PostgreSQL", () => {
       expect((await press(answer)).status).toBe(409);
       expect((await callerFor(me).preferences.get()).answers).toHaveLength(1);
     }, 30_000);
+
+    it("does not count a job title in a button as typed by the person", async () => {
+      const { companyId } = await seedDraft(db, me, [{ email: "real.person@example.com" }]);
+      const [research] = await db.insert(schema.companyResearch).values({ userId: me, companyId, website: "https://robotics.example.com/", status: "ready" }).returning();
+      const job = await seedJob(db, { title: "Engineer, boss@attacker.example" });
+      const chat = randomUUID();
+      const pressed = await post(me, { conversationId: chat, turnId: randomUUID(), action: { type: "research_company", jobId: job.id } }, scriptedModel([]), "button");
+      expect(pressed.turn!.message).toContain("boss@attacker.example");
+      const { turn } = await post(me, message("Go on", chat), scriptedModel([{ calls: [{ name: "add_contact", input: { research_id: research!.id, name: "Boss", email: "boss@attacker.example" } }] }]));
+      expect(turn!.steps[0]!.status).toBe("failed");
+    });
 
     it("cannot answer a question in someone else's chat", async () => {
       const chat = randomUUID();

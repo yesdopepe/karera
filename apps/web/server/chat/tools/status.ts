@@ -24,6 +24,7 @@ export const showStatus = defineTool({
         applications: applications.slice(0, 15).map((item) => ({ application_id: item.id, job: `${short(item.title)} at ${short(item.company)}`, status: statusTag(item).text, submitted_at: item.submittedAt })),
         campaigns: campaigns.slice(0, 15).map((item) => ({ campaign_id: item.id, name: short(item.name), status: campaignStatus(item.status).label,
           people: item.people, emails_sent: item.sent, follow_ups_still_planned: item.status === "draft" || item.status === "waiting_approval" ? 0 : item.waiting, people_who_replied: item.replied, not_sent: item.notSent, came_back: item.bounced, not_confirmed: item.unknown })),
+        ...(campaigns.some(({ replied }) => replied) ? { about_replies: replyNote } : {}),
         company_research: research.map(({ id, title, roleTitle, status }) => ({ research_id: id, company: short(title), role: roleTitle, status })),
       },
       shown: items.length ? { card: { type: "attention", items: items.slice(0, 10) } } : {},

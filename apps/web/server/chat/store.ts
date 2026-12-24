@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, inArray, lt, sql } from "drizzle-orm";
+import { and, asc, desc, eq, exists, inArray, lt, sql } from "drizzle-orm";
 
 import type { Database } from "../db/client";
 import { conversations, conversationSteps, conversationTurns, conversationWaits } from "../db/schema";
@@ -126,7 +126,10 @@ export async function beginTurn(db: Database, userId: string, input: { conversat
     const [last] = await tx.select().from(conversationTurns).where(eq(conversationTurns.conversationId, chat.id)).orderBy(desc(conversationTurns.position)).limit(1);
     const [running] = await tx.select().from(conversationTurns).where(and(eq(conversationTurns.conversationId, chat.id), eq(conversationTurns.status, "running")));
     if (running && !abandoned(running, Date.now())) return { state: "busy" };
-    if (running) await tx.update(conversationTurns).set({ status: "failed", problem: "interrupted", runId: null, finishedAt: new Date() }).where(eq(conversationTurns.id, running.id));
+    if (running) {
+      await tx.update(conversationTurns).set({ status: "failed", problem: "interrupted", runId: null, leaseUntil: null, finishedAt: new Date() }).where(eq(conversationTurns.id, running.id));
+      await endSteps(tx, running.id);
+    }
     const runId = randomUUID();
     const [turn] = await tx.insert(conversationTurns).values({
       id: input.turnId, conversationId: chat.id, position: (last?.position ?? 0) + 1, message: input.message, runId, leaseUntil: lease,
@@ -177,6 +180,10 @@ export async function requestStop(db: Database, userId: string, input: { convers
   return true;
 }
 
+/** A tool that was cut off has no result, so it must not look like it is still going. */
+const endSteps = (tx: Transaction, turnId: string) => tx.update(conversationSteps).set({ status: "failed", finishedAt: new Date() })
+  .where(and(eq(conversationSteps.turnId, turnId), eq(conversationSteps.status, "running")));
+
 export type TurnEnd = { status: Exclude<TurnStatus, "running">; problem: TurnProblem | null; reply: string; model: string | null; inputTokens: number; outputTokens: number };
 export async function finishTurn(db: Database, turnId: string, runId: string, end: TurnEnd): Promise<boolean> {
   return db.transaction(async (tx) => {
@@ -184,13 +191,13 @@ export async function finishTurn(db: Database, turnId: string, runId: string, en
       ...end, runId: null, leaseUntil: null, finishedAt: end.status === "waiting" ? null : new Date(),
     }).where(mine(turnId, runId)).returning({ id: conversationTurns.id });
     if (!row) return false;
-    // A tool that was cut off has no result, so it must not look like it is still going.
-    await tx.update(conversationSteps).set({ status: "failed", finishedAt: new Date() })
-      .where(and(eq(conversationSteps.turnId, turnId), eq(conversationSteps.status, "running"), end.status === "waiting" ? sql`false` : undefined));
+    if (end.status !== "waiting") await endSteps(tx, turnId);
     return true;
   });
 }
 
+/** The call id of a tool that a button runs without the model. */
+export const buttonCall = "button";
 export type StepKey = { turnId: string; runId: string; callId: string };
 export type StoredStep = { row: StepRow; fresh: boolean };
 
@@ -208,8 +215,14 @@ export async function openStep(db: Database, key: StepKey, step: { tool: string;
   });
 }
 
-export async function updateStep(db: Database, stepId: string, change: { status?: StepStatus; label?: string; shown?: Shown; output?: unknown }): Promise<ChatStep | null> {
+/** How far the tool behind a button got. Empty for a turn the model answers. */
+export const stepsOfButton = async (db: Database, turnId: string): Promise<StepStatus[]> =>
+  (await db.select({ status: conversationSteps.status }).from(conversationSteps).where(and(eq(conversationSteps.turnId, turnId), eq(conversationSteps.callId, buttonCall)))).map(({ status }) => status);
+
+/** Only the run that holds the turn may write. One that lost it could otherwise replace a newer result. */
+export async function updateStep(db: Database, runId: string, stepId: string, change: { status?: StepStatus; label?: string; shown?: Shown; output?: unknown }): Promise<ChatStep | null> {
   const [row] = await db.update(conversationSteps).set({ ...change, ...(change.status && change.status !== "running" ? { finishedAt: new Date() } : {}) })
-    .where(eq(conversationSteps.id, stepId)).returning();
+    .where(and(eq(conversationSteps.id, stepId), exists(db.select({ one: sql`1` }).from(conversationTurns)
+      .where(and(eq(conversationTurns.id, conversationSteps.turnId), eq(conversationTurns.runId, runId)))))).returning();
   return row ? stepView(row) : null;
 }

@@ -7,7 +7,8 @@ export * from "./view";
 
 export const conversationId = z.uuid();
 export const sendInput = z.object({
-  conversationId, turnId: z.uuid(), message: z.string().trim().min(1).max(maxMessageLength),
+  conversationId, turnId: z.uuid(), // PostgreSQL cannot store this character. It can come along when text is pasted.
+  message: z.string().overwrite((value) => value.replaceAll("\0", "")).trim().min(1).max(maxMessageLength),
 }).strict();
 /** Continues a turn that stopped for the person or whose server went away. It carries no decision. */
 export const continueInput = z.object({ conversationId, turnId: z.uuid(), resume: z.literal(true) }).strict();

@@ -138,6 +138,30 @@ describe.skipIf(!enabled)("deleting data past its date on PostgreSQL", () => {
     expect(left.saved).toEqual([]);
   });
 
+  it("finds a changed draft and an answer that was cut off, and does not take a short name for a part of another word", async () => {
+    const { contactIds: [id] } = await campaign(1);
+    const [person] = await db.update(schema.contacts).set({ name: "Ali" }).where(eq(schema.contacts.id, id!)).returning();
+    const [research] = await db.insert(schema.companyResearch).values({ userId, companyId: person!.companyId!, website: "https://a.example/", status: "ready" }).returning();
+    const [draft] = await db.insert(schema.outreachDrafts).values({ researchId: research!.id, contactId: id!, language: "en", tone: "warm", length: "short", subject: "Hi", body: "Hi" }).returning();
+    const [chat] = await db.insert(schema.conversations).values({ userId, title: "Quality jobs" }).returning();
+    const [edited, unrelated, cut] = await db.insert(schema.conversationTurns).values([
+      { conversationId: chat!.id, position: 0, message: "Make it shorter", reply: "It is shorter now.", status: "done" as const },
+      { conversationId: chat!.id, position: 1, message: "Find quality roles", reply: "I found quality roles.", status: "done" as const },
+      { conversationId: chat!.id, position: 2, message: "Go on", status: "running" as const, runId: randomUUID(), leaseUntil: ago(1) },
+    ]).returning();
+    await db.insert(schema.conversationSteps).values({ turnId: edited!.id, position: 0, callId: "a", tool: "edit_draft", status: "done", label: "Changed the email", output: { input: "{}", result: { draft_id: draft!.id, body: "Hi there, a word about your team." } } });
+    const saved = (thread: string) => db.execute(sql`insert into karera_agent.checkpoints (thread_id, checkpoint_ns, checkpoint_id, checkpoint, metadata) values (${thread}, '', '1', '{"text": "Hi Ali"}'::jsonb, '{}'::jsonb)`);
+    const lost = randomUUID();
+    await saved(cut!.id);
+    await saved(lost);
+    await saved(unrelated!.id);
+    await purge.purgeExpiredData(db);
+    const turns = await db.select().from(schema.conversationTurns).where(eq(schema.conversationTurns.conversationId, chat!.id)).orderBy(schema.conversationTurns.position);
+    expect(turns).toMatchObject([{ reply: "Removed after the storage time ended." }, { message: "Find quality roles", reply: "I found quality roles." }, { status: "stopped" }]);
+    expect(JSON.stringify(await db.select().from(schema.conversationSteps).where(eq(schema.conversationSteps.turnId, edited!.id)))).not.toContain("a word about your team");
+    expect((await db.execute(sql`select 1 from karera_agent.checkpoints where thread_id in (${cut!.id}, ${lost}, ${unrelated!.id})`)).rows).toEqual([]);
+  });
+
   it("does not touch a running campaign until its approval has run out", async () => {
     const { campaignId, contactIds, emails } = await campaign(2);
     // One person already has the email; the other is still waiting.

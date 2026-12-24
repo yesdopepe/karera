@@ -4,17 +4,18 @@ import type { Database } from "../db/client";
 import type { ChatModel } from "../llm/chat";
 import { LlmError } from "../llm/client";
 import { logger } from "../observability/logger";
-import { createAgent, runAgent, runTool, TurnStopped, type AgentState } from "./agent";
+import { createAgent, evidenceOf, languageOfPerson, runAgent, runTool, TurnStopped, type AgentState } from "./agent";
 import { checkpointsReady } from "./checkpoints";
+import { withoutDoubts } from "./claims";
 import type { ChatRecords, ChatStep, ChatTurn, TurnProblem } from "./contract";
 import { limits } from "./limits";
 import { history, systemPrompt } from "./prompt";
 import { readRecords } from "./records";
-import { finishTurn, readTurn, renewTurn, type TurnEnd, type TurnRow } from "./store";
+import { buttonCall, finishTurn, readTurn, renewTurn, stepsOfButton, type TurnEnd, type TurnRow } from "./store";
 import type { ToolContext } from "./tools/tool";
 
 export type Person = { userId: string; caller: ToolContext["caller"] };
-export type Listener = { text?: (delta: string) => void; step?: (step: ChatStep) => void };
+export type Listener = { text?: (delta: string) => void; reply?: (text: string) => void; step?: (step: ChatStep) => void };
 export type Finished = { turn: ChatTurn; records: ChatRecords };
 type Running = { db: Database; person: Person; turn: TurnRow; runId: string; listener: Listener };
 
@@ -76,21 +77,28 @@ export async function answerTurn(running: Running, tools: { model: ChatModel; ch
   let state: Partial<AgentState> = {};
   let end: Pick<TurnEnd, "status" | "problem"> = { status: "done", problem: null };
   try {
-    if (!await checkpointsReady()) end = { status: "failed", problem: "setup" };
+    // The rest of a button's work is not the model's to guess. The person can press it again.
+    const button = await stepsOfButton(db, turn.id);
+    if (button.length) end = button.every((status) => status === "done") ? end : { status: "failed", problem: "interrupted" };
+    else if (!await checkpointsReady()) end = { status: "failed", problem: "setup" };
     else {
       await underLease(running, () => reply, async (signal) => {
         const earlier = await history(db, turn);
+        const said = [...earlier.said, turn.message];
+        const given = { context: [systemPrompt(), ...earlier.messages, { role: "user" as const, content: turn.message }], earlier: earlier.did };
+        const replace = (text: string) => { reply = text; listener.reply?.(text); };
         const agent = createAgent({
-          db, model: tools.model, checkpointer: tools.checkpointer, turnId: turn.id, runId,
-          context: [systemPrompt(), ...earlier.messages, { role: "user", content: turn.message }],
-          tools: { db, userId: person.userId, turnId: turn.id, caller: person.caller, signal, said: [...earlier.said, turn.message], replied: earlier.replied },
+          db, model: tools.model, checkpointer: tools.checkpointer, turnId: turn.id, runId, ...given,
+          tools: { db, userId: person.userId, turnId: turn.id, caller: person.caller, signal, said, replied: earlier.replied },
           onText(delta) { firstText ??= Date.now() - began; reply += delta; listener.text?.(delta); },
+          onReply: replace,
           onStep: (step) => listener.step?.(step),
         });
-        // After a restart, text that never reached a checkpoint is written again.
-        const result = await runAgent(agent, turn.id, signal, (saved) => { reply = saved.reply; });
+        // After a restart, text that never reached a checkpoint is written again, so the old text goes from the screen.
+        const result = await runAgent(agent, turn.id, signal, (saved) => { if (turn.reply !== saved) replace(saved); });
         state = result.state;
-        reply = result.state.reply;
+        // The check runs on a finished answer. While it waits, only code looks at it.
+        reply = result.waiting ? withoutDoubts(result.state.reply, evidenceOf(given, result.state), languageOfPerson(said)) : result.state.reply;
         if (result.waiting) end = { status: "waiting", problem: null };
         else if (!reply && !result.state.calls) end = { status: "failed", problem: "unavailable" };
       });
@@ -115,7 +123,7 @@ export async function runButton(running: Running, call: { name: string; input: u
     await underLease(running, () => "", (signal) => runTool({
       db, turnId: turn.id, runId, onStep: (step) => listener.step?.(step),
       tools: { db, userId: person.userId, turnId: turn.id, caller: person.caller, signal, said: [], replied: [] },
-    }, { id: "button", name: call.name, arguments: JSON.stringify(call.input) }));
+    }, { id: buttonCall, name: call.name, arguments: JSON.stringify(call.input) }));
   } catch (error) {
     end = problemOf(error);
     if (end.problem === "unexpected") logger.error("chat_button_failed", { turnId: turn.id, tool: call.name, error });
