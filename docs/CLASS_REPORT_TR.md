@@ -121,7 +121,7 @@ Kaynak: [sonuç dosyası](../evaluation/q1/benchmark/results/results.json) ve [�
 - **Kampanya:** [20 hata senaryosunun](../evaluation/campaign/results.json) hepsi geçti. Çöken işçi süreçlere ve kaybolan yanıtlara rağmen 46 kişinin hiçbirine ikinci bir ilk e-posta gitmedi. Yanıttan sonra takiplerin iptali en çok 59 saniye sürdü; hedef 5 dakikaydı. Testte Google’ın yerine yerel bir sunucu vardı.
 - **İlan okuma:** [25 ilandaki 150 bilginin 148’i](../evaluation/extraction/README.md) etiketlerle aynıydı. Etiketleri kodu yazan yapay zekâ aracı hazırladı.
 - **Sohbet:** [84 otomatik kontrolün 84’ü](../evaluation/agent/README.md) geçti. Yanıtlar okunduğunda ise 79 yanıtın 6’sında yanlış ya da yanıltıcı bir cümle bulundu.
-- **Otomatik testler:** [Son kaydedilen çalışmada](RELEASE_EVIDENCE.md) 675 birim, 207 veritabanı ve 20 tarayıcı testi geçti.
+- **Otomatik testler:** [Son kaydedilen çalışmada](RELEASE_EVIDENCE.md) 799 birim, 241 veritabanı ve 27 tarayıcı testi geçti.
 
 Üretim derlemesi, 5.000 ilan ve aynı anda 8 kişiyle ölçüldü. 488 isteğin hiçbiri başarısız olmadı. İsteklerin %95'i şu sürelerden kısa sürdü: iş arama 260 ms, İşler sayfası 291 ms, Kampanyalar sayfası 129 ms. Ölçüm tek bir bilgisayarda yapıldı; internet üzerindeki bir sunucuyu temsil etmez.
 

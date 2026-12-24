@@ -5,7 +5,8 @@
 .status { display: grid; gap: .75rem; margin-bottom: 1.5rem; }
 .status:focus { outline: none; }
 
-.fields { display: grid; gap: 1.5rem; max-width: 44rem; }
+.submit { display: grid; gap: .75rem; }
+.fields { display: grid; gap: 1.5rem; max-width: 45rem; }
 .answer { display: grid; gap: .5rem; }
 .answer[data-missing] { border-inline-start: 3px solid var(--kc-warn); padding-inline-start: .875rem; }
 .resume { margin-bottom: 1.5rem; }

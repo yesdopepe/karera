@@ -6,10 +6,26 @@ import { emptyPrepared, type Prepared } from "../../server/applications/record";
 import type { FormField, FormSnapshot } from "../../server/applications/form";
 import * as schema from "../../server/db/schema";
 import { approvedProfileText } from "../../server/jobs/profile-text";
+import { extractionVersion } from "../../server/jobs/extract";
 import { hashPayload } from "../../server/security/payload-hash";
+import type { ModelScript } from "./model";
 
 const minutes = (now: Date, count: number) => new Date(now.getTime() + count * 60_000);
 const days = (now: Date, count: number) => minutes(now, count * 1_440);
+
+type Facts = Partial<Record<"work_mode" | "task_family" | "seniority" | "location_market" | "company_type", string>>;
+const ask = (text: string, why: string, ...options: Facts[]) => ({
+  text, why, options: options.map((facts) => ({ work_mode: null, task_family: null, seniority: null, location_market: null, company_type: null, ...facts })),
+});
+/** What the model proposes when the Jobs page asks for a question. Karera picks one of them. */
+export const preferenceQuestions: ModelScript = { when: '"openJobs"', replies: [{ json: { questions: [
+  ask("Where would you like to work?", "Jobs with this work mode move up your list.", { work_mode: "remote" }, { work_mode: "hybrid" }, { work_mode: "on_site" }),
+  ask("Which kind of work would you like most?", "Jobs of this kind move up your list.", { task_family: "backend" }, { task_family: "infrastructure" }, { task_family: "data_engineering" }),
+  ask("Which level fits you now?", "Jobs at this level move up your list.", { seniority: "entry" }, { seniority: "mid" }),
+  ask("In which market would you like to work?", "Jobs in this market move up your list.", { location_market: "turkiye" }, { location_market: "europe" }),
+  ask("Which of these jobs would you take?", "This shows whether the kind of work or the work mode matters more to you.", { task_family: "backend", work_mode: "on_site" }, { task_family: "data_engineering", work_mode: "remote" }),
+  ask("Which of these two would you choose?", "This shows whether the level or the market matters more to you.", { seniority: "entry", location_market: "europe" }, { seniority: "mid", location_market: "turkiye" }),
+] } }] };
 
 /**
  * One person in the middle of a job search: something on every screen, and at
@@ -46,15 +62,15 @@ export async function addExampleData(pool: pg.Pool, userId: string, now: Date) {
 
   // Jobs, newest first.
   const openings = [
-    ["Backend Engineer, Scheduling", "Example Robotics", "Istanbul, Türkiye"], ["Platform Engineer", "Example Ovens", "Remote, Europe"],
-    ["Graduate Software Engineer", "Example Robotics", "Berlin, Germany"], ["Data Engineer, Analytics and Business Reporting", "Example Ovens", "Izmir, Türkiye"],
+    ["Backend Engineer, Scheduling", "Example Robotics", "Istanbul, Türkiye", ["hybrid", "backend", "mid", "turkiye"]], ["Platform Engineer", "Example Ovens", "Remote, Europe", ["remote", "infrastructure", "mid", "europe"]],
+    ["Graduate Software Engineer", "Example Robotics", "Berlin, Germany", ["on_site", "backend", "entry", "europe"]], ["Data Engineer, Analytics and Business Reporting", "Example Ovens", "Izmir, Türkiye", ["on_site", "data_engineering", "mid", "turkiye"]],
   ] as const;
   const [board] = await db.insert(schema.jobBoards).values({
     provider: "greenhouse", slug: "examplerobotics", company: "Example Robotics", companyId: robotics!.id, addedByUserId: userId,
     lastCheckedAt: minutes(now, -40), lastSucceededAt: minutes(now, -40), lastStatus: "ok", openJobs: openings.length, ...at(days(now, -9)),
   }).returning();
   const jobIds: string[] = [];
-  for (const [index, [title, companyName, location]] of openings.entries()) {
+  for (const [index, [title, companyName, location, [workMode, taskFamily, seniority, locationMarket]]] of openings.entries()) {
     const seen = days(now, -index - 1);
     const url = `https://job-boards.greenhouse.io/examplerobotics/jobs/${41_000 + index}`;
     const description = "You will build the services that plan work for our machines. You know TypeScript or a similar language, and you are comfortable with PostgreSQL.";
@@ -68,6 +84,7 @@ export async function addExampleData(pool: pg.Pool, userId: string, now: Date) {
       jobId: job!.id, fetchedAt: seen, contentHash: createHash("sha256").update(raw).digest("hex"), rawContent: raw, normalized, extractionVersion: "example",
     }).returning();
     await pool.query("update jobs set current_version_id = $1 where id = $2", [version!.id, job!.id]);
+    await db.insert(schema.jobFeatures).values({ jobVersionId: version!.id, extractionVersion, model: "example", status: "ok", workMode, taskFamily, seniority, locationMarket, language: "en", ...at(seen) });
     jobIds.push(job!.id);
   }
   // The worker compares the profile with the jobs when it can. Here that is already done, so the page does not change later.
@@ -79,11 +96,14 @@ export async function addExampleData(pool: pg.Pool, userId: string, now: Date) {
   const field = (key: string, label: string, given: Partial<FormField> = {}): FormField => ({ key, label, kind: "text", required: true, section: "main", ...given });
   const fields = [
     field("first_name", "First name"), field("last_name", "Last name"), field("email", "Email", { kind: "email" }), field("phone", "Phone", { kind: "phone", required: false }),
+    field("resume", "Resume/CV", { kind: "file" }),
     field("question_1", "Why do you want to work on scheduling software?", { kind: "textarea" }),
     field("question_2", "Will you need a visa to work in Türkiye?", { kind: "select", options: ["Yes", "No"] }),
   ];
+  const revision = randomUUID();
+  await db.insert(schema.candidateResumes).values({ userId, revision, filename: "ada-example-cv.pdf", mimeType: "application/pdf", bytes: Buffer.from("%PDF-1.4 example"), updatedAt: days(now, -20) });
   const prepared: Prepared = {
-    ...emptyPrepared(true), resume: { revision: randomUUID(), filename: "ada-example-cv.pdf" }, resumeAttached: true,
+    ...emptyPrepared(true), resume: { revision, filename: "ada-example-cv.pdf" }, resumeAttached: true,
     answers: {
       first_name: { value: "Ada", source: { kind: "profile", label: "First name" } }, last_name: { value: "Example", source: { kind: "profile", label: "Last name" } },
       email: { value: "ada@example.com", source: { kind: "profile", label: "Email" } }, phone: { value: "+90 555 000 00 00", source: { kind: "profile", label: "Phone" } },
@@ -96,7 +116,7 @@ export async function addExampleData(pool: pg.Pool, userId: string, now: Date) {
   });
   const answered = { ...prepared, answers: { ...prepared.answers, question_2: { value: "No", source: { kind: "person" as const } } } };
   const made = await db.insert(schema.applications).values([
-    { status: "ready_for_preview" as const, index: 0, mapped: prepared, updated: minutes(now, -25) },
+    { status: "ready_for_preview" as const, index: 0, mapped: answered, updated: minutes(now, -25) },
     { status: "submitted" as const, index: 2, mapped: answered, updated: days(now, -2), confirmationText: "Thank you for applying.", submittedAt: days(now, -2), claimedAt: days(now, -2) },
     { status: "needs_user" as const, index: 3, mapped: prepared, updated: days(now, -3), handoffReason: "captcha" },
   ].map(({ index, mapped, updated, ...row }) => ({
@@ -107,28 +127,28 @@ export async function addExampleData(pool: pg.Pool, userId: string, now: Date) {
     { userId, questionKey: "when can you start", question: "When can you start?", answer: "One month after an offer", company: "Example Ovens", approvedAt: days(now, -3) },
   ]);
 
-  // Company research, with a checked fact, two people and a draft.
+  // Company research, with a checked fact, four people and a draft.
   const page = "https://robotics.example.com/engineering";
   const quote = "We build our scheduling service in TypeScript and PostgreSQL.";
   const [source] = await db.insert(schema.sourceSnapshots).values({
-    companyId: robotics!.id, type: "company_official", url: page, title: "Engineering at Example Robotics", contentHash: "c".repeat(64), content: quote, fetchedAt: days(now, -1), ...at(days(now, -1)),
+    companyId: robotics!.id, type: "company_official", url: page, title: "Engineering at Example Robotics", contentHash: "c".repeat(64), content: quote, fetchedAt: days(now, -5), ...at(days(now, -5)),
   }).returning();
-  const [chunk] = await db.insert(schema.evidenceChunks).values({ sourceSnapshotId: source!.id, ordinal: 0, text: quote, contentHash: "d".repeat(64), createdAt: days(now, -1) }).returning();
-  const readAt = days(now, -1).toISOString();
+  const [chunk] = await db.insert(schema.evidenceChunks).values({ sourceSnapshotId: source!.id, ordinal: 0, text: quote, contentHash: "d".repeat(64), createdAt: days(now, -5) }).returning();
+  const readAt = days(now, -5).toISOString();
   const [research] = await db.insert(schema.companyResearch).values({
     userId, companyId: robotics!.id, jobId: jobIds[0]!, website: "https://robotics.example.com", roleTitle: openings[0][0], status: "ready",
     pages: [{ snapshotId: source!.id, url: page, kind: "engineering", title: "Engineering at Example Robotics", readAt }],
     claims: [{ id: randomUUID(), text: "Example Robotics builds its scheduling service in TypeScript and PostgreSQL.", quote, evidenceChunkId: chunk!.id, url: page, readAt }],
-    channels: [{ label: "Careers page", url: "https://robotics.example.com/careers", foundOn: page }], ...at(days(now, -1)),
+    channels: [{ label: "Careers page", url: "https://robotics.example.com/careers", foundOn: page }], ...at(days(now, -5)),
   }).returning();
   const people = await db.insert(schema.contacts).values([
-    ["Deniz Example", "Engineering manager", "deniz@robotics.example.com"], ["Robin Example", "Recruiter", "robin@robotics.example.com"], ["Kai Example", "Head of Platform", "kai@robotics.example.com"],
+    ["Deniz Example", "Engineering manager", "deniz@robotics.example.com"], ["Robin Example", "Recruiter", "robin@robotics.example.com"], ["Kai Example", "Head of Platform", "kai@robotics.example.com"], ["Derya Example", "Platform engineer", "derya@robotics.example.com"],
   ].map(([name, title, email], index) => ({
     userId, companyId: robotics!.id, name: name!, title: title!, email: email!, discoverySource: "company page", sourceUrl: "https://robotics.example.com/team",
-    expiresAt: days(now, 89), ...at(minutes(days(now, -1), index)),
+    expiresAt: days(now, 89), ...at(minutes(days(now, -5), index)),
   }))).returning();
   await db.insert(schema.contactVerifications).values(people.map(({ id }, index) => ({
-    contactId: id, provider: "hunter", status: index === 1 ? "risky" as const : "verified" as const, confidence: index === 1 ? "0.6100" : "0.9700", checkedAt: days(now, -1), createdAt: days(now, -1),
+    contactId: id, provider: "hunter", status: index === 1 ? "risky" as const : "verified" as const, confidence: index === 1 ? "0.6100" : "0.9700", checkedAt: days(now, -5), createdAt: days(now, -5),
   })));
   const claim = "Your engineering page says you build your scheduling service in TypeScript and PostgreSQL.";
   const own = "I built a job queue with the same tools at university.";
@@ -162,7 +182,7 @@ export async function addExampleData(pool: pg.Pool, userId: string, now: Date) {
     await db.insert(schema.messageClaims).values(messages.map(({ id }) => ({ messageId: id, claimText: claim, evidenceChunkId: chunk!.id })));
     return { id: row!.id, messageIds: messages.map(({ id }) => id) };
   };
-  const running = await campaign("Example Robotics, platform team", "active", [people[2]!, people[1]!], days(now, -4));
+  const running = await campaign("Example Robotics, platform team", "active", [people[2]!, people[3]!], days(now, -4));
   const draft = await campaign("Example Robotics, engineering", "draft", [people[0]!], minutes(now, -60));
 
   await db.insert(schema.auditEvents).values([
@@ -170,7 +190,7 @@ export async function addExampleData(pool: pg.Pool, userId: string, now: Date) {
     ["application.prepared", "success", { applicationId: made[0]!.id }, minutes(now, -25)],
     ["outreach.message.reply", "success", { campaignId: running.id, messageId: running.messageIds[0] }, minutes(days(now, -3), 40)],
     ["application.submit_finished", "success", { applicationId: made[1]!.id }, days(now, -2)],
-    ["research.started", "success", { researchId: research!.id }, days(now, -1)],
+    ["research.started", "success", { researchId: research!.id }, days(now, -5)],
     ["application.prepared", "failure", { applicationId: made[2]!.id, reason: "captcha" }, days(now, -3)],
     ["outreach.message.sent", "success", { campaignId: running.id, messageId: running.messageIds[0] }, minutes(days(now, -4), 5)],
     ["outreach.campaign.approved", "success", { campaignId: running.id, emails: 2 }, days(now, -4)],
@@ -183,7 +203,7 @@ export async function addExampleData(pool: pg.Pool, userId: string, now: Date) {
   const chatTurns = [
     ["Find backend jobs in Istanbul", "These fit best. The first one matches your **TypeScript and PostgreSQL** project.", "search_jobs", "Found 4 jobs, showing the best 3",
       { type: "jobs", total: 4, href: "/account/jobs", jobs: openings.slice(0, 3).map(([title, company, location], index) => ({ id: jobIds[index]!, title, company, location, facts: "", reason: index === 0 ? "Close to your approved profile" : null, closed: false })) }],
-    ["Apply to the scheduling one", "The form is filled in. One question is yours to answer: whether you need a visa.", "prepare_application", `Filled in the form for ${openings[0][0]} at ${openings[0][1]}`, { type: "application", id: made[0]!.id }],
+    ["Apply to the scheduling one", "The form is filled in with what you approved. Check it, then submit it with the button next to it.", "prepare_application", `Filled in the form for ${openings[0][0]} at ${openings[0][1]}`, { type: "application", id: made[0]!.id }],
     ["Write to their engineering manager too", "The email is ready. Every fact about the company links to the page it came from.", "show_campaign", "Checked the campaign Example Robotics, engineering", { type: "campaign", id: draft.id }],
   ] as const;
   const turns = await db.insert(schema.conversationTurns).values(chatTurns.map(([message, reply], position) => ({

@@ -45,7 +45,7 @@ export function Notice({ tone = "info", title, children, action, live = false, c
     <div data-slot="notice-body" className="grid min-w-0 gap-1">
       {title && <p data-slot="notice-title" className={cn("font-medium", ink)}>{title}</p>}
       {children && <div data-slot="notice-text" className="text-[0.9375rem] *:my-0 *:[*+*]:mt-1.5">{children}</div>}
-      {action && <div data-slot="notice-action" className="mt-1.5 flex flex-wrap gap-2">{action}</div>}
+      {action && <div data-slot="notice-action" className="mt-1.5 flex flex-wrap gap-2 empty:hidden">{action}</div>}
     </div>
   </div>;
 }

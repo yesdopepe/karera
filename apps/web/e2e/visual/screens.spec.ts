@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 
 import { teach } from "../support/chat";
 import { cvReading, exampleCv } from "../support/cv";
-import { addExampleData } from "../support/example-data";
+import { addExampleData, preferenceQuestions } from "../support/example-data";
 import { layoutProblems } from "../support/layout";
 import { origin } from "../support/settings";
 import { expect, expectAccessible, ready, signUp, test } from "../support/test";
@@ -44,7 +44,7 @@ const screens: Screen[] = [
   { name: "activity-empty", path: "/account/activity", who: "new" },
   { name: "assistant", path: (example) => "/account/assistant/" + example.conversationId, who: "busy" },
   { name: "assistant-form", path: (example) => "/account/assistant/" + example.conversationId, who: "busy", prepare: (page) => page.getByRole("button", { name: "Open form" }).click() },
-  { name: "assistant-emails", path: (example) => "/account/assistant/" + example.conversationId, who: "busy", prepare: (page) => page.getByRole("button", { name: "Review emails" }).click() },
+  { name: "assistant-emails", path: (example) => "/account/assistant/" + example.conversationId, who: "busy", prepare: (page) => page.getByRole("button", { name: "Review email" }).click() },
   { name: "jobs", path: "/account/jobs", who: "busy" },
   { name: "applications", path: "/account/applications", who: "busy" },
   { name: "application-review", path: (example) => "/account/applications/" + example.applicationId, who: "busy" },
@@ -91,6 +91,7 @@ for (const [size, viewport] of Object.entries(sizes)) for (const theme of ["ligh
     if (screen.name === "jobs-empty") {
       await database.query(`delete from "user" where email = 'ada@example.com'`);
       await database.query("delete from jobs");
+      await database.query("delete from job_boards");
       delete states.busy;
     }
     if (screen.who === "starting") delete states.starting;
@@ -101,6 +102,7 @@ for (const [size, viewport] of Object.entries(sizes)) for (const theme of ["ligh
       await database.query('delete from "user" where email = $1', [email]);
       const own = await browser.newContext({ baseURL: origin });
       const { id } = await signUp(own.request, database, { email, name: screen.who === "busy" ? "Ada Example" : "Deniz Example" });
+      if (screen.who === "busy") await teach(preferenceQuestions);
       const example = screen.who === "busy" ? await addExampleData(database, id, now) : undefined;
       // The list of devices shows when and where the person signed in.
       await database.query(`update "session" set "createdAt" = $2, "updatedAt" = $2, "userAgent" = $3 where "userId" = $1`,
@@ -125,9 +127,13 @@ for (const [size, viewport] of Object.entries(sizes)) for (const theme of ["ligh
     // As tall as the page, so bars that stay on screen are drawn at its edges and not across its middle.
     const height = await page.evaluate(() => document.documentElement.scrollHeight);
     await page.setViewportSize({ width: viewport.width, height: Math.max(viewport.height, height) });
+    // No button is drawn as if the mouse were on it.
+    await page.mouse.move(0, 0);
+    // The clock of the server keeps running, so this one time differs from run to run.
+    const mask = [page.getByText(/^About .* if you approve now$/)];
     const file = `${screen.name}-${size}-${theme}.png`;
     if (comparable && (recorded || info.config.updateSnapshots === "all" || info.config.updateSnapshots === "changed")) {
-      await expect(page).toHaveScreenshot(file);
+      await expect(page).toHaveScreenshot(file, { mask, maskColor: "#8a918c" });
     } else {
       await page.screenshot({ path: join(info.project.outputDir, "screens", file), animations: "disabled" });
       info.annotations.push({ type: "not compared", description: comparable ? "No picture has been accepted yet." : "Pictures are compared on Linux only." });

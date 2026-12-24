@@ -46,7 +46,7 @@ const names = new Intl.ListFormat("en-GB", { style: "long", type: "conjunction" 
 export function campaignCard(record: CampaignRecord): RecordCard {
   const draft = record.status === "draft" || record.status === "waiting_approval";
   if (draft) {
-    return { state: "needs-you", status: "Waiting for your approval", title: emailCount(record), open: "Review emails", waits: true,
+    return { state: "needs-you", status: "Waiting for your approval", title: emailCount(record), open: record.people + (record.followUps ?? 0) === 1 ? "Review email" : "Review emails", waits: true,
       text: `Nothing has been sent.${record.followUps ? " A follow-up goes only to someone who has not replied." : ""}` };
   }
   const replied = [...new Set(record.replies.map(({ name }) => name))];

@@ -25,3 +25,6 @@ test-results/
 .mypy_cache/
 .ruff_cache/
 .karera-models/
+
+# Slides and demo video, kept out of the public repository
+presentation/

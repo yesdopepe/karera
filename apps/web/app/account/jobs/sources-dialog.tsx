@@ -5,9 +5,10 @@ import { useState, type FormEvent } from "react";
 import { Button, Dialog, Notice, StatusTag, TextField } from "@/app/ui";
 import type { AddedBoard, JobSources } from "@/server/jobs/overview";
 
+import { LocalTime } from "../campaigns/local-time";
 import { call, messageOf } from "./call";
 import styles from "./jobs.module.css";
-import { count, timeLabel } from "./words";
+import { count } from "./words";
 
 export function SourcesDialog({ open, sources, onClose, onAdded }: { open: boolean; sources: JobSources; onClose: () => void; onAdded: () => Promise<void> }) {
   const [link, setLink] = useState("");
@@ -48,7 +49,7 @@ export function SourcesDialog({ open, sources, onClose, onAdded }: { open: boole
     <ul className={styles.boards}>
       {sources.listed.map((board) => <li key={board.id}>
         <a href={board.url} target="_blank" rel="noreferrer">{board.company}<span className={styles.newTab}> (opens in a new tab)</span></a>
-        <span>{[board.provider, count(board.openJobs, "open job", "open jobs"), board.checkedAt ? `read ${timeLabel(board.checkedAt)}` : "not read yet"].join(" · ")}</span>
+        <span>{board.provider} · {count(board.openJobs, "open job", "open jobs")} · {board.checkedAt ? <>read <LocalTime value={board.checkedAt} /></> : "not read yet"}</span>
         {board.status === "failed" && <StatusTag tone="warning">Last check failed</StatusTag>}
       </li>)}
     </ul>

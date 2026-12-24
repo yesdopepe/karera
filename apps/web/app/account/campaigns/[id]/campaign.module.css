@@ -2,7 +2,7 @@
 .summary > p { margin: 0; }
 .note { margin: 0; color: var(--kc-sub); font-size: .88rem; }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.settings { display: grid; gap: 1.1rem; max-width: 44rem; }
+.settings { display: grid; gap: 1.1rem; max-width: 45rem; }
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); align-items: end; gap: 1rem; }
 .short { max-width: 15rem; }
 .steps { display: grid; gap: 1.1rem; margin: 0; padding: 0; list-style: none; }

@@ -146,6 +146,7 @@ export function ApplicationReview({ initial, canDraft }: { initial: ApplicationV
     </Section>}
 
     {stage === "ready_for_preview" && <Section id="submit" title="Submit" description={`Karera opens the form again, checks that it has not changed, fills in these answers and submits it once to ${company}.`}>
+      <div className={styles.submit}>
       {!view.submitEnabled && <Notice tone="warning">Submitting is switched off on this server. You can still open the form and apply yourself.</Notice>}
       {view.resume?.outdated && <Notice tone="warning">Your saved CV changed. Update the preview before you submit.</Notice>}
       {changed > 0 && <Notice tone="warning">Save your changes before you submit.</Notice>}
@@ -154,6 +155,7 @@ export function ApplicationReview({ initial, canDraft }: { initial: ApplicationV
         <LinkButton href={view.formUrl} external>Apply on the employer’s page instead</LinkButton>
         <Button variant="quiet" disabled={pending !== null} onClick={() => { setError(""); setDialog("submitted"); }}>I submitted it myself</Button>
       </Actions>
+      </div>
     </Section>}
 
     {(editable || stage === "queued" || stage === "preparing") && <p className={styles.remove}>

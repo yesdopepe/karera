@@ -20,7 +20,7 @@ export function origin(field: ReviewField): string {
   switch (field.source?.kind) {
     case "profile": return `From your profile: ${field.source.label}.`;
     case "saved": return "From your saved answers.";
-    case "draft": return `Drafted by AI from ${field.source.quotes.map(({ label, quote }) => `${label.toLowerCase()} “${quote}”`).join(" and ")}. Check that it is true and sounds like you.`;
+    case "draft": return `Drafted by AI from ${field.source.quotes.map(({ label, quote }) => `“${quote.replace(/\.$/, "")}” (${label})`).join(" and ")}. Check that it is true and sounds like you.`;
     case "form": return "The form had this selected already.";
     case "person": return readable(field.value) ? "Your answer." : "You left this blank.";
     case undefined: return "";

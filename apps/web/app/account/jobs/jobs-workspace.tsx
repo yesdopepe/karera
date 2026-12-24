@@ -8,6 +8,7 @@ import type { JobSources, ProfileFit } from "@/server/jobs/overview";
 import type { JobPage } from "@/server/jobs/search";
 import type { PreferenceView } from "@/server/preferences/learn";
 
+import { LocalTime } from "../campaigns/local-time";
 import { call, messageOf } from "./call";
 import { factFilters, filterQuery, readFilter } from "./filter-url";
 import { JobFilters } from "./job-filters";
@@ -16,7 +17,7 @@ import styles from "./jobs.module.css";
 import { PreferencePanel } from "./preference-panel";
 import { ProfileFitNote } from "./profile-fit-note";
 import { SourcesDialog } from "./sources-dialog";
-import { count, orderLabel, recentLabel } from "./words";
+import { count, orderLabel } from "./words";
 
 export type JobsInitial = { filter: JobFilter; page: JobPage; preferences: PreferenceView; sources: JobSources; fit: ProfileFit };
 
@@ -86,7 +87,7 @@ export function JobsWorkspace({ initial }: { initial: JobsInitial }) {
 
   return <>
     <PageHeader title="Jobs" description={sources.checkedAt
-      ? <p>{count(sources.openJobs, "open job", "open jobs")} from {count(sources.boards, "company board", "company boards")}, checked {recentLabel(sources.checkedAt)}</p>
+      ? <p>{count(sources.openJobs, "open job", "open jobs")} from {count(sources.boards, "company board", "company boards")}, checked <LocalTime value={sources.checkedAt} /></p>
       : <p>Open jobs from company job boards.</p>}
       actions={<Button onClick={() => setShowSources(true)}>Job sources</Button>} />
     <div className={styles.columns} data-width="wide">

@@ -9,8 +9,9 @@ import { providerName } from "@/server/jobs/boards";
 import { readJob } from "@/server/jobs/search";
 import { dimensions, languageLabel, valueLabel, vocabulary } from "@/server/jobs/vocabulary";
 
+import { LocalTime } from "../../campaigns/local-time";
 import { ReasonList } from "../reason-list";
-import { dayLabel, timeLabel } from "../words";
+import { dayLabel } from "../words";
 import { DetailMarks } from "./detail-marks";
 import styles from "./job.module.css";
 
@@ -37,7 +38,7 @@ export default async function JobPage({ params }: { params: Promise<{ jobId: str
         <LinkButton href={`/account/outreach?job=${job.id}`}>Research company</LinkButton>
         <DetailMarks jobId={job.id} name={`${job.title} at ${job.company}`} initial={job.mark} />
       </>} />
-    {!job.active && <Notice tone="warning" title="This job is closed">It is no longer on the company&apos;s job board. Karera last saw it on {timeLabel(job.fetchedAt)}.</Notice>}
+    {!job.active && <Notice tone="warning" title="This job is closed">It is no longer on the company&apos;s job board. Karera last saw it on <LocalTime value={job.fetchedAt} />.</Notice>}
     {job.reasons.length > 0 && <Section id="job-reasons" title="How it fits you"><ReasonList reasons={job.reasons} /></Section>}
     <Section id="job-facts" title="Main facts" description={facts ? <p>Read from the posting by an AI model. Each fact has the words it comes from.</p> : undefined}>
       {facts ? <DescriptionList items={facts.map(({ term, value, quote }) => ({
@@ -50,7 +51,7 @@ export default async function JobPage({ params }: { params: Promise<{ jobId: str
         { term: "Original posting", detail: <a href={job.url} target="_blank" rel="noreferrer">{new URL(job.url).hostname} (opens in a new tab)</a> },
         { term: "Job board", detail: job.boardUrl ? <a href={job.boardUrl} target="_blank" rel="noreferrer">{job.company} on {providerName(job.provider)} (opens in a new tab)</a> : providerName(job.provider) },
         ...(job.postedAt ? [{ term: "Posted", detail: dayLabel(job.postedAt) }] : []),
-        { term: "Fetched", detail: timeLabel(job.fetchedAt) },
+        { term: "Fetched", detail: <LocalTime value={job.fetchedAt} /> },
       ]} />
     </Section>
   </>;

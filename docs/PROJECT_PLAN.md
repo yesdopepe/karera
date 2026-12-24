@@ -17,21 +17,19 @@ The state is from 24 December 2026. The proof for each target is in [the require
 | Phase | Content | State |
 |---|---|---|
 | 0 Early demo | Company, contact, draft, approval, test send | Done, except the send through real Gmail |
-| 1 Design | Repository, diagrams, data model, Figma screens | Done. The Figma screens still need a last comparison with the app |
+| 1 Design | Repository, diagrams, data model, Figma screens | Done. The Figma screens are older than the last changes in the app: the step that suggests facts from a CV and the copy and edit buttons in the chat |
 | 2 Data and first study | Job boards, job store, 50 invented people, simple baselines | Done |
 | 3 Platform | Web app, database, sign-in, profile, chats, API description | Done |
 | 4 Preference learning and agent | Preference service, questions, ranking, chat agent with approvals | Done |
-| 5 Outreach | Research, evidence, drafts, Gmail, follow-ups, stopping | Built. Tested with a stand-in for Google |
+| 5 Outreach | Research, evidence, drafts, Gmail, follow-ups, stopping | Done. Tested with a stand-in for Google, and once with real Gmail |
 | 6 Applications | Greenhouse and Lever forms, preview, approval, handing over | Built. Nothing submitted to a real employer |
 | 7 Finish | Containers, health checks, faults, security, final measurements, guides | Partly done. See below |
 
 ## Still open
 
 - A returned email through real Gmail. Sending, a reply and the stop of follow-ups were tried once with real Gmail.
-- INTEGRATOR: first pictures (visual baselines) for the comparison of screens in CI.
 - Running on a server. The containers are ready and tested in CI, but no server was chosen.
 - People: check the job readings, the Q1 job labels, the 12 Q2 cases and the expected Q3 answers.
-- Demo video, v1.0 tag and presentation.
 
 ## Not in version 1
 

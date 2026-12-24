@@ -36,11 +36,9 @@ INTEGRATOR: replace the run above with the run of the final commit.
 |---|---|
 | Email through a real Gmail account | Done once, 24 December 2026, between two inboxes of the project owner. The approved email left at 06:44:28 and arrived in the main inbox. A reply came at 06:46:11, and the waiting follow-up was cancelled at 06:46:29. A returned email was not tried with real Gmail, only with the local stand-in |
 | Load on the production build | 8 people at the same time, 5,000 jobs, 488 requests, none failed. 95% of the requests were faster than: job search 260 ms, Jobs page 291 ms, Campaigns page 129 ms, preference answer 302 ms. All seven routes stayed inside [their limits](../evaluation/load/product-budget.json). Windows computer with 16 threads, 2026-12-24, [full result](../evaluation/load/product-results.json) |
-| Pictures compared in CI | INTEGRATOR: are the visual baselines committed? Without them the workflow runs only its other checks |
 | Deployment | Not deployed. The app runs on one computer with `pnpm start:all`, and in containers in CI |
 | Submission to a real employer | Never done. All 20 recorded real forms have a CAPTCHA |
 | Review by people | Job readings, Q1 job labels, 12 Q2 cases, Q3 expected answers. None done |
-| Demo video, v1.0 tag | Not done |
 
 ## Repeat the offline measurements
 
