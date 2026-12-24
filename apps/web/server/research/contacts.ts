@@ -82,7 +82,8 @@ export async function listContacts(db: Reader, owner: { userId: string; companyI
         sourceUrl: contact.sourceUrl, verification,
         verifiedBy: verification === "unverified" ? null : check?.provider ?? null,
         checkedAt: verification === "unverified" ? null : check?.checkedAt.toISOString() ?? null,
-        confidence: check?.confidence == null ? null : Number(check.confidence), blocked: Boolean(blocked), reason: rank.reason,
+        confidence: check?.confidence == null ? null : Number(check.confidence), blocked: Boolean(blocked),
+        reason: check?.provider === "test_address" ? "For trying Karera out. Real companies do not get this email." : rank.reason,
       },
     }];
   }).sort((a, b) => b.score - a.score || a.view.email.localeCompare(b.view.email)).map(({ view }) => view);
