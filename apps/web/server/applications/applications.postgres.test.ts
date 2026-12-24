@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { and, eq } from "drizzle-orm";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { FormSnapshot } from "./form";
 import type { Posting } from "./posting";
@@ -9,6 +9,8 @@ import { startProviderServer } from "./browser/test-fixtures/provider-server";
 
 const enabled = process.env.KARERA_DISPOSABLE_TEST_DB === "1";
 process.env.KARERA_BROWSER_CHANNEL ??= "chrome";
+// The first test that needs the browser also pays for starting it.
+vi.setConfig({ testTimeout: 60_000 });
 const never = AbortSignal.timeout(2 ** 31 - 1);
 
 describe.skipIf(!enabled)("applications on PostgreSQL", () => {
@@ -95,6 +97,15 @@ describe.skipIf(!enabled)("applications on PostgreSQL", () => {
     ];
     for (const attempt of tries) expect(await failure(attempt())).toBe("not_found");
     expect((await row(id)).status).toBe("ready_for_preview");
+  });
+
+  it("does not record a form as filled in when the browser could not read it", async () => {
+    server.state.variant = { login: true };
+    const id = await start();
+    await work.prepare(id, never, deps());
+    expect(await row(id)).toMatchObject({ status: "needs_user", handoffReason: "login" });
+    const [event] = await database.db.select().from(tables.auditEvents).where(and(eq(tables.auditEvents.userId, owner), eq(tables.auditEvents.eventType, "application.prepared")));
+    expect(event).toMatchObject({ outcome: "failure" });
   });
 
   it("refuses an approval of answers that are no longer the ones shown", async () => {

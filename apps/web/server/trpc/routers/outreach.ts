@@ -4,6 +4,7 @@ import { z } from "zod";
 import { researchOutput, restMeta } from "../../api/rest";
 import type { Database } from "../../db/client";
 import { LlmError } from "../../llm/client";
+import { testAddress } from "../../campaigns/eligibility";
 import { saveContacts, verifyContact } from "../../research/contacts";
 import { DraftError, draftOptions } from "../../research/draft";
 import { createDraft, editDraft, saveToCampaign } from "../../research/drafts";
@@ -89,10 +90,11 @@ export const outreachRouter = router({
   }).strict()).mutation(async ({ ctx, input }) => {
     const userId = ctx.session.user.id;
     const { companyId } = await readyCompany(ctx.db, userId, input.researchId);
-    const email = businessAddress(input.email);
+    const forTests = testAddress(input.email);
+    const email = forTests ?? businessAddress(input.email);
     if (!email) throw new TRPCError({ code: "BAD_REQUEST", message: "Enter a work address. Personal mail services such as Gmail are not accepted." });
     await saveContacts(ctx.db, { userId, companyId },
-      [{ name: input.name, title: input.title || null, email, source: "user", sourceUrl: null, confidence: null }]);
+      [{ name: input.name, title: input.title || null, email, source: "user", sourceUrl: null, confidence: null, forTests: Boolean(forTests) }]);
     return current(ctx.db, userId, input.researchId);
   }),
 

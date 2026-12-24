@@ -54,9 +54,9 @@ export async function saveContacts(db: Database, owner: { userId: string; compan
         await tx.update(contacts).set({ discoverySource: item.source, sourceUrl: item.sourceUrl }).where(eq(contacts.id, row.id));
       }
       await tx.insert(contactVerifications).values({
-        contactId: row.id, provider: item.source, status: official ? "verified" : "unverified",
+        contactId: row.id, provider: item.forTests ? "test_address" : item.source, status: official || item.forTests ? "verified" : "unverified",
         confidence: item.confidence?.toFixed(4) ?? null,
-        details: official ? { basis: "printed_on_official_page", sourceUrl: item.sourceUrl } : { basis: item.source === "user" ? "typed_by_user" : "finder_search" },
+        details: official ? { basis: "printed_on_official_page", sourceUrl: item.sourceUrl } : { basis: item.forTests ? "listed_for_tests" : item.source === "user" ? "typed_by_user" : "finder_search" },
       });
     }
     return ids;
@@ -82,7 +82,8 @@ export async function listContacts(db: Reader, owner: { userId: string; companyI
         sourceUrl: contact.sourceUrl, verification,
         verifiedBy: verification === "unverified" ? null : check?.provider ?? null,
         checkedAt: verification === "unverified" ? null : check?.checkedAt.toISOString() ?? null,
-        confidence: check?.confidence == null ? null : Number(check.confidence), blocked: Boolean(blocked), reason: rank.reason,
+        confidence: check?.confidence == null ? null : Number(check.confidence), blocked: Boolean(blocked),
+        reason: check?.provider === "test_address" ? "For trying Karera out. Real companies do not get this email." : rank.reason,
       },
     }];
   }).sort((a, b) => b.score - a.score || a.view.email.localeCompare(b.view.email)).map(({ view }) => view);

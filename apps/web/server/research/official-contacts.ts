@@ -5,6 +5,8 @@ import { foldWords } from "./text";
 export type FoundContact = {
   name: string; title: string | null; email: string; source: "company_official" | "hunter" | "user";
   sourceUrl: string | null; confidence: number | null;
+  /** Listed on this server for tests, so it needs no other check. */
+  forTests?: boolean;
 };
 
 const addressPattern = /[a-z0-9](?:[a-z0-9._+-]{0,62}[a-z0-9])?@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}/gi;

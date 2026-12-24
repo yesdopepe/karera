@@ -1,70 +1,161 @@
 # Karera: Onay kontrollü kariyer asistanı
 
-**Ders raporu taslağı · 16 Aralık 2026 · [İncelenen prototip: `45aff65`](https://github.com/yesdopepe/karera/commit/45aff65f53f2adca44dceb64407e341f4fdb2ecd)**
-**Teslim kapsamı:** [Proje önerisi](proposal/230291603_YamenKASHKASH.docx) · [Doğrulama kaydı](RELEASE_EVIDENCE.md) · [Kullanıcı kılavuzu](USER_GUIDE_TR.md) · [Sunum akışı](CLASS_RECORDING_TR.md)
+Ders projesi raporu · Sürüm 1 · 24 Aralık 2026
+
+[Proje önerisi](proposal/230291603_YamenKASHKASH.docx) · [Hedefler ve kanıtlar](REQUIREMENTS_TRACEABILITY.md) · [Çalıştırılan kontroller](RELEASE_EVIDENCE.md) · [Kullanıcı kılavuzu](USER_GUIDE_TR.md)
+
+## Özet
+
+Karera, iş arayan kişinin sohbet ederek kullandığı bir asistandır. Uygun ilanları bulur, başvuru formlarını doldurur ve şirketlere kaynağı gösterilebilen e-postalar yazar. Kullanıcı onaylamadan hiçbir şey gönderilmez.
+
+Araştırma sorusu şuydu: Bir adayın tercihleri, iyi seçilmiş sorularla daha hızlı öğrenilebilir mi? 250 kurgusal kişiyle yapılan deneyde önerilen yöntem hedefleri sağladı. On soru sonunda iki ilandan hangisinin tercih edileceğini %97,8 doğrulukla bildi. Ancak iyi sıralanmış sabit bir soru listesine üstünlüğü çok küçüktür (öğrenme eğrisi altındaki alanda 0,004) ve dil modeli bu sonuca katkı sağlamadı.
+
+Ürün baştan sona çalışıyor. Buna karşılık gerçek bir işverene başvuru gönderilmedi, sonuçların çoğu insan denetiminden geçmedi ve gerçek Gmail ile yalnızca bir kontrollü gönderim yapıldı; hata senaryoları Google’ın yerine geçen yerel bir sunucuyla sınandı.
 
 ## 1. Problem ve amaç
 
-İş aramada ilanları ayıklamak, benzer başvuru alanlarını tekrar doldurmak ve şirket hakkında doğrulanmış bilgi toplamak zaman alıyor. Bu işlemleri tek bir arayüzde birleştirmek mümkün; asıl sorun asistanın bulamadığı bir deneyimi aday adına yazması veya kullanıcı fark etmeden bir işlemi dış sisteme göndermesi. Karera’nın tasarım hedefi, tekrar eden hazırlık işlerini azaltırken kaynağı, eksik bilgiyi ve onay adımını görünür tutmaktır.
+İş arayan kişi yüzlerce ilanı ayıklar, aynı bilgileri farklı formlara yeniden yazar ve her şirket için ayrı araştırma yapar. Bu işleri bir dil modeline bırakmanın iki riski vardır. Model, adayın yaşamadığı bir deneyimi yazabilir ya da kullanıcı fark etmeden dışarıya bir şey gönderebilir.
 
-Prototip üç adımı kapsar: sohbetle ilan arama, Greenhouse veya Lever başvurusunun uygulama içi inceleme kopyasını hazırlama ve kaynaklı iletişim taslağını kuru çalıştırmada onaya sunma. İşverene başvuru, e-posta teslimi ve zamanlanmış takip bu sürümde gösterilmemiştir.
+Karera bu yüzden üç kurala dayanır:
 
-## 2. Sistem tasarımı
+1. **Onay:** E-posta, kampanya ve başvuru, kullanıcı tam içeriği görüp onaylamadan gönderilmez.
+2. **Kaynak:** Her iddia, şirketin kendi sayfasına ya da kullanıcının onayladığı bir bilgiye dayanır.
+3. **Belirsizlikte durma:** CAPTCHA, giriş ekranı ya da tanınmayan bir alan çıkarsa iş kullanıcıya devredilir.
 
-Next.js arayüzü, tRPC uygulama katmanı ve PostgreSQL veri katmanı oturum, kullanıcıya ait profil, görüşme ve iş akışı durumunu yönetir. LangGraph tabanlı başvuru görevi, tamamlanan okuma adımlarını kaydederek görevin kaldığı yerden sürdürülmesini destekler. Tercih öğrenme deneyleri ürün demosundan ayrı değerlendirilmiştir.
+## 2. Mimari
 
-| Aşama | Karera’nın yaptığı | Sınır |
-| --- | --- | --- |
-| İlan arama | Rol ve konumu netleştirir, desteklenen ilan kaynaklarını okur ve seçenekleri sunar. | Yapılandırılmış model yalnızca son mesajdaki tanınan arama sözcüklerini işler. Ham sohbet, CV veya profil dış sağlayıcıya gönderilmez. Model sonucu kullanılamıyorsa bilinen seçenekler yerel kurallarla gösterilir. |
-| Başvuru hazırlama | Zorunlu, isteğe bağlı ve doğrulanamayan alanları ayırır. Onaylı profil bilgisini yalnızca uygun alana taşır. | Belirsiz alanlar boş kalır. Proje deneyimi için hazırlanan metin, dayanağı gösterilen bir taslaktır. Desteklenen Greenhouse sorularında adayın verdiği yanıtlar yalnızca inceleme sırasında kullanılır. İşveren formuna yazılmaz. |
-| İletişim taslağı ve kampanya | Şirket hakkındaki iddiayı kaynağa bağlar. Onaylanan e-postaları kullanıcının kendi Gmail hesabından gönderir ve takipleri zamanlar ([ayrıntılar](CAMPAIGNS.md)). | Tek onay; gönderen, alıcılar, her metin, takvim ve günlük sınırı kapsar. Yanıt veya geri dönmede takipler iptal edilir. Sonucu doğrulanamayan e-posta tekrar gönderilmez. |
+```mermaid
+flowchart LR
+  P[Kullanıcı] <--> W[Web uygulaması<br/>Next.js, tRPC, sohbet ajanı]
+  W <--> D[(PostgreSQL<br/>veri, sohbet durumu, iş kuyruğu)]
+  W <--> S[Tercih servisi<br/>FastAPI]
+  W --> L[Dil modeli<br/>Together AI]
+  D <--> K[İşçi süreç<br/>pg-boss]
+  K --> L
+  K --> J[İlan panoları ve şirket sayfaları]
+  K -->|onaydan sonra| G[Gmail]
+  K -->|onaydan sonra| F[Greenhouse ve Lever formları]
+```
 
-## 3. Değerlendirme yöntemi ve bulgular
+- **Web uygulaması** sayfaları, API’yi ve LangGraph.js ile yazılmış sohbet ajanını içerir. Ajanın 25 aracı vardır; hiçbiri onay veremez, başvuru ya da e-posta gönderemez.
+- **İşçi süreç** zaman alan işleri yapar: ilanları okur, şirket sayfalarını inceler, formları doldurur, onaylanan e-postaları gönderir.
+- **Tercih servisi** sıradaki soruyu seçen Bayesçi modeli çalıştırır.
+- **PostgreSQL** bütün veriyi, sohbetin durumunu ve iş kuyruğunu tutar. Böylece uygulama yeniden başlasa da işler kaldığı yerden sürer.
 
-Sonuçlar farklı deneylerden gelir. Sürüm, örneklem ve ölçü birimleri ayrı raporlanır.
+Öneride adı geçen pgvector kullanılmadı. Metin gömmeleri sıradan sütunlarda saklanır ve sunucuda karşılaştırılır. Ayrıntılar: [diyagramlar](diagrams/README.md) ve [veri sözlüğü](data-dictionary.md).
 
-| Soru | Yöntem ve sonuç | Yorum |
-| --- | --- | --- |
-| **Q1: Hangi sorular tercihleri daha hızlı öğretiyor?** | [Protokol sonuçlardan önce donduruldu](../evaluation/q1/benchmark/PROTOCOL.md). 250 kurgusal kişi (5 tohum × 50 profil), ayrı tutulan 97 gerçek ilanın çiftlerini en çok 10 soruyla sıraladı. Önerilen yöntemde 10. tur ikili doğruluğu **0,978** (%95 GA 0,974–0,980), eğri altında kalan alan **0,887** (0,884–0,891) oldu. | İki hedef de sağlandı: 10. turda en az 0,75 doğruluk ve güçlü bir temel yöntemden büyük alan. Ancak sabit forma göre fark yalnızca 0,004’tür. Aynı kural dil modeli olmadan biraz daha iyi sonuç verdi. |
-| **Q2: Şirket hakkındaki iddialar kaynağa dayanıyor mu?** | [Ürünün kendi araştırma kodu 12 gerçek şirket ve rolle çalıştırıldı](../evaluation/outreach/product/README.md). Saklanan sayfada alıntısı bulunan bilgi: **156/156**. İkinci bir modele göre desteklenen: araştırmada **147/156 (%94,2)**, taslaklarda **21/21**. Etiketli kariyer sayfası ilk üç öneride: **6/10**. | **Q2 henüz yanıtlanmadı.** Hedefler insan değerlendirmesi gerektirir ve insan tarafından incelenen iddia sayısı **0**’dır. Kalan 4 vakada aynı şirketin başka bir kariyer sayfası önerildi. |
-| **Q3: Zorunlu alanlar doğru yanıtlanıyor mu?** | [Ürünün form kodu, kaydedilmiş 20 gerçek formda](../evaluation/q3/product/README.md) (10 Greenhouse, 10 Lever) yerel olarak çalıştırıldı. Doğru işlenen zorunlu alan: **193/215 (%89,8)**; yalnızca adayın yanıtlayabileceği bir alanı boş bırakmak da doğru sayılır. Yanıtı bilinen alanlardan doldurulan: **99/121 (%81,8)**. | %85 hedefi ilk ölçüte göre aşıldı, yanıtı bilinen alanlara göre aşılmadı. 16 alan atlandı, 6 alan yanlış yanıtlandı. Eksik 19 formun hiçbiri gönderime açılmadı; gönderim sayısı **0**. Beklenen yanıtları bir model hazırladı, insan incelemedi. |
+## 3. Yöntem
 
-**Q1’in ayrıntıları.** Bütün yöntemler aynı ilan çiftlerinde sınandı. Soru soranlar aynı soru türlerini ve aynı öğrenme modelini kullandı; yalnızca sıradaki sorunun seçimi farklıydı. Dil modeli çağrıları gerçektir (GLM-5.3-Flash).
+### 3.1 Tercih öğrenme
 
-| Yöntem | 10. tur doğruluğu (%95 GA) | Eğri altında kalan alan (%95 GA) |
-| --- | --- | --- |
-| Statik, kurgusal CV’ye göre | 0,635 (0,621–0,648) | 0,635 |
-| Sabit form | 0,977 (0,973–0,980) | 0,884 (0,880–0,887) |
-| Soruyu model kendisi seçiyor | 0,978 (0,975–0,981) | 0,845 (0,842–0,849) |
-| **Önerilen:** model aday üretiyor, beklenen kazanç seçiyor | 0,978 (0,974–0,980) | 0,887 (0,884–0,891) |
-| Beklenen kazanç, hazır soru listesi, dil modeli yok | 0,984 (0,981–0,986) | 0,889 (0,886–0,893) |
+Dil modeli, ilanlara ve önceki yanıtlara bakarak altı ila sekiz soru önerir. Tercih servisi bu sorulardan en çok bilgi kazandırmasını beklediğini seçer. Kullanıcının yanıtı, çalışma biçimi, iş türü, düzey, bölge, kurum türü ve dil gibi boyutların ağırlıklarını günceller. İlan sıralaması her yanıttan sonra değişir ve her ilanın yanında gerekçesi yazar. Yeni sorunun katkısı azalınca Karera durmayı önerir.
 
-![Dört yöntemin öğrenme eğrileri ve %95 güven aralıkları](../evaluation/q1/benchmark/results/learning-curves.svg)
+### 3.2 Kaynağa dayalı e-posta
 
-Önerilen yöntem, soruyu kendisi seçen modeli açık farkla geçti (alan farkı 0,042; %95 GA 0,038–0,046). Soru soran üç yöntem 10. turda eşitlendi; fark ilk sorularda oluştu. Kazancı sağlayan, önce tercih edilen değerleri, sonra bunların önemini sormaktır. Dil modelinin ürettiği adaylar bu deneyde katkı sağlamadı (hazır listeye göre fark −0,002; %95 GA −0,004 ile −0,001). Yanıtlara hata eklendiğinde 10. tur doğruluğu soru soran üç yöntemde 0,88–0,89’a indi.
+Karera şirketin herkese açık sayfalarını okur ve bir kopyasını saklar. Dil modeli bu sayfalardan bilgi çıkarırken her bilgi için alıntı vermek zorundadır. Alıntı sayfada yoksa ya da ikinci bir okuma bilgiyi desteklemiyorsa bilgi atılır. Yazılan taslaktaki her cümle aynı şekilde denetlenir. Desteklenmeyen cümle çıkarılır ve kullanıcıya gösterilir.
 
-**Q1’in sınırları.** Kişiler kurgusaldır ve öğrenme modelinin varsaydığına benzer bir kurala göre yanıt verir. Güven aralıkları başka kurgusal kişileri kapsar, başka ilanları kapsamaz. 250 kişinin 108’inde önerilen yöntem sabit formdan daha düşük alan verdi. İlan etiketleri iki modelin anlaşmasına dayanır; [insan denetimi](../evaluation/q1/benchmark/audit-sheet.csv) yapılmadı. Öneride geçen E5 gömmeleri kullanılamadı; statik yöntem CV bilgilerini doğrudan okur. Etiketleme, geliştirme ve puanlanan çalışma için model harcaması yaklaşık **4,17 ABD doları** oldu. [Önceki 22 ilanlık pilot](../evaluation/q1/README.md#earlier-pilot-synthetic-preferences-and-partial-public-job-labels) dört yöntemi karşılaştırmıyordu ve bu sonuçların yerine kullanılmamalıdır.
+### 3.3 Onay ve gönderim
 
-**Q3’te bulunan ve düzeltilen ürün hataları.** Greenhouse formlarında CV hazırlık sırasında yüklenmiş sayılmıyordu ve seçilen telefon ülke kodu tanınmıyordu. İki hata düzeltildikten sonra aynı formlarda sonuç 209/215 (%97,2) ve 115/121 (%95,0) oldu. Düzeltmeler bu formlardan öğrenildiği için bu ikinci sonuç bağımsız bir ölçüm değildir; tablodaki sayılar ilk çalışmaya aittir. 20 formun tümünde CAPTCHA vardır; Karera bunu aşmaya çalışmaz ve formu kullanıcıya bırakır. Ölçüm kayıtlı sayfalarda yapıldı, hiçbir işverenin formuna yazılmadı. Daha eski çalışmalar: [sekiz soruluk yanıt pilotu](Q3_DRAFT_PILOT.md) ve [form arşivi ölçümü](../evaluation/q3/REAL_FORMS.md).
+Kullanıcı onay verdiğinde, ekranda gördüğü içeriğin SHA-256 özeti saklanır. İşçi süreç göndermeden hemen önce özeti yeniden hesaplar; bir harf bile değişmişse işlem durur. Gönderimin sonucu belli değilse Karera ikinci kez denemez ve kullanıcıdan kontrol etmesini ister. Bu kural aynı kişiye iki kez yazılmasını önler.
 
-**14 Aralık 2026 tarihli çevrimiçi prova.** [Korunan önizlemenin `7c0b4c5` sürümünde](RELEASE_EVIDENCE.md#integrated-classroom-release-gate) sentetik hesapla oturum açıldı. İki rol seçeneği sunuldu; seçilen rol için uzaktan çalışma filtresi korundu ve eşleşme bulunmadı. Ayrı bir canlı Greenhouse ilanının soruları uygulama içinde açıldı. O sürümdeki sentetik kampanya onayından sonra sayfa yenilendiğinde aynı kayıt görüldü: sıfır e-posta ve sıfır zamanlanmış iş. İşverene başvuru gönderilmedi. Bu prova, güncel kampanya planlayıcısının veya `45aff65` sürümünün çevrimiçi doğrulaması değildir.
+### 3.4 Form doldurma
 
-**Yerel inceleme testleri.** [İlk mobil provada](RELEASE_EVIDENCE.md#local-applicant-confirmation) sentetik Greenhouse sorularına verilen geçici yanıtlar sayfa yenilenince silindi. [Sonraki tarayıcı testi](https://github.com/yesdopepe/karera/blob/45aff65/evaluation/ui/review-handoff.py) atlanan üç sorudan ilki yeniden ertelendiğinde sıradaki soruya geçilebildiğini denetler. [Lever testleri](../apps/web/server/leads/lever-form.test.ts) iç içe alanlardaki zorunluluk işaretlerini ve yinelenen telefon sorularında kopyalama önerisinin engellendiğini denetler. `45aff65` sürümünde [sürekli entegrasyon](https://github.com/yesdopepe/karera/actions/runs/49765021741) ve [yerel sistem kontrolü](https://github.com/yesdopepe/karera/actions/runs/49765021763) geçti. Bu kontroller dondurulmuş Q3 skorunu değiştirmez.
+Greenhouse ve Lever formları, dil modelinin yönettiği bir tarayıcıyla değil, bu iki sistem için yazılmış sabit kodla doldurulur. Çalışma izni, hukuk, ücret ve kişisel bilgi soruları her zaman kullanıcıya bırakılır.
 
-**Güvenilirlik kontrolleri.** [Oturumlu yerel ikas testinde](https://github.com/yesdopepe/karera/blob/8d871f5/evaluation/outreach/http-fixture.v1.json) sentetik kaynakla hazırlanan aynı taslağın iki sürümü kontrol edildi. Tekrarlanan deneme onayları ve yeniden yükleme sonunda tek onay kaydı oluştu; e-posta gönderilmedi. [Kampanya hata enjeksiyonunda](../evaluation/campaign/README.md) yanıtı kaybolan, çöken ve yinelenen gönderimler yerel bir Google sunucusuna karşı denendi; ikinci ilk e-posta oluşmadı. [`55d6b02` sürümündeki yerel k6 denemesinde](../evaluation/load/README.md) üç sanal kullanıcıyla oturumsuz 45/45 kontrol geçti; HTTP yanıt süresinin 95. yüzdelik değeri **255,51 ms** idi. Bu değer güncel sürümün üretim kapasitesi veya model yanıt süresi değildir.
+## 4. Sonuçlar
 
-## 4. Sonuç ve sonraki adımlar
+### 4.1 Q1: İyi seçilmiş sorular tercihleri daha hızlı öğretiyor mu?
 
-Prototip ilan aramayı, başvuru hazırlığını ve kaynaklı taslak incelemesini tek oturumda birleştiriyor. Q1 deneyinde önerilen yöntem hedefleri karşıladı, ancak iyi sıralanmış sabit bir forma göre üstünlüğü ihmal edilebilir düzeydedir. Form ölçümü kayıtlı sayfalara dayanır; canlı işveren sitelerindeki tamamlama oranı doğrulanmadı.
+[Protokol](../evaluation/q1/benchmark/PROTOCOL.md) puanlamadan önce yazıldı. 250 kurgusal kişi (5 tohum, her birinde 50 kişi), geliştirme sırasında kullanılmayan 97 gerçek ilanın çiftlerini en çok on soruyla sıraladı. Eğri altındaki alan, ilk sorulardan itibaren ne kadar hızlı öğrenildiğini gösterir.
 
-Sıradaki adım insan incelemesidir: Q1 ilan etiketleri, 12 Q2 vakasındaki iddialar ve öneriler ile Q3’ün beklenen yanıtları incelenmelidir. Ardından sorular gerçek adaylarla denenmelidir. Oturum açma, ilan arama, tercih sorusu ve kampanya listesi için [yük senaryosu](../evaluation/load/README.md) hazırdır, ancak üretim derlemesinde ölçülmedi. Bunlar tamamlanmadan üretim etiketi kullanılmamalıdır.
+| Yöntem | 10. tur doğruluğu (%95 GA) | Eğri altındaki alan (%95 GA) |
+|---|---|---|
+| Yalnızca CV bilgisi, soru yok | 0,635 (0,621–0,648) | 0,635 (0,621–0,648) |
+| Sabit soru listesi | 0,977 (0,973–0,980) | 0,884 (0,880–0,887) |
+| Soruyu dil modeli seçiyor | 0,978 (0,975–0,981) | 0,845 (0,842–0,849) |
+| **Önerilen: model öneriyor, beklenen kazanç seçiyor** | **0,978 (0,974–0,980)** | **0,887 (0,884–0,891)** |
+| Beklenen kazanç, hazır sorular, dil modeli yok | 0,984 (0,981–0,986) | 0,889 (0,886–0,893) |
 
-## 5. Yeniden üretim
+![Yöntemlerin öğrenme eğrileri ve %95 güven aralıkları](../evaluation/q1/benchmark/results/learning-curves.svg)
 
-Dört yöntemli Q1 karşılaştırmasının bütün sayıları, saklanan model yanıtlarından anahtar ve internet olmadan yaklaşık 10 dakikada yeniden hesaplanır (numpy gerekir):
+Kaynak: [sonuç dosyası](../evaluation/q1/benchmark/results/results.json) ve [özet tablo](../evaluation/q1/benchmark/results/summary.csv).
+
+Önerideki iki hedef de sağlandı: 10. turda doğruluk 0,75’in üstünde, alan ise en az bir güçlü yöntemden büyük. Sonucu doğru okumak için şunları da bilmek gerekir:
+
+- **Sabit listeye üstünlük çok küçüktür:** fark 0,004 (%95 GA 0,002–0,005). 250 kişinin 108’inde önerilen yöntem daha kötü sonuç verdi.
+- **Dil modeli katkı sağlamadı.** Aynı seçim kuralı hazır sorularla biraz daha iyi çalıştı. Asıl kazanç, sorunun modele seçtirilmemesinden geldi (alan farkı 0,042).
+- **Önerideki biçimiyle bilgi kazancı ölçütü sabit listeyi geçemedi** (0,866). Üstteki sonuç, doğru sıralanan ilan çiftlerindeki beklenen artışı ölçüt alır. Bu ölçüt, protokolden önce ayrı bir geliştirme verisiyle seçildi.
+- Deneyin öğrenme modeli, üründeki tercih servisinden ayrıdır. Ürün, bilgi kazancını bit cinsinden ölçer. **Bu sayılar ürünün başarısını doğrudan göstermez.**
+- Kişiler kurgusaldır ve ilan etiketlerini iki dil modeli hazırladı. Öneride geçen E5 gömmeleri CV yönteminde kullanılmadı.
+
+### 4.2 Q2: E-postalarda yazanlar doğru mu, doğru yere mi gidiyor?
+
+Ürün, 12 gerçek şirket ve rolle çalıştırıldı ([sonuçlar](../evaluation/outreach/product/results.json)).
+
+| Ölçü | Sonuç |
+|---|---|
+| Alıntısı saklanan sayfada bulunan bilgi | 156/156 |
+| İkinci bir modelin desteklediği bilgi | 147/156 (%94,2) |
+| İkinci bir modelin desteklediği taslak cümlesi | 21/21 |
+| Beklenen kariyer sayfasının ilk üç öneride olması | 6/10 |
+| **Bir insanın denetlediği bilgi** | **0** |
+
+**Bu soru henüz yanıtlanmadı.** Öneri, iddiaların en az %90’ının desteklenmesini ve 12 vakanın en az 10’unda uygun kişi ya da kanalın önerilmesini ister. İki modelin aynı fikirde olması insan denetiminin yerini tutmaz. Kariyer sayfası sonucu da şimdilik hedefin altındadır.
+
+### 4.3 Q3: Formlar doğru dolduruluyor mu?
+
+Ürünün kodu, kaydedilmiş 20 gerçek formda (10 Greenhouse, 10 Lever) çalıştırıldı ([sonuçlar](../evaluation/q3/product/results.json)). Formlarda 215 zorunlu alan vardı.
+
+| Ölçü | İlk çalışma | Aynı formlarda, düzeltmelerden sonra |
+|---|---|---|
+| Doğru işlenen zorunlu alan | 193/215 (%89,8) | 209/215 (%97,2) |
+| Karera’nın yanıtlayabileceği alanlardan doldurulan | 99/121 (%81,8) | 115/121 (%95,0) |
+| Eksik formdan yapılan gönderim | 0 | 0 |
+
+İlk satırda, yalnızca adayın yanıtlayabileceği bir soruyu ona bırakmak da doğru sayılır. **%85 hedefi bu ölçüye göre aşıldı, ikinci ölçüye göre ilk çalışmada aşılamadı.** Düzeltmeler bu formlardan öğrenildiği için [son sütun](../evaluation/q3/product/results-after-fixes.json) bağımsız bir sonuç değildir. Beklenen yanıtları bir dil modeli hazırladı ve bir insan denetlemedi.
+
+20 formun hepsinde CAPTCHA vardır. Karera bunu aşmaya çalışmaz; böyle bir formu kullanıcı tamamlar. **Gerçek bir işverene hiçbir başvuru gönderilmedi.**
+
+### 4.4 Güvenilirlik
+
+- **Kampanya:** [20 hata senaryosunun](../evaluation/campaign/results.json) hepsi geçti. Çöken işçi süreçlere ve kaybolan yanıtlara rağmen 46 kişinin hiçbirine ikinci bir ilk e-posta gitmedi. Yanıttan sonra takiplerin iptali en çok 59 saniye sürdü; hedef 5 dakikaydı. Testte Google’ın yerine yerel bir sunucu vardı.
+- **İlan okuma:** [25 ilandaki 150 bilginin 148’i](../evaluation/extraction/README.md) etiketlerle aynıydı. Etiketleri kodu yazan yapay zekâ aracı hazırladı.
+- **Sohbet:** [60 otomatik kontrolün 60’ı](../evaluation/agent/README.md) geçti. Yanıtlar okunduğunda ise 57 yanıtın 6’sında yanlış ya da yanıltıcı bir cümle bulundu.
+- **Otomatik testler:** [Son kaydedilen çalışmada](RELEASE_EVIDENCE.md) 675 birim, 207 veritabanı ve 20 tarayıcı testi geçti.
+
+INTEGRATOR: üretim derlemesindeki yük testinin sonucu.
+
+- **Gerçek Gmail:** 24 Aralık 2026’da proje sahibinin iki kendi adresi arasında bir kez denendi. Onaylanan e-posta gelen kutusuna ulaştı. Yanıttan 18 saniye sonra bekleyen takip iptal edildi. Geri dönen e-posta gerçek Gmail ile denenmedi.
+
+INTEGRATOR: sunucuya kurulum bilgisi ve ekran görüntüsü karşılaştırmasının durumu.
+
+## 5. Etik ve gizlilik
+
+- **Kontrol kullanıcıdadır.** Sohbete “evet” yazmak onay sayılmaz. Onay, tam içeriği gösteren sayfadaki düğmeyle verilir.
+- **Uydurma deneyim yazılmaz.** Karera kullanıcı hakkında yalnızca onun onayladığı bilgileri kullanır.
+- **Üçüncü kişilerin verisi sınırlıdır.** KVKK gereği yalnızca iş adresleri tutulur, kaynağı yazılır ve 90 gün sonra silinir. Her e-postada yeni e-posta istememe yolu vardır. Bunu isteyen kişiye yeniden yazılmaz.
+- **Kullanıcı verisini indirebilir ve silebilir.** Silme bütün tabloları kapsar; bunu bir test denetler.
+- **Dışarıdan gelen metne güvenilmez.** İlan ya da web sayfasındaki bir yazı Karera’ya talimat veremez. İç ağ adreslerine erişim engellidir. Bütün kurallar [güvenlik listesinde](SECURITY_CHECKLIST.md) testleriyle birlikte yer alır.
+- **Dil modeli dış hizmettir.** Sohbet mesajları ve gereken bilgiler Together AI’a gider. Öneri, verileri model eğitiminde kullanmayan bir sağlayıcı ve hukuki danışmanlık öngörür. **Bu iki konuyu proje sahibinin doğrulaması gerekir.**
+- **Deneylerde gerçek aday yoktur.** Bütün kişiler kurgusaldır. İşveren sayfaları yalnızca okundu; hiçbir canlı forma yazılmadı.
+
+## 6. Sınırlar ve sonraki adımlar
+
+1. Bir insan; ilan okumalarını, Q1 ilan etiketlerini, 12 Q2 vakasını ve Q3’ün beklenen yanıtlarını denetlemelidir.
+2. Q3, daha önce görülmemiş formlarda yeniden ölçülmelidir.
+3. Q1 gerçek adaylarla ve ürünün kendi tercih servisiyle denenmelidir.
+4. Karera yalnızca Greenhouse ve Lever formlarını destekler.
+
+## 7. Sonuç
+
+Karera; ilan bulmayı, başvuru hazırlamayı ve şirketlere yazmayı onay kontrollü tek bir üründe birleştirdi. Araştırma tarafının en öğretici sonucu beklenenden sadedir: soruyu dil modeline seçtirmek yerine bir ölçütle seçmek işe yarar, ama iyi hazırlanmış sabit bir liste neredeyse aynı sonucu verir.
+
+## 8. Yeniden üretim
+
+Q1’in bütün sayıları, saklanan model yanıtlarından internet ve anahtar olmadan yaklaşık on dakikada yeniden hesaplanır (Python ve numpy gerekir):
 
 ```sh
 python evaluation/q1/benchmark/run_benchmark.py --check
 ```
 
-[Yeniden üretim komutu](RELEASE_EVIDENCE.md#reproduce-the-offline-evidence), önceki Q1 pilotunu yeniden hesaplar, Q2’de sentetik senaryoları sınar ve Q3’te **arşivlenmiş yanıtları** yeniden puanlar. Güncel form okuyucusunu işveren sitelerinde çalıştırmaz. `45aff65` sürümünün temiz çalışma kopyasında Node.js 22.22.0 ve Python 3.13.5 ile üretilen 21 dosyanın SHA-256 özetleri doğrulandı. Sürüm `checkout-revision.txt`, dosyaların değişiklik durumu `worktree-status.txt` ve özetler `SHA256SUMS` içinde yer alır. Bu komut, oturumlu HTTP denemesini veya k6 ölçümünü tekrarlamaz.
+Diğer çevrimdışı ölçümler için [yayın kanıtları](RELEASE_EVIDENCE.md#repeat-the-offline-measurements) belgesine bakın.
