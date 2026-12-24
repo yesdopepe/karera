@@ -7,7 +7,7 @@ import { createPortal } from "react-dom";
 import { Button, EmptyState, LinkButton, Skeleton } from "@/app/ui";
 import { ChatThread, Composer, EmptyChat, SidePanel } from "@/app/ui/chat";
 import type { ChatAction } from "@/server/chat/contract";
-import { maxMessageLength, type ConversationView } from "@/server/chat/view";
+import { maxMessageLength, type ConversationView, type TurnStatus } from "@/server/chat/view";
 
 import { chatHome, openChatId } from "../shell/destinations";
 import { usePanelOpen, useShell } from "../shell/shell";
@@ -80,8 +80,14 @@ export function Chat({ id: startId, initial, readAt, configured, firstName, onSt
   }, []);
   const actions = useMemo(() => ({
     open, decline, resume: (turnId: string) => void resume(turnId), again: (message: string) => void say(message),
+    edit: (message: string) => {
+      // Something new may already be typed. It stays.
+      const typed = composer.current?.value.trim();
+      setDraft(typed && typed !== message ? `${typed}\n${message}` : message);
+      composer.current?.focus();
+    },
     press: (action: ChatAction, words: string) => { setRefusal(""); void press(action, words); },
-  }), [open, decline, resume, say, press]);
+  }), [open, decline, resume, say, press, setDraft]);
 
   // When Karera changes the open record, the panel reads it again.
   const touched = panel ? newest.get(panelKey(panel)) : undefined;
@@ -119,7 +125,7 @@ export function Chat({ id: startId, initial, readAt, configured, firstName, onSt
     </>;
   }
   return <>
-    <ChatThread sentCount={thread.turns.length} announcement={busy ? "Karera is working" : last ? "Reply ready" : ""}>
+    <ChatThread first={thread.turns[0]?.id} last={last?.id} announcement={busy ? "Karera is working" : last ? endings[last.status] : ""}>
       {thread.olderBefore !== null && <div data-slot="older" className="justify-self-center"><Button variant="quiet" pending={chat.loadingOlder} pendingLabel="Loading…" onClick={() => void chat.showOlder()}>Show older messages</Button></div>}
       {!chat.loaded && !thread.turns.length && !chat.problem && <Skeleton lines={5} label="Loading chat…" />}
       {thread.turns.map((turn) => <TurnView key={turn.id} turn={turn} records={thread.records} busy={busy} last={turn === last} stuck={turn.resumable && canRetry(resumes, turn.id) && streaming !== turn.id}
@@ -130,4 +136,8 @@ export function Chat({ id: startId, initial, readAt, configured, firstName, onSt
   </>;
 }
 
+/** What a screen reader hears when Karera has stopped working. */
+const endings: Record<TurnStatus, string> = {
+  running: "Karera was interrupted", waiting: "Karera needs your decision", done: "Reply ready", failed: "Karera could not finish this answer", stopped: "Answer stopped",
+};
 const loadedOrNew = (loaded: boolean, id: string | null) => loaded || id === null;

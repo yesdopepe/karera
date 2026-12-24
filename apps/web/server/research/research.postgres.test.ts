@@ -131,6 +131,13 @@ describe.skipIf(!enabled)("company research on PostgreSQL", () => {
     expect(added.contacts).toHaveLength(2);
     expect((await ready(peer)).contacts.map(({ email }) => email)).toEqual(["jobs@" + host]);
   });
+  it.each([["en", "Hello,"], ["tr", "Merhaba,"]] as const)("starts a campaign from the page with a reminder in the language of the email: %s", async (language, greeting) => {
+    const { view, draft } = await drafted();
+    await db.update(schema.outreachDrafts).set({ language }).where(eq(schema.outreachDrafts.id, draft.id));
+    const { campaignId } = await caller(owner).saveDraft({ researchId: view.id, draftId: draft.id, revision: draft.revision, campaign: { name: "From the page" } });
+    const [campaign] = await db.select().from(schema.campaigns).where(eq(schema.campaigns.id, campaignId));
+    expect(campaign).toMatchObject({ followUpEnabled: true, followUpConfig: { steps: [{ delayDays: 5, body: expect.stringMatching(new RegExp("^" + greeting)) as string }] } });
+  });
   it("requires a session", async () => {
     await expect(router.createCaller({ db, requestId: "x", session: null } as unknown as TRPCContext).list()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });

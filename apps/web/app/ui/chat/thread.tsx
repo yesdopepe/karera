@@ -13,10 +13,12 @@ const position = (element: HTMLElement): ScrollPosition => ({ top: element.scrol
  * The scrolling conversation. It follows new text only while the person is at
  * the end. Scrolling up stops that until they come back or send a message.
  */
-export function ChatThread({ children, sentCount, announcement = "" }: {
+export function ChatThread({ children, first, last, announcement = "" }: {
   children: ReactNode;
-  /** How many messages the person has sent. A new one brings the end into view. */
-  sentCount: number;
+  /** Id of the oldest message shown. When older ones appear above it, the page stays where it is. */
+  first?: string;
+  /** Id of the newest message. A new one brings the end into view. */
+  last?: string;
   /** Read out by screen readers, such as "Karera is writing" and "Reply ready". */
   announcement?: string;
 }) {
@@ -24,6 +26,7 @@ export function ChatThread({ children, sentCount, announcement = "" }: {
   const content = useRef<HTMLDivElement>(null);
   const following = useRef(true);
   const lastTop = useRef(0);
+  const lastHeight = useRef(0);
   const [away, setAway] = useState(false);
 
   const toEnd = useCallback(() => {
@@ -32,10 +35,20 @@ export function ChatThread({ children, sentCount, announcement = "" }: {
     following.current = true;
     element.scrollTop = element.scrollHeight;
     lastTop.current = element.scrollTop;
+    lastHeight.current = element.scrollHeight;
     setAway(false);
   }, []);
 
-  useLayoutEffect(toEnd, [sentCount, toEnd]);
+  const oldest = useRef(first);
+  useLayoutEffect(() => {
+    const element = scroller.current;
+    if (!element || oldest.current === first) return;
+    oldest.current = first;
+    // Not every browser keeps the place by itself, and none does it at the very top.
+    if (!following.current) lastTop.current = element.scrollTop = element.scrollHeight - lastHeight.current + lastTop.current;
+    lastHeight.current = element.scrollHeight;
+  }, [first]);
+  useLayoutEffect(toEnd, [last, toEnd]);
 
   useEffect(() => {
     const element = scroller.current;
@@ -43,7 +56,10 @@ export function ChatThread({ children, sentCount, announcement = "" }: {
     // Also covers a taller message box, a resized window and late fonts.
     const observer = new ResizeObserver(() => {
       if (following.current) toEnd();
-      else setAway(!isAtEnd(position(element)));
+      else {
+        lastHeight.current = element.scrollHeight;
+        setAway(!isAtEnd(position(element)));
+      }
     });
     observer.observe(element);
     observer.observe(content.current);
@@ -56,6 +72,7 @@ export function ChatThread({ children, sentCount, announcement = "" }: {
     const now = position(element);
     following.current = followAfterScroll(following.current, lastTop.current, now);
     lastTop.current = now.top;
+    lastHeight.current = now.height;
     setAway(!following.current);
   }
 

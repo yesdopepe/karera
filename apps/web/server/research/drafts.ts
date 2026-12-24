@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 
-import { maxRecipients } from "../campaigns/contract";
+import { defaultFollowUps, maxRecipients } from "../campaigns/contract";
 import { lockUserCampaigns } from "../campaigns/state";
 import type { Database } from "../db/client";
 import { auditEvents, campaigns, companyResearch, evidenceChunks, messageClaims, messages, outreachDrafts, sourceSnapshots } from "../db/schema";
@@ -129,7 +129,9 @@ export async function saveToCampaign(db: Database, userId: string, input: {
       if (people.length >= maxRecipients) return problem("campaign_full");
       await tx.update(campaigns).set({ updatedAt: new Date() }).where(eq(campaigns.id, campaignId));
     } else {
-      const [campaign] = await tx.insert(campaigns).values({ userId, name: input.campaign.name, status: "draft" }).returning({ id: campaigns.id });
+      const [campaign] = await tx.insert(campaigns).values({
+        userId, name: input.campaign.name, status: "draft", followUpConfig: { steps: [defaultFollowUps[draft.language]], startAt: null },
+      }).returning({ id: campaigns.id });
       if (!campaign) throw new Error("Campaign was not saved");
       campaignId = campaign.id;
     }

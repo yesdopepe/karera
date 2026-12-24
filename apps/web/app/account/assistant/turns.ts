@@ -22,6 +22,7 @@ export function withEvent(thread: Thread, turnId: string, event: StreamEvent): T
   switch (event.type) {
     case "started": return { ...withTurn(thread, event.turn), title: event.title };
     case "text": return change(thread, turnId, (turn) => ({ ...turn, reply: turn.reply + event.delta }));
+    case "reply": return change(thread, turnId, (turn) => ({ ...turn, reply: event.text }));
     case "step": return change(thread, turnId, (turn) => ({ ...turn, steps: put<ChatStep>(turn.steps, event.step) }));
     case "finished": return { ...withTurn(thread, event.turn), records: merge(thread.records, event.records) };
     case "busy": return thread;

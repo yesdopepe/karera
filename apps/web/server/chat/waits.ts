@@ -8,6 +8,15 @@ import type { WaitStatus } from "../db/schema";
 
 export type WaitRow = typeof conversationWaits.$inferSelect;
 export type WaitKind = WaitRow["kind"];
+
+/** What the model is told about a question to the person. */
+export const waitMeaning: Record<WaitStatus, string> = {
+  waiting: "The person was asked to check and approve this. They have not decided yet. Nothing was sent.",
+  approved: "The person approved it with the button. Karera's worker does it once. `now` says how it stands: it is only sent when that says so.",
+  declined: "The person chose not now. Nothing was sent. Do not ask again unless they bring it up.",
+  expired: "The person did not decide within a day. Nothing was sent.",
+  gone: "There is nothing left to approve. It was removed, cancelled or finished somewhere else. Check its status before saying more.",
+};
 type Writer = Pick<Database, "execute" | "select" | "update" | "insert">;
 
 const turnsOf = (userId: string, conversationId: string) => sql`${conversationWaits.turnId} in (

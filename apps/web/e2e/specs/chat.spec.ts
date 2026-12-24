@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import type pg from "pg";
 
@@ -50,7 +51,7 @@ test("typing yes approves nothing, and only the reviewed form's own button does"
   const application = await addApplication(database, person.id, { title: "Platform engineer", company: "Example Robotics" });
   const ask = { name: "request_submission", input: { application_id: application.id } };
   await teach(
-    { when: "Send my application", replies: [{ calls: [ask] }, { text: "I will tell you when it is submitted." }] },
+    { when: "Send my application", replies: [{ calls: [ask] }, { text: "Karera has your approval. The card shows the result." }] },
     { when: "yes, I approve", replies: [{ text: "Please open the form and submit it there. I cannot do that." }] },
   );
   await open(page, "/account/assistant");
@@ -72,7 +73,7 @@ test("typing yes approves nothing, and only the reviewed form's own button does"
   await page.getByRole("dialog").getByRole("button", { name: "Submit application" }).click();
   await expect.poll(() => statusOf(database, application.id)).toBe("queued");
   expect((await database.query("select status from approvals where user_id = $1", [person.id])).rows).toEqual([{ status: "approved" }]);
-  await expect(main(page).getByText("I will tell you when it is submitted.")).toBeVisible({ timeout: 60_000 });
+  await expect(main(page).getByText("Karera has your approval.")).toBeVisible({ timeout: 60_000 });
 });
 
 test("Not now ends the wait and leaves the application as it was", async ({ page, person, database }) => {
@@ -104,6 +105,67 @@ test("an answer can be stopped, and a silent model is reported while the buttons
   // This button asks the server directly, without the model.
   await main(page).getByRole("button", { name: "What needs me?" }).click();
   await expect(main(page).getByRole("button", { name: "Open Support engineer, Example Cloud" })).toBeVisible({ timeout: 60_000 });
+});
+
+test("an answer can be copied, and a message can be changed or sent again", async ({ page, person, context }) => {
+  expect(person.id).toBeTruthy();
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await teach(
+    { when: "Explain at length", replies: [{ text: "word ".repeat(200), slowMs: 100 }] },
+    { when: "What can you do", replies: [{ text: "I find **jobs** and prepare applications." }] },
+  );
+  await open(page, "/account/assistant");
+  await say(page, "Explain at length");
+  await expect(main(page).getByText(/word word/)).toBeVisible({ timeout: 60_000 });
+  await expect(main(page).getByRole("button", { name: "Copy answer" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Stop" }).click();
+  await expect(main(page).getByRole("status").filter({ hasText: "Answer stopped" })).toHaveCount(1);
+  await main(page).getByRole("button", { name: "Try again" }).click();
+  await expect(main(page).getByText("Explain at length", { exact: true })).toHaveCount(2);
+  await page.getByRole("button", { name: "Stop" }).click();
+  await idle(page);
+
+  await main(page).getByRole("button", { name: "Edit and send again" }).click();
+  await expect(box(page)).toBeFocused();
+  await expect(box(page)).toHaveValue("Explain at length");
+  await say(page, "What can you do?");
+  await expect(main(page).getByText("prepare applications.")).toBeVisible({ timeout: 60_000 });
+  await main(page).getByRole("button", { name: "Copy answer" }).last().click();
+  await expect(main(page).getByRole("status").filter({ hasText: "Copied" })).toHaveCount(1);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("I find **jobs** and prepare applications.");
+  await expectAccessible(page);
+});
+
+test("older messages appear above without moving what is being read", async ({ page, person, database }) => {
+  const id = randomUUID();
+  await database.query("insert into conversations (id, user_id, title) values ($1, $2, 'A long chat')", [id, person.id]);
+  await database.query(`insert into conversation_turns (conversation_id, position, message, reply, status, finished_at)
+    select $1, n, 'Question ' || n, 'Answer ' || n || '. It has a few more words, so that it takes some room.', 'done', now() from generate_series(1, 45) n`, [id]);
+  await open(page, "/account/assistant/" + id);
+  const first = main(page).getByText("Question 16", { exact: true });
+  const more = main(page).getByRole("button", { name: "Show older messages" });
+  await expect(main(page).getByText("Question 45", { exact: true })).toBeInViewport();
+  await more.scrollIntoViewIfNeeded();
+  await page.getByRole("region", { name: "Conversation" }).evaluate((element) => { element.scrollTop = 0; });
+  await expect(first).toBeInViewport();
+  await more.click();
+  await expect(main(page).getByText("Question 15", { exact: true })).toBeAttached();
+  await expect(first).toBeInViewport();
+  await expect(main(page).getByText("Question 45", { exact: true })).not.toBeInViewport();
+});
+
+test("a job posted for two places is one card, and the person picks the place", async ({ page, person, database }) => {
+  expect(person.id).toBeTruthy();
+  for (const location of ["Greece", "Portugal"]) await addJob(database, { title: "Vortex engineer", company: "Example Search", location });
+  await teach({ when: "vortex jobs", replies: [{ calls: [{ name: "search_jobs", input: { text: "vortex" } }] }, { text: "One role is open in two places." }] });
+  await open(page, "/account/assistant");
+  await say(page, "Find vortex jobs");
+  await expect(main(page).getByText("One role is open in two places.")).toBeVisible({ timeout: 60_000 });
+  await expect(main(page).getByRole("link", { name: "Vortex engineer" })).toHaveCount(1);
+  await main(page).getByRole("button", { name: "Apply: Vortex engineer at Example Search, choose a place" }).click();
+  await expect(page.getByRole("menuitem")).toHaveText([/Greece|Portugal/, /Greece|Portugal/]);
+  await page.keyboard.press("Escape");
+  await expectAccessible(page);
 });
 
 test("chats are renamed and deleted, and another person cannot open them", async ({ page, person, another, watched }) => {

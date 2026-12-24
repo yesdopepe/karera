@@ -74,7 +74,7 @@ async function respond(deps: ChatDependencies, session: AuthSession, begun: Begu
       else send({ type: "finished", turn, records: await readRecords(db, userId, [turn]) });
       return;
     }
-    const finished = await run(begun, { text: (delta) => send({ type: "text", delta }), step: (step) => send({ type: "step", step }) });
+    const finished = await run(begun, { text: (delta) => send({ type: "text", delta }), reply: (text) => send({ type: "reply", text }), step: (step) => send({ type: "step", step }) });
     send(finished ? { type: "finished", ...finished } : { type: "busy" });
   });
 }

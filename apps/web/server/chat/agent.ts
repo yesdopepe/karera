@@ -4,13 +4,16 @@ import { eq } from "drizzle-orm";
 import type { Database } from "../db/client";
 import { conversationWaits } from "../db/schema";
 import type { ChatMessage, ChatModel, ToolCall } from "../llm/chat";
+import { LlmError } from "../llm/client";
+import { correction, doubtsIn, languageIn, withoutDoubts, type Evidence } from "./claims";
 import type { ChatStep } from "./contract";
+import { logger } from "../observability/logger";
 import { limits } from "./limits";
 import { toolContent } from "./prompt";
 import { openStep, stepView, updateStep, type StepKey } from "./store";
 import { toolNamed, tools } from "./tools";
 import { problemText, type ToolContext, type ToolResult } from "./tools/tool";
-import { openWait, type WaitRow } from "./waits";
+import { openWait, waitMeaning, type WaitRow } from "./waits";
 
 /** Ends a turn early. The code decides what the person reads. */
 export class TurnStopped extends Error {
@@ -31,6 +34,8 @@ const State = Annotation.Root({
   reply: Annotation<string>({ reducer: (_old, next) => next, default: () => "" }),
   /** Text written outside Karera was read in this turn. */
   outside: Annotation<boolean>({ reducer: (a, b) => a || b, default: () => false }),
+  /** Tools that worked in this turn. An answer may only claim what one of them did. */
+  done: Annotation<string[]>({ reducer: (all, more) => [...all, ...more], default: () => [] }),
 });
 export type AgentState = typeof State.State;
 
@@ -39,17 +44,34 @@ export type AgentOptions = {
   turnId: string; runId: string;
   /** Instructions, earlier turns and the new message. */
   context: ChatMessage[];
+  /** Tools that worked earlier in this chat. */
+  earlier: readonly string[];
   tools: Omit<ToolContext, "progress">;
   onText: (delta: string) => void;
+  /** Replaces everything written so far. */
+  onReply: (text: string) => void;
   onStep: (step: ChatStep) => void;
 };
 
-const decisions: Record<Exclude<WaitRow["status"], "waiting">, string> = {
-  approved: "The person approved it with the button. Karera's worker now does it once. It is not confirmed yet: the card shows the result.",
-  declined: "The person chose not now. Nothing was sent. Do not ask again unless they bring it up.",
-  expired: "The person did not decide within a day. Nothing was sent.",
-  gone: "There is nothing left to approve. It was removed, cancelled or finished somewhere else. Check its status before saying more.",
-};
+/** What the answer of a turn may rest on. */
+export function evidenceOf({ context, earlier }: Pick<AgentOptions, "context" | "earlier">, state: Pick<AgentState, "messages" | "done">): Evidence {
+  // The model's own words from this turn prove nothing.
+  const text = [...context.filter(({ role }) => role !== "system"), ...state.messages.filter(({ role }) => role === "tool")].map(({ content }) => content).join("\n");
+  return { done: state.done, earlier, text };
+}
+
+/** How the record stands after the decision. An approved application may already have run into a check. */
+async function standingNow(context: AgentOptions["tools"], { kind, recordId }: WaitRow): Promise<unknown> {
+  const read = toolNamed(kind === "application" ? "read_application" : "read_campaign")?.read(JSON.stringify({ [kind + "_id"]: recordId }));
+  if (!read?.ok) return null;
+  try {
+    const found = await read.run({ ...context, progress: async () => undefined });
+    return "output" in found ? found.output : null;
+  } catch (error) {
+    if (context.signal.aborted) throw error;
+    return null;
+  }
+}
 
 export type StepRunner = Pick<AgentOptions, "db" | "turnId" | "runId" | "tools" | "onStep">;
 
@@ -68,8 +90,8 @@ export async function runTool(options: StepRunner, call: ToolCall, state: { outs
   const opened = await openStep(db, key, { tool: tool.name, label: input.running });
   if (!opened) throw new TurnStopped("lost");
   const { row, fresh } = opened;
-  const save = async (change: Parameters<typeof updateStep>[2]) => {
-    const step = await updateStep(db, row.id, change);
+  const save = async (change: Parameters<typeof updateStep>[3]) => {
+    const step = await updateStep(db, options.runId, row.id, change);
     if (!step) throw new TurnStopped("lost");
     onStep(step);
     return step;
@@ -148,34 +170,63 @@ export function createAgent(options: AgentOptions) {
         [request] = await db.select().from(conversationWaits).where(eq(conversationWaits.id, request.id));
       }
       if (!request) throw new TurnStopped("lost");
-      result = { decision: request.status, meaning: decisions[request.status], record_id: request.recordId };
-      await updateStep(db, done.ask.step.id, { output: { input: call.arguments, result } });
+      const now = request.status === "approved" ? await standingNow(context, request) : null;
+      result = { decision: request.status, meaning: waitMeaning[request.status], record_id: request.recordId, ...(now ? { now } : {}) };
+      if (!await updateStep(db, options.runId, done.ask.step.id, { output: { input: call.arguments, result } })) throw new TurnStopped("lost");
     }
     return {
       messages: [{ role: "tool", callId: call.id, content: toolContent(call.name, result) }],
-      pending: rest, calls: 1, outside: done.outside,
+      pending: rest, calls: 1, outside: done.outside, done: done.failed ? [] : [call.name],
     };
+  }
+
+  /** Runs once, on the finished answer. Most answers pass without another call. */
+  async function check(state: AgentState): Promise<Partial<AgentState>> {
+    const evidence = evidenceOf(options, state);
+    const doubts = doubtsIn(state.reply, evidence);
+    if (!doubts.length) return {};
+    let { reply } = state;
+    let spent = { inputTokens: 0, outputTokens: 0 };
+    if (state.inputTokens + state.outputTokens <= limits.tokens) {
+      try {
+        const answer = await model.ask({
+          messages: [...options.context, ...state.messages, { role: "system", content: correction(doubts, state.done) }],
+          tools: [], maxTokens: limits.replyTokens, signal: context.signal, onText: () => undefined,
+        });
+        spent = { inputTokens: answer.inputTokens, outputTokens: answer.outputTokens };
+        // A shorter list of problems is better, a cut or empty answer is not.
+        if (answer.text.trim() && !answer.cut && doubtsIn(answer.text, evidence).length < doubts.length) reply = answer.text.trim();
+      } catch (error) {
+        if (context.signal.aborted || !(error instanceof LlmError)) throw error;
+      }
+    }
+    reply = withoutDoubts(reply, evidence, languageIn(`${context.said.at(-1) ?? ""} ${state.reply}`));
+    logger.info("chat_reply_corrected", { turnId: options.turnId, reasons: doubts.map(({ why }) => why), changed: reply !== state.reply });
+    options.onReply(reply);
+    return { reply, ...spent };
   }
 
   return new StateGraph(State)
     .addNode("think", think)
+    .addNode("check", check)
     // One tool per step, so each result is in a checkpoint before the next one starts.
     .addNode("act", act)
     .addEdge(START, "think")
-    .addConditionalEdges("think", (state) => state.pending.length ? "act" : END, ["act", END])
+    .addConditionalEdges("think", (state) => state.pending.length ? "act" : "check", ["act", "check"])
+    .addEdge("check", END)
     .addConditionalEdges("act", (state) => state.pending.length ? "act" : "think", ["act", "think"])
     .compile({ checkpointer: options.checkpointer });
 }
 
 /** Starts the turn, or goes on from its last checkpoint. Returns whether it now waits for the person. */
-export async function runAgent(agent: ReturnType<typeof createAgent>, turnId: string, signal: AbortSignal, onState?: (state: AgentState) => void): Promise<{ state: AgentState; waiting: boolean }> {
+export async function runAgent(agent: ReturnType<typeof createAgent>, turnId: string, signal: AbortSignal, onStart: (reply: string) => void): Promise<{ state: AgentState; waiting: boolean }> {
   const config = { configurable: { thread_id: turnId }, recursionLimit: 80, signal, durability: "sync" as const };
   const before = await agent.getState(config);
   const known = before.next.length > 0;
   const saved = before.values as Partial<AgentState>;
   // The server stopped after the last step but before the answer was stored.
   if (!known && saved.rounds) return { state: before.values as AgentState, waiting: false };
-  if (known) onState?.(before.values as AgentState);
+  onStart(saved.reply ?? "");
   const stopped = before.tasks.some(({ interrupts }) => interrupts.length > 0);
   await agent.invoke(known ? stopped ? new Command({ resume: true }) : null : { messages: [] }, config);
   const after = await agent.getState(config);

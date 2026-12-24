@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 
 import { Actions, Button, Notice, Select, Switch, TextArea, TextField } from "@/app/ui";
-import { campaignSettingsInput, defaultFollowUp, maxDailyLimit, maxFollowUps } from "@/server/campaigns/contract";
+import { campaignSettingsInput, defaultFollowUps, languageOf, maxDailyLimit, maxFollowUps } from "@/server/campaigns/contract";
 
 import { messageOf, mutate, type Campaign } from "../api";
 import { plural } from "../words";
@@ -35,6 +35,7 @@ export function SettingsForm({ campaign, onSaved, onDirtyChange }: {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState("");
   const [pending, setPending] = useState(false);
+  const suggested = defaultFollowUps[languageOf(campaign.people[0]?.draft?.body ?? "")];
   const dirty = scheduled !== Boolean(saved.startAt) || JSON.stringify(values) !== JSON.stringify(saved);
 
   function change(next: Partial<Values>, nowScheduled = scheduled) {
@@ -109,7 +110,7 @@ export function SettingsForm({ campaign, onSaved, onDirtyChange }: {
       <Button type="submit" variant={dirty ? "primary" : "secondary"} pending={pending} pendingLabel="Saving…" disabled={!dirty}>Save settings</Button>
       {dirty && <Button disabled={pending} onClick={discard}>Discard changes</Button>}
       {values.followUpEnabled && values.steps.length < maxFollowUps &&
-        <Button onClick={() => change({ steps: [...values.steps, { delayDays: String(defaultFollowUp.delayDays), body: defaultFollowUp.body }] })}>Add a follow-up</Button>}
+        <Button onClick={() => change({ steps: [...values.steps, { delayDays: String(suggested.delayDays), body: suggested.body }] })}>Add a follow-up</Button>}
       {dirty && <span className={styles.note}>{values.followUpEnabled ? `${plural(values.steps.length, "follow-up")}, not saved yet` : "Not saved yet"}</span>}
     </Actions>
   </form>;

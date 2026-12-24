@@ -8,7 +8,7 @@ import { useState } from "react";
 import { Button, LinkButton, StatusTag } from "@/app/ui";
 import { ApprovalCard, QuestionChoices, ResultItem, ResultList, SourceLink } from "@/app/ui/chat";
 import { Button as BaseButton } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { ChatAction } from "@/server/chat/contract";
 import type { Card, ChatJob, ChatRecords, ResearchRecord } from "@/server/chat/view";
 
@@ -82,10 +82,21 @@ function Job({ job, busy, press }: { job: ChatJob; busy: boolean; press: CardAct
   const router = useRouter();
   const name = `${job.title} at ${job.company}`;
   const href = `/account/jobs/${job.id}`;
+  const places = job.places ?? [];
+  const apply = (id: string, place: string | null) => press({ type: "prepare_application", jobId: id }, `Prepare an application for ${place ? `${name}, ${place}` : name}`);
   return <ResultItem title={<Link data-slot="result-link" href={href} prefetch={false} className="underline-offset-4 hover:underline">{job.title}</Link>}
     meta={[job.company, job.location, job.facts].filter(Boolean).join(" · ")} reason={job.reason} status={job.closed ? <StatusTag tone="warning">Closed</StatusTag> : undefined}
     action={<div data-slot="job-actions" className="flex items-center">
-      {!job.closed && <Button aria-label={`Apply: ${name}`} disabled={busy} onClick={() => press({ type: "prepare_application", jobId: job.id }, `Prepare an application for ${name}`)}>Apply</Button>}
+      {!job.closed && (places.length > 1
+        // Each place has its own form, so the person picks one.
+        ? <DropdownMenu>
+          <DropdownMenuTrigger asChild><Button aria-label={`Apply: ${name}, choose a place`} disabled={busy}>Apply</Button></DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuLabel>Apply in</DropdownMenuLabel>
+            {places.map((place) => <DropdownMenuItem key={place.id} onSelect={() => apply(place.id, place.location)}>{place.location}</DropdownMenuItem>)}
+          </DropdownMenuContent>
+        </DropdownMenu>
+        : <Button aria-label={`Apply: ${name}`} disabled={busy} onClick={() => apply(job.id, job.location)}>Apply</Button>)}
       <DropdownMenu>
         <DropdownMenuTrigger asChild><BaseButton type="button" variant="ghost" size="icon" className="-mr-2" aria-label={`More for ${name}`}><EllipsisIcon aria-hidden="true" /></BaseButton></DropdownMenuTrigger>
         <DropdownMenuContent align="end">

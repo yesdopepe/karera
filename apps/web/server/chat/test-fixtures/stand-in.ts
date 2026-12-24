@@ -3,7 +3,8 @@ import { eq } from "drizzle-orm";
 
 import type { AuthSession } from "../../auth";
 import type { Database } from "../../db/client";
-import { jobs, jobVersions } from "../../db/schema";
+import { jobFeatures, jobs, jobVersions } from "../../db/schema";
+import { extractionVersion } from "../../jobs/extract";
 import { createChatModel, type ChatModel } from "../../llm/chat";
 
 export type Sent = { messages: { role: string; content: string; tool_calls?: { id: string; function: { name: string; arguments: string } }[]; tool_call_id?: string }[]; tools?: { function: { name: string } }[]; model: string; max_tokens: number };
@@ -59,11 +60,11 @@ export const sessionFor = (userId: string, name = "Synthetic Candidate") => ({
 /** For the test to delete, because stored jobs belong to nobody. */
 export const seededJobs: string[] = [];
 
-export async function seedJob(db: Database, details: { title?: string; company?: string; description?: string } = {}) {
+export async function seedJob(db: Database, details: { title?: string; company?: string; location?: string; description?: string; facts?: Partial<typeof jobFeatures.$inferInsert> } = {}) {
   const board = "example" + randomUUID().slice(0, 8);
   const posting = randomUUID();
   const url = `https://jobs.lever.co/${board}/${posting}`;
-  const normalized = { company: details.company ?? "Example Robotics", title: details.title ?? "Backend Developer", location: "Istanbul", description: details.description ?? "Build the scheduling service in TypeScript.", department: null, team: null, commitment: null };
+  const normalized = { company: details.company ?? "Example Robotics", title: details.title ?? "Backend Developer", location: details.location ?? "Istanbul", description: details.description ?? "Build the scheduling service in TypeScript.", department: null, team: null, commitment: null };
   const [job] = await db.insert(jobs).values({
     source: "lever", sourceJobId: `${board}:${posting}`, canonicalUrl: url, title: normalized.title, companyName: normalized.company, location: normalized.location,
     searchText: ` ${normalized.title} ${normalized.company} ${normalized.location}`.toLowerCase(),
@@ -72,6 +73,7 @@ export async function seedJob(db: Database, details: { title?: string; company?:
   seededJobs.push(job.id);
   const [version] = await db.insert(jobVersions).values({ jobId: job.id, fetchedAt: new Date(), contentHash: randomUUID(), rawContent: "{}", normalized, extractionVersion: "test" }).returning();
   await db.update(jobs).set({ currentVersionId: version?.id }).where(eq(jobs.id, job.id));
+  if (version && details.facts) await db.insert(jobFeatures).values({ jobVersionId: version.id, extractionVersion, model: "test", status: "ok", ...details.facts });
   return { id: job.id, url, title: normalized.title, company: normalized.company };
 }
 

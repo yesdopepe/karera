@@ -8,7 +8,25 @@ export const maxFollowUps = 3;
 export const maxDailyLimit = 50;
 export const maxRecipients = 50;
 
-export const optOutLine = "If you would rather not hear from me, reply \"no thanks\" and I will not write to you again.";
+export type EmailLanguage = "en" | "tr";
+const optOutLines: Record<EmailLanguage, string> = {
+  en: "If you would rather not hear from me, reply \"no thanks\" and I will not write to you again.",
+  tr: "Benden e-posta almak istemezseniz \"hayır, teşekkürler\" diye yanıtlamanız yeterli. Size bir daha yazmam.",
+};
+export const optOutLine = optOutLines.en;
+
+const commonWords: Record<EmailLanguage, ReadonlySet<string>> = {
+  en: new Set(["the", "and", "i", "you", "your", "to", "for", "with", "is", "a", "of", "in", "my", "hello", "regards"]),
+  tr: new Set(["ve", "bir", "bu", "için", "ile", "merhaba", "sayın", "olarak", "size", "sizin", "olan", "çok", "daha", "ben", "da", "de", "saygılarımla", "teşekkürler"]),
+};
+/** Counts small words, because a Turkish name can stand in an English email. */
+export function languageOf(text: string): EmailLanguage {
+  const words = text.toLowerCase().replaceAll("\u0307", "").match(/\p{L}+/gu) ?? [];
+  const found = (language: EmailLanguage) => words.filter((word) => commonWords[language].has(word)).length;
+  return found("tr") > found("en") ? "tr" : "en";
+}
+/** The line in the language of the email it stands under. */
+export const optOutFor = (body: string) => Object.values(optOutLines).find((line) => body.includes(line)) ?? optOutLines[languageOf(body)];
 
 const followUpStep = z.object({
   delayDays: z.number().int().min(1, "Wait at least one day.").max(30, "Wait at most 30 days."),
@@ -16,10 +34,12 @@ const followUpStep = z.object({
 }).strict();
 export type FollowUpStep = z.infer<typeof followUpStep>;
 
-export const defaultFollowUp: FollowUpStep = {
-  delayDays: 5,
-  body: "Hello,\n\nI wrote to you a few days ago and wanted to check whether my email reached you. If someone else is the right person to ask, a name would help me a lot.",
+/** An English reminder after a Turkish email would look like a mistake. */
+export const defaultFollowUps: Record<EmailLanguage, FollowUpStep> = {
+  en: { delayDays: 5, body: "Hello,\n\nI wrote to you a few days ago and wanted to check whether my email reached you. If someone else is the right person to ask, a name would help me a lot." },
+  tr: { delayDays: 5, body: "Merhaba,\n\nBirkaç gün önce size yazmıştım ve e-postamın ulaşıp ulaşmadığını sormak istedim. Bu konuda doğru kişi başka biriyse, bir isim paylaşmanız bana çok yardımcı olur." },
 };
+export const defaultFollowUp = defaultFollowUps.en;
 
 export const followUpConfigSchema = z.object({
   steps: z.array(followUpStep).min(1).max(maxFollowUps),

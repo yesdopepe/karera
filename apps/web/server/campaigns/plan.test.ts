@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { defaultFollowUp, optOutLine } from "./contract";
+import { defaultFollowUp, defaultFollowUps, languageOf, optOutLine } from "./contract";
 import { deliveryPolicy } from "./eligibility";
 import { campaignHash, firstEmailTime, payloadFromRows, planCampaign, withOptOut, type PlanSettings } from "./plan";
 
@@ -19,6 +19,16 @@ describe("campaign plan", () => {
     expect(plan.emails[1]).toMatchObject({ subject: "Re: Role", delayDays: 3 });
     expect(plan.emails[1]?.body).toMatch(/^Hello Ada\n/);
     expect(plan.emails[3]?.subject).toBe("Re: Role");
+  });
+
+  it("ends a Turkish email in Turkish, and is not misled by a Turkish name", () => {
+    const [first, reminder] = planCampaign({ ...settings, config: { steps: [defaultFollowUps.tr], startAt: null } }, [{ ...drafts[0]!, body: "Merhaba Deniz,\n\nEkibiniz için bir sorum var.\n\nSaygılarımla,\nAda" }]).emails;
+    for (const email of [first, reminder]) {
+      expect(email?.body).toContain("Size bir daha yazmam.");
+      expect(email?.body).not.toContain(optOutLine);
+      expect(withOptOut(email!.body)).toBe(email!.body);
+    }
+    expect(languageOf("Hello Ayşe Işık,\n\nI have a question for the team in Beşiktaş.")).toBe("en");
   });
 
   it("gives the same approval for the stored rows in any order", () => {

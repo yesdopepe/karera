@@ -18,6 +18,8 @@ it("builds an answer from the stream, then takes the stored one", () => {
   expect(thread.title).toBe("Hello");
   expect(thread.turns).toHaveLength(1);
   expect(thread.turns[0]).toMatchObject({ reply: "Hi there", steps: [{ id: "s", status: "done" }] });
+  // After a restart, or when a sentence was not true, the text starts again.
+  expect(withEvent(withEvent(thread, "a", { type: "reply", text: "Good " }), "a", { type: "text", delta: "day" }).turns[0]!.reply).toBe("Good day");
   const stored = turn("a", { reply: "Hi there." });
   expect(withEvent(thread, "a", { type: "finished", turn: stored, records: emptyThread.records }).turns).toEqual([stored]);
 });

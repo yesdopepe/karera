@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { explain } from "../../../app/account/applications/status-text";
 import type { ApplicationView } from "../../applications/view";
+import { pastedLink } from "../typed";
 import { count, defineTool, follow, short, ToolProblem } from "./tool";
 
 const provider = { greenhouse: "Greenhouse", lever: "Lever" } as const;
@@ -34,7 +35,7 @@ export const prepareApplication = defineTool({
   repeatable: true,
   running: () => "Opening the application form",
   async run(context, { job_id, posting_url }) {
-    if (posting_url && !context.said.some((text) => text.includes(posting_url))) throw new ToolProblem("A link can only be used when the person pasted it in this chat.");
+    if (posting_url && !pastedLink(context.said, posting_url)) throw new ToolProblem("A link can only be used when the person pasted it in this chat.");
     const { id } = await context.caller.application.start({ ...(job_id ? { jobId: job_id } : { url: posting_url }), draftWithAi: true });
     const card = { card: { type: "application" as const, id } };
     await context.progress("Filling in the application form", card);

@@ -17,6 +17,8 @@ export type TurnProblem = typeof turnProblems[number];
 export type Source = { label: string; url: string };
 export type ChatJob = {
   id: string; title: string; company: string; location: string | null; facts: string; reason: string | null; closed: boolean;
+  /** The same job is posted for several places. Each posting has a form of its own. */
+  places?: { id: string; location: string }[];
 };
 export type Choice = { id: string; label: string };
 export type ActivityItem = { id: string; at: string; text: string; href: string | null; left: boolean };
@@ -72,6 +74,8 @@ export type Attention = { applications: number; campaigns: number };
 export type StreamEvent =
   | { type: "started"; conversationId: string; title: string; turn: ChatTurn }
   | { type: "text"; delta: string }
+  /** Replaces the whole text: after a restart, or when a sentence was not true. */
+  | { type: "reply"; text: string }
   | { type: "step"; step: ChatStep }
   | { type: "finished"; turn: ChatTurn; records: ChatRecords }
   /** Someone else is already writing this answer, in another tab. */

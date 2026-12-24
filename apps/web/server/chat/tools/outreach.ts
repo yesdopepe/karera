@@ -5,6 +5,7 @@ import { draftOptions } from "../../research/draft";
 import type { ResearchView } from "../../research/research";
 import { companySite } from "../../research/site";
 import type { Source } from "../contract";
+import { namedHost, typedEmail } from "../typed";
 import { count, defineTool, follow, short, ToolProblem, without, type ToolContext, type ToolResult } from "./tool";
 
 const nameOf = (view: ResearchView) => short(view.company ?? view.host);
@@ -41,7 +42,7 @@ export function researchResult(view: ResearchView, label?: string): ToolResult {
 function known(context: ToolContext, website: string): boolean {
   const site = companySite(website);
   if (typeof site === "string") return true; // The procedure explains what is wrong with it.
-  return [...context.said, ...context.replied].some((text) => text.toLowerCase().includes(site.host));
+  return namedHost([...context.said, ...context.replied], site.host);
 }
 
 export const researchCompany = defineTool({
@@ -121,7 +122,7 @@ export const addContact = defineTool({
   repeatable: true, outside: true, remember: without("facts"),
   running: ({ name }) => `Adding ${short(name)}`,
   async run({ caller, said }, { research_id, name, title, email }) {
-    if (!said.some((text) => text.toLowerCase().includes(email.trim().toLowerCase()))) throw new ToolProblem("An address can only be added when the person typed it in this chat.");
+    if (!typedEmail(said, email)) throw new ToolProblem("An address can only be added when the person typed it in this chat.");
     const view = await caller.outreach.addContact({ researchId: research_id, name, email, ...(title ? { title } : {}) });
     return researchResult(view, `Added ${short(name)} to ${nameOf(view)}`);
   },

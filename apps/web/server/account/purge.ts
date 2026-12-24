@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 
 import { lockUserCampaigns, type Transaction } from "../campaigns/state";
-import { forgetContactsInChats } from "../chat/forget";
+import { forgetContactsInChats, removeLostCheckpoints } from "../chat/forget";
 import type { Database } from "../db/client";
 
 /** Shown on the privacy page. Contacts carry their own date, set when they are found. */
@@ -40,7 +40,8 @@ export async function purgeExpiredData(db: Database, signal?: AbortSignal) {
     delete from "rateLimit" where "lastRequest" < (extract(epoch from now() - make_interval(days => ${retention.usageDays})) * 1000)::bigint`));
   const sessions = changed(await db.execute(sql`delete from "session" where "expiresAt" <= now()`));
   const signInCodes = changed(await db.execute(sql`delete from "verification" where "expiresAt" <= now()`));
-  return { contactsDeleted: contacts.deleted, contactsAnonymised: contacts.anonymised, activity, approvalsExpired: expired, approvals, usage, sessions, signInCodes };
+  const checkpoints = await removeLostCheckpoints(db);
+  return { checkpoints, contactsDeleted: contacts.deleted, contactsAnonymised: contacts.anonymised, activity, approvalsExpired: expired, approvals, usage, sessions, signInCodes };
 }
 
 async function purgeContacts(tx: Transaction, userId: string) {
