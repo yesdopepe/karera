@@ -41,7 +41,7 @@ export function preferenceService(options: { env?: Record<string, string | undef
     if (!base) throw new PreferenceServiceError("not_configured");
     let body: unknown;
     try {
-      const response = await send(new URL("/v2/preferences/round", base), {
+      const response = await send(new URL("v2/preferences/round", base.endsWith("/") ? base : `${base}/`), {
         method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10_000),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

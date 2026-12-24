@@ -81,6 +81,24 @@ The second command restores into a temporary database and removes it again. A ba
 - Give migrations their own database user through `DATABASE_MIGRATION_URL`.
 - Run one worker. More are safe for data, but each needs memory for the search model and a browser.
 
+## On Vercel
+
+[`vercel.json`](../vercel.json) describes all parts in one project, so they always run the same version:
+
+| Part | How it runs |
+|---|---|
+| Web app | A service. The production build applies migrations first, and stops when they fail. |
+| Preference service | A second service. It has no public address, only the web app reaches it. |
+| Worker | A daemon, built from the same Dockerfile as the Compose setup. It runs in production only. |
+| PostgreSQL | Not on Vercel. For example Supabase, near the region in `vercel.json`. |
+
+1. Import the repository as a new project. Keep the root directory empty, because the parts share files.
+2. Add the settings from [`.env.example`](../.env.example) for production. For Supabase, `DATABASE_URL` is the transaction pooler (port 6543), `DATABASE_MIGRATION_URL` the session pooler (port 5432), and `DATABASE_SSL_CA_BASE64` its certificate, both addresses without the part after `?`. Leave out `PREFERENCE_SERVICE_URL`, `KARERA_BROWSER_CHANNEL` and `KARERA_MODEL_DIR`: Vercel or the image sets them.
+3. Deploy. Every push to `main` deploys again. Other branches do not, because they would share the real data.
+4. Open `/api/ready`, then look for `worker_ready` in the logs.
+
+On the free plan the worker uses up its monthly memory quota after about nine days of running. It then stops until the next month: pages and the chat still work, but new research, emails, applications and job updates wait. Set its instances to 0 in the dashboard when nobody needs it.
+
 Google sign-in and Gmail are described in [auth.md](auth.md) and [CAMPAIGNS.md](CAMPAIGNS.md).
 
 ## Tests
