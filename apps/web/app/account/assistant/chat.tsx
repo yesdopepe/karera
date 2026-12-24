@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { Activity, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
-import { Button, EmptyState, LinkButton, Skeleton } from "@/app/ui";
+import { Button, EmptyState, LinkButton, Notice, Skeleton } from "@/app/ui";
 import { ChatThread, Composer, EmptyChat, SidePanel, type Suggestion } from "@/app/ui/chat";
 import type { ChatAction } from "@/server/chat/contract";
 import { maxMessageLength, type ConversationView, type TurnStatus } from "@/server/chat/view";
@@ -52,7 +52,11 @@ export function Chat({ id: startId, initial, readAt, configured, firstName, onSt
   // Kept while the panel is closed too, because the text is still in it.
   const [edited, setEdited] = useState(false);
   const unsaved = useRef(false);
-  const onEdited = useCallback((now: boolean) => { unsaved.current = now; setEdited(now); }, []);
+  const onEdited = useCallback((now: boolean) => {
+    unsaved.current = now;
+    setEdited(now);
+    if (!now) setRefusal((current) => current === saveFirst ? "" : current);
+  }, []);
   const inPanel = useRef("");
   const asked = useRef(0);
   const [arrived, setArrived] = useState(0);
@@ -147,6 +151,8 @@ export function Chat({ id: startId, initial, readAt, configured, firstName, onSt
 
   const side = slot && panel && createPortal(<Activity mode={panelShown ? "visible" : "hidden"}>
     <SidePanel key={panelKey(panel)} title={panelTitle(panel, thread.records)} onClose={() => setPanelShown(false)}>
+      {/* On a small screen the panel covers the message box, where this is said too. */}
+      {refusal === saveFirst && <Notice tone="warning" className="mb-4 lg:hidden">Your changes to this email are not saved. Choose “Check and save” or “Undo changes” first.</Notice>}
       <RecordPanel key={`${version}:${request}`} panel={panel} canDraft={configured} onArrive={request && request !== arrived ? () => setArrived(request) : undefined} onEdited={onEdited} />
     </SidePanel>
   </Activity>, slot);

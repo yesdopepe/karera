@@ -33,7 +33,7 @@ describe("campaign plan", () => {
 
   it.each([
     ["Evet, acme.com sitesini oku", "tr"], ["Acme Robotics'e yazmak istiyorum", "tr"], ["Trendyol'a yaz", "tr"], ["Getir’e yaz", "tr"],
-    ["Yes, read acme.com", "en"], ["Write to someone at Trendyol", "en"], ["Trendyol", null], ["acme.com", null],
+    ["Yes, read acme.com", "en"], ["Write to someone at Trendyol", "en"], ["Trendyol", null], ["acme.com", null], ["https://acme.de/jobs", null], ["acme.me", null], ["ada@acme.at", null], ["Read acme.de for me", "en"],
   ])("reads the language of the short message %s", (text, language) => {
     expect(languageHint(text)).toBe(language);
   });

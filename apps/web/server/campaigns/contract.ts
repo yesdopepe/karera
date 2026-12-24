@@ -23,9 +23,9 @@ const commonWords: Record<EmailLanguage, ReadonlySet<string>> = {
 export function languageOf(text: string): EmailLanguage {
   return balance(text) > 0 ? "tr" : "en";
 }
-/** More than 0 when Turkish words lead. The ending in "Trendyol'a" is not the English word "a". */
+/** More than 0 when Turkish words lead. The ending in "Trendyol'a" is not the English word "a", and "acme.de" has no Turkish "de". */
 function balance(text: string) {
-  const words = text.toLowerCase().replaceAll("\u0307", "").replace(/['’]\p{L}+/gu, "").match(/\p{L}+/gu) ?? [];
+  const words = text.toLowerCase().replaceAll("\u0307", "").replace(/\S+\.\p{L}{2,}\S*/gu, "").replace(/['’]\p{L}+/gu, "").match(/\p{L}+/gu) ?? [];
   const found = (language: EmailLanguage) => words.filter((word) => commonWords[language].has(word)).length;
   return found("tr") - found("en");
 }

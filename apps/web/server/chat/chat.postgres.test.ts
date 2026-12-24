@@ -794,7 +794,10 @@ describe.skipIf(!enabled)("chat on PostgreSQL", () => {
       const [second] = await db.insert(schema.campaigns).values({ userId: me, name: "Second" }).returning();
       await db.insert(schema.messages).values({ ...sent!, id: randomUUID(), campaignId: second!.id, idempotencyKey: randomUUID(), status: "skipped", createdAt: new Date(Date.now() + 60_000) });
       expect((await callerFor(me).outreach.get({ researchId })).emails).toEqual([{ contactId, campaignId, standing: "sent" }]);
+      await db.update(schema.messages).set({ status: "draft" }).where(eq(schema.messages.campaignId, second!.id));
+      expect((await callerFor(me).outreach.get({ researchId })).emails).toEqual([{ contactId, campaignId, standing: "sent" }]);
       expect((await pressIn(chat, { type: "draft_email", researchId, contactId })).status).toBe(409);
+      await db.delete(schema.campaigns).where(eq(schema.campaigns.id, second!.id));
       await db.update(schema.messages).set({ status: "cancelled" }).where(eq(schema.messages.campaignId, campaignId));
       expect((await pressIn(chat, { type: "draft_email", researchId, contactId })).status).toBe(200);
     });
