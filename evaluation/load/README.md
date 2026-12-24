@@ -82,7 +82,7 @@ It needs a production build, Python with the preference service packages, and fr
 
 The limits are in [product-budget.json](product-budget.json) and were set before any run. One wrong answer also fails the run, for example a campaign of another person.
 
-On 2026-12-24 the scenario ran once with `--dev`: all 488 answers were correct. The development server compiles while it answers, so its times say nothing and are not recorded. **No production build was measured, and the k6 version has never been run**, because k6 is not installed on the computer used.
+On 2026-12-24 the scenario ran twice with `--dev`: all 488 answers were correct each time. The development server compiles while it answers, so its times say nothing and are not recorded. **No production build was measured, and the k6 version has never been run**, because k6 is not installed on the computer used.
 
 ```sh
 node --test evaluation/load/product.test.mjs

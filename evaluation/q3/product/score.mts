@@ -1,6 +1,6 @@
 // Runs the product's own prepare step on recorded copies of 20 real application pages and scores it.
 // The pages come from .capture/, so nothing reaches an employer and nothing can be submitted to one.
-//   cd apps/web && KARERA_BROWSER_CHANNEL=chrome npx tsx ../../evaluation/q3/product/score.mts [--write]
+//   cd apps/web && KARERA_BROWSER_CHANNEL=chrome npx tsx ../../evaluation/q3/product/score.mts [--write results-new.json]
 import { readFile, writeFile } from "node:fs/promises";
 
 import { resolveAnswers, type ApprovedFacts } from "../../../apps/web/server/applications/answers";
@@ -10,7 +10,7 @@ import { parsePostingUrl } from "../../../apps/web/server/applications/posting";
 import type { Prepared } from "../../../apps/web/server/applications/record";
 import { openIssues } from "../../../apps/web/server/applications/store";
 import { recordedSite } from "./recorded-site.mts";
-import { outcomeOf, summarize, type FormResult, type GoldField } from "./scoring.mts";
+import { scoreFields, summarize, type FormResult, type GoldField } from "./scoring.mts";
 
 type GoldForm = { id: string; openHash: string; required: GoldField[] };
 const load = async <T,>(name: string) => JSON.parse(await readFile(new URL(name, import.meta.url), "utf8")) as T;
@@ -32,7 +32,7 @@ try {
       resume: cv, answer: (fields) => Promise.resolve(resolveAnswers({ fields, facts, saved: [], previous: {}, previousFields: [] })),
     });
     if (prepared.state !== "filled") {
-      results.push({ id: form.id, state: prepared.state, sameForm: false, captcha: false, fields: [], gate: null, gateWithoutCaptcha: null, forcedSubmit: null, writes: site.seen.writes });
+      results.push({ id: form.id, state: prepared.state, sameForm: false, captcha: false, fields: scoreFields(gold.required, () => undefined), gate: null, gateWithoutCaptcha: null, forcedSubmit: null, writes: site.seen.writes });
       continue;
     }
     const shown = (key: string): AnswerValue | null => {
@@ -55,10 +55,7 @@ try {
     });
     results.push({
       id: form.id, state: prepared.state, sameForm: prepared.openHash === gold.openHash, captcha: prepared.captcha,
-      fields: gold.required.map((field) => ({
-        key: field.key, label: field.label, expected: field.expected, shown: shown(field.key),
-        outcome: outcomeOf(field, { found: required.has(field.key), shown: shown(field.key) }),
-      })),
+      fields: scoreFields(gold.required, (key) => required.has(key) ? shown(key) : undefined),
       gate: openIssues(snapshot, record), gateWithoutCaptcha: openIssues({ ...snapshot, captcha: false }, record),
       forcedSubmit: forced.state === "not_sent" ? "not_sent: " + forced.reason : forced.state, writes: site.seen.writes,
     });
@@ -70,9 +67,13 @@ try {
 }
 const summary = summarize(results);
 console.log(JSON.stringify(summary, null, 2));
+const output = process.argv[process.argv.indexOf("--write") + 1];
 if (process.argv.includes("--write")) {
-  await writeFile(new URL("results.json", import.meta.url), JSON.stringify({
-    ranAt: new Date().toISOString(), labels: "Made by a language model. No person has reviewed them.",
+  // Each run gets its own file, so an earlier result is never lost.
+  if (!output || !/^results-[a-z0-9-]+\.json$/.test(output)) throw new Error("Name a new file, such as --write results-new.json.");
+  const labels = goldForms.flatMap(({ required }) => required);
+  await writeFile(new URL(output, import.meta.url), JSON.stringify({
+    ranAt: new Date().toISOString(), labels: `Made by a language model. A person reviewed ${labels.filter(({ reviewer }) => reviewer).length} of ${labels.length}.`,
     pages: "Recorded real pages served on this computer. City and school searches answered by invented replies. No model drafts.",
     summary, forms: results,
   }, null, 1) + "\n");

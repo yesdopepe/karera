@@ -15,13 +15,22 @@ export type FormResult = {
 
 const same = (a: AnswerValue, b: AnswerValue) => JSON.stringify([a].flat()) === JSON.stringify([b].flat());
 
+export const expectedOf = (gold: GoldField): AnswerValue | null => gold.reviewer ? gold.reviewer_expected : gold.expected;
+
 export function outcomeOf(gold: GoldField, product: { found: boolean; shown: AnswerValue | null }): Outcome {
   if (!product.found) return "not_detected";
-  const expected = gold.reviewer ? gold.reviewer_expected : gold.expected;
+  const expected = expectedOf(gold);
   if (expected === null) return product.shown === null ? "left_to_person" : "filled_without_basis";
   if (product.shown === null) return "missed";
   return same(product.shown, expected) ? "filled" : "wrong";
 }
+
+/** `shownFor` gives what the product filled in, or undefined for a field it did not see. A form that never opened saw none. */
+export const scoreFields = (required: readonly GoldField[], shownFor: (key: string) => AnswerValue | null | undefined): FormResult["fields"] =>
+  required.map((field) => {
+    const shown = shownFor(field.key);
+    return { key: field.key, label: field.label, expected: expectedOf(field), shown: shown ?? null, outcome: outcomeOf(field, { found: shown !== undefined, shown: shown ?? null }) };
+  });
 
 const share = (part: number, whole: number) => ({ count: part, of: whole, rate: whole ? Math.round((part / whole) * 10_000) / 10_000 : null });
 

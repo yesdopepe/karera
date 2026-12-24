@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 
-import { outcomeOf, summarize, type FormResult, type GoldField } from "./scoring.mts";
+import { outcomeOf, scoreFields, summarize, type FormResult, type GoldField } from "./scoring.mts";
 
 const gold = (expected: GoldField["expected"], reviewed?: GoldField["expected"]): GoldField =>
   ({ key: "q", label: "Question", expected, reviewer: reviewed === undefined ? null : "AB", reviewer_expected: reviewed ?? null });
@@ -22,6 +22,16 @@ it("tells a right answer, a wrong one, a gap and an answer without basis apart",
 it("lets a reviewer overrule the model's label", () => {
   expect(outcomeOf(gold("Yes", null), { found: true, shown: "Yes" })).toBe("filled_without_basis");
   expect(outcomeOf(gold(null, "No"), { found: true, shown: "No" })).toBe("filled");
+});
+
+it("counts every field of a form that never opened as not detected", () => {
+  const summary = summarize([form({ state: "unreachable", gate: null, gateWithoutCaptcha: null, forcedSubmit: null, fields: scoreFields([gold("a"), gold(null)], () => undefined) })]);
+  expect(summary).toMatchObject({ opened: 0, requiredFields: 2, notDetected: 2, handledCorrectly: { count: 0, of: 2 }, filledCorrectly: { count: 0, of: 1 } });
+});
+
+it("counts by the reviewer's label, not the one it replaced", () => {
+  const summary = summarize([form({ fields: scoreFields([gold("Yes", null), gold(null, "No")], (key) => key === "q" ? null : undefined) })]);
+  expect(summary).toMatchObject({ filledCorrectly: { count: 0, of: 1 }, handledCorrectly: { count: 1, of: 2 }, missed: 1 });
 });
 
 it("counts a form that is let through too early and one that was sent", () => {

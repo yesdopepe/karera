@@ -19,19 +19,21 @@
 Both targets that were set in advance are met: at least 0.75 after 10 questions, and a larger area than a strong baseline. What this does and does not show:
 
 - The lead over a model that chooses its own questions is clear: 0.042 (0.038 to 0.046).
-- The lead over the fixed form is 0.004 (0.002 to 0.005). That is too small to matter to a person.
+- The lead over the fixed form is 0.004 (0.002 to 0.005). That is too small to matter to a person. It has the same sign for all five seeds, but 108 of the 250 people did worse with the proposed method than with the fixed form, and so did the average person for whom location or work mode matters most.
 - After 10 questions the three asking methods are equal. The difference is in the first questions.
 - **The language model adds nothing here.** The same rule over a fixed question bank did slightly better: the proposed method minus it is −0.002 (−0.004 to −0.001).
 - What helps is asking for the preferred values first and for their importance after that. The free model asks "what matters most" first and learns nothing about the order from it.
 - With wrong answers mixed in, accuracy after 10 questions falls to 0.88 to 0.89 for the three asking methods.
 
-Limits: the people are invented and answer by the same kind of rule that the learner assumes. Two models labelled the postings, and [no person has checked them](benchmark/audit-sheet.csv). It says nothing about real applicants. The model calls for labels, development and the scored run cost about $4.17.
+Limits: the people are invented and answer by the same kind of rule that the learner assumes. Two models labelled the postings, and [no person has checked them](benchmark/audit-sheet.csv). The company type was read from all captured postings of an employer, so its quote may come from another posting than the one listed. The intervals cover other invented people, not other postings. It says nothing about real applicants. The model calls for labels, development and the scored run cost about $4.17.
 
 Recompute every number from the saved model replies, without a key or the internet. It needs Python 3.11+ with numpy and takes about 10 minutes:
 
 ```sh
 python evaluation/q1/benchmark/run_benchmark.py --check
 ```
+
+That starts from the saved labels. The labels themselves can only be rebuilt with the captured posting texts, which belong to the employers and are not in the repository. [capture-manifest.json](benchmark/capture-manifest.json) has their addresses and hashes.
 
 The rest of this page is about the earlier pilot, which did not compare the four methods.
 

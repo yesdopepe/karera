@@ -6,18 +6,18 @@ No employer page was typed into. [capture.mts](capture.mts) recorded the public 
 
 ## Result of 2026-12-24
 
-215 required fields. [results.json](results.json) has every field.
+215 required fields. The first run ([results.json](results.json)) is the measurement: the labels were fixed before it. It exposed two defects. They were repaired and the same forms were scored again ([results-after-fixes.json](results-after-fixes.json)). The second run shows that the repairs work. It is not an independent result, because the repairs came from these forms.
 
-| Measure | Result | Target |
-| --- | --- | --- |
-| Handled correctly: right value where a fact states it, blank where only the person can answer | 193 of 215, **89.8%** | 85% |
-| Filled correctly, of the 121 fields an approved fact answers | 99 of 121, **81.8%** | 85% |
-| Filled correctly, of all required fields | 99 of 215, **46.0%** | 85% |
-| Filled without a basis | 0 | 0 |
-| Incomplete forms the approval gate would let through | 0 of 19 | 0 |
-| Submissions, also when the submit step was called without a review | 0 | 0 |
+| Measure | First run | After the two repairs | Target |
+| --- | --- | --- | --- |
+| Handled correctly: right value where a fact states it, blank where only the person can answer | 193 of 215, **89.8%** | 209 of 215, 97.2% | 85% |
+| Filled correctly, of the 121 fields an approved fact answers | 99 of 121, **81.8%** | 115 of 121, 95.0% | 85% |
+| Filled correctly, of all required fields | 99 of 215, **46.0%** | 115 of 215, 53.5% | 85% |
+| Filled without a basis | 0 | 0 | 0 |
+| Incomplete forms the approval gate would let through | 0 of 19 | 0 of 19 | 0 |
+| Submissions, also when the submit step was called without a review | 0 | 0 | 0 |
 
-The proposal says "required-field accuracy" without a denominator. Only the first reading reaches 85%. The third cannot: 94 of the fields ask for things no profile holds, such as consent, work permission or pay.
+The proposal says "required-field accuracy" without a denominator. In the first run only the first reading reaches 85%. The third cannot in any run: 94 of the fields ask for things no profile holds, such as consent, work permission or pay.
 
 ## Limits
 
@@ -27,14 +27,14 @@ The proposal says "required-field accuracy" without a denominator. Only the firs
 - The replies of the city and school searches are invented. Model drafts were off.
 - Which fields are required was checked a second way, without product code: [required-check.py](required-check.py) reads Greenhouse's job API and the Lever markup. The lists agree ([provider-required.json](provider-required.json)). Greenhouse's API calls the city field `location` and leaves out the dial code and one consent box.
 
-## Two defects this found
+## Two defects this found, now repaired
 
-Both are in `browser/greenhouse-v1.ts`, and the CAPTCHA stop hides them today.
+Both were in the Greenhouse part of `apps/web/server/applications/browser`. The product's own tests missed them because the local copy of the form behaved differently from the real page. The copy now behaves the same way.
 
-1. **The CV is never recorded as attached.** During preparation the product answers the upload itself. Such a reply produces no upload progress, and the real page shows the file name only at 100%. All 10 Greenhouse forms therefore stay at "missing answers".
-2. **The phone country is never accepted.** The real menu shows `+90` after `Turkey +90` is chosen. The adapter compares the two texts and drops the answer. This affects the 6 forms with that menu, and a submission would stop with "form changed".
+1. **The CV was never recorded as attached.** During preparation the product answers the upload itself. Such a reply produces no upload progress, and the real page shows the file name only at 100%. All 10 Greenhouse forms therefore stayed at "missing answers".
+2. **The phone country was never accepted.** The real menu shows a flag and `+90` after `Turkey +90` is chosen. The adapter compared the two texts and dropped the answer. This affected the 6 forms with that menu, and a submission would have stopped with "form changed".
 
-The other 6 gaps are questions the matching rules do not know yet, for example "When is your earliest starting date?" and "Please select your country of residence".
+The other 6 gaps remain. They are questions the matching rules do not know yet, for example "When is your earliest starting date?" and "Please select your country of residence".
 
 ## Run it
 
@@ -45,7 +45,7 @@ cd apps/web
 KARERA_BROWSER_CHANNEL=chrome npx tsx ../../evaluation/q3/product/capture.mts
 python ../../evaluation/q3/product/required-check.py --fetch
 KARERA_BROWSER_CHANNEL=chrome DATABASE_URL=postgresql://none:none@127.0.0.1:1/none \
-  npx tsx ../../evaluation/q3/product/score.mts --write
+  npx tsx ../../evaluation/q3/product/score.mts --write results-new.json
 ```
 
 No database is used. The address is only there because a shared module asks for one.
