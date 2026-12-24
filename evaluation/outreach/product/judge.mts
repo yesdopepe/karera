@@ -4,7 +4,7 @@ import { readFile, writeFile } from "node:fs/promises";
 
 import { createLlm } from "../../../apps/web/server/llm/client";
 // This folder has no packages of its own.
-import { z } from "../../../apps/web/node_modules/zod/index.js";
+import { z } from "../../../apps/web/node_modules/zod/index.cjs";
 import { summarize, type CampaignFaults, type Observation } from "./scoring.mts";
 import { countUsage } from "./usage.mts";
 
