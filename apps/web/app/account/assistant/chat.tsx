@@ -113,7 +113,7 @@ export function Chat({ id: startId, initial, readAt, configured, firstName, onSt
     const waiting = attention.applications + attention.campaigns > 0;
     return <>
       <EmptyChat heading={firstName ? `What should we work on, ${firstName}?` : "What should we work on?"} composer={box}
-        suggestions={[...waiting ? ["What needs me?"] : [], "Find jobs that fit my CV", "Prepare an application", "Write to a company"]}
+        suggestions={[waiting ? "What needs me?" : "Prepare an application", "Find jobs that fit my CV", "Write to a company"]}
         onSuggest={(text) => { if (text === "What needs me?") actions.press({ type: "show_status" }, text); else void say(text); }} />
       {side}
     </>;

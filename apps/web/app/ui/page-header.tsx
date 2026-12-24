@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { InPanel } from "./in-panel";
 import { Description, HeaderRow } from "./layout-parts";
 
-/** The one h1 of an account page, with the main action beside it. In a SidePanel it is smaller and has no way back of its own. */
+/** The one h1 of an account page, with the main action beside it. A SidePanel already shows the name and the way back, so there it adds only the rest. */
 export function PageHeader({ title, description, status, actions, back }: {
   title: ReactNode;
   description?: ReactNode;
@@ -25,7 +25,7 @@ export function PageHeader({ title, description, status, actions, back }: {
       <ArrowLeftIcon data-slot="page-back-icon" aria-hidden="true" className="size-4" /> {back.label}
     </Link>}
     <HeaderRow actions={actions}>
-      <Title data-slot="page-title" className={inPanel ? "text-xl leading-snug font-semibold tracking-[-0.01em]" : "text-[1.625rem] leading-tight font-medium tracking-[-0.025em] sm:text-[1.875rem]"}>{title}</Title>
+      <Title data-slot="page-title" className={inPanel ? "sr-only" : "text-[1.625rem] leading-tight font-medium tracking-[-0.025em] sm:text-[1.875rem]"}>{title}</Title>
       {status && <div data-slot="page-status" className="mt-2 flex flex-wrap gap-1.5">{status}</div>}
       {description && <Description>{description}</Description>}
     </HeaderRow>
