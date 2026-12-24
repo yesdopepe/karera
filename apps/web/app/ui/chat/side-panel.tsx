@@ -1,10 +1,10 @@
 "use client";
 
 import { ChevronLeftIcon, XIcon } from "lucide-react";
-import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
-import { currentFocus, returnFocus } from "@/lib/focus";
+import { currentFocus, focusIsLost, returnFocus } from "@/lib/focus";
 
 import { InPanel } from "../in-panel";
 
@@ -25,18 +25,21 @@ export function SidePanel({ title, onClose, children, footer }: {
   const heading = useRef<HTMLHeadingElement>(null);
   const opener = useRef<HTMLElement | null>(null);
 
+  // Before the chat behind a full-screen panel is hidden, because hiding it takes its focus away.
+  useLayoutEffect(() => {
+    const before = currentFocus();
+    if (!panel.current?.contains(before)) opener.current = before;
+  }, []);
   useEffect(() => {
     const element = panel.current;
     const before = currentFocus();
-    if (!element?.contains(before)) opener.current = before;
     const typing = before instanceof HTMLTextAreaElement || before instanceof HTMLInputElement;
     // A panel that Karera opens must not take the cursor out of a message being typed.
     if (!typing || !window.matchMedia(besideChat).matches) heading.current?.focus({ preventScroll: true });
     return () => {
       // Still on screen means React is only re-running the effect.
       if (element?.getClientRects().length) return;
-      const active = document.activeElement;
-      if (!active || active === document.body) returnFocus(opener.current);
+      if (focusIsLost()) returnFocus(opener.current);
     };
   }, []);
 
