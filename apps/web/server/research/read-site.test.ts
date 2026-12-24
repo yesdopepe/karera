@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { readPageText, chunkBlocks } from "./page-text";
 import { readCompanySite } from "./read-site";
 import { parseRobots, robotsAllow } from "./robots";
-import { careersChannels, companySite, onCompanyHost, planPages, type CompanySite } from "./site";
+import { careersChannels, companySite, onCompanyHost, pageKind, planPages, type CompanySite } from "./site";
 import { fakeSite, html, type FakePage } from "./test-fixtures/fake-site";
 
 const site: CompanySite = { host: "example.com", url: "https://example.com/" };
@@ -97,6 +97,12 @@ describe("choosing pages", () => {
 });
 
 describe("careers channels", () => {
+  it("does not take a blog post about careers for a place to apply", () => {
+    const posts = ["https://blog.example.com/careers/our-interns-share-their-experience", "https://example.com/blog/careers/meet-the-team"];
+    const links = [...posts, "https://example.com/careers"].map((url) => ({ url, text: "Careers" }));
+    expect(careersChannels([{ url: "https://example.com/", kind: "home", links }], "example.com").map(({ url }) => url)).toEqual(["https://example.com/careers"]);
+    expect(posts.map((url) => pageKind(url, "Careers"))).toEqual(["blog", "blog"]);
+  });
   it("lists one careers page and one board, not every language or board address", () => {
     const links = ["https://example.com/careers", "https://example.com/fr/careers", "https://example.com/pt-br/careers", "https://boards.greenhouse.io/example",
       "https://job-boards.greenhouse.io/example/jobs/1"].map((url) => ({ url, text: "" }));
