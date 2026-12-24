@@ -1,5 +1,4 @@
 import type { ApprovedApplicationContact } from "../../app/account/application-preview/profile/contact-schema";
-import type { ApprovedCvFacts } from "../../app/account/application-preview/profile/cv/facts";
 import { checkAnswer, isEmpty, type AnswerValue, type FormField } from "./form";
 import { normalizeText, questionTopic } from "./questions";
 
@@ -15,7 +14,7 @@ export type PreparedAnswer = { value: AnswerValue; source: AnswerSource };
 export type AnswerMap = Record<string, PreparedAnswer>;
 
 export type Contact = ApprovedApplicationContact["contact"];
-export type ApprovedFacts = { contact: Contact | null; work: ApprovedCvFacts["facts"] | null };
+export type ApprovedFacts = { contact: Contact | null; work: { role: string | null; facts: readonly { label: string; text: string }[] } | null };
 export type SavedAnswer = { questionKey: string; answer: AnswerValue };
 
 const countryNames = [

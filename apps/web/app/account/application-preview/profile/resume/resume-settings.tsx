@@ -8,7 +8,7 @@ import type { SavedResumeMetadata } from "./contract";
 import { docxMime, maxSavedResumeBytes, pdfMime, resumeConsent, resumeRoute } from "./contract";
 
 type Metadata = Omit<SavedResumeMetadata, "updatedAt"> & { updatedAt: string };
-export function ResumeSettings({ initial }: { initial: Metadata | null }) {
+export function ResumeSettings({ initial, onChange }: { initial: Metadata | null; onChange?: (saved: Metadata | null) => void }) {
   const [resume, setResume] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
@@ -39,6 +39,7 @@ export function ResumeSettings({ initial }: { initial: Metadata | null }) {
         return false;
       }
       setResume(result.resume ?? null);
+      onChange?.(result.resume ?? null);
       setMessage(file ? (resume ? "Saved CV replaced." : "CV saved to your account.") : "Saved CV removed.");
       return true;
     } catch {

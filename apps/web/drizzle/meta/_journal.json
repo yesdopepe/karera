@@ -43,6 +43,13 @@
       "when": 1798080489353,
       "tag": "0005_v1_product",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798082356356,
+      "tag": "0006_move_cv_facts",
+      "breakpoints": true
     }
   ]
 }

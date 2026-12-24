@@ -10,7 +10,7 @@ type FactItem = { id: string; label: string; text: string };
 /** Only approved work and education facts leave the app. No contact details. */
 export function draftFacts({ contact, work }: ApprovedFacts): FactItem[] {
   const facts: [string, string, string | undefined][] = [
-    ["role", "Role or title", work?.role], ["skills", "Skills", work?.skills], ["project", "Project contribution", work?.project],
+    ...(work?.facts ?? []).map(({ label, text }, index): [string, string, string] => ["fact" + (index + 1), label, text]),
     ["employer", "Current employer", contact?.currentEmployer],
     ["university", "University (bachelor's, completed)", contact?.bachelorUniversity],
     ["major", "Major", contact?.bachelorMajor], ["graduation", "Graduation year", contact?.bachelorGraduationYear],

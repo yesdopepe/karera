@@ -9,7 +9,7 @@ import { submitKeepingFields } from "../../submit-keeping-fields";
 import { blankDraft, applicationFields, type ApplicationFieldKey } from "../greenhouse/answers";
 import type { ApprovedApplicationContact } from "./contact-schema";
 import { saveApplicationContact, type ProfileActionState } from "./actions";
-import { cvFileAccept } from "../../onboarding/cv-intake";
+import { openSavedCv, type SavedCv } from "../../cv/saved-cv";
 import { readContactSuggestions } from "./cv-contact";
 
 type ProfileDraft = ApprovedApplicationContact["contact"];
@@ -29,7 +29,7 @@ function revealInvalidField(event: FormEvent<HTMLFormElement>) {
   if (group) group.open = true;
 }
 
-export function ProfileForm({ approvedContact, allowExpectedYear }: { approvedContact: ProfileDraft | null; allowExpectedYear: boolean }) {
+export function ProfileForm({ approvedContact, allowExpectedYear, cv }: { approvedContact: ProfileDraft | null; allowExpectedYear: boolean; cv: SavedCv | null }) {
   const [draft, setDraft] = useState<ProfileDraft>(approvedContact ?? blankDraft);
   const toast = useToast();
   const [state, action, pending] = useActionState(async (previous: ProfileActionState, form: FormData): Promise<ProfileActionState> => {
@@ -46,24 +46,26 @@ export function ProfileForm({ approvedContact, allowExpectedYear }: { approvedCo
   const [reading, setReading] = useState(false);
   const [notice, setNotice] = useState("");
   const [revision, setRevision] = useState(0);
+  const [filled, setFilled] = useState<readonly string[]>([]);
   const id = useId();
   const busy = pending || reading;
 
-  async function importContacts(file: File) {
+  async function fillFromCv(saved: SavedCv) {
     setReading(true);
-    setNotice("Reading contacts in this browser…");
+    setNotice("Reading your CV in this browser…");
     try {
-      const suggested = await readContactSuggestions(file);
+      const suggested = await readContactSuggestions(await openSavedCv(saved));
       const additions = Object.entries(suggested).filter(([key]) => !draft[key as keyof ProfileDraft]?.trim());
       if (!additions.length) {
-        setNotice("No new contact details found. You can enter them below.");
+        setNotice("Karera found no new details in your CV. You can enter them below.");
         return;
       }
       setDraft({ ...draft, ...Object.fromEntries(additions) });
+      setFilled(additions.map(([key]) => key));
       setRevision(value => value + 1);
-      setNotice("Review the imported details below before saving. Existing entries were preserved.");
-    } catch {
-      setNotice("Could not read contacts. Try a text-based PDF or DOCX up to 5 MB, or TXT up to 64 KiB.");
+      setNotice(`Filled in from your CV: ${additions.map(([key]) => applicationFields[key as ApplicationFieldKey].label.toLowerCase()).join(", ")}. Check them, then save.`);
+    } catch (failure) {
+      setNotice(failure instanceof Error ? failure.message : "Your saved CV could not be read. You can enter the details below.");
     } finally {
       setReading(false);
     }
@@ -89,12 +91,10 @@ export function ProfileForm({ approvedContact, allowExpectedYear }: { approvedCo
   }
 
   return <form action={action} onSubmit={submitKeepingFields(action)} className="grid gap-5" data-slot="details-form" onInvalidCapture={revealInvalidField}>
-    <TextField type="file" label="Fill blank contact fields from a CV" accept={cvFileAccept} disabled={busy}
-      hint="PDF, DOCX or TXT. The file stays in this browser." onChange={event => {
-        const file = event.target.files?.[0];
-        event.target.value = "";
-        if (file) void importContacts(file);
-      }} />
+    {cv ? <div className="grid gap-1" data-slot="details-fill">
+      <div><Button pending={reading} pendingLabel="Reading your CV…" disabled={pending} onClick={() => void fillFromCv(cv)}>Fill from my saved CV</Button></div>
+      <p className="m-0 text-sm text-muted-foreground" data-slot="details-fill-help">Fills empty fields only. Your CV is read in this browser and nothing is saved until you press Save details.</p>
+    </div> : <p className="m-0 text-sm text-muted-foreground" data-slot="details-fill-help">Save your CV file on this page, and Karera can fill in the empty fields from it.</p>}
     <p role="status" className="m-0 text-sm text-muted-foreground empty:hidden" data-slot="details-import">{notice}</p>
 
     <fieldset className="m-0 min-w-0 border-0 p-0" data-slot="details-contact" aria-describedby={description.contact}>
@@ -103,13 +103,13 @@ export function ProfileForm({ approvedContact, allowExpectedYear }: { approvedCo
       <div className={grid} data-slot="details-fields">{fields(contact, description.contact)}</div>
     </fieldset>
 
-    <details className={group} data-slot="details-group" open={hasWork || Boolean(draft.linkedinUrl)}>
+    <details className={group} data-slot="details-group" open={hasWork || work.some((key) => filled.includes(key))}>
       <summary className={summary} data-slot="details-summary">Work and links</summary>
       <p className={help} data-slot="details-help" id={description.work}>Use where you live and work now, not where you want to. Links must be public and start with https.</p>
       <div className={grid} data-slot="details-fields">{fields(work, description.work)}</div>
     </details>
 
-    <details className={group} data-slot="details-group" open={hasEducation}>
+    <details className={group} data-slot="details-group" open={hasEducation || education.some((key) => filled.includes(key))}>
       <summary className={summary} data-slot="details-summary">Education</summary>
       <p className={help} data-slot="details-help" id={description.education}>
         {allowExpectedYear

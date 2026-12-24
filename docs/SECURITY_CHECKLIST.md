@@ -36,7 +36,7 @@ This is every place the server contacts, apart from its own database. `server/se
 
 | Destination | What is sent | What limits it | Code |
 |---|---|---|---|
-| `api.together.ai` | Text for one task: a posting, page passages, approved facts, an email draft, or a chat with the results of its tools | Fixed address, redirects refused, a budget claimed first | `server/llm/client.ts`, `server/llm/chat.ts` |
+| `api.together.ai` | Text for one task: a posting, page passages, approved facts, an email draft, a chat with the results of its tools, or a CV without the contact details Karera recognises, after the person presses the button that says so | Fixed address, redirects refused, a budget claimed first | `server/llm/client.ts`, `server/llm/chat.ts` |
 | `boards-api.greenhouse.io`, `api.lever.co`, `api.eu.lever.co` | A board name and posting id | Fixed hosts, read only | `server/jobs/feed.ts`, `server/leads/public-leads.ts`, `server/leads/greenhouse-questions.ts`, `server/leads/job-corpus.ts`, `server/trpc/routers/application.ts` |
 | `jobs.lever.co`, `jobs.eu.lever.co`, `job-boards.greenhouse.io` | Public form page: a posting id only | Fixed hosts, read only | `server/leads/lever-form.ts` |
 | The employer's form at Greenhouse or Lever | The answers and CV the person approved | A browser that reaches only that provider's hosts through a local tunnel. One submission, after approval. It stops at a CAPTCHA or sign-in page. | `server/applications/browser/session.ts`, `server/applications/browser/tunnel.ts` |

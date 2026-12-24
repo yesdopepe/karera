@@ -2,15 +2,30 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { Page } from "@playwright/test";
 
+import { teach } from "../support/chat";
+import { cvReading, exampleCv } from "../support/cv";
 import { addExampleData } from "../support/example-data";
 import { layoutProblems } from "../support/layout";
 import { origin } from "../support/settings";
 import { expect, expectAccessible, ready, signUp, test } from "../support/test";
 
 type Example = Awaited<ReturnType<typeof addExampleData>>;
-type Screen = { name: string; path: string | ((example: Example) => string); who: "visitor" | "new" | "busy"; prepare?: (page: Page) => Promise<void> };
+type Screen = { name: string; path: string | ((example: Example) => string); who: "visitor" | "new" | "starting" | "busy"; prepare?: (page: Page) => Promise<void> };
 
-/** Every main screen. "new" is a person without data, "busy" has the example data. */
+async function chooseCv(page: Page) {
+  await page.getByLabel("Choose your CV").setInputFiles(exampleCv);
+  await page.getByLabel(/Keep example-cv.pdf/).check();
+  await page.getByRole("button", { name: "Save and continue" }).click();
+  await expect(page.getByRole("button", { name: "Suggest facts from my CV" })).toBeVisible();
+}
+async function suggestFacts(page: Page) {
+  await teach(cvReading);
+  await page.getByRole("button", { name: "Suggest facts from my CV" }).click();
+  await expect(page.getByRole("heading", { name: "Karera found 5 facts" })).toBeVisible();
+  await page.getByText("In your CV", { exact: true }).first().click();
+}
+
+/** Every main screen. "new" is a person without data, "starting" is new for every picture because the steps before it save something, "busy" has the example data. */
 const screens: Screen[] = [
   { name: "landing", path: "/", who: "visitor" },
   { name: "sign-in", path: "/sign-in", who: "visitor" },
@@ -19,6 +34,8 @@ const screens: Screen[] = [
   { name: "api", path: "/docs/api", who: "visitor" },
   { name: "assistant-empty", path: "/account/assistant", who: "new" },
   { name: "onboarding", path: "/account/onboarding", who: "new" },
+  { name: "onboarding-facts", path: "/account/onboarding", who: "starting", prepare: chooseCv },
+  { name: "onboarding-facts-found", path: "/account/onboarding", who: "starting", prepare: async (page) => { await chooseCv(page); await suggestFacts(page); } },
   { name: "jobs-empty", path: "/account/jobs", who: "new" },
   { name: "applications-empty", path: "/account/applications", who: "new" },
   { name: "saved-answers-empty", path: "/account/applications/saved-answers", who: "new" },
@@ -41,6 +58,13 @@ const screens: Screen[] = [
   { name: "company", path: (example) => "/account/outreach/" + example.researchId, who: "busy" },
   { name: "activity", path: "/account/activity", who: "busy" },
   { name: "settings-profile", path: "/account/settings/profile", who: "busy" },
+  { name: "settings-profile-empty", path: "/account/settings/profile", who: "new" },
+  { name: "settings-profile-failed", path: "/account/settings/profile", who: "new", prepare: async (page) => {
+    await teach({ when: "outage at the model", replies: [{ status: 503 }] });
+    await page.getByLabel("CV text").fill("I worked through an outage at the model");
+    await page.getByRole("button", { name: "Suggest facts from this text" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "did not answer" })).toBeVisible();
+  } },
   { name: "settings-preferences", path: "/account/settings/preferences", who: "busy" },
   { name: "settings-connections", path: "/account/settings/connections", who: "busy" },
   { name: "settings-privacy", path: "/account/settings/privacy", who: "busy" },
@@ -69,13 +93,14 @@ for (const [size, viewport] of Object.entries(sizes)) for (const theme of ["ligh
       await database.query("delete from jobs");
       delete states.busy;
     }
+    if (screen.who === "starting") delete states.starting;
     const state = states[screen.who] ??= await (async () => {
       if (screen.who === "visitor") return { cookies: [] };
       // Signs up once per person and worker. The name and address are part of the picture.
-      const email = `${screen.who === "new" ? "deniz" : "ada"}@example.com`;
+      const email = `${{ new: "deniz", starting: "deniz.starting", busy: "ada" }[screen.who]}@example.com`;
       await database.query('delete from "user" where email = $1', [email]);
       const own = await browser.newContext({ baseURL: origin });
-      const { id } = await signUp(own.request, database, { email, name: screen.who === "new" ? "Deniz Example" : "Ada Example" });
+      const { id } = await signUp(own.request, database, { email, name: screen.who === "busy" ? "Ada Example" : "Deniz Example" });
       const example = screen.who === "busy" ? await addExampleData(database, id, now) : undefined;
       // The list of devices shows when and where the person signed in.
       await database.query(`update "session" set "createdAt" = $2, "updatedAt" = $2, "userAgent" = $3 where "userId" = $1`,
