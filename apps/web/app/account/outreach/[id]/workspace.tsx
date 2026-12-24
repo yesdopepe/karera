@@ -83,7 +83,7 @@ export function ResearchWorkspace({ initial }: { initial: ResearchView }) {
   const again = <Button pending={restart.pending} pendingLabel="Starting…" onClick={readAgain}>Read again</Button>;
   const contact = research.contacts.find(({ id }) => id === contactId) ?? null;
   return <>
-    <PageHeader title={research.company ?? research.host} back={{ href: "/account/outreach", label: "Outreach" }}
+    <PageHeader title={research.company ?? research.host} back={{ href: "/account/outreach", label: "Companies" }}
       status={<StatusTag tone={status.tone}>{status.label}</StatusTag>}
       description={<p>
         {research.roleTitle && <>{research.jobUrl ? <a href={research.jobUrl} target="_blank" rel="noopener noreferrer">{research.roleTitle}</a> : research.roleTitle}{" · "}</>}
@@ -98,7 +98,7 @@ export function ResearchWorkspace({ initial }: { initial: ResearchView }) {
         : research.status === "checking" ? `${research.pages.length} pages read. Every fact is matched to the exact words on a page.`
           : `${research.pages.length} ${research.pages.length === 1 ? "page" : "pages"} read so far. This takes about a minute.`}</p>
       <PagesRead pages={research.pages} />
-      <p className={styles.quiet}>You can leave this page. The company stays in your Outreach list.</p>
+      <p className={styles.quiet}>You can leave this page. The company stays in your list of companies.</p>
       {connection && <Notice tone="warning" live>{connection}</Notice>}
     </section>}
 

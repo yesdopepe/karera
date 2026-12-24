@@ -36,8 +36,8 @@ export function CampaignList({ initial, gmail, returnedError }: { initial: Campa
     <Section id="gmail" title="Sending account"><GmailConnection initial={gmail} returnTo="/account/campaigns" returnedError={returnedError} recheck={lostMailbox || undefined} /></Section>
     {stale && <Notice tone="warning" live>Karera could not be reached, so this list may be out of date. It tries again every few seconds.</Notice>}
     {!campaigns.length && <Section id="campaigns" title="Your campaigns">
-      <EmptyState headingLevel={3} title="No campaigns yet" action={<LinkButton href="/account/outreach" variant="primary">Go to Outreach</LinkButton>}>
-        Write an email to someone in Outreach. It appears here as a draft, and nothing is sent until you have read it and approved it.
+      <EmptyState headingLevel={3} title="No campaigns yet" action={<LinkButton href="/account/outreach" variant="primary">Go to Companies</LinkButton>}>
+        Write an email to someone in Companies. It appears here as a draft, and nothing is sent until you have read it and approved it.
       </EmptyState>
     </Section>}
     {drafts.length > 0 && <Section id="drafts" title="Drafts" description="Read each email, choose follow-ups, then approve."

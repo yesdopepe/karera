@@ -19,7 +19,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const research = id.success ? await viewResearch(db, session.user.id, id.data) : null;
   if (!research) {
     return <>
-      <PageHeader title="Company not found" back={{ href: "/account/outreach", label: "Outreach" }} />
+      <PageHeader title="Company not found" back={{ href: "/account/outreach", label: "Companies" }} />
       <EmptyState title="This research no longer exists" action={<LinkButton href="/account/outreach" variant="primary">Choose a company</LinkButton>}>
         It may have been deleted, or it belongs to another account.
       </EmptyState>

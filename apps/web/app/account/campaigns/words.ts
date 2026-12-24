@@ -52,7 +52,7 @@ const emailReasons: Record<MessageStopReason, string> = {
 };
 
 export const blockerText: Record<RecipientBlocker, string> = {
-  not_verified: "This address is not confirmed as working. Check it again in Outreach, or remove this email.",
+  not_verified: "This address is not confirmed as working. Check it again in Companies, or remove this email.",
   recipient_changed: "The contact’s address no longer matches this email. Write a new draft for the new address, or remove this email.",
   suppressed: "This address is on your do-not-contact list because an email came back or they asked for no more. Remove this email.",
   already_contacted: "You already sent this person a first email. Remove this one.",

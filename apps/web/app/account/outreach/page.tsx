@@ -14,7 +14,7 @@ import { researchStatus } from "./wording";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 export const metadata: Metadata = {
-  title: "Outreach | Karera",
+  title: "Companies | Karera",
   robots: { index: false, follow: false },
 };
 
@@ -26,7 +26,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ j
     jobId.success ? findJob(db, jobId.data) : null, savedJobs(db, session.user.id), listResearch(db, session.user.id),
   ]);
   return <>
-    <PageHeader title="Outreach" description="Karera reads a company's own website, shows what it found with sources, and helps you write a short email. Nothing is sent from this page." />
+    <PageHeader title="Companies" description="Karera reads a company's own website, shows what it found with sources, and helps you write a short email. Nothing is sent from this page." />
     <StartForm initialJob={job} savedJobs={saved} />
     {recent.length > 0 && <Section id="recent" title="Your companies">
       <RecordList label="Your companies">
