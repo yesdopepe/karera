@@ -1,6 +1,6 @@
 import { hasContactDetails } from "../../app/account/cv/shareable-text";
 import { cvFactKinds, maxFactLength, type CvFactInput } from "../research/fact-rules";
-import { normalizeText } from "../research/text";
+import { foldWords, normalizeText } from "../research/text";
 import { monthBefore, presentWord } from "./dates";
 import type { VerifiedRecords } from "./extract";
 import type { CandidateMemoryRecord } from "./proposal";
@@ -35,6 +35,9 @@ function skillsIn(value: string, quote: string): string {
   const listed = /^[^:,]{2,60}:\s*(.+)$/u.exec(oneLine(quote))?.[1];
   return listed && !value.includes(",") ? listed.replace(/[.;]$/, "") : value;
 }
+
+/** The title of a section is not a skill. */
+const heading = /^(?:(?:technical|core|key|soft|other|teknik|temel|diger) )?(?:skills?|languages?|tools?|technologies|competenc(?:e|ies)|beceri(?:ler)?|yetenek(?:ler)?|yetkinlik(?:ler)?|(?:yabanci )?dil(?:ler)?|arac(?:lar)?|teknolojiler)$/;
 
 const turkishDegree = /lisans|doktora/iu;
 
@@ -87,7 +90,7 @@ function factsOf(record: CandidateMemoryRecord): { base: CvFactInput; more: CvFa
 /** The checklist: every job, project, degree and group of skills first, then what was done there while there is room. */
 export function suggestedFacts(records: VerifiedRecords): CvFactInput[] {
   const parts = records.map(({ fact }) => factsOf(fact));
-  const usable = ({ text }: CvFactInput) => fits(text) && !hasContactDetails(text);
+  const usable = ({ kind, text }: CvFactInput) => fits(text) && !hasContactDetails(text) && !(kind === "skill" && heading.test(foldWords(text)));
   const chosen = new Set(parts.map(({ base }) => base).filter(usable).slice(0, maxSuggestions));
   for (let turn = 0; turn < 4; turn++) for (const { base, more } of parts) {
     const next = more[turn];

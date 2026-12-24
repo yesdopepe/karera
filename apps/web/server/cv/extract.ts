@@ -33,7 +33,7 @@ const instructions = [
   "Copy every value and quote verbatim from the CV, in its own language, with its accents and punctuation. Never translate, correct, shorten or join text.",
   "A quote is one contiguous passage of the cited block, as short as possible, and contains the value. Cite the block it is in.",
   "highlights: for a job or project, up to 3 quotes that each say in one complete phrase what the person did or achieved there, whole and without the bullet sign. Choose the most specific ones. Leave it out if the CV says nothing.",
-  "skill: one record for each line or category of skills in the CV. The value lists the skills of that line, separated by commas, without the name of the category. Do not make a record for each skill.",
+  "skill: one record for each line or group of skills in the CV, not one for each skill. The value is the skills themselves, separated by commas, never a heading: for the line \"Tools: Docker, Git\" the value is \"Docker, Git\" and the quote is the whole line. Spoken languages with their level are one such record.",
   "Dates: value is YYYY or YYYY-MM, only as precise as the quoted date. Use \"present\" for end only if the CV says the job or study goes on. Leave out an end that is only expected.",
   "education: qualification is the degree, such as BSc or Lisans, and field is the subject. If the CV gives them as one phrase, put the whole phrase in qualification and leave field out.",
   "Leave out unknown fields, contact details, legal or demographic information, wishes and self-praise. Return no records if nothing is supported.",

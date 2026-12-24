@@ -48,6 +48,12 @@ describe("facts suggested from a CV", () => {
     ).map(({ text }) => text)).toEqual(["Docker, Git", "Bilgisayar Mühendisliği (Lisans), Örnek Üniversitesi (2024)"]);
   });
 
+  it("does not take the title of a section for a skill", () => {
+    const blocks = [{ id: "b1", text: "Technical skills\nLanguages\nBECERİLER\nGo" }];
+    const skills = ["Technical skills", "Languages", "BECERİLER", "Go"].map((name): CandidateMemoryRecord => ({ kind: "skill", name: cite(name) }));
+    expect(suggestedFacts(keepVerifiedRecords({ ...source, blocks }, skills)).map(({ text }) => text)).toEqual(["Go"]);
+  });
+
   it("drops a line with contact details and shows at most 15, jobs before details", () => {
     expect(facts({ ...job, highlights: [line("Reach me at elif@example.com for the demo.")] })).toHaveLength(1);
     const many = "ABCDEFGHIJKL".split("").map((letter): CandidateMemoryRecord => ({ kind: "experience", role: cite("Engineer " + letter), employer: cite("Company " + letter), highlights: [line("Wrote " + letter), line("Ran " + letter)] }));

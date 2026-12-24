@@ -17,7 +17,6 @@ export const candidateMemoryLimits = {
 } as const;
 
 const revision = z.uuid();
-const digest = z.string().regex(/^[a-f0-9]{64}$/u);
 const blockId = z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/u);
 const nonBlank = (s: string) => s.trim().length > 0;
 const label = (max: number) => z.string().min(1).max(max).refine(
