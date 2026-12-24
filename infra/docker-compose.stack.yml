@@ -36,7 +36,7 @@ services:
   migrate:
     <<: *contained
     image: karera-worker-local
-    build: &worker-build { context: .., dockerfile: infra/web.Dockerfile, target: worker }
+    build: &worker-build { context: .., dockerfile: infra/Dockerfile.app, target: worker }
     network_mode: service:postgres
     environment: *app-environment
     command: ["node", "--import", "tsx", "scripts/migrate.ts"]
@@ -47,7 +47,7 @@ services:
   web:
     <<: *contained
     image: karera-web-local
-    build: { context: .., dockerfile: infra/web.Dockerfile, target: web }
+    build: { context: .., dockerfile: infra/Dockerfile.app, target: web }
     network_mode: service:postgres
     environment: *app-environment
     restart: unless-stopped

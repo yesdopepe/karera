@@ -1,0 +1,28 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": { "deploymentEnabled": { "main": true, "**": false } },
+  "regions": ["hnd1"],
+  "services": {
+    "web": {
+      "root": "apps/web/",
+      "framework": "nextjs",
+      "buildCommand": "pnpm db:migrate && pnpm build",
+      "bindings": [{ "type": "service", "service": "preference", "format": "url", "env": "PREFERENCE_SERVICE_URL" }]
+    },
+    "preference": {
+      "root": "services/preference-service/",
+      "framework": "fastapi",
+      "entrypoint": "app.main:app"
+    }
+  },
+  "rewrites": [{ "source": "/(.*)", "destination": { "service": "web" } }],
+  "daemons": {
+    "worker": {
+      "root": ".",
+      "entrypoint": "infra/Dockerfile.app#worker",
+      "instances": { "hnd1": 1 },
+      "resources": { "requests": { "memory": "2Gi" } },
+      "livenessProbe": { "httpGet": { "port": 3101, "path": "/health" }, "initialDelaySeconds": 60, "periodSeconds": 30, "timeoutSeconds": 5 }
+    }
+  }
+}
