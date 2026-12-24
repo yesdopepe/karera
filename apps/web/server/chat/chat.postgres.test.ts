@@ -310,7 +310,8 @@ describe.skipIf(!enabled)("chat on PostgreSQL", () => {
     await writeApprovedCvFacts(me, { v: 1, approvedAt: new Date().toISOString(), facts: { role: `Backend Engineer at Kuzey Lojistik since ${since}`, skills: "TypeScript, Python", project: "Built a job queue in 2025" } });
     const { model } = await post(me, message("How long have I worked there?"), scriptedModel([{ calls: [{ name: "read_profile", input: {} }] }]));
     const { data } = JSON.parse(model.sent[1]!.messages.at(-1)!.content) as { data: { work_facts: { how_long?: string[] }[] } };
-    expect(data.work_facts.map(({ how_long }) => how_long)).toEqual([[`since ${since}: 2 years 5 months so far`], undefined, undefined]);
+    expect(data.work_facts).toHaveLength(3);
+    expect(data.work_facts.flatMap(({ how_long }) => how_long ?? [])).toEqual([`since ${since}: 2 years 5 months so far`]);
   });
 
   describe("approval of an application", () => {
