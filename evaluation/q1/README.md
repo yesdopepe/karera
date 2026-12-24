@@ -1,6 +1,45 @@
-# Q1: Synthetic preferences and partial public-job labels
+# Q1: Which questions teach Karera a preference fastest?
 
-The [issue #7](https://github.com/yesdopepe/karera/issues/7) profile fixture contains 50 invented preference profiles and no applicant/CV data. A separate, partially labeled public capture exercises the offline pipeline. Neither is evidence about real users or a complete benchmark.
+## Result of the four-method comparison
+
+[Protocol](benchmark/PROTOCOL.md), committed as `10b22f6` before the scored run · [All numbers](benchmark/results/results.json) · [Curves as CSV](benchmark/results/curves.csv) · [Summary as CSV](benchmark/results/summary.csv)
+
+250 invented people (50 for each of 5 seeds) answer up to 10 questions. After each question every method orders pairs of 97 real job postings that were kept apart. GLM-5.3-Flash made the real model calls.
+
+![Learning curves of the four methods with 95% intervals](benchmark/results/learning-curves.svg)
+
+| Method | Pairs in the right order after 10 questions (95% interval) | Area under the curve (95% interval) |
+| --- | --- | --- |
+| Static, from a synthetic CV | 0.635 (0.621 to 0.648) | 0.635 |
+| Fixed form | 0.977 (0.973 to 0.980) | 0.884 (0.880 to 0.887) |
+| Model chooses its own questions | 0.978 (0.975 to 0.981) | 0.845 (0.842 to 0.849) |
+| **Proposed:** the model suggests, expected gain picks | 0.978 (0.974 to 0.980) | 0.887 (0.884 to 0.891) |
+| Expected gain over a fixed question bank, no model | 0.984 (0.981 to 0.986) | 0.889 (0.886 to 0.893) |
+
+Both targets that were set in advance are met: at least 0.75 after 10 questions, and a larger area than a strong baseline. What this does and does not show:
+
+- The lead over a model that chooses its own questions is clear: 0.042 (0.038 to 0.046).
+- The lead over the fixed form is 0.004 (0.002 to 0.005). That is too small to matter to a person. It has the same sign for all five seeds, but 108 of the 250 people did worse with the proposed method than with the fixed form, and so did the average person for whom location or work mode matters most.
+- After 10 questions the three asking methods are equal. The difference is in the first questions.
+- **The language model adds nothing here.** The same rule over a fixed question bank did slightly better: the proposed method minus it is −0.002 (−0.004 to −0.001).
+- What helps is asking for the preferred values first and for their importance after that. The free model asks "what matters most" first and learns nothing about the order from it.
+- With wrong answers mixed in, accuracy after 10 questions falls to 0.88 to 0.89 for the three asking methods.
+
+Limits: the people are invented and answer by the same kind of rule that the learner assumes. Two models labelled the postings, and [no person has checked them](benchmark/audit-sheet.csv). The company type was read from all captured postings of an employer, so its quote may come from another posting than the one listed. The intervals cover other invented people, not other postings. It says nothing about real applicants. The model calls for labels, development and the scored run cost about $4.17.
+
+Recompute every number from the saved model replies, without a key or the internet. It needs Python 3.11+ with numpy and takes about 10 minutes:
+
+```sh
+python evaluation/q1/benchmark/run_benchmark.py --check
+```
+
+That starts from the saved labels. The labels themselves can only be rebuilt with the captured posting texts, which belong to the employers and are not in the repository. [capture-manifest.json](benchmark/capture-manifest.json) has their addresses and hashes.
+
+The rest of this page is about the earlier pilot, which did not compare the four methods.
+
+## Earlier pilot: synthetic preferences and partial public-job labels
+
+The [issue #7](https://github.com/yesdopepe/karera/issues/7) profile fixture contains 50 invented preference profiles and no applicant/CV data. A separate, partially labeled public capture exercises the offline pipeline. Neither is evidence about real users.
 
 ## Classroom EDA notebook (Turkish)
 
@@ -176,10 +215,7 @@ To use an external selector:
 
 ## Next for issue #7
 
-1. Verify licensing and freeze a broader, independently reviewed sample covering all five dimensions, especially task families and company type. Public access alone is not a license. Keep geographic eligibility separate from work arrangement.
-2. [Freeze and regenerate evaluator-only gold](SCORING_PROTOCOL.md#reproduce-and-verify-the-evaluators-hidden-labels-before-scoring) on that broader sample. Preregister tie handling, seeds and robustness/noise scenarios separately from this rehearsal.
-3. Compare static/CV, fixed-form, LLM selection, and expected-information-gain policies on the same profiles, held-out pairs, seeds, inputs and question budget. When comparing question choosers, hold candidate construction and updates constant.
-4. Record rounds 1–10, paired profile-level accuracy and learning-curve area; estimate uncertainty across profiles and emit JSON/CSV and a figure.
+The [four-method comparison](#result-of-the-four-method-comparison) is done. A person still has to check the job labels in [audit-sheet.csv](benchmark/audit-sheet.csv), and nobody has tried the questions on real applicants.
 
 ## Offline structured candidates + EIG
 

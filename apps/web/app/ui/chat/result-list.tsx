@@ -1,0 +1,25 @@
+import type { ReactNode } from "react";
+
+/** Records found in a chat, such as jobs or companies. */
+export function ResultList({ label, children }: { label: string; children: ReactNode }) {
+  return <ul data-slot="results" aria-label={label} className="overflow-hidden rounded-xl border bg-card">{children}</ul>;
+}
+
+/** `reason` says why this one is here, from the person's own answers or CV. Leave it out rather than guess. */
+export function ResultItem({ title, meta, reason, status, action }: {
+  title: ReactNode;
+  meta?: ReactNode;
+  reason?: ReactNode;
+  status?: ReactNode;
+  action?: ReactNode;
+}) {
+  return <li data-slot="result" className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 border-t px-4 py-3.5 first:border-t-0 md:gap-x-4">
+    <div data-slot="result-text" className="min-w-0 wrap-anywhere">
+      <h3 data-slot="result-title" className="text-[0.9375rem] leading-normal font-semibold">{title}</h3>
+      {meta && <p data-slot="result-meta" className="text-sm text-muted-foreground">{meta}</p>}
+      {reason && <p data-slot="result-reason" className="text-sm text-primary">{reason}</p>}
+      {status && <div data-slot="result-status" className="mt-1.5">{status}</div>}
+    </div>
+    {action && <div data-slot="result-action" className="flex max-w-[10rem] flex-wrap justify-end gap-2">{action}</div>}
+  </li>;
+}

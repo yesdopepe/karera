@@ -1,0 +1,14 @@
+flowchart LR
+  P[Person] <--> W[Web app<br/>Next.js pages, tRPC, REST]
+  W <--> A[Chat agent<br/>LangGraph.js, 26 tools<br/>none can approve or send]
+  W <--> D[(PostgreSQL 17<br/>data, chat checkpoints, job queue)]
+  A <--> D
+  A --> L[Language model<br/>Together AI]
+  W <-->|next question, weights| S[Preference service<br/>FastAPI, Bayesian model]
+  D <-->|ids only| K[Worker<br/>pg-boss]
+  K --> L
+  K --> E[E5 search model<br/>on the worker's own CPU]
+  K --> J[Greenhouse and Lever boards<br/>company pages]
+  W --> H[Hunter<br/>people and address checks]
+  K -->|after approval| G[Gmail]
+  K -->|after approval, Playwright| F[Greenhouse and Lever forms]

@@ -83,6 +83,11 @@ function approvedLocation(value: string) {
   return supported.includes(city) ? city + ", " + country : undefined;
 }
 
+/** The city in "Istanbul, Türkiye", when both are known names. */
+export function knownCity(value: string): string | undefined {
+  return approvedLocation(value) ? cities.get(fold(value).split(",")[0].trim()) : undefined;
+}
+
 const labels = {
   targetRole: new Set(["preferred role", "target role", "desired role", "preferred job title", "hedef pozisyon", "tercih edilen pozisyon"]),
   historyRole: new Set(["job title", "current title", "current role", "professional title", "most recent job title", "mevcut unvan", "is unvani"]),
@@ -128,6 +133,7 @@ export function currentEmploymentTitle(text: string) {
 export function suggestFromCv(text: string): Suggestions {
   if (text.length > cvTextMaxCharacters) return { values: {}, reasons: {} };
   const targets: (string | undefined)[] = [];
+  const headline: string[] = [];
   const history: (string | undefined)[] = [];
   const locations: (string | undefined)[] = [];
   const workModes: (WorkMode | undefined)[] = [];
@@ -150,10 +156,10 @@ export function suggestFromCv(text: string): Suggestions {
       else if (labels.location.has(key)) locations.push(approvedLocation(answer));
       else if (labels.workMode.has(key)) workModes.push(modes.get(fold(answer)));
     } else if (inHeader && lineNumber <= 6) {
-      // An exact, recognized plain title in the CV header is experience context,
-      // not evidence of the job the candidate wants next.
-      const title = approvedRole(line);
-      if (title) history.push(title);
+      // The title under the name, alone or as "Title · City · email". It says what the
+      // person does now, so older jobs do not cancel it. The city is where they live,
+      // not where they want to work, so it is not suggested.
+      headline.push(...line.split(/\s*[|·•\t]\s*|\s+[-–—]\s+/).map(approvedRole).filter((title) => title !== undefined));
     } else if (inHistory && line.length <= 180) {
       const parts = line.split(/\s+[|·]\s+/);
       const end = parts.at(-1) ?? "";
@@ -165,20 +171,21 @@ export function suggestFromCv(text: string): Suggestions {
   }
   const values: Suggestions["values"] = {};
   const reasons: Suggestions["reasons"] = {};
-  const role = targets.length || history.length ? unanimous(targets.length ? targets : history) : currentEmploymentTitle(text);
+  const stated = [targets, headline, history].find((titles) => titles.length > 0);
+  const role = stated ? unanimous(stated) : currentEmploymentTitle(text);
   const location = unanimous(locations);
   const workMode = unanimous(workModes);
   if (role) {
     values.role = role;
-    reasons.role = targets.length ? "Explicit target role in the CV." : "Historical job title in the CV; review whether you still want this role.";
+    reasons.role = targets.length ? "listed as your target role." : "a job title you have held. Change it if you want something else.";
   }
   if (location) {
     values.location = location;
-    reasons.location = "Explicit preferred work location in the CV.";
+    reasons.location = "listed as your preferred location.";
   }
   if (workMode) {
     values.workMode = workMode;
-    reasons.workMode = "Explicit work arrangement preference in the CV.";
+    reasons.workMode = "listed as your preferred arrangement.";
   }
   return { values, reasons };
 }
@@ -196,12 +203,12 @@ function kindOf(file: File): keyof typeof allowedTypes | null {
 
 export async function readCvText(file: File): Promise<string> {
   const kind = kindOf(file);
-  if (!kind) throw new Error("Choose a PDF, DOCX, or UTF-8 plain-text (.txt) file.");
-  if (file.size === 0) throw new Error("The CV file is empty. Choose another file or enter preferences manually.");
+  if (!kind) throw new Error("Choose a PDF, DOCX or TXT file.");
+  if (file.size === 0) throw new Error("This file is empty. Choose another one, or continue without a CV.");
   const maxBytes = kind === "txt" ? cvTextMaxCharacters : cvDocumentMaxBytes;
   if (file.size > maxBytes) throw new Error(kind === "txt"
-    ? "Plain-text files must be 64 KiB or smaller."
-    : "CV documents must be 5 MB or smaller.");
+    ? "This text file is larger than 64 KB. Choose a smaller one."
+    : "This file is larger than 5 MB. Choose a smaller one.");
   try {
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (!bytes.length || bytes.length > maxBytes) throw new Error();
@@ -211,7 +218,7 @@ export async function readCvText(file: File): Promise<string> {
       text = await readPdfCv(bytes);
     } else if (kind === "docx") {
       const { readDocxCv } = await import("./cv-docx");
-      text = await readDocxCv(bytes);
+      text = readDocxCv(bytes);
     } else {
       text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
     }
@@ -221,7 +228,7 @@ export async function readCvText(file: File): Promise<string> {
     return text;
   } catch {
     // No parser diagnostics: those may include untrusted/private document text.
-    throw new Error("Could not read selectable text from this CV. Try an unlocked document, a text-based PDF, or enter preferences manually.");
+    throw new Error("Karera found no text it can read in this file. Try a PDF exported from your editor, an unlocked DOCX, or paste the text.");
   }
 }
 

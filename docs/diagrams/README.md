@@ -1,22 +1,21 @@
 # Diagrams
 
-## Proposal figures
+GitHub draws `.mmd` files when you open them.
 
-These Mermaid files reproduce the six figures embedded in the submitted proposal so the architecture remains reviewable and diffable in Git.
+## Version 1
 
-1. `figure-01-chat-agent-workflows.mmd` — conversational agent + three workflows
-2. `figure-02-data-model.mmd` — candidate, preference, campaign, application, and evidence model
-3. `figure-03-system-architecture.mmd` — system architecture
-4. `figure-04-agent-human-approval-loop.mmd` — read tools vs side-effect tools + human approval
-5. `figure-05-active-preference-learning.mmd` — adaptive active-learning loop
-6. `figure-06-campaign-state-machine.mmd` — sending, follow-up, and stop states
+| Diagram | Shows |
+|---|---|
+| [Architecture](architecture.mmd) | The parts and what each one talks to |
+| [Data model](data-model.mmd) | The main tables. Every table is in the [data dictionary](../data-dictionary.md) |
+| [Use cases](use-case.mmd) | What a person does |
+| [Preference learning](ai-pipeline.mmd) | From a posting and an answer to the order of the list |
+| [Research](workflow-research.mmd) | Company pages, contacts, draft, and what happens when something fails |
+| [Email](workflow-email.mmd) | Approval, checks before sending, unclear results, stopping |
+| [Application](workflow-application.mmd) | Filling in, handing over, approval, unclear results |
 
-## Week 1 implementation diagrams
+## Figures from the proposal
 
-7. `use-case.mmd` — user-facing use cases
-8. `workflow-research-errors.mmd` — source/contact research with failure and verification branches
-9. `workflow-email-errors.mmd` — approval, verification, idempotency, send failure, and retry branches
-10. `workflow-application-errors.mmd` — ATS dry-run/submit flow with CAPTCHA/login/unknown-field handoff
-11. `ai-pipeline.mmd` — extraction, embeddings, Bayesian preference learning, EIG, ranking, and evaluation
+Copies of the six figures in the [proposal](../proposal/230291603_YamenKASHKASH.docx), in Turkish. They show the plan. Where they differ from the diagrams above, those are right. For example, version 1 has no pgvector.
 
-The original PNGs are embedded in the submitted DOCX; add those binaries beside these sources when uploading the original DOCX manually.
+[1 Agent and three workflows](figure-01-chat-agent-workflows.mmd) · [2 Data model](figure-02-data-model.mmd) · [3 Architecture](figure-03-system-architecture.mmd) · [4 Approval](figure-04-agent-human-approval-loop.mmd) · [5 Preference learning](figure-05-active-preference-learning.mmd) · [6 Campaign states](figure-06-campaign-state-machine.mmd)

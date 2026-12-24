@@ -1,12 +1,25 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const runner = fileURLToPath(new URL("./reproduce.sh", import.meta.url));
+
+const windows = process.platform === "win32";
+/** Git for Windows brings its own bash and Unix tools. Elsewhere they are in the usual places. */
+const gitHome = windows ? findGitHome(dirname(execFileSync("where", ["git"], { encoding: "utf8" }).split(/\r?\n/)[0])) : "";
+const unixTools = windows ? [join(gitHome, "usr", "bin"), join(gitHome, "cmd")] : ["/usr/bin", "/bin"];
+const shell = windows ? join(gitHome, "usr", "bin", "bash.exe") : "/bin/bash";
+
+/** git.exe is found in cmd, bin or mingw64/bin, all below the folder that also has usr/bin. */
+function findGitHome(folder) {
+  if (existsSync(join(folder, "usr", "bin", "bash.exe"))) return folder;
+  assert.notEqual(dirname(folder), folder, "Git for Windows is needed to run this test");
+  return findGitHome(dirname(folder));
+}
 
 function setup(t) {
   const root = mkdtempSync(join(tmpdir(), "karera-load-provenance-"));
@@ -19,9 +32,9 @@ function setup(t) {
     "evaluation/load", "node_modules", "apps/web/node_modules", "packages/contracts/node_modules",
   ].map(dir => join(repo, dir))]) mkdirSync(dir, { recursive: true });
 
-  const env = { PATH: `${stubs}:/usr/bin:/bin`, HOME: home, TMPDIR: scratch, GIT_CONFIG_NOSYSTEM: "1" };
+  const env = { PATH: [stubs, ...unixTools].join(delimiter), HOME: home, TMPDIR: scratch, GIT_CONFIG_NOSYSTEM: "1", ...(windows ? { SystemRoot: process.env.SystemRoot } : {}) };
   function run(command, args) {
-    const result = spawnSync(command, args, { cwd: repo, env, encoding: "utf8", timeout: 5000 });
+    const result = spawnSync(command, args, { cwd: repo, env, encoding: "utf8", timeout: 20_000 });
     assert.ifError(result.error);
     return result;
   }
@@ -63,7 +76,7 @@ esac
 cat src/apps/web/source.txt "src/evaluation/load/$script"
 `, { mode: 0o700 });
 
-  return { repo, revision: git("rev-parse", "HEAD"), load: (...args) => run("/bin/bash", ["evaluation/load/reproduce.sh", ...args]) };
+  return { repo, revision: git("rev-parse", "HEAD"), load: (...args) => run(shell, ["evaluation/load/reproduce.sh", ...args]) };
 }
 
 test("both modes label the exact app and harness commit, ignoring dirty checkout bytes", t => {

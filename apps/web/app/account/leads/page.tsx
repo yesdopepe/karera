@@ -1,14 +1,8 @@
-import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-import { LeadSearchWorkspace, type LeadSearchParams } from "./workspace";
+import { filterQuery, readFilter } from "../jobs/filter-url";
 
-export const dynamic = "force-dynamic";
-export const runtime = "nodejs";
-export const metadata: Metadata = {
-  title: "Find job leads | Karera",
-  robots: { index: false, follow: false },
-};
-
-export default async function LeadsPage({ searchParams }: { searchParams: Promise<LeadSearchParams> }) {
-  return <LeadSearchWorkspace searchParams={await searchParams} />;
+/** Job search moved to Jobs. Saved chats and bookmarks still link here. */
+export default async function LeadsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  redirect("/account/jobs" + filterQuery(readFilter(await searchParams)));
 }

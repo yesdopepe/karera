@@ -1,287 +1,151 @@
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, gt, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 
-import type { TRPCContext } from "../context";
+import { researchOutput, restMeta } from "../../api/rest";
+import type { Database } from "../../db/client";
+import { LlmError } from "../../llm/client";
+import { testAddress } from "../../campaigns/eligibility";
+import { saveContacts, verifyContact } from "../../research/contacts";
+import { DraftError, draftOptions } from "../../research/draft";
+import { createDraft, editDraft, saveToCampaign } from "../../research/drafts";
+import { findJob, savedJobs, searchJobs } from "../../research/evidence-store";
+import { factInput } from "../../research/fact-rules";
+import { addFact, removeFact } from "../../research/facts";
+import { HunterError, hunterFor } from "../../research/hunter";
+import { businessAddress } from "../../research/official-contacts";
+import { draftErrors, draftProblems, hunterProblems, modelProblems, startProblems } from "../../research/problems";
+import {
+  draftCampaigns, listResearch, ownResearch, removeResearch, researchLlm, startResearch, unsavedDrafts, viewResearch,
+} from "../../research/research";
 import { protectedProcedure, router } from "../init";
-import { approvals, auditEvents, workflows } from "../../db/schema";
-import { makePilotReview, pilotAction, pilotInput, type PilotInput } from "../../outreach/pilot";
-import { gatherReviewedCompanyPreview, researchInput } from "../../outreach/research";
-import { prepareSourceBackedResearch, readResearchReview, researchExtraction, researchReview } from "../../outreach/research-store";
-import { hashPayload } from "../../security/payload-hash";
 
-const workflowInput = z.object({ workflowId: z.uuid() }).strict();
-const reviewInput = workflowInput.extend({ approvalId: z.uuid(), expectedPayloadHash: z.string().regex(/^[0-9a-f]{64}$/) });
-// Keep pilotAction: even older generic approval endpoints must reject these
-// decisions. Their outreach reader joins on approvalId and their mutation
-// decoder checks pilot: true, so change both for evidence-bound reviews.
-const researchPilot = "research-v1";
-function reviewState(approval: Approval) {
-  return approval.payload.capture
-    ? { pilot: researchPilot, researchApprovalId: approval.id }
-    : { pilot: true, approvalId: approval.id };
-}
-const receiptSchema = z.object({
-  id: z.uuid(),
-  kind: z.literal("dry-run"),
-  recordedAt: z.iso.datetime(),
-  emailsSent: z.literal(0),
-});
-const savedReceipt = z.object({ receipt: receiptSchema });
-type Transaction = Parameters<Parameters<TRPCContext["db"]["transaction"]>[0]>[0];
-type Workflow = typeof workflows.$inferSelect;
-type Approval = typeof approvals.$inferSelect;
-type Review = NonNullable<ReturnType<typeof makePilotReview>> & {
-  capture?: NonNullable<Awaited<ReturnType<typeof researchReview>>>["capture"];
-};
+const fail = ([code, message]: (typeof startProblems)[keyof typeof startProblems]) => new TRPCError({ code, message });
+const missing = () => new TRPCError({ code: "NOT_FOUND", message: "This research no longer exists." });
 
-async function checkedCapture(tx: Transaction, input: PilotInput, snapshotId: string) {
-  const review = await researchReview(tx, input, snapshotId);
-  if (!review) throw new TRPCError({ code: "PRECONDITION_FAILED",
-    message: "The saved evidence does not support this draft. Check official sources again." });
-  return review;
-}
-
-async function revalidateCapture(tx: Transaction, review: Review, payloadHash: string) {
-  if (!review.capture) return;
-  const restored = await checkedCapture(tx, review.input, review.capture.snapshotId);
-  if (hashPayload(restored) !== payloadHash) {
-    throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The cited evidence changed. Check official sources again." });
+async function explained<T>(work: Promise<T>): Promise<T> {
+  try {
+    return await work;
+  } catch (error) {
+    if (error instanceof LlmError) throw fail(modelProblems[error.code]);
+    if (error instanceof DraftError) throw fail(draftErrors[error.code]);
+    if (error instanceof HunterError) throw fail(hunterProblems[error.code]);
+    throw error;
   }
 }
 
-function checkedReview(input: PilotInput): Review {
-  const review = makePilotReview(input);
-  if (!review) throw new TRPCError({
-    code: "BAD_REQUEST",
-    message: "The cited developer documentation supports product facts, not a hiring claim. No change was saved.",
-  });
-  return review;
+/** Every change returns the research as it is now, so the page never guesses. */
+async function current(db: Database, userId: string, researchId: string) {
+  const view = await viewResearch(db, userId, researchId);
+  if (!view) throw missing();
+  return view;
 }
 
-function notFound(): never {
-  throw new TRPCError({ code: "NOT_FOUND", message: "Outreach draft not found" });
+async function readyCompany(db: Database, userId: string, researchId: string) {
+  const row = await ownResearch(db, userId, researchId);
+  if (!row) throw missing();
+  if (row.research.status !== "ready" || !row.research.companyId || !row.host) throw fail(draftProblems.not_ready);
+  return { companyId: row.research.companyId, host: row.host };
 }
 
-async function loadCurrent(db: Transaction, workflowId: string, userId: string) {
-  const selectWorkflow = db.select().from(workflows).where(and(
-    eq(workflows.id, workflowId), eq(workflows.userId, userId), eq(workflows.type, "outreach"),
-  ));
-  const [workflow] = await selectWorkflow.for("update");
-  if (!workflow) return notFound();
-  // Read the current pointer after acquiring the lock: a concurrent edit may
-  // have replaced the approval while this transaction was waiting.
-  return (await currentRow(db, userId, workflowId)) ?? notFound();
-}
-
-function view(workflow: Workflow, approval: Approval) {
-  const saved = savedReceipt.safeParse(approval.decisionPayload);
-  const review = approval.payload as Review;
-  return {
-    workflowId: workflow.id,
-    version: workflow.version,
-    status: workflow.status,
-    approvalId: approval.id,
-    payloadHash: approval.payloadHash,
-    review,
-    requiresResearch: workflow.status === "waiting_approval" && Boolean(review.capture) &&
-      review.capture?.extraction !== researchExtraction,
-    receipt: workflow.status === "completed" && approval.status === "approved" && saved.success ? saved.data.receipt : null,
-  };
-}
-
-function checkVersion(approval: Approval, input: z.infer<typeof reviewInput>) {
-  if (approval.id !== input.approvalId || approval.payloadHash !== input.expectedPayloadHash ||
-      hashPayload(approval.payload) !== approval.payloadHash) {
-    throw new TRPCError({ code: "PRECONDITION_FAILED", message: "This draft version changed. Reload before continuing." });
-  }
-}
-
-function requirePending(workflow: Workflow, approval: Approval) {
-  if (workflow.status !== "waiting_approval" || approval.status !== "pending") {
-    throw new TRPCError({ code: "CONFLICT", message: "This draft is no longer pending." });
-  }
-  if (approval.expiresAt && approval.expiresAt <= new Date()) {
-    throw new TRPCError({ code: "PRECONDITION_FAILED", message: "This review expired. Create a new pilot draft." });
-  }
-}
-
-async function insertReview(tx: Transaction, workflow: Workflow, review: Review, expiresAt?: Date | null) {
-  const [approval] = await tx.insert(approvals).values({
-    workflowId: workflow.id, userId: workflow.userId, actionType: pilotAction,
-    status: "pending", payload: review, payloadHash: hashPayload(review),
-    expiresAt: expiresAt ?? new Date(Date.now() + 24 * 60 * 60 * 1000),
-  }).returning();
-  if (!approval) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
-  return approval;
-}
-
-async function currentRows(db: TRPCContext["db"] | Transaction, userId: string, workflowId?: string, eligible?: SQL, limit = 1) {
-  // Match the exact pointer shape to the payload, not just either ID.
-  // Mixed or unknown versions must not be interpreted as sample drafts.
-  const pointer = sql`${workflows.state} = case
-    when jsonb_typeof(${approvals.payload}->'capture') = 'object'
-      then jsonb_build_object('pilot', ${researchPilot}::text, 'researchApprovalId', ${approvals.id})
-    when not (${approvals.payload} ? 'capture')
-      then jsonb_build_object('pilot', true, 'approvalId', ${approvals.id})
-    end`;
-  return db.select({ workflow: workflows, approval: approvals }).from(workflows)
-    .innerJoin(approvals, and(
-      eq(approvals.workflowId, workflows.id), eq(approvals.userId, userId),
-      eq(approvals.actionType, pilotAction), pointer,
-    )).where(and(eq(workflows.userId, userId), eq(workflows.type, "outreach"),
-      workflowId ? eq(workflows.id, workflowId) : undefined, eligible,
-    )).orderBy(desc(workflows.createdAt), desc(workflows.id)).limit(limit);
-}
-
-async function currentRow(db: TRPCContext["db"] | Transaction, userId: string, workflowId?: string, eligible?: SQL) {
-  const [current] = await currentRows(db, userId, workflowId, eligible);
-  return current;
-}
-
-async function readCurrent(db: TRPCContext["db"], userId: string, workflowId?: string) {
-  const current = await currentRow(db, userId, workflowId);
-  if (!current) return null;
-  const result = view(current.workflow, current.approval);
-  if (result.status !== "waiting_approval" || !result.review.capture || result.requiresResearch) return result;
-  // Tell the reviewer up front if the saved claim no longer has the exact
-  // evidence it quoted. This advisory read neither refreshes the source nor
-  // replaces validation under locks on edit/approval. Receipts are historical.
-  const input = pilotInput.safeParse(result.review.input);
-  const snapshotId = z.uuid().safeParse(result.review.capture.snapshotId);
-  if (!input.success || !snapshotId.success || hashPayload(result.review) !== result.payloadHash) {
-    return { ...result, requiresResearch: true };
-  }
-  const restored = await readResearchReview(db, input.data, snapshotId.data);
-  return { ...result, requiresResearch: !restored || hashPayload(restored) !== result.payloadHash };
-}
-
-async function createReview(tx: Transaction, userId: string, requestId: string, review: Review) {
-  const [workflow] = await tx.insert(workflows).values({ userId, type: "outreach", status: "waiting_approval" }).returning();
-  if (!workflow) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
-  const approval = await insertReview(tx, workflow, review);
-  const state = reviewState(approval);
-  await tx.update(workflows).set({ state }).where(eq(workflows.id, workflow.id));
-  await tx.insert(auditEvents).values({
-    userId, workflowId: workflow.id, requestId, eventType: "outreach.review.created",
-    outcome: "success", metadata: { approvalId: approval.id },
-  });
-  return view({ ...workflow, state }, approval);
-}
-
-async function reuseOrCreateResearchReview(tx: Transaction, userId: string, requestId: string, review: Review) {
-  const digest = hashPayload(review);
-  // Lock only preparations of this exact owner and verified review. Use a
-  // separate statement for the lookup so READ COMMITTED sees a prior commit
-  // after waiting. A lock hash collision delays other work but cannot return
-  // it: owner, full digest, exact payload and current pointer all must match.
-  const key = hashPayload(["outreach.createFromResearch/v1", userId, digest]);
-  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${key}::text, 0))`);
-  const current = await currentRow(tx, userId, undefined, and(
-    eq(workflows.status, "waiting_approval"), eq(approvals.status, "pending"),
-    gt(approvals.expiresAt, new Date()), eq(approvals.payloadHash, digest), eq(approvals.payload, review),
-  ));
-  return current ? view(current.workflow, current.approval) : createReview(tx, userId, requestId, review);
-}
+const researchId = z.object({ researchId: z.uuid() }).strict();
+const contactInput = researchId.extend({ contactId: z.uuid() }).strict();
+const oneLine = (max: number) => z.string().trim().max(max).refine((value) => !/[\p{Cc}\p{Cf}]/u.test(value), "Use one line.");
+const draftId = researchId.extend({ draftId: z.uuid(), revision: z.uuid() }).strict();
 
 export const outreachRouter = router({
-  research: protectedProcedure.input(researchInput).mutation(({ ctx, input }) =>
-    prepareSourceBackedResearch(ctx.db, input),
-  ),
+  list: protectedProcedure
+    .meta(restMeta("GET", "/research", "Research", "List researched companies", "The ten most recent companies."))
+    .output(researchOutput).query(({ ctx }) => listResearch(ctx.db, ctx.session.user.id)),
 
-  reviewedCompany: protectedProcedure.input(z.object({ id: z.literal("docker-container-tooling") }).strict())
-    .mutation(({ input }) => gatherReviewedCompanyPreview(input.id)),
+  get: protectedProcedure.input(researchId).query(({ ctx, input }) => current(ctx.db, ctx.session.user.id, input.researchId)),
 
-  createFromResearch: protectedProcedure.input(researchInput.extend({ snapshotId: z.uuid() }))
-    .mutation(({ ctx, input: { snapshotId, ...topic } }) => ctx.db.transaction(async (tx) =>
-      reuseOrCreateResearchReview(tx, ctx.session.user.id, ctx.requestId, await checkedCapture(tx, topic, snapshotId)),
-    )),
+  jobs: protectedProcedure.input(z.object({ query: z.string().trim().max(100) }).strict()).query(({ ctx, input }) =>
+    input.query ? searchJobs(ctx.db, input.query) : savedJobs(ctx.db, ctx.session.user.id)),
 
-  get: protectedProcedure.input(workflowInput).query(async ({ ctx, input }) => {
-    const current = await readCurrent(ctx.db, ctx.session.user.id, input.workflowId);
-    return current ?? notFound();
+  job: protectedProcedure.input(z.object({ jobId: z.uuid() }).strict()).query(({ ctx, input }) => findJob(ctx.db, input.jobId)),
+
+  start: protectedProcedure.input(z.object({
+    website: z.string().trim().min(1, "Enter a company website.").max(300), jobId: z.uuid().optional(), roleTitle: oneLine(120).optional(),
+  }).strict()).mutation(async ({ ctx, input }) => {
+    const result = await startResearch(ctx.db, ctx.session.user.id, input);
+    if (!result.ok) throw fail(startProblems[result.problem]);
+    return { researchId: result.researchId };
   }),
 
-  latest: protectedProcedure.query(({ ctx }) => readCurrent(ctx.db, ctx.session.user.id)),
-
-  pending: protectedProcedure.query(async ({ ctx }) => {
-    const pageSize = 10;
-    const rows = await currentRows(ctx.db, ctx.session.user.id, undefined, and(
-      eq(workflows.status, "waiting_approval"), eq(approvals.status, "pending"),
-      gt(approvals.expiresAt, new Date()), sql`jsonb_typeof(${approvals.payload}->'capture') = 'object'`,
-    ), pageSize + 1);
-    // The full draft, recipient, approval token, and source snapshot are only
-    // returned by the separate exact review endpoint. No provider is called.
-    const items = rows.slice(0, pageSize).flatMap(({ workflow, approval }) => {
-      const subject = z.object({ draft: z.object({ subject: z.string().trim().min(1).max(200) }) }).safeParse(approval.payload);
-      if (!subject.success || hashPayload(approval.payload) !== approval.payloadHash) return [];
-      return [{ workflowId: workflow.id, title: subject.data.draft.subject }];
-    });
-    return { items, hasMore: rows.length > pageSize };
+  remove: protectedProcedure.input(researchId).mutation(async ({ ctx, input }) => {
+    if (!await removeResearch(ctx.db, ctx.session.user.id, input.researchId)) throw missing();
+    return { removed: true };
   }),
 
-  edit: protectedProcedure.input(reviewInput.extend({ draft: pilotInput })).mutation(({ ctx, input }) =>
-    ctx.db.transaction(async (tx) => {
-      const userId = ctx.session.user.id;
-      const { workflow, approval } = await loadCurrent(tx, input.workflowId, userId);
-      checkVersion(approval, input);
-      requirePending(workflow, approval);
-      const current = view(workflow, approval).review;
-      await revalidateCapture(tx, current, approval.payloadHash);
-      if (current.capture && current.input.claim !== input.draft.claim) {
-        throw new TRPCError({ code: "BAD_REQUEST", message: "Check official sources again before changing topics." });
-      }
-      const updatedReview = checkedReview(input.draft);
-      const replacement = await insertReview(tx, workflow, current.capture ? {
-        ...updatedReview, capture: current.capture,
-        draft: { ...updatedReview.draft, claims: current.draft.claims },
-      } : updatedReview, approval.expiresAt);
-      const now = new Date();
-      await tx.update(approvals).set({
-        status: "edited", decidedAt: now, updatedAt: now,
-        decisionPayload: { decision: "edit", replacementApprovalId: replacement.id },
-      }).where(eq(approvals.id, approval.id));
-      const state = reviewState(replacement);
-      const [updated] = await tx.update(workflows).set({
-        state, version: sql`${workflows.version} + 1`, updatedAt: now,
-      }).where(eq(workflows.id, workflow.id)).returning();
-      if (!updated) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
-      await tx.insert(auditEvents).values({
-        userId, workflowId: workflow.id, requestId: ctx.requestId, eventType: "outreach.review.edited",
-        outcome: "success", metadata: { approvalId: approval.id, replacementApprovalId: replacement.id },
-      });
-      return view(updated, replacement);
-    })),
+  findContacts: protectedProcedure.input(researchId).mutation(async ({ ctx, input }) => {
+    const userId = ctx.session.user.id;
+    const { companyId, host } = await readyCompany(ctx.db, userId, input.researchId);
+    const found = await explained(hunterFor(ctx.db, userId).search(host));
+    await saveContacts(ctx.db, { userId, companyId }, found);
+    return { found: found.length, research: await current(ctx.db, userId, input.researchId) };
+  }),
 
-  approve: protectedProcedure.input(reviewInput).mutation(({ ctx, input }) =>
-    ctx.db.transaction(async (tx) => {
-      const userId = ctx.session.user.id;
-      const { workflow, approval } = await loadCurrent(tx, input.workflowId, userId);
-      checkVersion(approval, input);
-      const previous = view(workflow, approval);
-      if (previous.receipt) return previous;
-      requirePending(workflow, approval);
-      await revalidateCapture(tx, previous.review, approval.payloadHash);
-      const now = new Date();
-      // One immutable approval row holds one receipt. The workflow lock serializes
-      // edits, duplicates and cancellation. No mail transport runs here.
-      const receipt = receiptSchema.parse({
-        id: approval.id, kind: "dry-run", recordedAt: now.toISOString(), emailsSent: 0,
-      });
-      const [decided] = await tx.update(approvals).set({
-        status: "approved", decidedAt: now, updatedAt: now,
-        decisionPayload: { decision: "approve", receipt },
-      }).where(eq(approvals.id, approval.id)).returning();
-      const [completed] = await tx.update(workflows).set({
-        status: "completed", updatedAt: now,
-      }).where(eq(workflows.id, workflow.id)).returning();
-      if (!decided || !completed) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
-      await tx.insert(auditEvents).values({
-        userId, workflowId: workflow.id, requestId: ctx.requestId, eventType: "outreach.dry_run.recorded",
-        outcome: "success", metadata: { approvalId: approval.id, receiptId: receipt.id, emailsSent: 0 },
-      });
-      return view(completed, decided);
-    })),
+  addContact: protectedProcedure.input(researchId.extend({
+    email: z.string().trim().max(254), name: oneLine(120).min(1, "Enter a name."), title: oneLine(120).optional(),
+  }).strict()).mutation(async ({ ctx, input }) => {
+    const userId = ctx.session.user.id;
+    const { companyId } = await readyCompany(ctx.db, userId, input.researchId);
+    const forTests = testAddress(input.email);
+    const email = forTests ?? businessAddress(input.email);
+    if (!email) throw new TRPCError({ code: "BAD_REQUEST", message: "Enter a work address. Personal mail services such as Gmail are not accepted." });
+    await saveContacts(ctx.db, { userId, companyId },
+      [{ name: input.name, title: input.title || null, email, source: "user", sourceUrl: null, confidence: null, forTests: Boolean(forTests) }]);
+    return current(ctx.db, userId, input.researchId);
+  }),
+
+  verifyContact: protectedProcedure.input(contactInput).mutation(async ({ ctx, input }) => {
+    const userId = ctx.session.user.id;
+    await readyCompany(ctx.db, userId, input.researchId);
+    const result = await explained(verifyContact(ctx.db, hunterFor(ctx.db, userId), userId, input.contactId));
+    if (!result) throw fail(draftProblems.not_found);
+    return { result, research: await current(ctx.db, userId, input.researchId) };
+  }),
+
+  addFact: protectedProcedure.input(researchId.extend(factInput.shape).strict()).mutation(async ({ ctx, input }) => {
+    const userId = ctx.session.user.id;
+    if (!await ownResearch(ctx.db, userId, input.researchId)) throw missing();
+    if (!await addFact(ctx.db, userId, input.text)) {
+      throw new TRPCError({ code: "PRECONDITION_FAILED", message: "You have saved the maximum number of facts. Remove one first." });
+    }
+    return current(ctx.db, userId, input.researchId);
+  }),
+
+  removeFact: protectedProcedure.input(researchId.extend({ factId: z.uuid() }).strict()).mutation(async ({ ctx, input }) => {
+    const userId = ctx.session.user.id;
+    if (!await removeFact(ctx.db, userId, input.factId)) throw new TRPCError({ code: "NOT_FOUND", message: "This fact was already removed." });
+    return current(ctx.db, userId, input.researchId);
+  }),
+
+  createDraft: protectedProcedure.input(contactInput.extend({ options: draftOptions }).strict()).mutation(async ({ ctx, input }) => {
+    const { id, name } = ctx.session.user;
+    const result = await explained(createDraft(ctx.db, researchLlm(ctx.db, id), { id, name }, input));
+    if (!result.ok) throw fail(draftProblems[result.problem]);
+    return current(ctx.db, id, input.researchId);
+  }),
+
+  updateDraft: protectedProcedure.input(draftId.extend({
+    subject: oneLine(200).min(1, "Write a subject."), body: z.string().trim().min(1, "Write the email.").max(6_000),
+  }).strict()).mutation(async ({ ctx, input }) => {
+    const { id, name } = ctx.session.user;
+    const result = await explained(editDraft(ctx.db, researchLlm(ctx.db, id), { id, name }, input));
+    if (!result.ok) throw fail(draftProblems[result.problem]);
+    return current(ctx.db, id, input.researchId);
+  }),
+
+  campaigns: protectedProcedure.query(({ ctx }) => draftCampaigns(ctx.db, ctx.session.user.id)),
+
+  saveDraft: protectedProcedure.input(draftId.extend({
+    campaign: z.union([z.object({ id: z.uuid() }).strict(), z.object({ name: oneLine(120).min(1, "Name the campaign.") }).strict()]),
+  }).strict()).mutation(async ({ ctx, input }) => {
+    const result = await saveToCampaign(ctx.db, ctx.session.user.id, input);
+    if (!result.ok) throw fail(draftProblems[result.problem]);
+    return result.value;
+  }),
+
+  pending: protectedProcedure.query(({ ctx }) => unsavedDrafts(ctx.db, ctx.session.user.id)),
 });
-
-export type PilotView = ReturnType<typeof view>;

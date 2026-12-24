@@ -14,6 +14,11 @@ class HygieneTest(unittest.TestCase):
             [(1, "literal-service-secret")],
         )
 
+    def test_every_key_karera_uses(self):
+        for name in ("KARERA_HUNTER_API_KEY", "KARERA_STACK_DB_PASSWORD", "KARERA_STACK_AUTH_SECRET", "KARERA_ASSISTANT_TOGETHER_API_KEY"):
+            self.assertEqual(list(check(".env.example", name + "=" + "synthetic-test-marker")), [(1, "literal-service-secret")], name)
+            self.assertEqual(list(check("infra/docker-compose.stack.yml", f"  {name}: ${{{name}:-}}")), [], name)
+
     def test_managed_connection(self):
         fixture = "postgresql://" + "fixture:synthetic-test-marker" + "@db.unit-test.supabase.co/karera"
         self.assertEqual(list(check("README.md", fixture)), [(1, "managed-postgres-password")])
@@ -27,9 +32,8 @@ class HygieneTest(unittest.TestCase):
         self.assertEqual(list(check("apps/web/script.mjs", "BETTER_AUTH_SECRET: createHash('sha256'),")), [])
         self.assertEqual(list(check("workflow.yml", "GMAIL_REFRESH_TOKEN: " + "${{ secrets.GMAIL_REFRESH_TOKEN }}")), [])
 
-    def test_together_key_restricted_to_explicit_test_fixture(self):
-        value = 'KARERA_ASSISTANT_TOGETHER_API_KEY: "karera-http-fixture-key",'
-        self.assertEqual(list(check("apps/web/scripts/http-flow.mjs", value)), [])
+    def test_together_key_is_never_allowed_in_a_file(self):
+        value = 'KARERA_ASSISTANT_TOGETHER_API_KEY: "some-long-looking-key",'
         self.assertEqual(list(check("apps/web/script.mjs", value)), [(1, "literal-service-secret")])
 
 

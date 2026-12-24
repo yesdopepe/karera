@@ -1,18 +1,18 @@
 "use client";
 
-import { useId, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
+
+import { Actions, Button, Checkbox, Notice, TextField } from "@/app/ui";
+
 import type { SavedResumeMetadata } from "./contract";
 import { docxMime, maxSavedResumeBytes, pdfMime, resumeConsent, resumeRoute } from "./contract";
-import styles from "../../greenhouse/greenhouse.module.css";
 
 type Metadata = Omit<SavedResumeMetadata, "updatedAt"> & { updatedAt: string };
-export function ResumeSettings({ initial }: { initial: Metadata | null }) {
+export function ResumeSettings({ initial, onChange }: { initial: Metadata | null; onChange?: (saved: Metadata | null) => void }) {
   const [resume, setResume] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [failed, setFailed] = useState(false);
-  const heading = useId();
-  const help = useId();
 
   async function send(file?: File) {
     setSaving(true);
@@ -39,6 +39,7 @@ export function ResumeSettings({ initial }: { initial: Metadata | null }) {
         return false;
       }
       setResume(result.resume ?? null);
+      onChange?.(result.resume ?? null);
       setMessage(file ? (resume ? "Saved CV replaced." : "CV saved to your account.") : "Saved CV removed.");
       return true;
     } catch {
@@ -58,27 +59,26 @@ export function ResumeSettings({ initial }: { initial: Metadata | null }) {
     if (fields.get("consent") !== resumeConsent || !(file instanceof File) || !file.size ||
         file.size > maxSavedResumeBytes || !/\.(pdf|docx)$/i.test(file.name)) {
       setFailed(true);
-      setMessage("Choose a PDF or DOCX up to 3 MiB and confirm you want to save it.");
+      setMessage("Choose a PDF or DOCX up to 3 MB and confirm you want to save it.");
       return;
     }
     if (await send(file)) form.reset();
   }
 
-  return <section className={styles.details} aria-labelledby={heading}>
-    <h2 id={heading}>Saved CV file</h2>
-    <p id={help}>Keep one PDF or DOCX, up to 3 MiB, in your account. Saving a file doesn’t approve work facts, send it to an AI model, or upload it to an employer.</p>
-    {resume && <p><strong>{resume.filename}</strong> · {Math.ceil(resume.size / 1024)} KB{" · "}
-      <a href={resumeRoute + "?revision=" + resume.id}>Download saved CV</a></p>}
-    <form onSubmit={save}>
-      <fieldset className={styles.plainFieldset} disabled={saving}>
-        <label className={styles.detailsLabel}>{resume ? "Choose a replacement file" : "Choose a CV file"}
-          <input type="file" name="cv" accept={`.pdf,.docx,${pdfMime},${docxMime}`} aria-describedby={help} required />
-        </label>
-        <p><label><input type="checkbox" name="consent" value={resumeConsent} required /> Save this original file to my account.{resume ? " It will replace the current file." : ""}</label></p>
-        <button className={styles.clear} type="submit">{resume ? "Replace saved CV" : "Save CV file"}</button>
-        {resume && <button className={styles.clear} type="button" onClick={() => void send()}>Remove saved CV</button>}
+  return <div className="grid gap-4" data-slot="cv-file">
+    {resume && <p className="m-0" data-slot="cv-file-saved"><strong>{resume.filename}</strong> · {Math.ceil(resume.size / 1024)} KB{" · "}
+      <a href={resumeRoute + "?revision=" + resume.id}>Download</a></p>}
+    <form onSubmit={(event) => void save(event)}>
+      <fieldset className="m-0 grid min-w-0 gap-3 border-0 p-0" data-slot="cv-file-fields" disabled={saving}>
+        <TextField type="file" name="cv" label={resume ? "Choose a new file" : "Choose a CV file"} accept={`.pdf,.docx,${pdfMime},${docxMime}`} required
+          hint="PDF or DOCX, up to 3 MB. Saving it does not send it to an AI model or an employer." />
+        <Checkbox name="consent" value={resumeConsent} required label={`Save this file to my account.${resume ? " It replaces the current file." : ""}`} />
+        <Actions>
+          <Button type="submit">{resume ? "Replace CV" : "Save CV"}</Button>
+          {resume && <Button variant="quiet" onClick={() => void send()}>Remove CV</Button>}
+        </Actions>
       </fieldset>
     </form>
-    {message && <p role={failed ? "alert" : "status"}>{message}</p>}
-  </section>;
+    {message && <Notice tone={failed ? "danger" : saving ? "info" : "success"} live>{message}</Notice>}
+  </div>;
 }

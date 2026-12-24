@@ -1,1 +1,25 @@
-# Authentication foundation\n\nKarera uses Better Auth with the Drizzle PostgreSQL adapter.\n\n## Enabled now\n\n- Email/password authentication.\n- Optional Google sign-in when both Google client environment variables are present.\n- Database-backed sessions with a seven-day expiry and daily refresh window.\n- OAuth token encryption at rest through Better Auth.\n- Database-backed Better Auth rate limiting so counters are shared across application instances.\n- Secure cookies in production.\n- Explicit trusted-origin configuration.\n- A safe IP-address default that does not trust arbitrary forwarded headers.\n\n## Password policy\n\nEmail/password accounts require 12 to 128 characters. Better Auth performs password hashing; the application never stores or logs plaintext passwords.\n\n## Rate limits\n\nGeneral auth traffic: 100 requests per 60 seconds.\nEmail sign-in: 8 per 60 seconds.\nEmail sign-up: 5 per 60 seconds.\nPassword reset request: 3 per 60 seconds.\n\nThe counters are stored in the rateLimit table. This avoids per-process memory counters becoming ineffective after horizontal scaling.\n\n## Forwarded IPs\n\nAUTH_TRUSTED_IP_HEADER is intentionally empty by default. Configure it only when the deployment platform guarantees that the header is overwritten by a trusted proxy. This prevents clients from choosing their own rate-limit identity through a spoofed forwarding header.\n\n## Session access\n\nServer code should use getServerSession or requireServerSession. User-owned database operations must use session.user.id and must not accept a client-provided user ID as the authorization source.\n\n## Google provider\n\nGoogle login is enabled only when GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are both present. Provider tokens are encrypted before database storage.\n\n## Not enabled yet\n\n- Email verification delivery, because no transactional-email provider has been selected.\n- Password-reset email delivery for the same reason.\n- Session cookie caching; database checks are preferred initially so revocation takes effect immediately.\n- Two-factor authentication/passkeys. These can be added after the basic flow is stable.\n\n## Required local environment\n\nSet DATABASE_URL, BETTER_AUTH_URL and a high-entropy BETTER_AUTH_SECRET of at least 32 characters. Never commit real database or auth secrets.\n
+# Sign-in
+
+Karera uses Better Auth with PostgreSQL. The settings are in [`apps/web/server/auth`](../apps/web/server/auth).
+
+- **Email and password.** 12 to 128 characters, stored as a hash. Changing it signs out the other devices.
+- **Google**, only when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set. Tokens are encrypted before they are stored, and Google's ID token is not kept.
+- **Gmail** is connected separately in Settings and may be a different address. See [Campaigns and Gmail](CAMPAIGNS.md).
+- **Sessions** last seven days and are checked in the database, so signing a device out works at once.
+
+| Limit | In 60 seconds |
+|---|---|
+| Sign in with email | 8 |
+| Create an account | 5 |
+| Everything else in `/api/auth` | 100 |
+
+The counters are in the database, so they hold for several servers.
+
+## Rules for code
+
+- Take the user id from `getServerSession` or `requireServerSession`. Never accept one from the browser.
+- Set `AUTH_TRUSTED_IP_HEADER` only to a header that your proxy always overwrites. Otherwise people could choose their own rate limit.
+
+## Not there
+
+Karera sends no email of its own. It does not confirm a new address, and **a forgotten password cannot be reset**. There is no second factor.

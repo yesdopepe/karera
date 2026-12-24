@@ -55,7 +55,7 @@ trap cleanup EXIT
 export DATABASE_URL="postgresql://postgres:$password@127.0.0.1:39175/postgres" DATABASE_MAX_CONNECTIONS=4
 export BETTER_AUTH_URL=http://127.0.0.1:39176 NEXT_PUBLIC_APP_URL=http://127.0.0.1:39176
 BETTER_AUTH_SECRET=$(node -p 'crypto.randomBytes(32).toString("hex")')
-export BETTER_AUTH_SECRET NEXT_TELEMETRY_DISABLED=1 KARERA_ASSISTANT_MODE=deterministic
+export BETTER_AUTH_SECRET NEXT_TELEMETRY_DISABLED=1
 node node_modules/drizzle-kit/bin.cjs migrate
 if [[ $SCENARIO == signed-in ]]; then
   node node_modules/next/dist/bin/next build --webpack

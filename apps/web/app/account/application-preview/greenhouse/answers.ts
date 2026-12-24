@@ -2,7 +2,7 @@ import type { ApplicantPromptControl } from "./applicant-prompts";
 
 export type ContactKey = "firstName" | "lastName" | "email" | "phone";
 export type EducationKey = "bachelorUniversity" | "bachelorMajor" | "bachelorGraduationYear";
-export type ReusableKey = "portfolioUrl" | "linkedinUrl" | "earliestStartDate" | "residenceCountry" | "currentEmployer" | EducationKey;
+export type ReusableKey = "preferredName" | "city" | "githubUrl" | "portfolioUrl" | "linkedinUrl" | "earliestStartDate" | "residenceCountry" | "currentEmployer" | EducationKey;
 export type ApplicationFieldKey = ContactKey | ReusableKey;
 
 export type ApplicationControl = {
@@ -38,6 +38,9 @@ export const contactFields = {
 } as const satisfies Record<ContactKey, { label: string; type: string; maxLength: number }>;
 
 export const reusableFields = {
+  preferredName: { label: "Preferred name", type: "text", maxLength: 120 },
+  city: { label: "City you live in", type: "text", maxLength: 100 },
+  githubUrl: { label: "GitHub profile URL", type: "url", maxLength: 512 },
   portfolioUrl: { label: "Public portfolio URL", type: "url", maxLength: 512 },
   linkedinUrl: { label: "LinkedIn profile URL", type: "url", maxLength: 512 },
   residenceCountry: { label: "Current country of residence", type: "text", maxLength: 100 },
@@ -61,7 +64,7 @@ export function isValidContact(key: ContactKey, value: string): boolean {
 
 export function isValidApplicationField(key: ApplicationFieldKey, value: string): boolean {
   if (!value || value.length > applicationFields[key].maxLength || /[\p{Cc}\p{Cf}]/u.test(value)) return false;
-  if (key === "residenceCountry") return /^[\p{L}\p{M}][\p{L}\p{M} .’'()-]*$/u.test(value);
+  if (key === "residenceCountry" || key === "city") return /^[\p{L}\p{M}][\p{L}\p{M} .’'()-]*$/u.test(value);
   if (key === "bachelorGraduationYear") {
     return /^\d{4}$/.test(value) && Number(value) >= 1900 && Number(value) <= new Date().getUTCFullYear();
   }
@@ -73,17 +76,19 @@ export function isValidApplicationField(key: ApplicationFieldKey, value: string)
     const date = new Date(value + "T00:00:00Z");
     return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
   }
-  if (key === "portfolioUrl" || key === "linkedinUrl") {
+  if (key === "portfolioUrl" || key === "linkedinUrl" || key === "githubUrl") {
     if (!value.startsWith("https://") || /[\s\\?#]/u.test(value)) return false;
     try {
       const url = new URL(value);
       if (url.username || url.password || url.port || !url.hostname.includes(".")) return false;
+      if (key === "githubUrl") return url.hostname === "github.com" && /^\/[a-z0-9-]+\/?$/i.test(url.pathname);
       return key !== "linkedinUrl" || (/^(?:www\.)?linkedin\.com$/.test(url.hostname)
         && /^\/in\/[a-z0-9%-]+\/?$/i.test(url.pathname));
     } catch {
       return false;
     }
   }
+  if (key === "preferredName") return true;
   return isValidContact(key, value);
 }
 

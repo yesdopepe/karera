@@ -1,0 +1,15 @@
+{
+  "people": 8,
+  "rounds": 10,
+  "pauseMs": 500,
+  "secondsBetweenSignIns": 2,
+  "maxP95Ms": {
+    "sign_in": 1000,
+    "job_search": 800,
+    "jobs_page": 1500,
+    "preference_next": 1500,
+    "preference_answer": 1500,
+    "campaign_list": 500,
+    "campaigns_page": 1000
+  }
+}

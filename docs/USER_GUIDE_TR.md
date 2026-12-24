@@ -1,46 +1,108 @@
-# Karera kullanıcı kılavuzu
+# Kullanıcı kılavuzu
 
-**Sınıf prototipi · [İncelenen sürüm](https://github.com/yesdopepe/karera/commit/9be1f398165acb81bf9ab56b5a93d054d7c61ef1)**
+Karera sana uygun ilanları bulur, başvuru formlarını doldurur ve şirketlere e-posta yazar. İstediğini sohbete yazabilir ya da soldaki sayfaları kullanabilirsin. **Sen onaylamadan hiçbir şey gönderilmez.**
 
-Karera ilan bulur, başvuru yanıtlarını incelemeye hazırlar ve şirket kaynaklarından e-posta taslağı oluşturur. **İşveren formuna yazmaz, başvuru yapmaz, e-posta göndermez.** Bu kılavuzdaki düğme adları uygulamadaki İngilizce etiketlerdir. Çevrimiçi önizleme farklı bir sürümde olabilir.
+Uygulamadaki düğmeler İngilizcedir; bu kılavuz onları uygulamadaki adlarıyla yazar. Sohbette Türkçe yazarsan Türkçe yanıt alırsın. Kılavuzun [İngilizcesi](USER_GUIDE.md) de var. Kurulum için [README](../README.md) dosyasına bak.
 
-## İlk ilanını bul
+## İlk adımlar
 
-1. Sana verilen Karera adresinde `/sign-in` sayfasını aç. Test hesabınla **Sign in → Open career workspace** yolunu izle. Telefonda sol üstteki menüden bölümlere geçebilirsin.
-2. **Conversation** bölümünde `Find remote data engineer or data analyst jobs` yaz. Asistan hangi rolü arayacağını sorarsa **Data engineer** seç. Sonuçlarda şirketi, konumu ve ilan kaynağını kontrol et. Uzaktan çalışma etiketi her ülkeden başvurabileceğin anlamına gelmez.
-3. İlanı sohbette seç. Alternatif olarak **Find jobs** bölümünde rol ve konum girip **Search openings** düğmesine bas. İlan satırındaki **Preview answers** (Greenhouse) veya **Review Lever form** (Lever) ile Karera’daki incelemeyi aç. **Official posting** işverenin kendi sayfasını açar.
+1. **Create an account** ile hesap aç. Parola en az 12 karakter olmalı. Google ayarlanmışsa **Continue with Google** ile de girebilirsin. Unutulan parola sıfırlanamaz; parolanı iyi sakla.
+2. **Start with your CV:** PDF, Word ya da metin dosyanı ekle. Dosya tarayıcında okunur ve sonraki sayfayı doldurur. **Continue without a CV** ile CV’siz devam edebilir, **Skip setup** ile bu adımları atlayabilirsin.
+3. **What are you looking for?** Rolü, yeri ve çalışma biçimini kontrol et. Fark etmeyen alanı boş bırak. Karera’nın bu dosyayı ileride başvurulara eklemesini istiyorsan **Keep … in my account** kutusunu işaretle.
+4. **See matching jobs** ile ilanlara, **Add details for applications** ile başvuru bilgilerine, **Ask the assistant** ile sohbete geç.
 
-Eşleşme yoksa konumu kaldırıp tekrar ara. **Find jobs** sonuçlarında **Employer sources** görünüyorsa hangi şirketlerin kontrol edilebildiğine bak. Eksik sonuçlar, ilan olmadığı anlamına gelmez.
+Menüdeki turuncu nokta, senden bir şey beklendiğini gösterir. Telefonda menüyü sol üstteki düğmeyle aç.
 
-## CV’den hangi bilgiler kullanılacak?
+## Sohbet
 
-| Amacın | İzleyeceğin yol |
-| --- | --- |
-| Arama tercihlerini belirlemek | [Örnek CV’yi](../evaluation/demo/synthetic-cv.pdf) indir. **Search preferences → Choose a CV file** ile dosyayı seç. Dosya tarayıcıda okunur. Geçmiş işinle aradığın rol farklıysa öneriyi düzelt. Rolü, konumu ve çalışma biçimini **Save preferences** ile kaydet. |
-| Tercihleri aramaya taşımak | **Use saved preferences in Find jobs** rolü ve konumu düzenlenebilir alanlara getirir. Çalışma biçimi otomatik filtre değildir. Aramayı sen başlatırsın. |
-| Başvuruda bilgi kullanmak | **Application facts** altında bilgilerini kontrol et, yeniden kullanım iznini işaretle ve **Approve and save details** seç. Proje deneyimi için **Review work facts from a CV** bağlantısını aç. Örneğin `Project: Built a sample dashboard` satırını yapıştırıp **Extract possible facts** seç. Yalnızca doğruladığın bilgileri bırak, yeniden kullanım iznini işaretle ve **Approve and save work facts** ile kaydet. |
+Örneğin şunları yazabilirsin:
 
-Dosya seçimi isteğe bağlıdır. Metni seçilebilir PDF (en fazla 12 sayfa) veya DOCX için sınır 5 MiB, TXT için 64 KiB. Dosya okunmazsa **Answer manually** ile devam et. **Arama tercihlerini kaydetmek, başvuru bilgilerine onay vermez.**
+- `İstanbul'da backend işi bul`
+- `Ne istediğimi bilmiyorum, bana soru sor`
+- `Bu iş CV'me uygun mu?`
+- `Bu ilanın başvuru formunu doldur`
+- `example.com sitesini oku ve işe alım sorumlusuna yaz`
+- `Beni bekleyen bir şey var mı?`
 
-## Eksik yanıtı kontrol et
+Karera’nın attığı her adım yanıtın üstünde görünür. Bir adımı açınca ne bulduğunu ve nereden bulduğunu okursun. İlanlar, formlar ve e-postalar kart olarak çıkar. **Apply**, **Open form** ve **Review emails** ilgili sayfayı açar; geniş ekranda sayfa sohbetin yanında durur.
 
-Sohbetteki kartta **Full review** ile tüm incelemeyi açabilirsin. Hazır bir yanıtı kopyalamadan önce kontrol et. Bir taslak veya doğrulanamayan alan, tamamlanmış yanıt sayılmaz.
+- **Stop** yanıtı durdurur. Sayfayı kapatmak durdurmaz; döndüğünde yanıtı bulursun.
+- **+** ile CV’ni eklersin.
+- Bir sohbetin menüsünde **Rename** (yeniden adlandır) ve **Delete** (sil) vardır.
 
-- **Greenhouse:** Desteklenen soruda **Confirm answer** ile yanıtı onayla veya **Skip for now** ile açık bırak. Sohbet kartında **confirmed** ve **skipped** sayılarını gösteren satırı aç. **Return to a skipped question** ile atladığın sorulara formdaki sırayla dönebilir, **Change answer** ile kararını değiştirebilirsin. Bu yanıtlar geçicidir. Sayfayı yenilemek veya **Recheck published questions** seçmek onları temizler.
-- **Lever:** **Application checklist** bölümündeki ilk eksik zorunlu soruya git. **Requirement unverified** görürsen alanı isteğe bağlı sayma. Koşullu soruları, belge isteklerini ve uygunluk şartlarını işverenin formundan doğrula.
+**Sohbete “evet” ya da “gönder” yazmak onay sayılmaz.** Onay, yalnızca formun ya da e-postaların tam hâlini gösteren sayfadaki düğmeyle verilir.
 
-## Taslağı incele veya kampanya planla
+## Jobs: ilanlar
 
-**Outreach → Company and topic** altında bir ikas konusu seçip **Check sources** düğmesine bas. Kaynak iddiayı destekliyorsa alıntıları ve metni karşılaştır. Docker seçeneği yalnızca kaynak incelemesi içindir.
+Liste, şirketlerin herkese açık ilan sayfalarından gelir. Unvan, şirket ya da yer yazarak ara veya **Filters** ile daralt. **Save** ilanı **Saved** bölümünde saklar, **Hide** listeden çıkarır.
 
-**Review as dry run** ile bir inceleme kaydet. **Edit draft → Save new version** ile üslubu değiştir. Yeni kaynak kontrolü istenirse **Check official sources again** ile yeniden başla. İncelemeyi **Cancel draft** ile iptal edebilir veya **Approve dry run** ile prova kaydı oluşturabilirsin. **1 saved receipt · 0 emails sent** bir gönderim makbuzu değildir.
+**What fits you?** her seferinde bir soru sorar. Bir seçeneği, **No preference** (fark etmez) ya da **Skip** (geç) düğmesini seç. **Answer in my own words** ile kendi cümlelerinle de yanıtlayabilir, Karera’nın ne anladığını kontrol edebilirsin. Sıralama her yanıttan sonra değişir ve her ilanın neden orada olduğu yazar. Yanıtlarını değiştirebilir ya da silebilirsin. Yeni soruların pek katkısı kalmayınca Karera bunu söyler.
 
-Kampanya planı ayrı bir kayıttır. Sohbette **Start a campaign** seç. Plan adını ve hedef ekip türünü yaz, e-posta adresi girme. Takip istemiyorsan iki günü de boş bırak. İstersen ilk e-postadan sonraki günleri artan sırayla gir (2–30, örneğin 3 ve 7). **Save campaign draft** yalnızca planı kaydeder. **Recent campaign drafts** üzerinden tekrar açabilirsin.
+İlanı açınca tam metnini, alıntılarıyla birlikte temel bilgilerini ve asıl bağlantısını görürsün. Oradan **Prepare application** ile başvuru hazırlayabilir, **Research company** ile şirketi araştırabilirsin.
 
-## Kaldığın yere dön
+Aradığın şirket yoksa **Job sources** içinde **Add a company board** bölümüne şirketin Greenhouse ya da Lever sayfasının bağlantısını yapıştır.
 
-- **Pending reviews** bekleyen iletişim taslaklarını ve varsa incelemeye hazır kayıtlı Greenhouse görevini gösterir. Her açtığın ilan buraya eklenmez. **Application task** görünüyorsa rolünü girip **Start and save task** ile görev oluşturabilirsin. Kesinti olursa aynı bölüme dön. Ekranda **Check saved task** varsa önce durumu kontrol et. **Resume saved task** görünürse devam et.
-- **Saved chat** görünüyorsa mesaj kutusunu boşaltıp **Save chat to account** ile tamamlanmış konuşmanın tek kopyasını kaydet. Kayıt onayını bekle. **Start over** bu sekmedeki sohbeti ve yazdığın taslağı temizler, kayıtlı kopyayı silmez. Boş sohbette **Your chats → Resume saved chat** ile kayıtlı kopyayı aç.
-- Kaydı kaldırmak için ilgili bölümde **Remove saved preferences**, **Remove approved details**, **Remove approved work facts**, **Remove saved task** ya da **Delete saved copy** seçeneğini kullan ve istenirse onayla. Bunlar birbirinden bağımsızdır. Çıkmak için **Your account → Sign out** seç.
+Bir ilanın üst sırada olması, yanıtlarına uyduğunu gösterir. İlanın koşullarını karşıladığın anlamına gelmez.
 
-Sınıf gösteriminde yalnızca sentetik bilgi kullan. Sohbete parola, kişisel iletişim bilgisi veya CV metni yazma. **Message privacy** bölümünde arama sözcüklerinin nasıl işlendiğini kontrol edebilirsin.
+## Applications: başvurular
+
+Karera, Greenhouse ve Lever formlarıyla çalışır.
+
+1. İlanda **Prepare application** düğmesine bas ya da ilanın bağlantısını **Applications** sayfasına yapıştır. **Draft open questions with AI** seçiliyse Karera açık uçlu sorulara onayladığın bilgilerden öneri yazar.
+2. **Ready to review** yazınca başvuruyu aç. **Answers needed** altındaki eksikleri doldur. Çalışma izni, hukuk, ücret ve kişisel konulardaki soruları her zaman sen yanıtlarsın.
+3. **Check your answers** bölümünü gözden geçir. Her yanıtın nereden geldiği yazar. Bir şeyi değiştirirsen kaydet; önizleme yeniden hazırlanır.
+4. **The filled form** bölümündeki resme bak. Bu, gerçek formun doldurulmuş hâlidir.
+5. **Submit to …**, ardından **Submit application** düğmesine bas. Gönderilen başvuru geri alınamaz. Onayın yalnızca gördüğün içerik için ve 24 saat geçerlidir.
+
+| Gördüğün | Anlamı |
+|---|---|
+| **Finish it yourself** | Formda CAPTCHA ya da giriş var. Bu sık olur. Formu **Open the form** ile aç, **Answers to copy** altındaki yanıtları kullan, sonra **I submitted it myself** seç. |
+| **Check the result** | İşverenin sayfası sonucu doğrulamadı. Karera yeniden denemez. E-postana bak, sonra **It was received** (ulaştı) ya da **It was not received** (ulaşmadı) seç. |
+| **Job closed** | İlan kapanmış. |
+
+**Remember this answer for other applications** bir yanıtı sonraki başvurular için saklar. Sakladıklarını **Saved answers** sayfasında görür ve silersin.
+
+## Companies: şirketler
+
+Şirketin web sitesini yaz ya da bulduğun bir ilanı seç. İstediğin rolü ekle ve **Read this company** düğmesine bas.
+
+- **What the company says**, şirketin kendi sayfalarındaki bilgileri listeler. **Exact words** alıntıyı gösterir.
+- **Who to write to**, role uygun kişileri önerir. **Find people** kişi arar, **Add an address** bildiğin bir adresi ekler. Yalnızca doğrulanmış adrese e-posta gönderilebilir. Adresler 90 gün sonra silinir.
+- **What the email may say about you**, e-postada hakkında yazılmasına izin verdiğin bilgilerdir.
+- **Write** düğmesine bas; dili, üslubu ve uzunluğu seç, sonra **Write email** de. Kaynağı olmayan cümle çıkarılır ve hangisi olduğu gösterilir. Metni değiştirirsen **Check and save** ile yeniden kontrol ettir.
+- **Add to a campaign** e-postayı kampanyaya ekler. Bu adımda hiçbir şey gönderilmez.
+
+## Campaigns: kampanyalar
+
+Önce **Settings → Gmail** sayfasında Gmail hesabını bağla. Karera bu hesaptan gönderir ve kimin yanıt verdiğini görür. **E-postalarının metnini okuyamaz.**
+
+1. Kampanyanın adını, ilk e-postanın zamanını, 24 saatte en çok kaç e-posta gideceğini ve takip e-postalarını ayarla. En fazla üç takip ekleyebilirsin. Takipler yalnızca yanıt vermeyenlere gider.
+2. **What each person will get** altındaki her e-postayı oku. İşaretli cümlelerin kaynağı yanlarında yazar.
+3. **Approve …** düğmesine bas. Düğmede kaç e-posta ve kaç takip onayladığın yazar. Ardından **Send to …** ile onayla.
+
+Yanıt gelirse, e-posta geri dönerse ya da kişi yazmamanı isterse o kişiye gidecek takipler iptal edilir. **Pause** her şeyi bekletir; yalnızca sen **Continue sending** ile sürdürebilirsin. **Cancel campaign** kampanyayı bitirir. **Do not contact** o adresi bütün kampanyalarda engeller.
+
+**This email may have been sent**, Gmail’den açık bir yanıt gelmediğini söyler. Karera bu e-postayı yeniden göndermez. Gönderilmiş klasörüne bak, sonra **It was sent** (gönderilmiş) ya da **It was not sent** (gönderilmemiş) seç.
+
+Sayfada yalnızca deneme adreslerine gönderilebildiği yazıyorsa, Karera’yı çalıştıran kişi onu deneme modunda bırakmıştır.
+
+## Activity: geçmiş
+
+Karera’nın senin için yaptığı her şey, en yenisi üstte olacak şekilde burada durur. **Left Karera** yalnızca dışarıya gidenleri gösterir.
+
+## Settings: ayarlar
+
+| Sayfa | Ne yapabilirsin? |
+|---|---|
+| **Account** | Adını ve parolanı değiştir |
+| **Job preferences** | Rolü, yeri ve çalışma biçimini değiştir |
+| **CV and details** | İletişim bilgilerini, iş bilgilerini ve bir CV dosyasını (PDF ya da DOCX, en fazla 3 MB) kaydet. Her birini ayrı ayrı silebilirsin. **Suggest facts from my CV** CV metnini, tanıyabildiği ad ve iletişim bilgilerini çıkararak bir kez Together AI’a gönderir; hangi bilginin kaydedileceğini sen seçersin. |
+| **Gmail** | Hesabı bağla, yeniden bağla ya da bağlantıyı kes |
+| **Privacy and data** | Bütün verini indir, diğer cihazlardaki oturumları kapat, verinin kime gittiğine ve ne kadar saklandığına bak ya da **Delete everything** ile her şeyi sil |
+
+## Aklında olsun
+
+- Karera hata yapabilir. Önemli bilgileri kaynağından kontrol et.
+- İlanlar ve web siteleri başkalarına aittir. Karera onların içine yazılmış talimatlara uymaz.
+- Mesajların, dil modelini çalıştıran Together AI’a gider. Parola, kimlik numarası ya da sağlık bilgisi yazma.
+- Asistan yanıt vermese de sayfalar ve düğmeler çalışır.

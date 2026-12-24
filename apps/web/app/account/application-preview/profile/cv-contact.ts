@@ -1,8 +1,12 @@
 import { unzipSync } from "fflate";
-import { readCvText } from "../../onboarding/cv-intake";
-import { isValidApplicationField } from "../greenhouse/answers";
+import { monthBefore, presentWord } from "@/server/cv/dates";
+import { foldWords } from "@/server/research/text";
 
-type Contact = Partial<Record<"firstName" | "lastName" | "email" | "phone" | "linkedinUrl", string>>;
+import { personNameOf } from "../../cv/shareable-text";
+import { knownCity, readCvText } from "../../onboarding/cv-intake";
+import { isValidApplicationField, type ApplicationFieldKey } from "../greenhouse/answers";
+
+type Contact = Partial<Record<ApplicationFieldKey, string>>;
 
 // Word often stores the profile URL behind a display name. Resolve only a
 // visible link in a LinkedIn-labelled paragraph near the start of the body.
@@ -42,28 +46,68 @@ function wordProfiles(bytes: Uint8Array): string[] {
     .map(node => node.getAttribute("Target") ?? "");
 }
 
+const allSame = (values: string[]) => new Set(values).size === 1 ? values[0] : undefined;
+
+/** github.com/ada and http://… become the https address a form asks for. */
+function linksIn(text: string, links: readonly string[]): Contact {
+  const clean = (found: readonly string[]) => found.map((url) => "https://" + url.replace(/^https?:\/\//i, "").replace(/[.,;:/]+$/, ""));
+  const written = clean(text.match(/(?:https?:\/\/|www\.|(?<![\w.@/])(?=(?:linkedin|github)\.com\/))[^\s|<>()]+/gi) ?? []);
+  const urls = [...clean(links), ...written];
+  const host = (url: string) => /^https:\/\/(?:www\.)?([^/]+)/i.exec(url)?.[1]?.toLowerCase() ?? "";
+  const profile = (pattern: RegExp) => urls.flatMap((url) => pattern.exec(url)?.[1] ?? []);
+  const draft: Contact = {};
+  const linkedin = allSame(profile(/^https:\/\/(?:www\.|tr\.)?linkedin\.com\/in\/([\w%-]+)$/i));
+  if (linkedin) draft.linkedinUrl = "https://www.linkedin.com/in/" + linkedin;
+  const github = allSame(profile(/^https:\/\/(?:www\.)?github\.com\/([\w-]+)$/i));
+  if (github) draft.githubUrl = "https://github.com/" + github;
+  const portfolio = allSame(written.filter((url) => !/(?:^|\.)(?:linkedin|github)\.com$/.test(host(url))));
+  if (portfolio) draft.portfolioUrl = portfolio;
+  return draft;
+}
+
+const bachelor = /(?<!\p{L})(?:b\.?sc|b\.?a|b\.?eng|bachelor(?:'?s)?(?: degree)?(?: of (?:science|arts|engineering))?|lisans(?: derecesi)?)(?![\p{L}])\.?/iu;
+const otherDegree = /yuksek lisans|on ?lisans|\bmaster|\bm\.?sc\b|\bmba\b|\bph\.?d\b|doktora|doctorate|high school|\blise\b/u;
+const school = /universit|college|institute of technology/;
+const fromYear = new RegExp(`\\s*\\(?(?<!\\p{L})${monthBefore}(?:19|20)\\d{2}.*$`, "iu");
+const unfinished = /expected|beklenen|ongoing|not completed|dropped|terk/;
+
+/** Only one bachelor's degree with its school and a year that has passed. Anything less clear stays blank. */
+function finishedBachelor(lines: readonly string[]): Contact {
+  const found = lines.flatMap((line, index) => bachelor.test(line) && !otherDegree.test(foldWords(line)) ? [index] : []);
+  if (found.length !== 1) return {};
+  const at = found[0]!;
+  const near = [lines[at]!, ...[lines[at + 1], lines[at - 1], lines[at + 2]].filter((line): line is string => Boolean(line) && !otherDegree.test(foldWords(line!)))];
+  const parts = (line: string) => line.split(/\s*[,|·•\t]\s*|\s+[-–—]\s+/).map((part) => part.trim()).filter(Boolean);
+  const university = near.flatMap(parts).find((part) => school.test(foldWords(part)) && !/\d{4}/.test(part))
+    // "Example University 2020 – 2024" on one line.
+    ?? near.flatMap(parts).find((part) => school.test(foldWords(part)))?.replace(fromYear, "");
+  const dated = near.find((line) => /(?:19|20)\d{2}/.test(line)) ?? "";
+  const year = dated.match(/(?:19|20)\d{2}/g)?.at(-1);
+  if (!university || !year || Number(year) > new Date().getFullYear() || unfinished.test(foldWords(dated)) || presentWord.test(dated) || /[-–—]\s*\)?$/.test(dated)) return {};
+  const subject = parts(lines[at]!).filter((part) => !school.test(foldWords(part))).map((part) => part.replace(bachelor, "").replace(/\(\s*\)/g, "")
+    .replace(fromYear, "").replace(/^\s*(?:in|of)\s+/i, "").trim()).find((part) => /\p{L}{3}/u.test(part));
+  return { bachelorUniversity: university, bachelorGraduationYear: year, ...(subject ? { bachelorMajor: subject } : {}) };
+}
+
+/** What the CV states clearly, for the fields of an application form. Never a guess: the person checks and saves it. */
 export function contactSuggestions(text: string, links: string[] = []): Contact {
-  const lines = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean).slice(0, 5);
+  const all = text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const lines = all.slice(0, 6);
   const header = lines.join("\n");
   const draft: Contact = {};
-  const emails = new Set(header.match(/[\w.%+-]+@[\w.-]+\.[a-z]{2,}/gi));
-  if (emails.size === 1) {
-    const [email] = emails;
-    if (isValidApplicationField("email", email)) draft.email = email;
+  const email = allSame(header.match(/[\w.%+-]+@[\w.-]+\.[a-z]{2,}/gi) ?? []);
+  if (email) draft.email = email;
+  const name = personNameOf(all.join("\n"))?.split(/\s+/);
+  if (name && email) {
+    draft.firstName = name.slice(0, -1).join(" ");
+    draft.lastName = name.at(-1);
   }
-  const name = /^([\p{L}][\p{L}\p{M}’'-]+)\s+([\p{L}][\p{L}\p{M}’'-]+)$/u.exec(lines[0] ?? "");
-  if (name && draft.email && !/\b(?:curriculum|vitae|resume|engineer|developer|summary|contact|profile|experience|skills|designer|student)\b/i.test(name[0]) &&
-      isValidApplicationField("firstName", name[1]) && isValidApplicationField("lastName", name[2])) {
-    draft.firstName = name[1];
-    draft.lastName = name[2];
-  }
-  const phones = new Set(header.match(/\+\d[\d ().-]{6,24}\d/g));
-  const [phone] = phones;
-  if (phones.size === 1 && /^\d{8,15}$/.test(phone.replace(/\D/g, "")) && isValidApplicationField("phone", phone)) draft.phone = phone;
-  const profiles = new Set([...links, ...(header.match(/https:\/\/[^\s|]+/gi) ?? [])]
-    .filter(url => /^https:\/\/(?:www\.)?linkedin\.com\/in\/[\w%-]+\/?$/i.test(url) && isValidApplicationField("linkedinUrl", url)));
-  if (profiles.size === 1) draft.linkedinUrl = [...profiles][0];
-  return draft;
+  const phone = allSame(header.match(/\+\d[\d ().-]{6,24}\d/g) ?? []);
+  if (phone && /^\d{8,15}$/.test(phone.replace(/\D/g, ""))) draft.phone = phone;
+  const city = allSame(lines.flatMap((line) => line.split(/\s*[|·•\t]\s*/)).flatMap((part) => knownCity(part.replace(/^(?:location|konum|sehir|şehir|city)\s*:\s*/iu, "")) ?? []));
+  if (city) draft.city = city;
+  Object.assign(draft, linksIn(header, links), finishedBachelor(all));
+  return Object.fromEntries(Object.entries(draft).filter(([key, value]) => value && isValidApplicationField(key as ApplicationFieldKey, value)));
 }
 
 export async function readContactSuggestions(file: File) {

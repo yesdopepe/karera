@@ -5,7 +5,9 @@ job corpus, 1–10 rounds of pairwise accuracy and learning-curve area, and
 repeated seeds with 95% confidence intervals. Its targets: EIG beats at least
 one strong baseline in learning-curve area; EIG round-10 accuracy ≥0.75.
 
-This change provides **trace scoring, not the measured experiment**. Run the
+The measured experiment has its own [protocol](benchmark/PROTOCOL.md) and
+[results](README.md#result-of-the-four-method-comparison). This page describes the
+earlier pilot: **trace scoring, not the measured experiment**. Run the
 mechanics tests with `python -m unittest discover -s evaluation/q1 -p test_scoring.py`.
 The test trace is constructed to verify ties, paired AUC arithmetic and
 held-out contamination checks. Its numerical outputs are not method results.

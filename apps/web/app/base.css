@@ -1,0 +1,89 @@
+/* Tailwind without its page-wide reset. Feature CSS modules were written against
+   browser defaults and are not in a layer, so they win over everything here.
+   The reset applies only to kit elements, which all carry data-slot. */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "tw-animate-css";
+@source "../app/**/*.tsx";
+@source "../components/**/*.tsx";
+@source not "../app/**/*.test.tsx";
+
+@custom-variant dark {
+  &:where([data-karera-theme="dark"], [data-karera-theme="dark"] *) { @slot; }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-karera-theme]), :root:not([data-karera-theme]) *) { @slot; }
+  }
+}
+
+@theme inline {
+  /* No stock colours: a class such as bg-red-500 must not exist. */
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-background: var(--kc-paper);
+  --color-foreground: var(--kc-text);
+  --color-card: var(--kc-paper);
+  --color-card-foreground: var(--kc-text);
+  --color-popover: var(--kc-paper);
+  --color-popover-foreground: var(--kc-text);
+  --color-primary: var(--kc-accent);
+  --color-primary-foreground: var(--kc-primary-ink);
+  --color-primary-hover: var(--kc-primary-hover);
+  --color-secondary: var(--kc-tint);
+  --color-secondary-foreground: var(--kc-text);
+  --color-muted: var(--kc-tint);
+  --color-muted-foreground: var(--kc-sub);
+  /* shadcn/ui calls the hover fill "accent". The green is "primary". */
+  --color-accent: var(--kc-hover);
+  --color-accent-foreground: var(--kc-text);
+  --color-active: var(--kc-active);
+  --color-soft: var(--kc-soft);
+  --color-destructive: var(--kc-error);
+  --color-destructive-foreground: var(--kc-error-bg);
+  --color-destructive-soft: var(--kc-error-bg);
+  --color-warning: var(--kc-warn);
+  --color-warning-soft: var(--kc-warn-bg);
+  --color-signal: var(--kc-signal);
+  --color-dot: var(--kc-dot);
+  --color-field: var(--kc-field);
+  --color-border: var(--kc-edge);
+  --color-composer-border: var(--kc-compose-edge);
+  --color-input: var(--kc-control);
+  --color-ring: var(--kc-focus);
+  --color-scrim: var(--kc-scrim);
+  --color-sidebar: var(--kc-rail);
+  --color-sidebar-foreground: var(--kc-text);
+  --font-sans: var(--kc-font);
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 20px;
+  --radius-3xl: 26px;
+  --shadow-float: var(--kc-shadow);
+}
+
+@layer base {
+  *, ::before, ::after { box-sizing: border-box; }
+  html { color-scheme: var(--kc-scheme); -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--kc-paper); color: var(--kc-text); font: 400 1rem/1.6 var(--kc-font); -webkit-font-smoothing: antialiased; }
+  :where(button, input, select, textarea) { font: inherit; }
+  :where(a) { color: var(--kc-accent); text-underline-offset: .18em; }
+
+  :where([data-slot]), :where([data-slot])::before, :where([data-slot])::after { margin: 0; padding: 0; border: 0 solid var(--kc-edge); }
+  :where([data-slot]):where(h1, h2, h3, h4) { font-size: inherit; font-weight: inherit; }
+  :where([data-slot]):where(a) { color: inherit; text-decoration: none; }
+  :where([data-slot]):where(ul, ol, menu) { list-style: none; }
+  :where([data-slot]):where(button, input, select, textarea) { border-radius: 0; background-color: transparent; color: inherit; letter-spacing: inherit; }
+  :where([data-slot]):where(button, summary, select) { cursor: pointer; }
+  :where([data-slot]):where(svg) { display: block; flex: none; }
+  :where([data-slot])::placeholder { color: var(--kc-sub); opacity: 1; }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--kc-focus); outline-offset: 2px; }
+}
+
+/* Outside the layers on purpose: no component can switch this off. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms; animation-iteration-count: 1; transition-duration: .01ms; scroll-behavior: auto; }
+}

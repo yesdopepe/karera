@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 560" role="img" aria-labelledby="title desc" font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<title id="title">Share of job pairs ordered correctly after each question</title>
+<desc id="desc">CV only, no questions: 0.635 after question 1, 0.635 after question 10; Fixed form: 0.664 after question 1, 0.977 after question 10; Model picks the question: 0.500 after question 1, 0.978 after question 10; Model proposes, expected gain picks: 0.664 after question 1, 0.978 after question 10.</desc>
+<rect width="880" height="560" fill="#ffffff"/>
+<text x="24" y="32" font-size="18" font-weight="600" fill="#191919">Job pairs ordered correctly after each question</text>
+<text x="24" y="54" font-size="13" fill="#666666">250 invented people, 97 real test postings. Bands show 95% intervals.</text>
+<line x1="24" y1="82" x2="44" y2="82" stroke="#666666" stroke-width="3" stroke-linecap="round"/>
+<text x="52" y="86" font-size="13" fill="#191919">CV only, no questions</text>
+<line x1="217" y1="82" x2="237" y2="82" stroke="#f47230" stroke-width="3" stroke-linecap="round"/>
+<text x="245" y="86" font-size="13" fill="#191919">Fixed form</text>
+<line x1="336" y1="82" x2="356" y2="82" stroke="#00b894" stroke-width="3" stroke-linecap="round"/>
+<text x="364" y="86" font-size="13" fill="#191919">Model picks the question</text>
+<line x1="549" y1="82" x2="569" y2="82" stroke="#257de0" stroke-width="3" stroke-linecap="round"/>
+<text x="577" y="86" font-size="13" fill="#191919">Model proposes, expected gain picks</text>
+<line x1="64" y1="504.0" x2="856" y2="504.0" stroke="#e7e7e7"/>
+<text x="54" y="508.0" font-size="12" text-anchor="end" fill="#666666">50%</text>
+<line x1="64" y1="426.4" x2="856" y2="426.4" stroke="#e7e7e7"/>
+<text x="54" y="430.4" font-size="12" text-anchor="end" fill="#666666">60%</text>
+<line x1="64" y1="348.8" x2="856" y2="348.8" stroke="#e7e7e7"/>
+<text x="54" y="352.8" font-size="12" text-anchor="end" fill="#666666">70%</text>
+<line x1="64" y1="271.2" x2="856" y2="271.2" stroke="#e7e7e7"/>
+<text x="54" y="275.2" font-size="12" text-anchor="end" fill="#666666">80%</text>
+<line x1="64" y1="193.6" x2="856" y2="193.6" stroke="#e7e7e7"/>
+<text x="54" y="197.6" font-size="12" text-anchor="end" fill="#666666">90%</text>
+<line x1="64" y1="116.0" x2="856" y2="116.0" stroke="#e7e7e7"/>
+<text x="54" y="120.0" font-size="12" text-anchor="end" fill="#666666">100%</text>
+<line x1="64" y1="310.0" x2="856" y2="310.0" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="856" y="327.0" font-size="12" text-anchor="end" fill="#666666">Target for question 10: 75%</text>
+<polygon points="80.0,389.0 164.4,389.0 248.9,389.0 333.3,389.0 417.8,389.0 502.2,389.0 586.7,389.0 671.1,389.0 755.6,389.0 840.0,389.0 840.0,409.9 755.6,409.9 671.1,409.9 586.7,409.9 502.2,409.9 417.8,409.9 333.3,409.9 248.9,409.9 164.4,409.9 80.0,409.9" fill="#666666" fill-opacity="0.14"/>
+<polygon points="80.0,371.0 164.4,319.5 248.9,258.7 333.3,235.3 417.8,194.1 502.2,153.4 586.7,137.8 671.1,134.8 755.6,134.9 840.0,131.4 840.0,136.6 755.6,140.3 671.1,140.3 586.7,143.7 502.2,161.1 417.8,203.8 333.3,245.8 248.9,269.4 164.4,331.1 80.0,382.7" fill="#f47230" fill-opacity="0.14"/>
+<polygon points="80.0,504.0 164.4,376.5 248.9,326.2 333.3,261.0 417.8,209.9 502.2,172.2 586.7,148.7 671.1,139.2 755.6,134.4 840.0,130.5 840.0,135.5 755.6,140.5 671.1,145.4 586.7,157.1 502.2,181.8 417.8,220.9 333.3,273.0 248.9,341.0 164.4,385.7 80.0,504.0" fill="#00b894" fill-opacity="0.14"/>
+<polygon points="80.0,371.0 164.4,319.5 248.9,260.4 333.3,220.7 417.8,185.2 502.2,153.4 586.7,138.1 671.1,134.6 755.6,132.7 840.0,131.2 840.0,135.8 755.6,137.6 671.1,139.5 586.7,143.9 502.2,161.1 417.8,194.7 333.3,231.2 248.9,271.4 164.4,331.1 80.0,382.7" fill="#257de0" fill-opacity="0.14"/>
+<polyline points="80.0,399.4 164.4,399.4 248.9,399.4 333.3,399.4 417.8,399.4 502.2,399.4 586.7,399.4 671.1,399.4 755.6,399.4 840.0,399.4" fill="none" stroke="#666666" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="80.0" cy="399.4" r="4" fill="#666666" stroke="#ffffff" stroke-width="2"><title>CV only, no questions, question 1: 63.5%</title></circle>
+<circle cx="164.4" cy="399.4" r="4" fill="#666666" stroke="#ffffff" stroke-width="2"><title>CV only, no questions, question 2: 63.5%</title></circle>
+<circle cx="248.9" cy="399.4" r="4" fill="#666666" stroke="#ffffff" stroke-width="2"><title>CV only, no questions, question 3: 63.5%</title></circle>
+<circle cx="333.3" cy="399.4" r="4" fill="#666666" stroke="#ffffff" stroke-width="2"><title>CV only, no questions, question 4: 63.5%</title></circle>
+<circle cx="417.8" cy="399.4" r="4" fill="#666666" stroke="#ffffff" stroke-width="2"><title>CV only, no questions, question 5: 63.5%</title></circle>
+<circle cx="502.2" cy="399.4" r="4" fill="#666666" stroke="#ffffff" stroke-width="2"><title>CV only, no questions, question 6: 63.5%</title></circle>
+<circle cx="586.7" cy="399.4" r="4" fill="#666666" stroke="#ffffff" stroke-width="2"><title>CV only, no questions, question 7: 63.5%</title></circle>
+<circle cx="671.1" cy="399.4" r="4" fill="#666666" stroke="#ffffff" stroke-width="2"><title>CV only, no questions, question 8: 63.5%</title></circle>
+<circle cx="755.6" cy="399.4" r="4" fill="#666666" stroke="#ffffff" stroke-width="2"><title>CV only, no questions, question 9: 63.5%</title></circle>
+<circle cx="840.0" cy="399.4" r="4" fill="#666666" stroke="#ffffff" stroke-width="2"><title>CV only, no questions, question 10: 63.5%</title></circle>
+<polyline points="80.0,376.9 164.4,325.3 248.9,264.0 333.3,240.6 417.8,198.9 502.2,157.2 586.7,140.7 671.1,137.6 755.6,137.5 840.0,134.0" fill="none" stroke="#f47230" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="80.0" cy="376.9" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Fixed form, question 1: 66.4%</title></circle>
+<circle cx="164.4" cy="325.3" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Fixed form, question 2: 73.0%</title></circle>
+<circle cx="248.9" cy="264.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Fixed form, question 3: 80.9%</title></circle>
+<circle cx="333.3" cy="240.6" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Fixed form, question 4: 83.9%</title></circle>
+<circle cx="417.8" cy="198.9" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Fixed form, question 5: 89.3%</title></circle>
+<circle cx="502.2" cy="157.2" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Fixed form, question 6: 94.7%</title></circle>
+<circle cx="586.7" cy="140.7" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Fixed form, question 7: 96.8%</title></circle>
+<circle cx="671.1" cy="137.6" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Fixed form, question 8: 97.2%</title></circle>
+<circle cx="755.6" cy="137.5" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Fixed form, question 9: 97.2%</title></circle>
+<circle cx="840.0" cy="134.0" r="4" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>Fixed form, question 10: 97.7%</title></circle>
+<polyline points="80.0,504.0 164.4,381.1 248.9,333.6 333.3,267.0 417.8,215.3 502.2,176.9 586.7,152.9 671.1,142.2 755.6,137.4 840.0,132.9" fill="none" stroke="#00b894" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="80.0" cy="504.0" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>Model picks the question, question 1: 50.0%</title></circle>
+<circle cx="164.4" cy="381.1" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>Model picks the question, question 2: 65.8%</title></circle>
+<circle cx="248.9" cy="333.6" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>Model picks the question, question 3: 72.0%</title></circle>
+<circle cx="333.3" cy="267.0" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>Model picks the question, question 4: 80.5%</title></circle>
+<circle cx="417.8" cy="215.3" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>Model picks the question, question 5: 87.2%</title></circle>
+<circle cx="502.2" cy="176.9" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>Model picks the question, question 6: 92.1%</title></circle>
+<circle cx="586.7" cy="152.9" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>Model picks the question, question 7: 95.2%</title></circle>
+<circle cx="671.1" cy="142.2" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>Model picks the question, question 8: 96.6%</title></circle>
+<circle cx="755.6" cy="137.4" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>Model picks the question, question 9: 97.2%</title></circle>
+<circle cx="840.0" cy="132.9" r="4" fill="#00b894" stroke="#ffffff" stroke-width="2"><title>Model picks the question, question 10: 97.8%</title></circle>
+<polyline points="80.0,376.9 164.4,325.3 248.9,265.9 333.3,225.9 417.8,190.0 502.2,157.2 586.7,140.9 671.1,137.0 755.6,135.1 840.0,133.5" fill="none" stroke="#257de0" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="80.0" cy="376.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Model proposes, expected gain picks, question 1: 66.4%</title></circle>
+<circle cx="164.4" cy="325.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Model proposes, expected gain picks, question 2: 73.0%</title></circle>
+<circle cx="248.9" cy="265.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Model proposes, expected gain picks, question 3: 80.7%</title></circle>
+<circle cx="333.3" cy="225.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Model proposes, expected gain picks, question 4: 85.8%</title></circle>
+<circle cx="417.8" cy="190.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Model proposes, expected gain picks, question 5: 90.5%</title></circle>
+<circle cx="502.2" cy="157.2" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Model proposes, expected gain picks, question 6: 94.7%</title></circle>
+<circle cx="586.7" cy="140.9" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Model proposes, expected gain picks, question 7: 96.8%</title></circle>
+<circle cx="671.1" cy="137.0" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Model proposes, expected gain picks, question 8: 97.3%</title></circle>
+<circle cx="755.6" cy="135.1" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Model proposes, expected gain picks, question 9: 97.5%</title></circle>
+<circle cx="840.0" cy="133.5" r="4" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>Model proposes, expected gain picks, question 10: 97.8%</title></circle>
+<text x="80.0" y="526" font-size="12" text-anchor="middle" fill="#666666">1</text>
+<text x="164.4" y="526" font-size="12" text-anchor="middle" fill="#666666">2</text>
+<text x="248.9" y="526" font-size="12" text-anchor="middle" fill="#666666">3</text>
+<text x="333.3" y="526" font-size="12" text-anchor="middle" fill="#666666">4</text>
+<text x="417.8" y="526" font-size="12" text-anchor="middle" fill="#666666">5</text>
+<text x="502.2" y="526" font-size="12" text-anchor="middle" fill="#666666">6</text>
+<text x="586.7" y="526" font-size="12" text-anchor="middle" fill="#666666">7</text>
+<text x="671.1" y="526" font-size="12" text-anchor="middle" fill="#666666">8</text>
+<text x="755.6" y="526" font-size="12" text-anchor="middle" fill="#666666">9</text>
+<text x="840.0" y="526" font-size="12" text-anchor="middle" fill="#666666">10</text>
+<text x="460.0" y="548" font-size="13" text-anchor="middle" fill="#666666">Questions asked</text>
+</svg>

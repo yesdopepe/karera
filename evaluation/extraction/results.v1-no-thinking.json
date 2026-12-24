@@ -1,0 +1,576 @@
+{
+  "labels": "karera-extraction-labels/v1",
+  "extractionVersion": "karera-extract-v1",
+  "model": "zai-org/GLM-5.3-Flash",
+  "ranAt": "2026-12-23T23:33:47.220Z",
+  "failedCalls": 0,
+  "overallAccuracy": 0.9533333333333334,
+  "usage": {
+    "prompt_tokens": 45574,
+    "completion_tokens": 4629
+  },
+  "fields": {
+    "work_mode": {
+      "accuracy": 0.96,
+      "correct": 24,
+      "cases": 25,
+      "precision": 0.9545454545454546,
+      "recall": 1,
+      "mistakes": [
+        {
+          "id": "10",
+          "label": null,
+          "model": "on_site"
+        }
+      ]
+    },
+    "task_family": {
+      "accuracy": 0.96,
+      "correct": 24,
+      "cases": 25,
+      "precision": 0.9565217391304348,
+      "recall": 0.9565217391304348,
+      "mistakes": [
+        {
+          "id": "01",
+          "label": "backend",
+          "model": "mobile"
+        }
+      ]
+    },
+    "seniority": {
+      "accuracy": 0.88,
+      "correct": 22,
+      "cases": 25,
+      "precision": 0.8571428571428571,
+      "recall": 0.8571428571428571,
+      "mistakes": [
+        {
+          "id": "02",
+          "label": "entry",
+          "model": "mid"
+        },
+        {
+          "id": "03",
+          "label": "mid",
+          "model": "senior"
+        },
+        {
+          "id": "24",
+          "label": "mid",
+          "model": "senior"
+        }
+      ]
+    },
+    "location_market": {
+      "accuracy": 0.96,
+      "correct": 24,
+      "cases": 25,
+      "precision": 1,
+      "recall": 0.9565217391304348,
+      "mistakes": [
+        {
+          "id": "23",
+          "label": "north_america",
+          "model": null
+        }
+      ]
+    },
+    "company_type": {
+      "accuracy": 0.96,
+      "correct": 24,
+      "cases": 25,
+      "precision": 1,
+      "recall": 0.9,
+      "mistakes": [
+        {
+          "id": "22",
+          "label": "enterprise",
+          "model": null
+        }
+      ]
+    },
+    "language": {
+      "accuracy": 1,
+      "correct": 25,
+      "cases": 25,
+      "precision": 1,
+      "recall": 1,
+      "mistakes": []
+    }
+  },
+  "results": [
+    {
+      "id": "01",
+      "sourceJobId": "dreamgames:2a650ecb-c187-4e06-a50a-ee23866a952e",
+      "predicted": {
+        "work_mode": "on_site",
+        "task_family": "mobile",
+        "seniority": null,
+        "location_market": "turkiye",
+        "company_type": null,
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "Workplace: onsite",
+        "task_family": "Experience in using Unity with C# for mobile game development",
+        "location_market": "Location: Istanbul",
+        "language": "We are looking for an experienced Software Engineer"
+      }
+    },
+    {
+      "id": "02",
+      "sourceJobId": "peakgames:c7f95280-5ae9-44fd-9d18-73d885e4c8fe",
+      "predicted": {
+        "work_mode": "on_site",
+        "task_family": "business",
+        "seniority": "mid",
+        "location_market": null,
+        "company_type": null,
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "Workplace: onsite",
+        "task_family": "Develop and execute end-to-end performance marketing strategies",
+        "seniority": "Up to 2 years of hands-on experience",
+        "language": "Desired skills and experiences"
+      }
+    },
+    {
+      "id": "03",
+      "sourceJobId": "trendyol:e8ec1ab4-bcca-4000-a64a-2c4029ad99f7",
+      "predicted": {
+        "work_mode": "hybrid",
+        "task_family": "business",
+        "seniority": "senior",
+        "location_market": "turkiye",
+        "company_type": null,
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "Workplace: hybrid",
+        "task_family": "brand marketing, content, and communication strategies",
+        "seniority": "Min 4 - 8 years of experience",
+        "location_market": "Location: Istanbul / Maslak",
+        "language": "About the role"
+      }
+    },
+    {
+      "id": "04",
+      "sourceJobId": "commencis:884ce1d1-b239-48ce-999b-4b1344c91c23",
+      "predicted": {
+        "work_mode": "remote",
+        "task_family": "product",
+        "seniority": "senior",
+        "location_market": "turkiye",
+        "company_type": null,
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "Workplace: remote",
+        "task_family": "Senior Project Manager",
+        "seniority": "Senior Project Manager",
+        "location_market": "Istanbul, Turkey",
+        "language": "We are currently looking for"
+      }
+    },
+    {
+      "id": "05",
+      "sourceJobId": "getmidas:93dba5b0-e9bb-4d10-b019-4c98e23d8300",
+      "predicted": {
+        "work_mode": "hybrid",
+        "task_family": "business",
+        "seniority": "lead",
+        "location_market": "turkiye",
+        "company_type": "startup",
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "Workplace: hybrid",
+        "task_family": "Content Marketing Manager",
+        "seniority": "leading and mentoring the Content team",
+        "location_market": "İstanbul, Turkey",
+        "company_type": "$80M Series B",
+        "language": "About the Role"
+      }
+    },
+    {
+      "id": "06",
+      "sourceJobId": "rollic:6297448004",
+      "predicted": {
+        "work_mode": "hybrid",
+        "task_family": "design",
+        "seniority": null,
+        "location_market": "turkiye",
+        "company_type": "enterprise",
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "#LI-Hybrid",
+        "task_family": "Create engaging marketing videos and visuals",
+        "location_market": "Istanbul, Turkey",
+        "company_type": "acquired in October 2020 by Zynga, who joined the Take-Two roof",
+        "language": "Main Responsibilities"
+      }
+    },
+    {
+      "id": "07",
+      "sourceJobId": "iyzico:e3b6fa6f-1453-4a06-92f3-2d99d66619eb",
+      "predicted": {
+        "work_mode": "hybrid",
+        "task_family": "applied_ml",
+        "seniority": "senior",
+        "location_market": "turkiye",
+        "company_type": "enterprise",
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "Workplace: hybrid",
+        "task_family": "Build products that make use of AI, ML, and advanced statistical techniques",
+        "seniority": "Senior Data Scientist",
+        "location_market": "Location: Istanbul",
+        "company_type": "acquired by the global payment systems giant PayU",
+        "language": "Senior Data Scientist"
+      }
+    },
+    {
+      "id": "08",
+      "sourceJobId": "celonis:8173230003",
+      "predicted": {
+        "work_mode": "hybrid",
+        "task_family": "solutions",
+        "seniority": "lead",
+        "location_market": "north_america",
+        "company_type": null,
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "flexible hybrid work model",
+        "task_family": "lead the hands-on implementation of Celonis solutions for enterprise customers",
+        "seniority": "Lead Deployment Engineer",
+        "location_market": "New York, US, New York",
+        "language": "Fluency in English required"
+      }
+    },
+    {
+      "id": "09",
+      "sourceJobId": "sumup:8842256002",
+      "predicted": {
+        "work_mode": "on_site",
+        "task_family": "backend",
+        "seniority": "senior",
+        "location_market": "europe",
+        "company_type": "enterprise",
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "This involves an office-first setup",
+        "task_family": "Design, build, and operate production-grade backend services, APIs, and integrations, primarily using Go",
+        "seniority": "Senior Backend Engineer",
+        "location_market": "Berlin, Germany",
+        "company_type": "over 3,000 SumUppers",
+        "language": "Senior Backend Engineer - Run & Grow"
+      }
+    },
+    {
+      "id": "10",
+      "sourceJobId": "graphcore:8965088002",
+      "predicted": {
+        "work_mode": "on_site",
+        "task_family": null,
+        "seniority": "lead",
+        "location_market": "europe",
+        "company_type": "enterprise",
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "thoughtfully designed office spaces for collaboration",
+        "seniority": "Staff Silicon Verification Engineer",
+        "location_market": "Bristol, UK; Cambridge, UK; London, UK",
+        "company_type": "As part of the SoftBank Group",
+        "language": "About the job"
+      }
+    },
+    {
+      "id": "11",
+      "sourceJobId": "wolt:7758312",
+      "predicted": {
+        "work_mode": null,
+        "task_family": "backend",
+        "seniority": null,
+        "location_market": "europe",
+        "company_type": null,
+        "language": "en"
+      },
+      "evidence": {
+        "task_family": "We’re looking for a Backend Engineer",
+        "location_market": "London, United Kingdom",
+        "language": "About Wolt"
+      }
+    },
+    {
+      "id": "12",
+      "sourceJobId": "jetbrains:5056206101",
+      "predicted": {
+        "work_mode": "hybrid",
+        "task_family": "business",
+        "seniority": "senior",
+        "location_market": "europe",
+        "company_type": null,
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "#LI-HYBRID",
+        "task_family": "Senior Legal Counsel",
+        "seniority": "Senior Legal Counsel",
+        "location_market": "Prague, Czech Republic",
+        "language": "What you’ll bring"
+      }
+    },
+    {
+      "id": "13",
+      "sourceJobId": "malt:8535db49-c626-4e10-8fe0-b8507267f10a",
+      "predicted": {
+        "work_mode": "hybrid",
+        "task_family": "product",
+        "seniority": "lead",
+        "location_market": "europe",
+        "company_type": "scaleup",
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "Workplace: hybrid",
+        "task_family": "VP of Product",
+        "seniority": "VP Product Enterprise & Freelance Management System",
+        "location_market": "Paris; London",
+        "company_type": "A diverse team of 600 Malters",
+        "language": "Join the Future of Work"
+      }
+    },
+    {
+      "id": "14",
+      "sourceJobId": "canonical:8046372",
+      "predicted": {
+        "work_mode": "remote",
+        "task_family": "business",
+        "seniority": "mid",
+        "location_market": "europe",
+        "company_type": "enterprise",
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "This role will be based remotely in the EMEA region",
+        "task_family": "Develop and execute a content marketing strategy",
+        "seniority": "2-7 years of experience in a relevant field",
+        "location_market": "Home based - EMEA",
+        "company_type": "1200+ colleagues in 75+ countries",
+        "language": "Canonical is an equal opportunity employer"
+      }
+    },
+    {
+      "id": "15",
+      "sourceJobId": "hellofresh:8472448",
+      "predicted": {
+        "work_mode": "on_site",
+        "task_family": "business",
+        "seniority": "entry",
+        "location_market": "asia_pacific",
+        "company_type": null,
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "Amenable to work on-site in Puerto Prinsesa City, Palawan",
+        "task_family": "delivering a high level of courteous and efficient customer service in response to customer inquiries",
+        "seniority": "At least 1 year Customer Service Experience in BPO set-up.",
+        "location_market": "Puerto Princesa City, Palawan",
+        "language": "What you’ll bring"
+      }
+    },
+    {
+      "id": "16",
+      "sourceJobId": "octoenergy:7edd5b1d-b7b5-4355-9755-a5ab0d8828ca",
+      "predicted": {
+        "work_mode": "on_site",
+        "task_family": null,
+        "seniority": null,
+        "location_market": "europe",
+        "company_type": "enterprise",
+        "language": "de"
+      },
+      "evidence": {
+        "work_mode": "Workplace: onsite",
+        "location_market": "Großraum München",
+        "company_type": "über 1.000 Kolleg*innen in Deutschland",
+        "language": "Was du bekommst:"
+      }
+    },
+    {
+      "id": "17",
+      "sourceJobId": "datadog:8051616",
+      "predicted": {
+        "work_mode": "hybrid",
+        "task_family": "business",
+        "seniority": "senior",
+        "location_market": "north_america",
+        "company_type": null,
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "#LI-Hybrid",
+        "task_family": "Experience in 5+ years of Compensation work",
+        "seniority": "5+ years of Compensation work",
+        "location_market": "Boston, Massachusetts, USA; New York, New York, USA",
+        "language": "What You’ll Do:"
+      }
+    },
+    {
+      "id": "18",
+      "sourceJobId": "databricks:8540455002",
+      "predicted": {
+        "work_mode": null,
+        "task_family": "solutions",
+        "seniority": "senior",
+        "location_market": "asia_pacific",
+        "company_type": null,
+        "language": "en"
+      },
+      "evidence": {
+        "task_family": "Forward Deployed Engineer",
+        "seniority": "7+ years experience",
+        "location_market": "Seoul, South Korea",
+        "language": "What we look for"
+      }
+    },
+    {
+      "id": "19",
+      "sourceJobId": "anthropic:5442048008",
+      "predicted": {
+        "work_mode": "hybrid",
+        "task_family": "solutions",
+        "seniority": "lead",
+        "location_market": "europe",
+        "company_type": null,
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "in one of our offices at least 25% of the time",
+        "task_family": "Forward Deployed Engineers embed directly with strategic customers to ship production AI applications",
+        "seniority": "Hire, develop, and retain a world-class team of Forward Deployed Engineers",
+        "location_market": "Munich, Germany",
+        "language": "About the role"
+      }
+    },
+    {
+      "id": "20",
+      "sourceJobId": "elastic:8407549",
+      "predicted": {
+        "work_mode": "remote",
+        "task_family": "backend",
+        "seniority": "lead",
+        "location_market": "north_america",
+        "company_type": null,
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "Our company is distributed by intention. We hire the best engineers we can find wherever they are",
+        "task_family": "Principal Software Engineer to join the Elasticsearch - Search Infra team",
+        "seniority": "Principal Software Developer",
+        "location_market": "Location: Canada",
+        "language": "What You Will Be Doing"
+      }
+    },
+    {
+      "id": "21",
+      "sourceJobId": "mongodb:7727910",
+      "predicted": {
+        "work_mode": null,
+        "task_family": "infrastructure",
+        "seniority": "senior",
+        "location_market": "north_america",
+        "company_type": null,
+        "language": "en"
+      },
+      "evidence": {
+        "task_family": "designs and maintains our continuous delivery infrastructure",
+        "seniority": "Senior Software Engineer",
+        "location_market": "Boston; Miami; New Jersey; New York City; Princeton; Raleigh; Washington DC",
+        "language": "We are looking to speak to candidates"
+      }
+    },
+    {
+      "id": "22",
+      "sourceJobId": "cloudflare:8346327",
+      "predicted": {
+        "work_mode": "remote",
+        "task_family": "product",
+        "seniority": "senior",
+        "location_market": null,
+        "company_type": null,
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "Remote within: US, Canada, UK, Portugal",
+        "task_family": "Senior Product Manager for Zero-Day Protection",
+        "seniority": "Senior Product Manager",
+        "language": "About Us"
+      }
+    },
+    {
+      "id": "23",
+      "sourceJobId": "pagerduty:6240563004",
+      "predicted": {
+        "work_mode": "hybrid",
+        "task_family": "business",
+        "seniority": "mid",
+        "location_market": null,
+        "company_type": "enterprise",
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "This role is expected to work out of our San Francisco office twice a week",
+        "task_family": "Procurement Manager",
+        "seniority": "3+ years of experience in Procurement, Sourcing, or Vendor Management",
+        "company_type": "PagerDuty, Inc. (NYSE: PD)",
+        "language": "PagerDuty is seeking an exceptional, forward-thinking Procurement Manager"
+      }
+    },
+    {
+      "id": "24",
+      "sourceJobId": "grafanalabs:5823504004",
+      "predicted": {
+        "work_mode": "remote",
+        "task_family": "business",
+        "seniority": "senior",
+        "location_market": "north_america",
+        "company_type": null,
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "United States (Remote)",
+        "task_family": "Account Executive",
+        "seniority": "3+ years of experience in infrastructure technology sales",
+        "location_market": "United States (Remote)",
+        "language": "We’re scaling fast and staying true to what makes us different"
+      }
+    },
+    {
+      "id": "25",
+      "sourceJobId": "starburst:5382974008",
+      "predicted": {
+        "work_mode": "remote",
+        "task_family": "business",
+        "seniority": "senior",
+        "location_market": "north_america",
+        "company_type": null,
+        "language": "en"
+      },
+      "evidence": {
+        "work_mode": "Remote - US West/ Central",
+        "task_family": "quota carrying, software sales position",
+        "seniority": "Senior Enterprise Account Executive",
+        "location_market": "Remote - US West/ Central",
+        "language": "About the role"
+      }
+    }
+  ]
+}

@@ -1,41 +1,9 @@
-.screen {
-  min-height: 100dvh; margin: -8px; background: var(--kc-paper); color: var(--kc-text);
-  font: 15px/1.55 system-ui, sans-serif; color-scheme: var(--kc-scheme);
+.top {
+  display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 0 clamp(1rem, 4vw, 2rem);
+  border-bottom: 1px solid var(--kc-edge);
 }
-.screen, .screen * { box-sizing: border-box; }
-.top { min-height: 56px; padding: 0 clamp(1rem, 4vw, 2rem); display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--kc-edge); }
-.brand { color: var(--kc-text); text-decoration: none; font-size: 1.42rem; font-weight: 800; letter-spacing: -.055em; }
-.brand span, .eyebrow { color: var(--kc-accent); }
 .wordmark {
   display: inline-flex; align-items: center; gap: .42rem; min-height: 44px;
   color: var(--kc-text); text-decoration: none; font-size: 1.4rem; font-weight: 725; letter-spacing: -.055em;
 }
 .wordmark svg { color: var(--kc-accent); inline-size: 22px; block-size: 22px; flex: none; }
-.intro, .panel { width: min(100% - 2rem, 29rem); margin-inline: auto; }
-.intro { margin-top: clamp(1.4rem, 5vw, 4rem); }
-.intro h1 { margin: .16em 0; font-size: clamp(1.65rem, 5vw, 2.5rem); line-height: 1.08; letter-spacing: -.045em; }
-.intro p, .help, .switchRow { color: var(--kc-sub); line-height: 1.55; }
-.intro p, .eyebrow { margin: .35rem 0; }
-.eyebrow { text-transform: none; font-size: .76rem; font-weight: 680; }
-.panel { margin-top: 1rem; padding: 1rem 0 2rem; border-top: 1px solid var(--kc-edge); }
-.formWrap h2 { margin: .16em 0; font-size: 1.35rem; letter-spacing: -.024em; overflow-wrap: anywhere; }
-.fields { min-width: 0; display: grid; gap: .72rem; margin: 1rem 0 0; padding: 0; border: 0; }
-.fields label { display: grid; gap: .3rem; font-size: .88rem; font-weight: 680; }
-.fields input {
-  appearance: none; min-width: 0; min-height: 44px; border: 1px solid var(--kc-control); border-radius: .55rem;
-  background: var(--kc-field); color: var(--kc-text); padding: .57rem .72rem; font: inherit; font-size: 1rem;
-}
-.primary, .linkButton { font: inherit; cursor: pointer; }
-.primary {
-  display: inline-block; text-decoration: none; border: 1px solid var(--kc-accent); border-radius: .55rem;
-  background: var(--kc-accent); color: var(--kc-primary-ink); padding: .6rem .82rem; min-height: 44px; font-weight: 690;
-}
-.primary:hover:enabled { background: var(--kc-primary-hover); }
-.primary:disabled, .linkButton:disabled { cursor: wait; opacity: .65; }
-.linkButton { border: 0; padding: .15rem .08rem; background: transparent; color: var(--kc-accent); text-decoration: underline; text-underline-offset: .2em; font-weight: 700; }
-.hint { margin: -.35rem 0 0; color: var(--kc-sub); font-size: .82rem; }
-.error { margin: 0; padding: .6rem; border-radius: .5rem; background: var(--kc-error-bg); color: var(--kc-error); font-size: .88rem; line-height: 1.5; }
-.screen :is(a, button, input):focus-visible { outline: 2px solid var(--kc-focus); outline-offset: 2px; }
-.accountTools { display: grid; gap: .3rem; margin-bottom: .8rem; }
-.accountTools p { margin: 0; }
-.accountTools a:not(.primary) { min-height: 44px; display: flex; align-items: center; padding: .4rem .16rem; color: var(--kc-accent); text-underline-offset: .17em; }

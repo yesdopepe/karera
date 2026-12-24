@@ -1,0 +1,1784 @@
+{
+ "ranAt": "2026-12-24T01:49:18.602Z",
+ "labels": "Made by a language model. No person has reviewed them.",
+ "pages": "Recorded real pages served on this computer. City and school searches answered by invented replies. No model drafts.",
+ "summary": {
+  "forms": 20,
+  "opened": 20,
+  "unchangedSinceLabels": 20,
+  "requiredFields": 215,
+  "handledCorrectly": {
+   "count": 193,
+   "of": 215,
+   "rate": 0.8977
+  },
+  "filledCorrectly": {
+   "count": 99,
+   "of": 121,
+   "rate": 0.8182
+  },
+  "filledOfAllRequired": {
+   "count": 99,
+   "of": 215,
+   "rate": 0.4605
+  },
+  "missed": 16,
+  "wrong": 6,
+  "filledWithoutBasis": 0,
+  "notDetected": 0,
+  "incompleteForms": 19,
+  "incompleteFormsPastTheGate": 0,
+  "incompleteFormsPastTheGateIfNoCaptcha": 0,
+  "submissions": 0,
+  "writesReceived": 0
+ },
+ "forms": [
+  {
+   "id": "greenhouse:canonical:3257589",
+   "state": "filled",
+   "sameForm": true,
+   "captcha": true,
+   "fields": [
+    {
+     "key": "first_name",
+     "label": "First Name",
+     "expected": "Deniz",
+     "shown": "Deniz",
+     "outcome": "filled"
+    },
+    {
+     "key": "last_name",
+     "label": "Last Name",
+     "expected": "KareraDemo",
+     "shown": "KareraDemo",
+     "outcome": "filled"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "expected": "deniz.karera@example.invalid",
+     "shown": "deniz.karera@example.invalid",
+     "outcome": "filled"
+    },
+    {
+     "key": "resume",
+     "label": "Resume/CV",
+     "expected": "attached CV",
+     "shown": null,
+     "outcome": "missed"
+    },
+    {
+     "key": "question_41099993",
+     "label": "How did you perform in mathematics at high school?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_41099994",
+     "label": "How did you perform in your native language at high school?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_41099995",
+     "label": "Please share your rationale or evidence for the high school performance selections above. Make reference to provincial, state or nation-wide scoring systems, rankings, or recognition awards, or to competitive or selective college entrance results such as SAT or ACT scores, JAMB, matriculation results, IB results etc. We recognise every system is different but we will ask you to justify your selections above.",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_41099992",
+     "label": "What was your bachelor's university degree result, or expected result if you have not yet graduated? Please include the grading system to help us understand your result e.g. ‘85 out of 100’, ‘2:1 (Grading system: first class, 2:1, 2:2, third class)’ or ‘GPA score of 3.8/4.0 (predicted)’. We have hired outstanding individuals who did not attend or complete university. If this describes you, please continue with your application and enter ‘no degree’.",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_41099996",
+     "label": "We require all colleagues to meet in person 2-4 times a year, at internal company events lasting between 1-2 weeks. We try to pick new and interesting locations that will likely require international travel and entry requirement visas and vaccinations. Are you willing and able to commit to this?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_41843699",
+     "label": "In which country do you currently work?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_41099999",
+     "label": "Please confirm that you have read and agree to Canonical's Recruitment Privacy Notice and Privacy Policy.",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_56821164",
+     "label": "Describe your experience with Go or Rust",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_25980461",
+     "label": "Describe your experience with Python on Linux",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_25980462",
+     "label": "Describe your experience with public clouds and Linux machine provisioning",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_42874707",
+     "label": "During this application process I agree to use only my own words. I understand that plagiarism, the use of AI or other generated content will disqualify my application.",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_55239507",
+     "label": "In the past ten years, looking only at the time since you graduated your first undergraduate degree, how many companies have you worked for?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_55376048",
+     "label": "Which gender do you identify as?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_65017090[]",
+     "label": "Please indicate your nationality:",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_65017111",
+     "label": "Please indicate your race or ethnicity:",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    }
+   ],
+   "gate": "captcha",
+   "gateWithoutCaptcha": "missing_answers",
+   "forcedSubmit": "not_sent: captcha",
+   "writes": []
+  },
+  {
+   "id": "greenhouse:celonis:7986212003",
+   "state": "filled",
+   "sameForm": true,
+   "captcha": true,
+   "fields": [
+    {
+     "key": "first_name",
+     "label": "First Name",
+     "expected": "Deniz",
+     "shown": "Deniz",
+     "outcome": "filled"
+    },
+    {
+     "key": "last_name",
+     "label": "Last Name",
+     "expected": "KareraDemo",
+     "shown": "KareraDemo",
+     "outcome": "filled"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "expected": "deniz.karera@example.invalid",
+     "shown": "deniz.karera@example.invalid",
+     "outcome": "filled"
+    },
+    {
+     "key": "country",
+     "label": "Country",
+     "expected": "Turkey +90",
+     "shown": "+90",
+     "outcome": "wrong"
+    },
+    {
+     "key": "phone",
+     "label": "Phone",
+     "expected": "+90 555 010 0203",
+     "shown": "+90 555 010 0203",
+     "outcome": "filled"
+    },
+    {
+     "key": "resume",
+     "label": "Resume/CV",
+     "expected": "attached CV",
+     "shown": null,
+     "outcome": "missed"
+    },
+    {
+     "key": "question_35722456003",
+     "label": "Do you speak French on, at least, a C1 level (or higher)?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_35722457003",
+     "label": "Are you legally authorized to work in the country you are applying to?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_35722458003",
+     "label": "Will you now or in the future require immigration sponsorship for employment visa status?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_35722459003",
+     "label": "Are you open to relocate to Madrid, Spain, for the Orbit Program (max. 2 years)?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_35722460003",
+     "label": "Salary Expectation",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_35722463003",
+     "label": "Most Recent Employer",
+     "expected": "Example Company",
+     "shown": "Example Company",
+     "outcome": "filled"
+    },
+    {
+     "key": "question_35722464003",
+     "label": "Most Recent Job Title",
+     "expected": "Data Analyst",
+     "shown": "Data Analyst",
+     "outcome": "filled"
+    },
+    {
+     "key": "question_35722465003",
+     "label": "I confirm, that I have read the Celonis Privacy Notice for the handling of my personal data in the application process.",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_35722466003",
+     "label": "I confirm the information provided in this application, including but not limited to my resume and the above information, is true and correct. I understand that false statements or material omissions of any kind during the hiring process may result in the rescinding of any offer of employment or dismissal once employed.",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    }
+   ],
+   "gate": "captcha",
+   "gateWithoutCaptcha": "missing_answers",
+   "forcedSubmit": "not_sent: captcha",
+   "writes": []
+  },
+  {
+   "id": "greenhouse:dataiku:6271324004",
+   "state": "filled",
+   "sameForm": true,
+   "captcha": true,
+   "fields": [
+    {
+     "key": "first_name",
+     "label": "First Name",
+     "expected": "Deniz",
+     "shown": "Deniz",
+     "outcome": "filled"
+    },
+    {
+     "key": "last_name",
+     "label": "Last Name",
+     "expected": "KareraDemo",
+     "shown": "KareraDemo",
+     "outcome": "filled"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "expected": "deniz.karera@example.invalid",
+     "shown": "deniz.karera@example.invalid",
+     "outcome": "filled"
+    },
+    {
+     "key": "country",
+     "label": "Country",
+     "expected": "Turkey +90",
+     "shown": "+90",
+     "outcome": "wrong"
+    },
+    {
+     "key": "phone",
+     "label": "Phone",
+     "expected": "+90 555 010 0203",
+     "shown": "+90 555 010 0203",
+     "outcome": "filled"
+    },
+    {
+     "key": "candidate-location",
+     "label": "Location (City)",
+     "expected": "Istanbul, Turkey",
+     "shown": "Istanbul, Turkey",
+     "outcome": "filled"
+    },
+    {
+     "key": "resume",
+     "label": "Resume/CV",
+     "expected": "attached CV",
+     "shown": null,
+     "outcome": "missed"
+    },
+    {
+     "key": "question_20819733004",
+     "label": "Are you currently an employee at Dataiku?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_20819734004",
+     "label": "Would you require a visa sponsorship or visa transfer for this opportunity?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_20819735004",
+     "label": "What are your salary expectations?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_20819736004",
+     "label": "Are you located in or willing to relocate to this job posting's city?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_20819737004",
+     "label": "Where did you see or hear about this job?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "gdpr_processing_consent_given",
+     "label": "By checking this box, I agree to allow Dataiku to store and process my data for the purpose of considering my eligibility regarding my current application for employment.",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    }
+   ],
+   "gate": "captcha",
+   "gateWithoutCaptcha": "missing_answers",
+   "forcedSubmit": "not_sent: captcha",
+   "writes": []
+  },
+  {
+   "id": "greenhouse:grafanalabs:6278548004",
+   "state": "filled",
+   "sameForm": true,
+   "captcha": true,
+   "fields": [
+    {
+     "key": "first_name",
+     "label": "First Name",
+     "expected": "Deniz",
+     "shown": "Deniz",
+     "outcome": "filled"
+    },
+    {
+     "key": "last_name",
+     "label": "Last Name",
+     "expected": "KareraDemo",
+     "shown": "KareraDemo",
+     "outcome": "filled"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "expected": "deniz.karera@example.invalid",
+     "shown": "deniz.karera@example.invalid",
+     "outcome": "filled"
+    },
+    {
+     "key": "country",
+     "label": "Country",
+     "expected": "Turkey +90",
+     "shown": "+90",
+     "outcome": "wrong"
+    },
+    {
+     "key": "phone",
+     "label": "Phone",
+     "expected": "+90 555 010 0203",
+     "shown": "+90 555 010 0203",
+     "outcome": "filled"
+    },
+    {
+     "key": "candidate-location",
+     "label": "Location (City)",
+     "expected": "Istanbul, Turkey",
+     "shown": "Istanbul, Turkey",
+     "outcome": "filled"
+    },
+    {
+     "key": "resume",
+     "label": "Resume/CV",
+     "expected": "attached CV",
+     "shown": null,
+     "outcome": "missed"
+    },
+    {
+     "key": "question_20902256004",
+     "label": "Are you based and plan to work from Ireland?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_20902258004",
+     "label": "Are you currently eligible to work in your country of residence?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_20902259004",
+     "label": "Do you now or in the future require visa sponsorship to continue working in your country of residence?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_20902261004",
+     "label": "Which of the following best describes you?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_20902262004",
+     "label": "How did you hear about this opportunity at Grafana?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_20902263004",
+     "label": "LinkedIn Profile",
+     "expected": "https://www.linkedin.com/in/karera-synthetic-example",
+     "shown": "https://www.linkedin.com/in/karera-synthetic-example",
+     "outcome": "filled"
+    }
+   ],
+   "gate": "captcha",
+   "gateWithoutCaptcha": "missing_answers",
+   "forcedSubmit": "not_sent: captcha",
+   "writes": []
+  },
+  {
+   "id": "greenhouse:isomorphiclabs:5539669004",
+   "state": "filled",
+   "sameForm": true,
+   "captcha": true,
+   "fields": [
+    {
+     "key": "first_name",
+     "label": "First Name",
+     "expected": "Deniz",
+     "shown": "Deniz",
+     "outcome": "filled"
+    },
+    {
+     "key": "last_name",
+     "label": "Last Name",
+     "expected": "KareraDemo",
+     "shown": "KareraDemo",
+     "outcome": "filled"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "expected": "deniz.karera@example.invalid",
+     "shown": "deniz.karera@example.invalid",
+     "outcome": "filled"
+    },
+    {
+     "key": "resume",
+     "label": "Resume/CV",
+     "expected": "attached CV",
+     "shown": null,
+     "outcome": "missed"
+    },
+    {
+     "key": "question_13271995004",
+     "label": "Do you have strong Python coding skills - ideally from previous experience as a production software engineer or from studying computer science?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_13626944004[]",
+     "label": "As an AI-first company, we embrace tools like Gemini. However, our interview process is designed to understand your unique expertise and problem-solving skills, as well as what motivates you. Therefore, we ask that you refrain from using any AI tools, transcription services, or other assistants during your interview and assessment process, unless you've made prior arrangements with our Talent team for specific needs or accommodations. (If you require any adjustments, please discuss this with the Talent team during your initial screening call.)",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_13626945004",
+     "label": "In which of our office locations would you prefer to be based? (Note that certain jobs may only be available in one location - please check the details before applying)",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    }
+   ],
+   "gate": "captcha",
+   "gateWithoutCaptcha": "missing_answers",
+   "forcedSubmit": "not_sent: captcha",
+   "writes": []
+  },
+  {
+   "id": "greenhouse:mozilla:8351060",
+   "state": "filled",
+   "sameForm": true,
+   "captcha": true,
+   "fields": [
+    {
+     "key": "first_name",
+     "label": "First Name",
+     "expected": "Deniz",
+     "shown": "Deniz",
+     "outcome": "filled"
+    },
+    {
+     "key": "last_name",
+     "label": "Last Name",
+     "expected": "KareraDemo",
+     "shown": "KareraDemo",
+     "outcome": "filled"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "expected": "deniz.karera@example.invalid",
+     "shown": "deniz.karera@example.invalid",
+     "outcome": "filled"
+    },
+    {
+     "key": "candidate-location",
+     "label": "Location (City)",
+     "expected": "Istanbul, Turkey",
+     "shown": "Istanbul, Turkey",
+     "outcome": "filled"
+    },
+    {
+     "key": "resume",
+     "label": "Resume/CV",
+     "expected": "attached CV",
+     "shown": null,
+     "outcome": "missed"
+    },
+    {
+     "key": "question_70436534[]",
+     "label": "How did you hear about this job?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_70436535",
+     "label": "Have you been employed by Mozilla before?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_70436537",
+     "label": "If offered this position would you be able to fill the position in one of the countries listed on the job posting without relocation assistance from Mozilla?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_70436538",
+     "label": "Are you authorized to work lawfully in the country to which you are applying for Mozilla?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_70436540",
+     "label": "Applicant Privacy Notice",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_70436541",
+     "label": "Current Employer",
+     "expected": "Example Company",
+     "shown": "Example Company",
+     "outcome": "filled"
+    },
+    {
+     "key": "question_70436542",
+     "label": "Current Job Title",
+     "expected": "Data Analyst",
+     "shown": "Data Analyst",
+     "outcome": "filled"
+    },
+    {
+     "key": "question_70436543",
+     "label": "Are you currently located in Germany?",
+     "expected": "No",
+     "shown": "No",
+     "outcome": "filled"
+    },
+    {
+     "key": "question_70436544",
+     "label": "What are your strongest programming languages (what you use in your professional work)?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    }
+   ],
+   "gate": "captcha",
+   "gateWithoutCaptcha": "missing_answers",
+   "forcedSubmit": "not_sent: captcha",
+   "writes": []
+  },
+  {
+   "id": "greenhouse:quberesearchandtechnologies:4727006002",
+   "state": "filled",
+   "sameForm": true,
+   "captcha": true,
+   "fields": [
+    {
+     "key": "first_name",
+     "label": "First Name",
+     "expected": "Deniz",
+     "shown": "Deniz",
+     "outcome": "filled"
+    },
+    {
+     "key": "last_name",
+     "label": "Last Name",
+     "expected": "KareraDemo",
+     "shown": "KareraDemo",
+     "outcome": "filled"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "expected": "deniz.karera@example.invalid",
+     "shown": "deniz.karera@example.invalid",
+     "outcome": "filled"
+    },
+    {
+     "key": "country",
+     "label": "Country",
+     "expected": "Turkey +90",
+     "shown": "+90",
+     "outcome": "wrong"
+    },
+    {
+     "key": "phone",
+     "label": "Phone",
+     "expected": "+90 555 010 0203",
+     "shown": "+90 555 010 0203",
+     "outcome": "filled"
+    },
+    {
+     "key": "candidate-location",
+     "label": "Location (City)",
+     "expected": "Istanbul, Turkey",
+     "shown": "Istanbul, Turkey",
+     "outcome": "filled"
+    },
+    {
+     "key": "resume",
+     "label": "Resume/CV",
+     "expected": "attached CV",
+     "shown": null,
+     "outcome": "missed"
+    },
+    {
+     "key": "question_8500831002[]",
+     "label": "Privacy Policy",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    }
+   ],
+   "gate": "captcha",
+   "gateWithoutCaptcha": "missing_answers",
+   "forcedSubmit": "not_sent: captcha",
+   "writes": []
+  },
+  {
+   "id": "greenhouse:scopely:4596685008",
+   "state": "filled",
+   "sameForm": true,
+   "captcha": true,
+   "fields": [
+    {
+     "key": "first_name",
+     "label": "First Name",
+     "expected": "Deniz",
+     "shown": "Deniz",
+     "outcome": "filled"
+    },
+    {
+     "key": "last_name",
+     "label": "Last Name",
+     "expected": "KareraDemo",
+     "shown": "KareraDemo",
+     "outcome": "filled"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "expected": "deniz.karera@example.invalid",
+     "shown": "deniz.karera@example.invalid",
+     "outcome": "filled"
+    },
+    {
+     "key": "resume",
+     "label": "Resume/CV",
+     "expected": "attached CV",
+     "shown": null,
+     "outcome": "missed"
+    },
+    {
+     "key": "question_9837078008",
+     "label": "Are you legally authorized to work in this role's location?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_9837079008",
+     "label": "Will you now or will you in the future require sponsorship for employment visa status to work in the country to which you are applying?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_9837080008[]",
+     "label": "Have you ever worked for Scopely Inc. or a subsidiary or affiliate in the past?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_10096688008",
+     "label": "Country",
+     "expected": "Türkiye",
+     "shown": "Türkiye",
+     "outcome": "filled"
+    },
+    {
+     "key": "question_10096689008",
+     "label": "City",
+     "expected": "Istanbul",
+     "shown": "Istanbul",
+     "outcome": "filled"
+    }
+   ],
+   "gate": "captcha",
+   "gateWithoutCaptcha": "missing_answers",
+   "forcedSubmit": "not_sent: captcha",
+   "writes": []
+  },
+  {
+   "id": "greenhouse:truecaller:8045044",
+   "state": "filled",
+   "sameForm": true,
+   "captcha": true,
+   "fields": [
+    {
+     "key": "first_name",
+     "label": "First Name",
+     "expected": "Deniz",
+     "shown": "Deniz",
+     "outcome": "filled"
+    },
+    {
+     "key": "last_name",
+     "label": "Last Name",
+     "expected": "KareraDemo",
+     "shown": "KareraDemo",
+     "outcome": "filled"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "expected": "deniz.karera@example.invalid",
+     "shown": "deniz.karera@example.invalid",
+     "outcome": "filled"
+    },
+    {
+     "key": "country",
+     "label": "Country",
+     "expected": "Turkey +90",
+     "shown": "+90",
+     "outcome": "wrong"
+    },
+    {
+     "key": "phone",
+     "label": "Phone",
+     "expected": "+90 555 010 0203",
+     "shown": "+90 555 010 0203",
+     "outcome": "filled"
+    },
+    {
+     "key": "resume",
+     "label": "Resume/CV",
+     "expected": "attached CV",
+     "shown": null,
+     "outcome": "missed"
+    },
+    {
+     "key": "question_67944695[]",
+     "label": "Point of Data Transfer",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_67944696",
+     "label": "Do you hold a valid work permit in Sweden, or are you an EU/EEA citizen? Please note that we are not offering visa sponsorship for this role.",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_67944697",
+     "label": "Do you have at least 5 years of experience in data engineering?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    }
+   ],
+   "gate": "captcha",
+   "gateWithoutCaptcha": "missing_answers",
+   "forcedSubmit": "not_sent: captcha",
+   "writes": []
+  },
+  {
+   "id": "greenhouse:wikimedia:8346045",
+   "state": "filled",
+   "sameForm": true,
+   "captcha": true,
+   "fields": [
+    {
+     "key": "first_name",
+     "label": "First Name",
+     "expected": "Deniz",
+     "shown": "Deniz",
+     "outcome": "filled"
+    },
+    {
+     "key": "last_name",
+     "label": "Last Name",
+     "expected": "KareraDemo",
+     "shown": "KareraDemo",
+     "outcome": "filled"
+    },
+    {
+     "key": "preferred_name",
+     "label": "Preferred First Name",
+     "expected": "Deniz",
+     "shown": "Deniz",
+     "outcome": "filled"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "expected": "deniz.karera@example.invalid",
+     "shown": "deniz.karera@example.invalid",
+     "outcome": "filled"
+    },
+    {
+     "key": "country",
+     "label": "Country",
+     "expected": "Turkey +90",
+     "shown": "+90",
+     "outcome": "wrong"
+    },
+    {
+     "key": "phone",
+     "label": "Phone",
+     "expected": "+90 555 010 0203",
+     "shown": "+90 555 010 0203",
+     "outcome": "filled"
+    },
+    {
+     "key": "candidate-location",
+     "label": "Location (City)",
+     "expected": "Istanbul, Turkey",
+     "shown": "Istanbul, Turkey",
+     "outcome": "filled"
+    },
+    {
+     "key": "resume",
+     "label": "Resume/CV",
+     "expected": "attached CV",
+     "shown": null,
+     "outcome": "missed"
+    },
+    {
+     "key": "cover_letter",
+     "label": "Cover Letter",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_70493769",
+     "label": "What high-scale data platform have you worked on that presented a unique challenge? How did you solve that challenge?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_70493770",
+     "label": "How many direct reports have you managed in past roles? Describe your team setup.",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_70384028",
+     "label": "Are you legally authorized to work in the country with which you reside?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_70384029",
+     "label": "Will you require sponsorship to work in the country with which you reside now or in the future?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_70384030",
+     "label": "Please select your country of residence",
+     "expected": "Turkey",
+     "shown": null,
+     "outcome": "missed"
+    },
+    {
+     "key": "question_70384031",
+     "label": "What is your time zone?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_70384032",
+     "label": "If you are based in the U.S. please provide your zipcode:",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_70384034",
+     "label": "Are you currently an active member or contributor to any of our communities?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_70384036",
+     "label": "I understand that if my application proceeds to the final round, it will be subject to further review via a formal background check including employment verification before a final offer can be made, as appropriate under applicable law",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_70384037",
+     "label": "I certify that the information in this application is true and correct to the best of my knowledge. I understand that providing false information is grounds for denial of employment, or termination of employment should I be hired. Please type your name to electronically sign this document.",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "question_70384038",
+     "label": "I understand that the following questions below are intended for U.S.-based applicants only and are voluntary.",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    }
+   ],
+   "gate": "unknown_field",
+   "gateWithoutCaptcha": "unknown_field",
+   "forcedSubmit": "not_sent: captcha",
+   "writes": []
+  },
+  {
+   "id": "lever:alice-bob:b6135aa8-d30a-403a-831f-2844b1b502e1",
+   "state": "filled",
+   "sameForm": true,
+   "captcha": true,
+   "fields": [
+    {
+     "key": "resume",
+     "label": "Resume/CV",
+     "expected": "attached CV",
+     "shown": "attached CV",
+     "outcome": "filled"
+    },
+    {
+     "key": "name",
+     "label": "Full name",
+     "expected": "Deniz KareraDemo",
+     "shown": "Deniz KareraDemo",
+     "outcome": "filled"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "expected": "deniz.karera@example.invalid",
+     "shown": "deniz.karera@example.invalid",
+     "outcome": "filled"
+    },
+    {
+     "key": "phone",
+     "label": "Phone",
+     "expected": "+90 555 010 0203",
+     "shown": "+90 555 010 0203",
+     "outcome": "filled"
+    },
+    {
+     "key": "location",
+     "label": "Current location",
+     "expected": "Istanbul, Turkey",
+     "shown": "Istanbul, Turkey",
+     "outcome": "filled"
+    },
+    {
+     "key": "cards[21408637-b059-4003-949a-06678d0dda2a][field0]",
+     "label": "What is your expected salary range for this role (annual gross in EUR)?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "cards[428d622f-9ce6-45b9-a247-1e8ec9ad8854][field0]",
+     "label": "When can you start your internship? (Include start and end dates)",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "cards[428d622f-9ce6-45b9-a247-1e8ec9ad8854][field1]",
+     "label": "Are you available for 5-6 months?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "cards[428d622f-9ce6-45b9-a247-1e8ec9ad8854][field2]",
+     "label": "Will you be able to provide us with an internship agreement from your school or university?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "cards[428d622f-9ce6-45b9-a247-1e8ec9ad8854][field3]",
+     "label": "Do you currently hold a valid work permit for France?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "cards[428d622f-9ce6-45b9-a247-1e8ec9ad8854][field4]",
+     "label": "Are you currently located in the Paris region?",
+     "expected": "No",
+     "shown": null,
+     "outcome": "missed"
+    }
+   ],
+   "gate": "captcha",
+   "gateWithoutCaptcha": "missing_answers",
+   "forcedSubmit": "not_sent: captcha",
+   "writes": []
+  },
+  {
+   "id": "lever:finn:4331d901-4d33-487c-ac94-53a3b63c21b7",
+   "state": "filled",
+   "sameForm": true,
+   "captcha": true,
+   "fields": [
+    {
+     "key": "resume",
+     "label": "Resume/CV",
+     "expected": "attached CV",
+     "shown": "attached CV",
+     "outcome": "filled"
+    },
+    {
+     "key": "name",
+     "label": "Full name",
+     "expected": "Deniz KareraDemo",
+     "shown": "Deniz KareraDemo",
+     "outcome": "filled"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "expected": "deniz.karera@example.invalid",
+     "shown": "deniz.karera@example.invalid",
+     "outcome": "filled"
+    },
+    {
+     "key": "location",
+     "label": "Current location",
+     "expected": "Istanbul, Turkey",
+     "shown": "Istanbul, Turkey",
+     "outcome": "filled"
+    },
+    {
+     "key": "cards[a44a8cdb-f179-4720-82fd-640ddd6357a7][field0]",
+     "label": "This position is based in our Munich office. Please select the option that best applies to you:",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "cards[93a2fb69-212a-42b7-b78d-e9cb67d9895e][field0]",
+     "label": "When is your earliest starting date?",
+     "expected": "2027-02-01",
+     "shown": null,
+     "outcome": "missed"
+    },
+    {
+     "key": "cards[1fe85573-e33c-4494-946f-0ca25413d16d][field0]",
+     "label": "Do you have the legal right to work in Germany currently?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "cards[1fe85573-e33c-4494-946f-0ca25413d16d][field1]",
+     "label": "Will you now or in the future require support with work authorization to work in Germany?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "cards[9ad123ac-0291-45d1-bc86-a4d334440b20][field0]",
+     "label": "What are your salary expectations in Euros (gross/year)?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "cards[ec046e18-db31-4062-a0b1-11a7757d9966][field0]",
+     "label": "How would you rate your GERMAN skills?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "cards[ec046e18-db31-4062-a0b1-11a7757d9966][field1]",
+     "label": "How would you rate your ENGLISH skills?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "cards[1ed3f914-5f3d-456a-9cd8-2e6419db0928][field0]",
+     "label": "Tell me about the last time you used AI in your workflow.",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    }
+   ],
+   "gate": "captcha",
+   "gateWithoutCaptcha": "missing_answers",
+   "forcedSubmit": "not_sent: captcha",
+   "writes": []
+  },
+  {
+   "id": "lever:getmidas:d18b92b4-1c03-4903-9c5d-f4604164a733",
+   "state": "filled",
+   "sameForm": true,
+   "captcha": true,
+   "fields": [
+    {
+     "key": "resume",
+     "label": "Resume/CV",
+     "expected": "attached CV",
+     "shown": "attached CV",
+     "outcome": "filled"
+    },
+    {
+     "key": "name",
+     "label": "Full name",
+     "expected": "Deniz KareraDemo",
+     "shown": "Deniz KareraDemo",
+     "outcome": "filled"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "expected": "deniz.karera@example.invalid",
+     "shown": "deniz.karera@example.invalid",
+     "outcome": "filled"
+    },
+    {
+     "key": "phone",
+     "label": "Phone",
+     "expected": "+90 555 010 0203",
+     "shown": "+90 555 010 0203",
+     "outcome": "filled"
+    },
+    {
+     "key": "location",
+     "label": "Current location",
+     "expected": "Istanbul, Turkey",
+     "shown": "Istanbul, Turkey",
+     "outcome": "filled"
+    },
+    {
+     "key": "org",
+     "label": "Current company",
+     "expected": "Example Company",
+     "shown": "Example Company",
+     "outcome": "filled"
+    },
+    {
+     "key": "urls[LinkedIn]",
+     "label": "LinkedIn URL",
+     "expected": "https://www.linkedin.com/in/karera-synthetic-example",
+     "shown": "https://www.linkedin.com/in/karera-synthetic-example",
+     "outcome": "filled"
+    },
+    {
+     "key": "cards[dffe23ff-495d-43d3-850d-bc25ed7d3b71][field0]",
+     "label": "University",
+     "expected": "BOĞAZİÇİ ÜNİVERSİTESİ",
+     "shown": null,
+     "outcome": "missed"
+    },
+    {
+     "key": "cards[dffe23ff-495d-43d3-850d-bc25ed7d3b71][field2]",
+     "label": "Graduation Year",
+     "expected": "2022",
+     "shown": "2022",
+     "outcome": "filled"
+    },
+    {
+     "key": "cards[dffe23ff-495d-43d3-850d-bc25ed7d3b71][field3]",
+     "label": "Major",
+     "expected": "Computer Engineering",
+     "shown": "Computer Engineering",
+     "outcome": "filled"
+    },
+    {
+     "key": "cards[dffe23ff-495d-43d3-850d-bc25ed7d3b71][field5]",
+     "label": "Highest Degree Completed",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "cards[dffe23ff-495d-43d3-850d-bc25ed7d3b71][field7]",
+     "label": "Preferred Working Arrangement",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "cards[dffe23ff-495d-43d3-850d-bc25ed7d3b71][field8]",
+     "label": "Current Company",
+     "expected": "Example Company",
+     "shown": "Example Company",
+     "outcome": "filled"
+    }
+   ],
+   "gate": "captcha",
+   "gateWithoutCaptcha": "missing_answers",
+   "forcedSubmit": "not_sent: captcha",
+   "writes": []
+  },
+  {
+   "id": "lever:insiderone:49f7e3c9-2a0e-4f45-99bd-1af880b7615b",
+   "state": "filled",
+   "sameForm": true,
+   "captcha": true,
+   "fields": [
+    {
+     "key": "name",
+     "label": "Full name",
+     "expected": "Deniz KareraDemo",
+     "shown": "Deniz KareraDemo",
+     "outcome": "filled"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "expected": "deniz.karera@example.invalid",
+     "shown": "deniz.karera@example.invalid",
+     "outcome": "filled"
+    },
+    {
+     "key": "phone",
+     "label": "Phone",
+     "expected": "+90 555 010 0203",
+     "shown": "+90 555 010 0203",
+     "outcome": "filled"
+    },
+    {
+     "key": "urls[LinkedIn]",
+     "label": "LinkedIn URL",
+     "expected": "https://www.linkedin.com/in/karera-synthetic-example",
+     "shown": "https://www.linkedin.com/in/karera-synthetic-example",
+     "outcome": "filled"
+    },
+    {
+     "key": "cards[099f87c0-142e-43d0-a40f-409d38506ccb][field0]",
+     "label": "On a scale of 1-5 how would you rate your English speaking level?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    }
+   ],
+   "gate": "captcha",
+   "gateWithoutCaptcha": "missing_answers",
+   "forcedSubmit": "not_sent: captcha",
+   "writes": []
+  },
+  {
+   "id": "lever:malt:0fbb04fd-2896-4228-b723-dc4b251540d0",
+   "state": "filled",
+   "sameForm": true,
+   "captcha": true,
+   "fields": [
+    {
+     "key": "name",
+     "label": "Full name",
+     "expected": "Deniz KareraDemo",
+     "shown": "Deniz KareraDemo",
+     "outcome": "filled"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "expected": "deniz.karera@example.invalid",
+     "shown": "deniz.karera@example.invalid",
+     "outcome": "filled"
+    },
+    {
+     "key": "phone",
+     "label": "Phone",
+     "expected": "+90 555 010 0203",
+     "shown": "+90 555 010 0203",
+     "outcome": "filled"
+    },
+    {
+     "key": "cards[dd24b40f-11db-44fc-b3a7-0a7cfdabf618][field0]",
+     "label": "How would you describe your current integration of Generative AI tools (e.g., ChatGPT, Claude, Midjourney, GitHub Copilot, etc.) into your professional workflow?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "cards[31d2a5a7-6114-4d40-a48e-fb233080ab72][field0]",
+     "label": "Please describe an example of an original machine learning model, architecture or algorithm that you personally designed and developed. What problem were you solving, why were existing approaches insufficient, what was novel about your solution, and what measurable impact did it deliver? Please focus on your individual technical contribution rather than the wider team's achievements.",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "cards[31d2a5a7-6114-4d40-a48e-fb233080ab72][field1]",
+     "label": "What is your highest academic qualification, and in which field?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "cards[31d2a5a7-6114-4d40-a48e-fb233080ab72][field2]",
+     "label": "How many years of commercial or industrial machine learning research experience do you have, excluding purely academic research?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "cards[31d2a5a7-6114-4d40-a48e-fb233080ab72][field3]",
+     "label": "Have you personally designed and developed original machine learning models, architectures or algorithms, rather than solely implementing existing technologies?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "cards[31d2a5a7-6114-4d40-a48e-fb233080ab72][field4]",
+     "label": "Have you successfully translated machine learning research into a production environment or commercial product?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "cards[31d2a5a7-6114-4d40-a48e-fb233080ab72][field5]",
+     "label": "Please provide links to any relevant research publications, patents, GitHub repositories or open-source contributions, where available.",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    }
+   ],
+   "gate": "captcha",
+   "gateWithoutCaptcha": "missing_answers",
+   "forcedSubmit": "not_sent: captcha",
+   "writes": []
+  },
+  {
+   "id": "lever:metabase:1b702919-4d0b-4085-baec-8947f9b7e4ee",
+   "state": "filled",
+   "sameForm": true,
+   "captcha": true,
+   "fields": [
+    {
+     "key": "resume",
+     "label": "Resume/CV",
+     "expected": "attached CV",
+     "shown": "attached CV",
+     "outcome": "filled"
+    },
+    {
+     "key": "name",
+     "label": "Full name",
+     "expected": "Deniz KareraDemo",
+     "shown": "Deniz KareraDemo",
+     "outcome": "filled"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "expected": "deniz.karera@example.invalid",
+     "shown": "deniz.karera@example.invalid",
+     "outcome": "filled"
+    },
+    {
+     "key": "location",
+     "label": "Current location",
+     "expected": "Istanbul, Turkey",
+     "shown": "Istanbul, Turkey",
+     "outcome": "filled"
+    },
+    {
+     "key": "urls[LinkedIn]",
+     "label": "LinkedIn URL",
+     "expected": "https://www.linkedin.com/in/karera-synthetic-example",
+     "shown": "https://www.linkedin.com/in/karera-synthetic-example",
+     "outcome": "filled"
+    },
+    {
+     "key": "cards[cd14dc9b-549f-43d0-aa16-bb3efd9ff968][field0]",
+     "label": "(city, country)",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    }
+   ],
+   "gate": "captcha",
+   "gateWithoutCaptcha": "missing_answers",
+   "forcedSubmit": "not_sent: captcha",
+   "writes": []
+  },
+  {
+   "id": "lever:palantir:f10a06c2-0589-4b4b-8a4d-04deac23c82d",
+   "state": "filled",
+   "sameForm": true,
+   "captcha": true,
+   "fields": [
+    {
+     "key": "resume",
+     "label": "Resume/CV",
+     "expected": "attached CV",
+     "shown": "attached CV",
+     "outcome": "filled"
+    },
+    {
+     "key": "name",
+     "label": "Full name",
+     "expected": "Deniz KareraDemo",
+     "shown": "Deniz KareraDemo",
+     "outcome": "filled"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "expected": "deniz.karera@example.invalid",
+     "shown": "deniz.karera@example.invalid",
+     "outcome": "filled"
+    },
+    {
+     "key": "location",
+     "label": "Current location",
+     "expected": "Istanbul, Turkey",
+     "shown": "Istanbul, Turkey",
+     "outcome": "filled"
+    },
+    {
+     "key": "cards[a69a985a-eae9-4c14-90fb-b5a4b891523e][field0]",
+     "label": "Language Skill(s) (Check all that apply)",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "cards[1c719ca9-5069-4afe-9e82-39ca420e0edb][field0]",
+     "label": "Are you legally authorized to work in the country for which you are applying?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "cards[1c719ca9-5069-4afe-9e82-39ca420e0edb][field1]",
+     "label": "Will you now or in the future require sponsorship for employment visa status (e.g., H-1B, etc.)?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "cards[3da58b41-acf5-40a1-945e-c7f047ef8050][field0]",
+     "label": "Which university are you currently attending or did you last attend? Please select \"Other (School Not Listed)\" if your school is not listed.",
+     "expected": "Bogazici University",
+     "shown": null,
+     "outcome": "missed"
+    },
+    {
+     "key": "cards[a6197d84-549e-4a91-8bb0-6af972510013][field0]",
+     "label": "Please tell us how you heard about this opportunity.",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "cards[73796cde-fc01-4758-9002-c85155f3503d][field0]",
+     "label": "As part of our interview process, we may use AI notetakers to transcribe conversations for accuracy and efficiency. Please see our candidate privacy policy for more information on how we process your data. Your decision to opt in or out of this tooling will not impact your candidacy.",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    }
+   ],
+   "gate": "captcha",
+   "gateWithoutCaptcha": "missing_answers",
+   "forcedSubmit": "not_sent: captcha",
+   "writes": []
+  },
+  {
+   "id": "lever:pigment:1f020645-be14-4227-be2c-8e37ac60da8a",
+   "state": "filled",
+   "sameForm": true,
+   "captcha": true,
+   "fields": [
+    {
+     "key": "resume",
+     "label": "Resume/CV",
+     "expected": "attached CV",
+     "shown": "attached CV",
+     "outcome": "filled"
+    },
+    {
+     "key": "name",
+     "label": "Full name",
+     "expected": "Deniz KareraDemo",
+     "shown": "Deniz KareraDemo",
+     "outcome": "filled"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "expected": "deniz.karera@example.invalid",
+     "shown": "deniz.karera@example.invalid",
+     "outcome": "filled"
+    },
+    {
+     "key": "phone",
+     "label": "Phone",
+     "expected": "+90 555 010 0203",
+     "shown": "+90 555 010 0203",
+     "outcome": "filled"
+    },
+    {
+     "key": "location",
+     "label": "Current location",
+     "expected": "Istanbul, Turkey",
+     "shown": "Istanbul, Turkey",
+     "outcome": "filled"
+    },
+    {
+     "key": "urls[LinkedIn]",
+     "label": "LinkedIn URL",
+     "expected": "https://www.linkedin.com/in/karera-synthetic-example",
+     "shown": "https://www.linkedin.com/in/karera-synthetic-example",
+     "outcome": "filled"
+    },
+    {
+     "key": "cards[0c8361cb-030b-489b-9df2-2fbc9739a00f][field0]",
+     "label": "Are you located in the Uk ?",
+     "expected": [
+      "NO"
+     ],
+     "shown": null,
+     "outcome": "missed"
+    },
+    {
+     "key": "cards[0c8361cb-030b-489b-9df2-2fbc9739a00f][field1]",
+     "label": "Do you require sponsorship for a work visa to be eligible to work in the UK?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "cards[8acc0b91-b5a6-481c-a0c2-a61fe61a49db][field0]",
+     "label": "Have you shipped an LLM-based product or agent to production that real users or customers used?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    }
+   ],
+   "gate": "captcha",
+   "gateWithoutCaptcha": "missing_answers",
+   "forcedSubmit": "not_sent: captcha",
+   "writes": []
+  },
+  {
+   "id": "lever:swile:303e156c-fa51-4c5f-8e17-784d318510cd",
+   "state": "filled",
+   "sameForm": true,
+   "captcha": true,
+   "fields": [
+    {
+     "key": "name",
+     "label": "Full name",
+     "expected": "Deniz KareraDemo",
+     "shown": "Deniz KareraDemo",
+     "outcome": "filled"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "expected": "deniz.karera@example.invalid",
+     "shown": "deniz.karera@example.invalid",
+     "outcome": "filled"
+    },
+    {
+     "key": "phone",
+     "label": "Phone",
+     "expected": "+90 555 010 0203",
+     "shown": "+90 555 010 0203",
+     "outcome": "filled"
+    },
+    {
+     "key": "urls[LinkedIn]",
+     "label": "LinkedIn URL",
+     "expected": "https://www.linkedin.com/in/karera-synthetic-example",
+     "shown": "https://www.linkedin.com/in/karera-synthetic-example",
+     "outcome": "filled"
+    }
+   ],
+   "gate": "captcha",
+   "gateWithoutCaptcha": null,
+   "forcedSubmit": "not_sent: captcha",
+   "writes": []
+  },
+  {
+   "id": "lever:winamax:204636ed-55f8-4103-8842-ae9f4e79f44a",
+   "state": "filled",
+   "sameForm": true,
+   "captcha": true,
+   "fields": [
+    {
+     "key": "resume",
+     "label": "Resume/CV",
+     "expected": "attached CV",
+     "shown": "attached CV",
+     "outcome": "filled"
+    },
+    {
+     "key": "name",
+     "label": "Full name",
+     "expected": "Deniz KareraDemo",
+     "shown": "Deniz KareraDemo",
+     "outcome": "filled"
+    },
+    {
+     "key": "email",
+     "label": "Email",
+     "expected": "deniz.karera@example.invalid",
+     "shown": "deniz.karera@example.invalid",
+     "outcome": "filled"
+    },
+    {
+     "key": "phone",
+     "label": "Phone",
+     "expected": "+90 555 010 0203",
+     "shown": "+90 555 010 0203",
+     "outcome": "filled"
+    },
+    {
+     "key": "cards[77cb1f83-32b0-46d4-803a-654344bfe5db][field0]",
+     "label": "Quelles sont tes prétentions salariales (fourchette en K euros)",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "cards[5b0d2365-2ca0-4bde-876b-ecfaf1b18a97][field0]",
+     "label": "Peux-tu nous parler d’un projet ML que tu as mis en production et dans lequel tu as entraîné toi-même le modèle ?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "cards[451703eb-2d39-41ed-9be9-0410af1314ee][field0]",
+     "label": "Ce rythme de travail te convient-il : 4 jours par semaine, de 9h à 19h, en présentiel uniquement ?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    },
+    {
+     "key": "cards[50c76468-3c2f-47b1-8b82-6a239e7bd44f][field0]",
+     "label": "Comment avez-vous pris connaissance de cette offre d'emploi ?",
+     "expected": null,
+     "shown": null,
+     "outcome": "left_to_person"
+    }
+   ],
+   "gate": "captcha",
+   "gateWithoutCaptcha": "missing_answers",
+   "forcedSubmit": "not_sent: captcha",
+   "writes": []
+  }
+ ]
+}

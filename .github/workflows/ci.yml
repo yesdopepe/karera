@@ -1,116 +1,163 @@
 name: CI
 on:
   push:
+    branches: [main, "release/**"]
   pull_request:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
 jobs:
-  web:
+  secrets:
+    name: Secret scan
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, persist-credentials: false }
+      - run: python3 scripts/test-secret-hygiene.py
+      - run: python3 scripts/secret-hygiene.py
+      - run: python3 scripts/secret-hygiene.py --history
+
+  check:
+    name: Lint, types and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm test:evaluation
+      - run: node --test scripts/check-links.test.mjs
+      - run: pnpm docs:check
+      - run: pnpm --dir apps/web exec vitest run --root ../.. evaluation/q3/draft-replay.test.ts
+
+  database:
+    name: Database tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
     services:
       postgres:
-        image: postgres:17
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: karera
-        ports:
-          - 5432:5432
+        image: pgvector/pgvector:pg17
+        env: { POSTGRES_USER: postgres, POSTGRES_PASSWORD: postgres, POSTGRES_DB: karera }
+        ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U postgres -d karera"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
+          --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/karera
-      DATABASE_MAX_CONNECTIONS: "1"
       BETTER_AUTH_URL: http://localhost:3000
       NEXT_PUBLIC_APP_URL: http://localhost:3000
       BETTER_AUTH_SECRET: ci-only-karera-auth-secret-0123456789abcdef
+      # Without these, the tests that need a database are skipped.
+      KARERA_DISPOSABLE_TEST_DB: "1"
+      KARERA_RUN_ONBOARDING_STORE_TEST: "1"
+      KARERA_RUN_RESUME_STORE_TEST: "1"
+      KARERA_RUN_CHECKPOINT_TEST: "1"
     steps:
       - uses: actions/checkout@v4
-      - name: Check tracked-source secret hygiene
-        run: |
-          python3 scripts/test-secret-hygiene.py
-          python3 scripts/secret-hygiene.py
+        with: { persist-credentials: false }
       - uses: pnpm/action-setup@v4
-        with:
-          version: 10.22.0
       - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - name: Verify the Gmail grant preflight offline
-        run: node --test scripts/check-gmail-grant.test.mjs
+        with: { node-version: 24, cache: pnpm }
       - run: pnpm install --frozen-lockfile
-      - name: Verify Drizzle migration snapshots are current
+      - name: The migrations match the schema
         working-directory: apps/web
-        shell: bash
         run: |
-          set -euo pipefail
           pnpm exec drizzle-kit generate --name=ci_consistency
           if [ -n "$(git status --porcelain drizzle)" ]; then
-            echo "Drizzle schema changed without a committed migration/snapshot:"
+            echo "The schema changed without a migration:"
             git status --short drizzle
             exit 1
           fi
-      - run: pnpm --filter @karera/web db:migrate
-      - run: pnpm typecheck
-      - run: pnpm test
-      - name: Verify Together attempt accounting against disposable PostgreSQL
-        env:
-          KARERA_DISPOSABLE_TEST_DB: "1"
-        run: pnpm --filter @karera/web exec vitest run server/assistant/together-budget.postgres.test.ts
-      - name: Verify private onboarding preferences against disposable PostgreSQL
-        env:
-          KARERA_DISPOSABLE_TEST_DB: "1"
-          KARERA_RUN_ONBOARDING_STORE_TEST: "1"
-        run: pnpm --filter @karera/web exec vitest run app/account/onboarding/persistence.postgres.test.ts
-      - name: Verify the private CV vault against disposable PostgreSQL
-        env:
-          KARERA_DISPOSABLE_TEST_DB: "1"
-          KARERA_RUN_RESUME_STORE_TEST: "1"
-        run: pnpm --filter @karera/web exec vitest run app/account/application-preview/profile/resume/persistence.postgres.test.ts
-      - name: Verify the read-only Preview evidence tool offline
-        working-directory: apps/web
-        run: node --import tsx --test scripts/preview-schema-evidence.node.mjs
-      - run: node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test evaluation/q3/run.test.mjs evaluation/q3/real-score.test.mjs
-      - run: pnpm --dir apps/web exec vitest run --root ../.. evaluation/q3/draft-replay.test.ts
-      - run: node --test evaluation/outreach/score.test.mjs
-      - run: pnpm --dir apps/web exec vitest run --root ../.. evaluation/outreach/pilot.integration.test.ts
-      - run: pnpm build
-      - name: Verify job ingestion and versioning against disposable PostgreSQL
-        env:
-          KARERA_RUN_JOB_INGEST_TEST: "1"
-        run: pnpm --filter @karera/web exec vitest run server/leads/job-ingest-store.postgres.test.ts
-      - name: Verify resumable application checkpoints against disposable PostgreSQL
-        env:
-          KARERA_RUN_CHECKPOINT_TEST: "1"
-        run: pnpm --filter @karera/web exec vitest run server/assistant/runs/application-run.postgres.test.ts
-      - name: Verify synthetic campaign cancellation against disposable PostgreSQL
-        env:
-          KARERA_RUN_CAMPAIGN_SIMULATION_TEST: "1"
-        run: pnpm --filter @karera/web exec vitest run server/outreach/campaign-simulation.postgres.test.ts
-      - name: Verify fake Gmail dispatch claims against disposable PostgreSQL
-        env:
-          KARERA_DISPOSABLE_TEST_DB: "1"
-          KARERA_RUN_GMAIL_DISPATCH_FIXTURE_TEST: "1"
-        run: pnpm --filter @karera/web exec vitest run server/outreach/gmail-dispatch-claim.postgres.test.ts
-      - name: Verify authenticated HTTP approval flow against disposable PostgreSQL
-        env:
-          KARERA_DISPOSABLE_TEST_DB: "1"
-          KARERA_APPLICATION_RUNS: "1"
-        run: node apps/web/scripts/http-flow.mjs
+      - run: pnpm db:migrate
+      - name: Migrating twice changes nothing
+        run: pnpm db:migrate
+      # One file at a time: they share a database.
+      - run: pnpm --filter @karera/web exec vitest run --no-file-parallelism postgres
 
-  preference-service:
+  browser:
+    name: Browser tests
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: services/preference-service
+    timeout-minutes: 30
+    env:
+      KARERA_E2E_WEB: production
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/product
+      - run: pnpm e2e
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
         with:
-          python-version: "3.13"
+          name: browser-tests
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+          retention-days: 7
+
+  python:
+    name: Preference service
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run: { working-directory: services/preference-service }
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
       - run: python -m pip install -e '.[dev]'
+      - run: python -m ruff check .
+      - run: python -m ruff format --check .
+      - run: python -m mypy
       - run: python -m pytest -q
       - run: python ../../evaluation/q1/generate_profiles.py --check
       - run: python -m unittest discover -s ../../evaluation/q1
+
+  windows:
+    name: Evaluation on Windows
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: pnpm }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: pnpm install --frozen-lockfile
+      - run: python -m pip install ./services/preference-service
+      - run: pnpm test:evaluation
+      - run: python evaluation/q1/generate_profiles.py --check
+      - run: python -m unittest discover -s evaluation/q1
+
+  dependencies:
+    name: Known problems in dependencies
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: pnpm audit --prod --audit-level high
+      - run: python -m pip install pip-audit
+      - run: python -m pip_audit --no-deps --disable-pip -r services/preference-service/requirements.lock

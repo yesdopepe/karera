@@ -1,99 +1,81 @@
 # Karera
 
-Karera is a conversational career assistant. Search supported job boards, review application answers, and prepare evidence-backed outreach without contacting an employer. Some integrations are available only on a configured protected Preview. Nothing here sends email or submits an application.
+Karera is a career assistant you talk to. It finds jobs that fit you, fills in application forms and writes emails to companies from facts it can show you. **Nothing is sent until you approve it.**
 
-Optional [contextual drafts](docs/APPLICATION_AGENT.md) let signed-in applicants request source-backed answers to unresolved work questions on Greenhouse and Lever. This is a separate, opt-in Together integration.
+It is a university course project. The original [proposal](docs/proposal/230291603_YamenKASHKASH.docx) is in Turkish.
 
-## Project goals
+## Start it
 
-- Active preference learning with expected information gain
-- Evidence-grounded company/contact research and cold email drafting
-- Gmail campaign sending with explicit human approval and configurable follow-ups
-- Controlled Greenhouse/Lever application automation
-- Reproducible offline evaluation for preference learning, evidence support, and ATS form filling
+You need [Node](https://nodejs.org) 22.14 or newer and pnpm 10.22 (`npm install -g pnpm@10.22.0`). [Python](https://www.python.org/downloads/) 3.11 or newer is needed only for the preference questions. It works the same on Windows, macOS and Linux, without Docker.
 
-## Planned stack
-
-- Next.js + tRPC
-- PostgreSQL + pgvector + Drizzle
-- Better Auth
-- LangGraph.js
-- FastAPI preference-learning service
-- pg-boss worker
-- Gmail API
-- Playwright adapters for Greenhouse / Lever
-- Docker Compose, Vitest, k6
-
-## Repository layout
-
-- `apps/web` — Next.js product UI
-- `packages/contracts` — shared cross-boundary contracts
-- `packages/outreach-core` — evidence, approval, allowlist, and controlled-send primitives
-- `services/preference-service` — FastAPI preference-learning boundary
-- `infra` — local infrastructure
-- `docs` — proposal, diagrams, plans, ADRs, mockups, and traceability
-- `scripts` — executable project/demo helpers
-
-## Quickstart
-
-Prerequisites: Node 22+, pnpm 10.22.0, and Docker. Start Docker Desktop first on Windows.
-
-1. Run `pnpm install --frozen-lockfile` and `docker compose -f infra/docker-compose.yml up -d --wait postgres` from the repo root.
-2. Copy `.env.example` to `apps/web/.env` on a fresh setup (`Copy-Item .env.example apps/web/.env` in PowerShell). Don't overwrite an existing file. Run `node -p "require('node:crypto').randomBytes(32).toString('hex')"` and use the result as the value of `BETTER_AUTH_SECRET` in that file.
-3. Set these local values in `apps/web/.env`. Make sure neither database URL points to a hosted database before running migrations.
-
-```dotenv
-DATABASE_URL=postgresql://karera:karera@localhost:5432/karera
-DATABASE_MIGRATION_URL=postgresql://karera:karera@localhost:5432/karera
-BETTER_AUTH_URL=http://localhost:3000
-NEXT_PUBLIC_APP_URL=http://localhost:3000
+```sh
+pnpm install
+pnpm start:all
 ```
 
-4. Run `pnpm --filter @karera/web db:migrate` and `pnpm dev`. Check [readiness](http://localhost:3000/api/ready), then [open Karera](http://localhost:3000/account/assistant) and create a local account.
+The first start builds the web app, which takes a few minutes. When the terminal says `Ready`, open <http://localhost:3000> and create an account. Press Ctrl+C once to stop. Ports 3000, 3101, 5432 and 8000 must be free; [Running Karera](docs/DEPLOYMENT_AND_OPERATIONS.md) says how to use others.
 
-**Enable the model.** Add your server-only `KARERA_ASSISTANT_TOGETHER_API_KEY` to the same ignored file and restart. New setups use `KARERA_ASSISTANT_MODE=auto`. If you copied an older template, change `deterministic` to `auto`. The default for supported chat search is [Qwen3.5 9B on Together](https://www.together.ai/models/qwen3-5-9b). Without a key, local sign-in and built-in search still work; they are not model responses. Don't commit or paste keys into chat.
+`pnpm dev:all` starts the same with a development server, for changing code.
 
-New local templates also enable the CV review controls once the key is present. Existing setups need `KARERA_APPLICATION_AGENT=together`, `KARERA_CHAT_CV_EXCERPT=1`, and `KARERA_JOB_RANKING=1` to try the full review flow. These are not permission to share a CV or send anything.
+Both commands start their own PostgreSQL, apply the migrations and run the web app, the worker and the preference service. Data stays in `.karera-db` in this folder. The worker then reads public job boards, so the first jobs appear after some minutes.
 
-For the full local Compose demo (web, operations observer, preference service, PostgreSQL), see the [deployment runbook](./docs/DEPLOYMENT_AND_OPERATIONS.md).
+## Settings
 
-Optional preference service (Python 3.11+):
+Karera starts without any settings. Each one below turns on a part of it. Copy [`.env.example`](.env.example) to `apps/web/.env`, empty `DATABASE_URL` in the copy so that Karera keeps using its own database, fill in what you have and restart. Never commit this file.
 
-```bash
-cd services/preference-service
-python -m venv .venv
-source .venv/bin/activate
-pip install -e .
-uvicorn app.main:app --reload --port 8000
+| Setting | Without it |
+|---|---|
+| `KARERA_ASSISTANT_TOGETHER_API_KEY` | The chat says that the assistant is not set up. Job facts, company research and drafts are not made. Pages and buttons still work. |
+| `KARERA_BROWSER_CHANNEL=chrome` | Uses Playwright's Chromium for application forms. Install it once: `pnpm --filter @karera/web exec playwright install chromium` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | No Google sign-in and no Gmail, so no email can be sent. See [Campaigns and Gmail](docs/CAMPAIGNS.md). |
+| `KARERA_HUNTER_API_KEY` | Karera cannot look up people or check addresses, and an unchecked address cannot get email. |
+| `KARERA_DELIVERY_MODE`, `DEMO_ALLOWED_RECIPIENTS` | Email goes only to the addresses you list. This is the safe default. |
+
+## How it works
+
+```mermaid
+flowchart LR
+  P[Person] <--> W[Web app<br/>Next.js, tRPC, chat agent]
+  W <--> D[(PostgreSQL<br/>data, chat state, job queue)]
+  W <--> S[Preference service<br/>FastAPI]
+  W --> L[Language model<br/>Together AI]
+  D <--> K[Worker<br/>pg-boss]
+  K --> L
+  K --> J[Job boards and company pages]
+  K -->|after approval| G[Gmail]
+  K -->|after approval| F[Greenhouse and Lever forms]
 ```
 
-The outreach safety slice has no third-party runtime dependency and can be tested immediately:
+The chat agent can read, prepare and suggest. It has no tool that approves, sends or submits. Only a button on the page that shows the exact content does that, and the worker checks the approval again just before it acts. More in [the assistant](docs/ASSISTANT.md) and [the diagrams](docs/diagrams/README.md).
 
-```bash
-node --test packages/outreach-core/test/outreach.test.js
-node scripts/demo-outreach.mjs test@example.com
-```
+| Folder | Content |
+|---|---|
+| `apps/web` | Web app, API, worker and browser tests |
+| `services/preference-service` | Python service that learns job preferences |
+| `packages/contracts` | Shared input and output shapes |
+| `evaluation` | Measurements and their results |
+| `infra` | Container images and Docker Compose |
+| `docs` | [Guides, report and decisions](docs/README.md) |
 
-See [docs/EARLY_DEMO.md](./docs/EARLY_DEMO.md) for the 3 December validation flow and [docs/PROJECT_PLAN.md](./docs/PROJECT_PLAN.md) for the full delivery plan.
+## Check it
 
-## Signed-in career workspace
+| Command | What it checks |
+|---|---|
+| `pnpm lint` | Code rules |
+| `pnpm typecheck` | Types |
+| `pnpm test` | Unit tests. Tests that need a database are skipped. |
+| `pnpm test:evaluation` | The evaluation tools |
+| `pnpm docs:check` | Every relative link in the documents |
+| `pnpm e2e` | The real product in a browser, on its own new database. It does not read `.env` and needs Playwright's Chromium: `pnpm --filter @karera/web exec playwright install chromium` |
+| `python -m pytest` in `services/preference-service` | The preference service. First run `python -m pip install -e ".[dev]"` there. |
 
-Sign in and open `/account/assistant`. Start in the conversation, open filtered job results, and pick a supported Greenhouse or Lever posting to review. You can move between job results, applications, approved profile details, and source-backed outreach without clearing the conversation. The standalone review URLs still work.
+GitHub runs all of these for every pull request, together with the database tests and Docker Compose. [Running Karera](docs/DEPLOYMENT_AND_OPERATIONS.md) has the database tests, Compose, backups and servers.
 
-Greenhouse confirmations are temporary and rechecking clears them. Supported application answers are prepared for copying, not sent to employers. Source-backed outreach reviews do not send or schedule email. Live controlled delivery, expanded contact research, general application automation and the full proposal evaluation remain open.
+## What is not shown
 
-### Try the CV-to-application flow
+- **No application was submitted to a real employer.** All 20 recorded real forms have a CAPTCHA. Karera never solves one, so in practice the person finishes such a form.
+- **The preference method is not clearly better than a good fixed list of questions.** The difference is 0.004, with invented people.
+- **People have not checked the quality results.** Most labels were made by language models.
+- **Email was tested against a stand-in for Google.** See [the release evidence](docs/RELEASE_EVIDENCE.md) for what is still open.
 
-Use the configured local setup above or a **protected Preview with CV attachment, ranking and Together configured**. Being on `main` alone does not enable a hosted feature. For a smoke test, use a fictional résumé with one project contribution and two concrete skills. Do not use a real applicant's file.
-
-1. In the same signed-in assistant tab, attach the sample CV. Preview the excerpt and choose explicitly whether to share it with Together for extraction. Select only supported facts and choose **Approve facts for this tab**.
-2. Confirm a role, location or remote-work preference, then choose **Rank openings with Together AI** separately. Review listing citations and the unknowns; the results indicate relevance, not eligibility. If no openings match, **Broaden search** returns to the preference without automatically ranking again.
-3. Open **Review application** for a supported listing in the same tab. If unresolved work questions qualify for drafting, open **Draft answers with approved facts**, review the second consent and choose **Prepare drafts**. Check the cited draft and any answer the app could not support. Opening a listing or approving ranking does not share facts for drafting.
-4. Stop at review. Nothing is entered on the employer’s form, sent by email or submitted. A new tab or reload drops the ranked application permission; if it expires or was used, rerank before granting a new draft approval.
-
-See [ranking setup and limitations](./docs/RANKED_JOB_RECOMMENDATIONS.md) and [application handoff](./docs/RANKED_APPLICATION_EVIDENCE.md). Hosted Production does not enable ranking. Local checks use disposable data and fixture transports; they do not verify a hosted provider.
-
-For outreach, **Pending reviews** also lists **Saved campaign plans** separately. These are planning notes, not approval to send or schedule. On a separately configured Preview, [Hunter contact research](./docs/HUNTER_CONTACT_DISCOVERY.md) shows provider-reported candidates and sources, not verified recipients or consent to contact them.
-
-For the tool loop and authority boundaries, see [Career agent architecture](./docs/CAREER_AGENT_ARCHITECTURE.md).
-
+Every target of the proposal, with its proof and status, is in [the requirements](docs/REQUIREMENTS_TRACEABILITY.md).

@@ -5,8 +5,33 @@
   "scripts": {
     "dev": "pnpm --parallel --filter @karera/web --filter @karera/contracts dev",
     "build": "pnpm -r build",
-    "lint": "pnpm -r lint",
+    "lint": "eslint . --max-warnings=0",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test"
+    "test": "pnpm -r test",
+    "start:all": "pnpm --filter @karera/web start:all",
+    "dev:all": "pnpm --filter @karera/web dev:all",
+    "db:dev": "pnpm --filter @karera/web db:dev",
+    "db:migrate": "pnpm --filter @karera/web db:migrate",
+    "e2e": "pnpm --filter @karera/web e2e",
+    "docs:check": "node scripts/check-links.mjs",
+    "test:evaluation": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test \"evaluation/**/*.test.mjs\""
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@next/eslint-plugin-next": "^16.5.3",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
+    "typescript-eslint": "^8.77.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@embedded-postgres/darwin-arm64",
+      "@embedded-postgres/darwin-x64",
+      "@embedded-postgres/linux-arm64",
+      "@embedded-postgres/linux-x64",
+      "@embedded-postgres/windows-x64",
+      "esbuild"
+    ]
   }
 }

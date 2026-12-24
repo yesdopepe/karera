@@ -1,255 +1,192 @@
 "use client";
 
-import Link from "next/link";
-import { useActionState, useEffect, useRef, useState, type ChangeEvent } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState, type RefObject } from "react";
+
+import { Actions, Button, Checkbox, ConfirmDialog, DescriptionList, LinkButton, Notice, PageHeader, Section } from "@/app/ui";
+
+import { CvFacts } from "../cv/cv-facts";
+import type { SavedCv } from "../cv/saved-cv";
+import { submitKeepingFields } from "../submit-keeping-fields";
 import { removeSearchPreferences, saveSearchPreferences, type SearchPreferencesActionState } from "./actions";
-import { cvFileAccept, cvTextMaxCharacters, readCvText, suggestFromCv } from "./cv-intake";
-import { blankSearchPreferences, type SearchPreferences } from "./preferences";
+import { suggestFromCv } from "./cv-intake";
+import { CvPicker } from "./cv-picker";
+import { jobsHref } from "./jobs-href";
 import styles from "./onboarding.module.css";
+import { applyCv, countFilled, startDraft } from "./preference-draft";
+import { PreferenceFields, workModeLabel } from "./preference-fields";
+import { blankSearchPreferences, type SearchPreferences } from "./preferences";
+import { canStoreCv, storeFirstCv } from "./save-cv";
 
-const initial: SearchPreferencesActionState = { status: "idle", message: "" };
-type Key = "role" | "location" | "workMode";
-type CvNote = { reason: string; earlier?: boolean };
-const keys: readonly Key[] = ["role", "location", "workMode"];
-const empty = (mode: Key, value: SearchPreferences[Key]) => mode === "workMode" ? value === "any" : value === "";
+const idle: SearchPreferencesActionState = { status: "idle", message: "" };
 
-export function SearchOnboarding({ existing, embedded = false }: { existing: SearchPreferences | null; embedded?: boolean }) {
-  const Heading = embedded ? "h2" : "h1";
-  const StepHeading = embedded ? "h3" : "h2";
-  const returnHref = embedded ? "/account/assistant#career-conversation" : "/account/assistant";
-  const [editing, setEditing] = useState(Boolean(existing));
-  const [hasSaved, setHasSaved] = useState(Boolean(existing));
-  const [reviewedCv, setReviewedCv] = useState(false);
-  const [draft, setDraft] = useState<SearchPreferences>(existing ?? blankSearchPreferences);
-  const [notes, setNotes] = useState<Partial<Record<Key, CvNote>>>({});
-  const [offers, setOffers] = useState<ReturnType<typeof suggestFromCv> | null>(null);
-  const [raw, setRaw] = useState("");
-  const [reading, setReading] = useState(false);
-  const [cvMessage, setCvMessage] = useState("");
-  const [cvError, setCvError] = useState("");
-  const [confirmRemove, setConfirmRemove] = useState(false);
-  const [touched, setTouched] = useState<Partial<Record<Key, boolean>>>({});
-  const readVersion = useRef(0);
-  const title = useRef<HTMLHeadingElement>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
-  const replacement = useRef<HTMLDetailsElement>(null);
-  const [saved, saveAction, saving] = useActionState(saveSearchPreferences, initial);
-  const [removed, removeAction, removing] = useActionState(removeSearchPreferences, initial);
-  const [lastResult, setLastResult] = useState<"save" | "remove">("save");
-  const pending = saving || removing;
-  const actionState = lastResult === "remove" ? removed : saved;
+/** A dropped connection must leave the form and what was typed on screen, not open the error page. */
+async function answered(request: Promise<SearchPreferencesActionState>): Promise<SearchPreferencesActionState> {
+  try {
+    return await request;
+  } catch {
+    return { status: "error", message: "Could not reach Karera. Check your connection and try again." };
+  }
+}
 
-  useEffect(() => () => { readVersion.current++; }, []);
+type Step = "cv" | "review" | "done";
+type CvStorage = "not-asked" | "saved" | "failed";
+
+/** First run: read a CV if there is one, check what to search for, then go to results. */
+export function FirstRun({ existing, canSaveCv, savedCv, canSuggest, personName }: {
+  existing: SearchPreferences | null; canSaveCv: boolean; savedCv: SavedCv | null; canSuggest: boolean; personName: string;
+}) {
+  const [step, setStep] = useState<Step>("cv");
+  const [draft, setDraft] = useState(() => startDraft(existing ?? blankSearchPreferences));
+  const [cv, setCv] = useState<{ file: File | null; text: string; filled: number } | null>(null);
+  const [factsSaved, setFactsSaved] = useState(false);
+  const [storage, setStorage] = useState<CvStorage>("not-asked");
+  const heading = useRef<HTMLDivElement>(null);
+  const [saved, save, saving] = useActionState(async (previous: SearchPreferencesActionState, form: FormData) => {
+    const keepCv = form.get("keepCv") === "yes";
+    form.delete("keepCv");
+    const result = await answered(saveSearchPreferences(previous, form));
+    if (result.status !== "success") return result;
+    if (keepCv && cv?.file) setStorage(await storeFirstCv(cv.file) ? "saved" : "failed");
+    setStep("done");
+    return result;
+  }, idle);
+
+  useFocusOnChange(heading, step);
+
+  function readCv(text: string, file: File | null) {
+    const next = applyCv(draft, suggestFromCv(text));
+    setDraft(next);
+    setCv({ file, text, filled: countFilled(next) });
+    setStep("review");
+  }
+
+  if (step === "cv") return <div ref={heading} tabIndex={-1} className={styles.flow}>
+    <p className={styles.step}>Step 1 of 2</p>
+    <PageHeader title="Start with your CV" description="Karera reads it to suggest a role and location. You check both on the next page." />
+    <CvPicker onText={readCv} />
+    <Actions className={styles.actions}>
+      <Button onClick={() => setStep("review")}>{cv ? "Continue" : "Continue without a CV"}</Button>
+      <LinkButton href="/account/assistant" variant="quiet">Skip setup</LinkButton>
+    </Actions>
+  </div>;
+
+  if (step === "review") return <div ref={heading} tabIndex={-1} className={styles.flow}>
+    <p className={styles.step}>Step 2 of 2</p>
+    <PageHeader title="What are you looking for?" description="Karera uses this to search. Leave a field blank if you are open to anything." />
+    {cv && <Notice tone={cv.filled ? "success" : "neutral"}>{cv.filled
+      ? "Your CV filled in the fields marked below. Change anything that is wrong."
+      : "Your CV did not state a role or location clearly, so nothing was filled in."}</Notice>}
+    <form action={save} onSubmit={submitKeepingFields(save)} className={styles.form}>
+      <PreferenceFields draft={draft} onChange={setDraft} disabled={saving} />
+      {canSaveCv && cv?.file && canStoreCv(cv.file) && <Checkbox name="keepCv" value="yes" label={`Keep ${cv.file.name} in my account`}
+        hint="Karera can then attach it to applications you approve. You can delete it in Settings." />}
+      {saved.status === "error" && !saving && <Notice tone="danger" live>{saved.message}</Notice>}
+      <Actions>
+        <Button type="submit" variant="primary" pending={saving} pendingLabel="Saving…">Save and continue</Button>
+        <Button variant="quiet" disabled={saving} onClick={() => setStep("cv")}>Back</Button>
+      </Actions>
+    </form>
+  </div>;
+
+  return <div ref={heading} tabIndex={-1} className={styles.flow}>
+    <PageHeader title="You are ready to search" description="Your preferences are saved. Change them any time in Settings." />
+    {storage === "failed" && <Notice tone="warning" title="Your CV file was not saved"
+      action={<LinkButton href="/account/settings/profile">Add it in Settings</LinkButton>}>Your search preferences were saved.</Notice>}
+    <PreferenceSummary preferences={draft.values} cvSaved={storage === "saved"} />
+    {(cv || savedCv) && <Section id="cv-facts" title="Facts about your work"
+      description={canSuggest && "Karera can read your CV once and suggest facts about your work. They make job ranking, emails and form answers better. You choose which ones to keep."}>
+      <CvFacts brief initial={[]} cv={savedCv} text={cv?.text} canSuggest={canSuggest} personName={personName} onSaved={() => setFactsSaved(true)} />
+    </Section>}
+    <Actions className={styles.actions}>
+      <LinkButton href={jobsHref(draft.values)} variant={canSuggest && (cv || savedCv) && !factsSaved ? "secondary" : "primary"}>See matching jobs</LinkButton>
+      <LinkButton href="/account/settings/profile">Add details for applications</LinkButton>
+      <LinkButton href="/account/assistant" variant="quiet">Ask the assistant</LinkButton>
+    </Actions>
+  </div>;
+}
+
+function PreferenceSummary({ preferences, cvSaved }: { preferences: SearchPreferences; cvSaved: boolean }) {
+  return <DescriptionList items={[
+    { term: "Role", detail: preferences.role || "Any role" },
+    { term: "Location", detail: preferences.location || "Any location" },
+    { term: "Work arrangement", detail: workModeLabel(preferences.workMode) },
+    ...(cvSaved ? [{ term: "CV", detail: "Saved to your account" }] : []),
+  ]} />;
+}
+
+/** Moves focus to the new step so keyboard and screen reader users follow the change. */
+function useFocusOnChange(target: RefObject<HTMLElement | null>, value: string) {
+  const previous = useRef(value);
   useEffect(() => {
-    if (!embedded) return;
-    const frame = requestAnimationFrame(() => title.current?.focus({ preventScroll: true }));
-    return () => cancelAnimationFrame(frame);
-  }, [embedded]);
-  useEffect(() => {
-    if (saved.status === "success") {
-      setHasSaved(true);
-      setNotes({});
-      setOffers(null);
+    if (previous.current === value) return;
+    previous.current = value;
+    target.current?.focus();
+    window.scrollTo({ top: 0 });
+  }, [target, value]);
+}
+
+/** The same preferences, editable later from Settings or next to the chat. */
+export function SearchOnboarding({ existing }: { existing: SearchPreferences | null }) {
+  const [draft, setDraft] = useState(() => startDraft(existing ?? blankSearchPreferences));
+  const [stored, setStored] = useState(existing);
+  const [cvNote, setCvNote] = useState("");
+  const [confirming, setConfirming] = useState(false);
+  const cvDetails = useRef<HTMLDetailsElement>(null);
+  const [saved, save, saving] = useActionState(async (previous: SearchPreferencesActionState, form: FormData) => {
+    setCvNote("");
+    const values = draft.values;
+    const result = await answered(saveSearchPreferences(previous, form));
+    if (result.status === "success") {
+      setStored(values);
+      setDraft(startDraft(values));
     }
-  }, [saved]);
-  useEffect(() => {
-    if (removed.status === "success") {
-      setHasSaved(false);
-      setReviewedCv(false);
-      setDraft(blankSearchPreferences);
-      setNotes({});
-      setOffers(null);
-      setTouched({});
-      setConfirmRemove(false);
-      setCvMessage("");
-      setCvError("");
+    return result;
+  }, idle);
+  const [removed, remove, removing] = useActionState(async (previous: SearchPreferencesActionState) => {
+    const form = new FormData();
+    form.set("confirmation", "REMOVE_SEARCH_PREFERENCES");
+    const result = await answered(removeSearchPreferences(previous, form));
+    if (result.status === "success") {
+      setStored(null);
+      setDraft(startDraft(blankSearchPreferences));
+      setConfirming(false);
     }
-  }, [removed]);
+    return result;
+  }, idle);
+  const busy = saving || removing;
+  const changed = JSON.stringify(draft.values) !== JSON.stringify(stored ?? blankSearchPreferences);
 
-  function clearText() {
-    readVersion.current++;
-    if (fileInput.current) fileInput.current.value = "";
-    setReading(false);
-    setRaw("");
+  function readCv(text: string) {
+    const next = applyCv(draft, suggestFromCv(text));
+    setDraft(next);
+    if (cvDetails.current) cvDetails.current.open = false;
+    setCvNote(countFilled(next) || Object.values(next.offers).some(Boolean)
+      ? "Suggestions from your CV are marked below. Save to use them."
+      : "Your CV did not state a role or location clearly, so nothing changed.");
   }
 
-  async function selectFile(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.currentTarget.files?.[0];
-    clearText();
-    const version = readVersion.current;
-    setCvError("");
-    setCvMessage("");
-    if (!file) return;
-    setReading(true);
-    try {
-      const text = await readCvText(file);
-      if (readVersion.current === version) suggest(text);
-    } catch (error) {
-      if (readVersion.current === version) setCvError(error instanceof Error ? error.message : "Couldn’t read this file. Try again or paste text.");
-    } finally {
-      if (readVersion.current === version) setReading(false);
-    }
-  }
-
-  function suggest(text: string) {
-    const extracted = suggestFromCv(text);
-    const suggested = keys.filter(key => extracted.values[key] !== undefined);
-    const fill = suggested.filter(key => notes[key] || (!touched[key] && empty(key, draft[key])));
-    const apply = Object.fromEntries(fill.map(key => [key, extracted.values[key]]));
-    if (fill.length) setDraft(current => ({ ...current, ...apply }));
-    setNotes(current => {
-      const earlier = Object.fromEntries(keys.flatMap(key => {
-        const previous = current[key];
-        return previous ? [[key, { ...previous, earlier: true }]] : [];
-      }));
-      const latest = Object.fromEntries(fill.map(key => [key, { reason: extracted.reasons[key] ?? "Review this suggestion before saving." }]));
-      return { ...earlier, ...latest };
-    });
-    setOffers(extracted);
-    clearText();
-    setCvError("");
-    if (replacement.current) replacement.current.open = false;
-    setReviewedCv(true);
-    openReview();
-    setCvMessage(suggested.length
-      ? "CV suggestions ready to review. The original text was cleared."
-      : "No clear suggestions found. The original text was cleared.");
-  }
-
-  function openReview() {
-    setEditing(true);
-    requestAnimationFrame(() => document.getElementById("search-preference-role")?.focus());
-  }
-
-  function edit<K extends Key>(key: K, value: SearchPreferences[K]) {
-    if (reading) {
-      clearText();
-      setCvMessage("CV reading stopped. Your edits stay in this review.");
-    }
-    setDraft(current => ({ ...current, [key]: value }));
-    setTouched(current => ({ ...current, [key]: true }));
-    setNotes(current => ({ ...current, [key]: undefined }));
-    setOffers(current => current ? { ...current, values: { ...current.values, [key]: undefined } } : null);
-  }
-
-  function note(key: Key) {
-    const offer = offers?.values[key];
-    const source = notes[key];
-    return source ? <small id={`preference-note-${key}`} className={styles.hint}>
-      {source.earlier ? "From earlier CV: " : "From CV: "}{source.reason}
-    </small>
-      : offer && offer !== draft[key] ? <small className={styles.hint}>
-        <button type="button" className={styles.inline} disabled={reading || pending} onClick={() => {
-          setDraft(current => ({ ...current, [key]: offer }));
-          setNotes(current => ({ ...current, [key]: { reason: offers?.reasons[key] ?? "Review this suggestion before saving." } }));
-        }}>Use CV suggestion: {offer}</button>
-      </small> : null;
-  }
-
-  const cvControls = <>
-      <p>Use a file to suggest search preferences. The file stays in your browser.</p>
-      <label className={styles.fileChoice}>Choose a CV file
-        <input ref={fileInput} type="file" accept={cvFileAccept} aria-describedby="cv-supported-formats" onChange={selectFile} disabled={pending} />
-      </label>
-      <p className={styles.hint} id="cv-supported-formats">{cvFileAccept.includes(".docx") ? "PDF or DOCX up to 5 MiB. TXT up to 64 KiB." : "PDF up to 5 MiB. TXT up to 64 KiB."} PDF must contain selectable text (up to 12 pages).</p>
-      <div className={styles.actions}>
-        {!editing && <button type="button" className={styles.inline} onClick={() => {
-          clearText(); setCvError(""); setCvMessage(""); openReview();
-        }}>Answer manually</button>}
-        {!editing && <Link className={styles.secondary} href={returnHref} prefetch={false} onClick={clearText}>Skip for now</Link>}
-        {reading && <button type="button" className={styles.inline} onClick={() => {
-          clearText(); setCvError(""); setCvMessage("CV file removed.");
-        }}>Remove CV file</button>}
-      </div>
-
-      <details className={styles.paste} onToggle={(event) => { if (!event.currentTarget.open && raw) clearText(); }}>
-        <summary>Paste CV text instead</summary>
-        <div className={styles.cvBody}>
-          <label className={styles.field}>CV text
-            <textarea rows={3} autoComplete="off" value={raw} maxLength={cvTextMaxCharacters}
-              onChange={event => {
-                const text = event.currentTarget.value;
-                clearText(); setCvError(""); setCvMessage(""); setRaw(text);
-              }} />
-          </label>
-          <div className={styles.actions}>
-            <button type="button" disabled={!raw.trim() || reading || pending} onClick={() => suggest(raw)}>Suggest preferences</button>
-            {raw && <button type="button" className={styles.inline} onClick={() => {
-              clearText(); setCvMessage("CV text removed."); setCvError("");
-            }}>Clear CV text</button>}
-          </div>
-        </div>
-      </details>
-      {reading && <p role="status">Reading the file in this browser…</p>}
-      {cvError && <p className={styles.error} role="alert">{cvError}</p>}
-  </>;
-
-  return <section className={embedded ? `${styles.content} ${styles.embedded}` : styles.content} aria-labelledby="search-preferences-title">
-    <Heading className={styles.title} id="search-preferences-title" ref={title} tabIndex={embedded ? -1 : undefined}>Search preferences</Heading>
-    <p className={styles.subtitle}>{editing
-      ? "Choose what you want in your next role. Saving does not start a search."
-      : "Choose what you want in your next role. You can skip this and start chatting."}</p>
-
-    {!editing && <section className={styles.cv} aria-labelledby="cv-choice">
-      <StepHeading id="cv-choice">Start with a CV</StepHeading>
-      {cvControls}
-    </section>}
-    <div role="status" className={styles.status}>{cvMessage}</div>
-
-    {editing && <form action={saveAction} onSubmit={() => {
-      setLastResult("save"); clearText(); setCvMessage(""); setCvError("");
-    }} className={styles.form}>
-      <StepHeading>Review your search preferences</StepHeading>
-      <label className={styles.field}>Role or keyword
-        <input id="search-preference-role" name="role" value={draft.role} onChange={event => edit("role", event.currentTarget.value)} maxLength={80} disabled={pending}
-          aria-describedby={notes.role ? "preference-note-role" : undefined} placeholder="e.g. Data engineer" autoComplete="off" />
-      </label>
-      {note("role")}
-      <label className={styles.field}>Location
-        <input name="location" value={draft.location} onChange={event => edit("location", event.currentTarget.value)} maxLength={80} disabled={pending}
-          aria-describedby={notes.location ? "preference-note-location" : undefined} placeholder="e.g. Istanbul" autoComplete="off" />
-      </label>
-      {note("location")}
-      <label className={styles.field}>Work arrangement
-        <select name="workMode" value={draft.workMode} disabled={pending} aria-describedby={notes.workMode ? "preference-note-workMode" : undefined}
-          onChange={event => edit("workMode", event.currentTarget.value as SearchPreferences["workMode"])}>
-          <option value="any">Any arrangement</option>
-          <option value="remote">Remote</option>
-          <option value="hybrid">Hybrid</option>
-          <option value="onsite">On-site</option>
-        </select>
-      </label>
-      {note("workMode")}
-      <div className={styles.actions}>
-        <button className={styles.primary} type="submit" disabled={pending}>{saving ? "Saving…" : "Save preferences"}</button>
-        <Link className={styles.secondary} href={returnHref} prefetch={false} onClick={clearText}>
-          {hasSaved ? "Back to Assistant" : "Skip for now"}
-        </Link>
-      </div>
-      <p className={styles.hint}>Only these preferences are saved.</p>
-    </form>}
-    {actionState.message && <p className={actionState.status === "error" ? styles.error : styles.status}
-      role={actionState.status === "error" ? "alert" : "status"}>{actionState.message}</p>}
-    {editing && <details ref={replacement} className={styles.replacement}
-      onToggle={event => {
-        if (!event.currentTarget.open) {
-          if (raw || reading) clearText();
-          if (cvError) setCvError("");
-        }
-      }}>
-      <summary>{hasSaved || reviewedCv ? "Use another CV" : "Use a CV"}</summary>
-      <div className={styles.cvBody}>{cvControls}</div>
-    </details>}
-    {hasSaved && <div className={styles.actions}>
-      <Link className={styles.secondary} href="/account/assistant?review=leads&prefill=1#career-review" prefetch={false} onClick={clearText}>Use saved preferences in Find jobs</Link>
-      {!confirmRemove && <button className={styles.inline} type="button" disabled={pending} onClick={() => setConfirmRemove(true)}>Remove saved preferences</button>}
-    </div>}
-    {hasSaved && confirmRemove && <form action={removeAction}
-      onSubmit={() => { setLastResult("remove"); clearText(); }} className={styles.remove}>
-      <p>Remove your saved role, location, and work arrangement?</p>
-      <input type="hidden" name="confirmation" value="REMOVE_SEARCH_PREFERENCES" />
-      <button type="submit" disabled={pending}>{removing ? "Removing…" : "Remove preferences"}</button>
-      <button className={styles.inline} type="button" onClick={() => setConfirmRemove(false)}>Keep preferences</button>
-    </form>}
+  return <section className={styles.settings} aria-labelledby="search-preferences-title">
+    <h2 id="search-preferences-title" className={styles.title}>Job preferences</h2>
+    <p className={styles.lead}>Karera starts each job search from these. Saving does not contact anyone.</p>
+    <details ref={cvDetails} className={styles.fromCv}>
+      <summary>Fill from a CV</summary>
+      <CvPicker label="Choose a CV" disabled={busy} onText={readCv} />
+    </details>
+    {cvNote && <Notice tone="neutral" live>{cvNote}</Notice>}
+    <form action={save} onSubmit={submitKeepingFields(save)} className={styles.form}>
+      <PreferenceFields draft={draft} onChange={setDraft} disabled={busy} />
+      {saved.status === "error" && !busy && <Notice tone="danger" live>{saved.message}</Notice>}
+      {saved.status === "success" && stored && !busy && !changed && <Notice tone="success" live>Preferences saved.</Notice>}
+      {removed.status === "success" && !stored && !busy && !changed && <Notice tone="success" live>Preferences removed.</Notice>}
+      <Actions>
+        <Button type="submit" variant="primary" pending={saving} pendingLabel="Saving…">Save preferences</Button>
+        {stored && <LinkButton href={jobsHref(stored)}>See matching jobs</LinkButton>}
+        {stored && <Button variant="quiet" disabled={busy} onClick={() => setConfirming(true)}>Remove</Button>}
+      </Actions>
+    </form>
+    <ConfirmDialog open={confirming} onCancel={() => setConfirming(false)} onConfirm={() => startTransition(remove)}
+      title="Remove your job preferences?" description="Karera forgets the saved role, location and work arrangement. Your applications and messages stay."
+      confirmLabel="Remove preferences" pendingLabel="Removing…" tone="danger" pending={removing}
+      error={removed.status === "error" && !removing ? removed.message : undefined} />
   </section>;
 }

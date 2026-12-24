@@ -1,6 +1,6 @@
 {
   "name": "@karera/contracts",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "exports": {
@@ -9,7 +9,6 @@
   "scripts": {
     "dev": "tsc --watch --noEmit",
     "build": "tsc --noEmit",
-    "lint": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
     "test": "tsc --noEmit && node --experimental-strip-types --test test/*.test.mjs"
   },

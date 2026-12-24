@@ -44,9 +44,9 @@ still apply.
 
 The wrapper starts its own fixed loopback app and empty disposable database.
 Three unique synthetic identities register and sign in through the real handler,
-then warm each route once. Only subsequent GETs of `/api/health`, `/api/ready`,
-`/account` and `/account/assistant` are measured. The checks confirm app/database
-readiness, the signed-in assistant composer, and that the account HTML contains
+then warm each route once. Only subsequent GETs of `/api/health`, `/api/ready`
+and `/account/assistant` are measured. The checks confirm app/database
+readiness, the signed-in message box, and that the page contains
 the current identity but not its peers. No chat, employer, model, or email
 request runs. Registration/sign-in and warmup are outside the measured phase;
 the disposable cluster is removed afterward. No emails or cookies are printed.
@@ -54,7 +54,36 @@ the disposable cluster is removed afterward. No emails or cookies are printed.
 Each of the three loops makes one request at a time, with five iterations and a
 one-second pause between iterations. The measured phase has a 20-second overall
 deadline and a 2.5-second per-request timeout. A successful run emits a small
-JSON summary with 60/60 checks and the nearest-rank p95 for each route, requiring
+JSON summary with 45/45 checks and the nearest-rank p95 for each route, requiring
 15 samples and a p95 below 500 ms on health/readiness and 1,000 ms on the rendered
-account/assistant routes. With 15 samples per endpoint this is a smoke guard,
+chat. With 15 samples per endpoint this is a smoke guard,
 not a capacity benchmark or an apples-to-apples comparison to the k6 baseline.
+
+## The product scenario
+
+[product-run.mts](product-run.mts) measures what a signed-in person does most: sign in, search jobs, open the jobs page, get and answer a preference question, and list campaigns. It starts its own database, preference service and web server on this computer, with 5,000 invented postings and 20 campaigns for each of 8 invented people. Afterwards it removes them. There is no worker, model, employer or email in it, so a question always comes from the built-in list.
+
+```sh
+cd apps/web
+npx tsx ../../evaluation/load/product-run.mts --output ../../evaluation/load/product-results.json
+```
+
+It needs a production build, Python with the preference service packages, and free ports 39175, 39176 and 39178. With `--k6` it uses k6 and [product.js](product.js) instead of [product.mjs](product.mjs), with the same requests, checks and limits. After a warm-up, eight people sign in one after another and then do ten rounds together, half a second apart. Eight is the most the sign-in limit allows in a minute from one address.
+
+| Request | Requests | 95% must be faster than |
+| --- | --- | --- |
+| Sign in | 8 | 1,000 ms |
+| Job search, `GET /api/v1/jobs` | 80 | 800 ms |
+| Jobs page | 80 | 1,500 ms |
+| Next preference question | 80 | 1,500 ms |
+| Answer it and learn from it | 80 | 1,500 ms |
+| Campaign list, `GET /api/v1/campaigns` | 80 | 500 ms |
+| Campaigns page | 80 | 1,000 ms |
+
+The limits are in [product-budget.json](product-budget.json) and were set before any run. One wrong answer also fails the run, for example a campaign of another person.
+
+On 2026-12-24 the scenario ran on the production build, on a Windows computer with 16 threads and Node 22. All 488 answers were correct and every route stayed inside its limit. 95% of the requests were faster than: sign in 232 ms, job search 260 ms, Jobs page 291 ms, next question 264 ms, answer 302 ms, campaign list 84 ms, Campaigns page 129 ms. [Full result](product-results.json). A run just before gave similar times. The load came from the same computer, so this says nothing about a server on the internet. The k6 version has never been run, because k6 is not installed on the computer used.
+
+```sh
+node --test evaluation/load/product.test.mjs
+```

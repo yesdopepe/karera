@@ -1,19 +1,33 @@
-# Karera documentation
+# Documents
 
-This folder is the source of truth for the Karera project.
+**Start here**
 
-## Contents
+- [User guide](USER_GUIDE.md) and [kullanıcı kılavuzu](USER_GUIDE_TR.md)
+- [Class report, in Turkish](CLASS_REPORT_TR.md)
+- [Requirements: targets, proof and status](REQUIREMENTS_TRACEABILITY.md)
+- [Five-minute demo](DEMO.md)
+- [Proposal, in Turkish](proposal/230291603_YamenKASHKASH.docx)
 
-- [PROJECT_PLAN.md](./PROJECT_PLAN.md) — delivery plan, milestones, sequencing, and definition of done
-- [REQUIREMENTS_TRACEABILITY.md](./REQUIREMENTS_TRACEABILITY.md) — proposal requirements mapped to implementation and verification
-- [Submitted proposal (Word)](./proposal/230291603_YamenKASHKASH.docx) — original Turkish proposal with embedded figures
-- [diagrams/](./diagrams/) — version-controlled diagram sources
-- [mockups/](./mockups/) — Figma links, exports, flows, and design notes
-- [adr/](./adr/) — architecture decision records
+**How each part works**
 
-- [Karera kullanıcı kılavuzu (Türkçe)](./USER_GUIDE_TR.md)
-- [Ders raporu taslağı (Türkçe)](./CLASS_REPORT_TR.md) ve [10 dakikalık demo akışı](./CLASS_RECORDING_TR.md)
+- [Assistant](ASSISTANT.md)
+- [Job boards and job facts](JOB_INGESTION.md), [finding jobs in the chat](FIND_JOB_LEADS.md)
+- [Company research and drafts](OUTREACH_RESEARCH.md)
+- [Campaigns and Gmail](CAMPAIGNS.md)
+- [Applications](APPLICATIONS.md), [details for applications](APPLICATION_PROFILE.md), [the CV file](PRIVATE_CV_VAULT.md)
+- [Sign-in](auth.md)
+- [Preference service](../services/preference-service/README.md)
 
-## Working rule
+**For developers**
 
-Every substantial implementation issue should link back to one or more proposal requirements (R1-R8) and one measurable output (Q1-Q3 or a delivery milestone).
+- [Running Karera, tests, backups](DEPLOYMENT_AND_OPERATIONS.md)
+- [Data dictionary](data-dictionary.md) and [diagrams](diagrams/README.md)
+- [API rules](api-conventions.md) and [the API in Postman](postman/README.md)
+- [Security checklist](SECURITY_CHECKLIST.md)
+- [UI standard](UI_STANDARD.md)
+- [Architecture decision](adr/0001-v1-architecture.md)
+
+**Project**
+
+- [Release evidence](RELEASE_EVIDENCE.md)
+- [Plan and state](PROJECT_PLAN.md) and [issues](ISSUE_MAP.md)

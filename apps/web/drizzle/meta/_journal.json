@@ -29,6 +29,27 @@
       "when": 1797471295969,
       "tag": "0003_candidate_resumes",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798065094802,
+      "tag": "0004_v1_real_side_effects",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798080489353,
+      "tag": "0005_v1_product",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798082356356,
+      "tag": "0006_move_cv_facts",
+      "breakpoints": true
     }
   ]
 }

@@ -1,10 +1,10 @@
-name: Local stack smoke
+name: Container stack
 on:
   pull_request:
-    paths: ['infra/**', 'apps/web/**', 'packages/**', 'services/preference-service/**', '.dockerignore', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.github/workflows/deployment-smoke.yml']
+    paths: ['infra/**', 'apps/web/**', 'packages/**', 'services/preference-service/**', '.dockerignore', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.github/workflows/deployment-smoke.yml']
   push:
-    branches: [main]
-    paths: ['infra/**', 'apps/web/**', 'packages/**', 'services/preference-service/**', '.dockerignore', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.github/workflows/deployment-smoke.yml']
+    branches: [main, "release/**"]
+    paths: ['infra/**', 'apps/web/**', 'packages/**', 'services/preference-service/**', '.dockerignore', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', '.github/workflows/deployment-smoke.yml']
 
 permissions:
   contents: read
@@ -12,35 +12,56 @@ permissions:
 jobs:
   compose-smoke:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Test the Compose demo and an isolated restore
+        with: { persist-credentials: false }
+      - name: Start every part
+        run: |
+          infra/stack init
+          infra/stack config --quiet
+          infra/stack up --build --wait --wait-timeout 240
+          infra/stack ps -a
+      - name: Every part answers, and none runs as root
+        run: |
+          curl -fsS http://localhost:3000/api/health
+          curl -fsS http://localhost:3000/api/ready
+          curl -fsS http://localhost:8000/health
+          infra/stack exec -T worker node -e "fetch('http://127.0.0.1:3101/ready').then(async r=>{console.log(await r.text());process.exit(r.ok?0:1)},()=>process.exit(1))"
+          infra/stack logs --no-color worker | grep -F '"event":"failed_work_totals"'
+          infra/stack exec -T web node -e "fetch('http://preference:8000/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+          for service in web worker preference; do test "$(infra/stack exec -T $service id -u)" != 0; done
+      - name: A person can sign up
+        run: |
+          curl -fsS -D headers -o /dev/null -H 'Origin: http://localhost:3000' -H 'Content-Type: application/json' \
+            -d "{\"name\":\"Ada Example\",\"email\":\"ada@example.com\",\"password\":\"$(openssl rand -hex 12)\"}" http://localhost:3000/api/auth/sign-up/email
+          grep -qi '^set-cookie: .*session_token=' headers
+          rm headers
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'Origin: https://attacker.example' -X POST http://localhost:3000/api/auth/sign-out)" = 403
+      - name: The worker's browser starts
+        run: infra/stack exec -T worker node -e "require('playwright').chromium.launch().then(async b=>{console.log(b.version());await b.close()},e=>{console.error(e.message);process.exit(1)})"
+      - name: Backups can be restored
         shell: bash
         run: |
-          set -euo pipefail
           umask 077
           archive="$(mktemp)"
           trap 'rm -f "$archive"' EXIT
-          node --test apps/web/scripts/operations-observer.node.mjs
-          infra/stack init
-          infra/stack config --quiet
-          infra/stack up --build --wait --wait-timeout 180
-          curl -fsS http://localhost:3000/api/health >/dev/null
-          curl -fsS http://localhost:3000/api/ready >/dev/null
-          curl -fsS http://localhost:8000/health >/dev/null
-          infra/stack exec -T worker node -e "fetch('http://127.0.0.1:3101/ready').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
-          infra/stack logs --no-color worker | grep -F '"event":"failed_work_totals"'
           infra/stack exec -T postgres karera-db-maintenance backup >"$archive"
           infra/stack exec -T postgres karera-db-maintenance restore-check <"$archive"
           if infra/stack exec -T postgres karera-db-maintenance restore-check </dev/null; then
-            echo "Restore must reject invalid archives" >&2
+            echo "An empty file must not pass the check" >&2
             exit 1
           fi
           test "$(infra/stack exec -T postgres psql -U karera -d karera -Atc "select count(*) from pg_database where datname like 'karera_restore_check_%'")" = 0
-      - name: Show only container status on failure
+      - name: Parts stop cleanly
+        run: |
+          infra/stack stop worker web preference
+          test "$(docker inspect -f '{{.State.ExitCode}}' "$(infra/stack ps -aq worker)")" = 0
+      - name: Show the state after a failure
         if: failure()
-        run: infra/stack ps -a
-      - name: Tear down CI-only containers and their volume
+        run: |
+          infra/stack ps -a
+          infra/stack logs --no-color --tail 80 migrate web worker preference
+      - name: Remove everything
         if: always()
         run: infra/stack down --volumes --remove-orphans
